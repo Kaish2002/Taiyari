@@ -1,0 +1,431 @@
+export type UserRole = "user" | "admin";
+
+export interface UserProfile {
+  id: string;
+  name: string | null;
+  email: string | null;
+  avatar_url: string | null;
+  role: UserRole;
+  preferred_language: "en" | "hi";
+  target_exams: string[];
+  preparation_level: "beginner" | "intermediate" | "advanced";
+  streak_count: number;
+  last_active_date: string;
+  created_at: string;
+}
+
+export interface ExamCategory {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  icon: string;
+  display_order: number;
+  active: boolean;
+  exams_count?: number;
+}
+
+export interface Exam {
+  id: string;
+  category_id: string;
+  name: string;
+  slug: string;
+  description: string;
+  syllabus: {
+    sections?: { name: string; topics: string[] }[];
+  };
+  exam_pattern: {
+    tiers?: {
+      tier: string;
+      mode?: string;
+      duration_minutes?: number;
+      total_questions?: number;
+      total_marks?: number;
+      negative_marking?: number;
+      sections?: string[];
+    }[];
+  };
+  eligibility: string;
+  selection_process: string;
+  important_dates?: { event: string; date: string; status?: string }[] | null;
+  active: boolean;
+  icon_url: string;
+  created_at: string;
+  updated_at?: string;
+  category?: ExamCategory;
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  slug: string;
+  icon?: string | null;
+  display_order?: number;
+  active?: boolean;
+}
+
+export interface Topic {
+  id: string;
+  subject_id: string;
+  name: string;
+  slug: string;
+}
+
+export interface QuestionOption {
+  id?: string;
+  question_id?: string;
+  option_key: "A" | "B" | "C" | "D" | "E";
+  option_text: string;
+  option_image?: string | null;
+}
+
+export interface Question {
+  id: string;
+  question_text: string;
+  question_image?: string | null;
+  explanation: string;
+  explanation_image_path?: string | null;
+  correct_option: "A" | "B" | "C" | "D" | "E";
+  difficulty: "easy" | "medium" | "hard";
+  question_type?: "single_choice" | "multiple_choice" | "numerical";
+  subject_id?: string | null;
+  topic_id?: string | null;
+  exam_id?: string | null;
+  year?: number | null;
+  shift?: string | null;
+  marks: number;
+  negative_marks: number;
+  language: string;
+  source?: string | null;
+  is_pyq: boolean;
+  status?: "draft" | "published" | "archived";
+  created_at?: string;
+  options?: QuestionOption[];
+  subject?: Subject;
+  topic?: Topic;
+  exam?: Exam;
+}
+
+export interface MockTestQuestion {
+  id?: string;
+  test_id?: string;
+  question_id: string;
+  section_name: string;
+  question_order: number;
+  marks: number;
+  negative_marks: number;
+  question?: Question;
+}
+
+export interface MockTest {
+  id: string;
+  exam_id: string;
+  title: string;
+  slug: string;
+  description: string;
+  duration_minutes: number;
+  total_marks: number;
+  default_positive_marks: number;
+  default_negative_marks: number;
+  test_type: "full_length" | "sectional" | "chapter" | "topic" | "pyq";
+  difficulty: "easy" | "moderate" | "hard";
+  status: "draft" | "published" | "archived";
+  instructions: string;
+  sections_config: {
+    name: string;
+    marks?: number;
+    questions_count?: number;
+    subject_id?: string;
+    topic_id?: string;
+  }[];
+  published_at: string;
+  exam?: Exam;
+  questions?: (Question & {
+    section_name: string;
+    question_order: number;
+    test_marks: number;
+    test_negative_marks: number;
+  })[];
+  test_questions?: MockTestQuestion[];
+}
+
+export type QuestionStatus = 
+  | "not_visited"
+  | "not_answered"
+  | "answered"
+  | "marked_for_review"
+  | "answered_and_marked";
+
+export interface UserTestAnswer {
+  questionId: string;
+  selectedOption: "A" | "B" | "C" | "D" | "E" | null;
+  markedForReview: boolean;
+  timeSpentSeconds: number;
+  status: QuestionStatus;
+}
+
+export interface TestAttempt {
+  id: string;
+  user_id: string;
+  test_id: string;
+  started_at: string;
+  submitted_at: string | null;
+  score: number;
+  accuracy: number;
+  time_taken_seconds: number;
+  status: "in_progress" | "submitted" | "timed_out" | "abandoned";
+  deadline_at?: string;
+  server_scored?: boolean;
+  section_scores: Record<string, {
+    totalQuestions: number;
+    attempted: number;
+    correct: number;
+    incorrect: number;
+    score: number;
+    accuracy: number;
+    timeSpentSeconds: number;
+  }>;
+  summary: {
+    totalQuestions: number;
+    attempted: number;
+    correct: number;
+    incorrect: number;
+    unattempted: number;
+    markedForReview: number;
+    maxMarks: number;
+    percentile?: number;
+    rank?: number;
+    insights?: string[];
+  };
+  mock_test?: MockTest;
+}
+
+export interface Bookmark {
+  id: string;
+  user_id: string;
+  content_type: "question" | "pyq" | "pyq_paper" | "current_affairs" | "live_form" | "study_material";
+  content_id: string;
+  metadata?: Record<string, any>;
+  created_at: string;
+}
+
+export interface CurrentAffairsDay {
+  id: string;
+  date: string;
+  title: string;
+  description?: string | null;
+  video_url?: string | null;
+  video_thumbnail?: string | null;
+  video_duration?: string | null;
+  pdf_url?: string | null;
+  video_available: boolean;
+  pdf_available: boolean;
+  quiz_available: boolean;
+  source?: string | null;
+  downloads_count?: number;
+  language?: string | null;
+  file_size_bytes?: number | null;
+  highlights?: string[];
+  quick_revision_facts?: { category: string; fact: string }[];
+  status?: string;
+  published: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface CurrentAffairsQuiz {
+  id: string;
+  title: string;
+  slug: string;
+  quiz_date: string;
+  questions_count: number;
+  duration_minutes: number;
+  created_at: string;
+  questions?: (Question & { question_order?: number })[];
+}
+
+export interface CurrentAffairsItem {
+  id: string;
+  day_id?: string | null;
+  category_id?: string | null;
+  title: string;
+  slug: string;
+  summary?: string | null;
+  content: string;
+  category: string;
+  published_date: string;
+  youtube_url?: string | null;
+  thumbnail_url?: string | null;
+  key_takeaways?: string[];
+  important_facts?: string[];
+  exam_relevance?: string | null;
+  importance?: string | null;
+  source?: string | null;
+  source_url?: string | null;
+  exam_tags?: string[];
+  tags?: string[];
+  status?: "draft" | "published" | "scheduled";
+  created_at: string;
+}
+
+export interface StudyMaterial {
+  id: string;
+  exam_id?: string | null;
+  subject_id?: string | null;
+  topic_id?: string | null;
+  title: string;
+  slug: string;
+  description: string;
+  file_url: string;
+  file_storage_path?: string | null;
+  storage_bucket?: string | null;
+  file_size_bytes?: number | null;
+  download_count?: number;
+  resource_type: "pdf" | "notes" | "formula_sheet" | "capsule" | "syllabus_pdf";
+  language: string;
+  is_downloadable: boolean;
+  created_at: string;
+  exam?: Exam;
+  subject?: Subject;
+  topic?: Topic;
+}
+
+export interface SupportRequest {
+  id: string;
+  user_id?: string | null;
+  name: string;
+  email: string;
+  query_type: string;
+  message: string;
+  status: "open" | "in_progress" | "resolved";
+  metadata?: Record<string, any>;
+  created_at: string;
+}
+
+export interface PYQPaper {
+  id: string;
+  exam_id: string;
+  sub_exam?: string;
+  title: string;
+  slug: string;
+  year: number;
+  shift?: string;
+  tier?: string;
+  paper_type?: string;
+  subject?: string;
+  language?: string;
+  pdf_storage_path?: string;
+  pdf_url?: string;
+  answer_key_url?: string;
+  storage_bucket?: string;
+  file_size_bytes?: number;
+  has_answer_key: boolean;
+  is_verified?: boolean;
+  question_count?: number;
+  download_count: number;
+  source?: string;
+  created_at: string;
+  exam?: Exam;
+}
+
+export interface UserPerformanceSummary {
+  user_id: string;
+  total_tests_completed: number;
+  total_questions_attempted: number;
+  total_correct: number;
+  total_incorrect: number;
+  overall_accuracy: number;
+  average_score: number;
+  highest_score: number;
+  subject_accuracy: Record<string, number>;
+  weak_topic_ids: string[];
+  last_updated: string;
+}
+
+export type LiveFormCategory = 
+  | "SSC" 
+  | "Banking" 
+  | "Railways" 
+  | "UPSC" 
+  | "CUET"
+  | "NEET"
+  | "Defence" 
+  | "Teaching" 
+  | "Police" 
+  | "State Government" 
+  | "University" 
+  | "Other";
+
+export type LiveFormCalculatedStatus = "Applications Open" | "Closing Soon" | "Upcoming" | "Closed";
+
+export interface LiveForm {
+  id: string;
+  title: string;
+  slug: string;
+  organization: string;
+  category: LiveFormCategory;
+  subcategory?: string | null;
+  description?: string | null;
+  eligibility: string;
+  educational_qualification?: string | null;
+  qualification?: string | null;
+  age_min: number;
+  age_max: number;
+  age_relaxation?: string | null;
+  application_fee: string;
+  fee_details?: string | null;
+  vacancies?: string | null;
+  vacancies_count?: number;
+  application_start_date: string;
+  application_last_date: string;
+  notification_date?: string | null;
+  fee_payment_last_date?: string | null;
+  exam_date?: string | null;
+  exam_mode?: string | null;
+  correction_start_date?: string | null;
+  correction_last_date?: string | null;
+  selection_process?: string | null;
+  exam_pattern?: string | null;
+  required_documents?: string[];
+  notification_file?: string | null;
+  notification_url?: string | null;
+  official_website?: string | null;
+  official_application_url: string;
+  apply_url?: string | null;
+  admit_card_url?: string | null;
+  result_url?: string | null;
+  answer_key_url?: string | null;
+  source_name?: string | null;
+  source_url?: string | null;
+  verified_at?: string | null;
+  last_verified_at?: string | null;
+  is_verified?: boolean;
+  status: "published" | "draft" | "archived";
+  featured: boolean;
+  views_count?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PushToken {
+  id: string;
+  user_id: string;
+  expo_push_token: string;
+  platform: "ios" | "android";
+  device_id?: string | null;
+  app_version?: string | null;
+  last_seen_at: string;
+  created_at: string;
+}
+
+export interface NotificationPreferences {
+  user_id: string;
+  form_deadlines: boolean;
+  daily_current_affairs: boolean;
+  new_mock_tests: boolean;
+  practice_reminder: boolean;
+  practice_reminder_time?: string | null;
+  quiet_hours_start?: string;
+  quiet_hours_end?: string;
+  updated_at: string;
+}

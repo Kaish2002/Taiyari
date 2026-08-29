@@ -17,7 +17,9 @@ import {
   UploadCloud,
   FileCheck,
   LogOut,
-  RotateCcw
+  RotateCcw,
+  Globe,
+  ExternalLink
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 
@@ -129,6 +131,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         <div className="flex items-center space-x-3 text-xs">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white border border-purple-500/40 text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs"
+            title="Open Live Web in New Tab"
+          >
+            <Globe className="w-3.5 h-3.5 text-purple-300" />
+            <span>Preview Web</span>
+            <ExternalLink className="w-3 h-3 opacity-70" />
+          </a>
           <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold hidden sm:inline-flex">
             Live DB Connected
           </span>
@@ -186,6 +199,50 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {gIdx < navGroups.length - 1 && <div className="border-t border-slate-100 my-2 pt-1" />}
               </div>
             ))}
+
+            {/* Quick Web Preview Section */}
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                Live Web Preview
+              </div>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
+              >
+                <div className="flex items-center space-x-2.5">
+                  <Globe className="w-4 h-4 text-purple-500" />
+                  <span>Homepage</span>
+                </div>
+                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
+              </a>
+              <a
+                href="/current-affairs"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
+              >
+                <div className="flex items-center space-x-2.5">
+                  <Sparkles className="w-4 h-4 text-purple-500" />
+                  <span>Current Affairs</span>
+                </div>
+                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
+              </a>
+              <a
+                href="/mock-tests"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
+              >
+                <div className="flex items-center space-x-2.5">
+                  <Clock className="w-4 h-4 text-purple-500" />
+                  <span>Mock Tests</span>
+                </div>
+                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
+              </a>
+            </div>
+
           </div>
         </aside>
 
