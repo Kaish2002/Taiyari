@@ -136,3 +136,84 @@ CREATE POLICY "Admin manage live_forms" ON public.live_forms
   FOR ALL TO authenticated
   USING (public.is_admin(auth.uid()))
   WITH CHECK (public.is_admin(auth.uid()));
+
+-- 7. PURGE LEGACY OPEN WRITE POLICIES ON AUXILIARY METADATA & EXAM TABLES
+DROP POLICY IF EXISTS "Allow all" ON public.current_affairs_categories;
+DROP POLICY IF EXISTS "Allow write for all on current_affairs_categories" ON public.current_affairs_categories;
+DROP POLICY IF EXISTS "Admin manage current_affairs_categories" ON public.current_affairs_categories;
+CREATE POLICY "Admin manage current_affairs_categories" ON public.current_affairs_categories
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.current_affairs_quizzes;
+DROP POLICY IF EXISTS "Allow write for all on current_affairs_quizzes" ON public.current_affairs_quizzes;
+DROP POLICY IF EXISTS "Admin manage current_affairs_quizzes" ON public.current_affairs_quizzes;
+CREATE POLICY "Admin manage current_affairs_quizzes" ON public.current_affairs_quizzes
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.current_affairs_quiz_questions;
+DROP POLICY IF EXISTS "Allow write for all on current_affairs_quiz_questions" ON public.current_affairs_quiz_questions;
+DROP POLICY IF EXISTS "Admin manage current_affairs_quiz_questions" ON public.current_affairs_quiz_questions;
+CREATE POLICY "Admin manage current_affairs_quiz_questions" ON public.current_affairs_quiz_questions
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.exam_admission_cutoffs;
+DROP POLICY IF EXISTS "Allow write for all on exam_admission_cutoffs" ON public.exam_admission_cutoffs;
+DROP POLICY IF EXISTS "Admin manage exam_admission_cutoffs" ON public.exam_admission_cutoffs;
+CREATE POLICY "Admin manage exam_admission_cutoffs" ON public.exam_admission_cutoffs
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.exam_categories;
+DROP POLICY IF EXISTS "Allow write for all on exam_categories" ON public.exam_categories;
+DROP POLICY IF EXISTS "Admin manage exam_categories" ON public.exam_categories;
+CREATE POLICY "Admin manage exam_categories" ON public.exam_categories
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.exam_qualifying_cutoffs;
+DROP POLICY IF EXISTS "Allow write for all on exam_qualifying_cutoffs" ON public.exam_qualifying_cutoffs;
+DROP POLICY IF EXISTS "Admin manage exam_qualifying_cutoffs" ON public.exam_qualifying_cutoffs;
+CREATE POLICY "Admin manage exam_qualifying_cutoffs" ON public.exam_qualifying_cutoffs
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.exam_updates;
+DROP POLICY IF EXISTS "Allow write for all on exam_updates" ON public.exam_updates;
+DROP POLICY IF EXISTS "Admin manage exam_updates" ON public.exam_updates;
+CREATE POLICY "Admin manage exam_updates" ON public.exam_updates
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.exams;
+DROP POLICY IF EXISTS "Allow write for all on exams" ON public.exams;
+DROP POLICY IF EXISTS "Admin manage exams" ON public.exams;
+CREATE POLICY "Admin manage exams" ON public.exams
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.subjects;
+DROP POLICY IF EXISTS "Allow write for all on subjects" ON public.subjects;
+DROP POLICY IF EXISTS "Admin manage subjects" ON public.subjects;
+CREATE POLICY "Admin manage subjects" ON public.subjects
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.topics;
+DROP POLICY IF EXISTS "Allow write for all on topics" ON public.topics;
+DROP POLICY IF EXISTS "Admin manage topics" ON public.topics;
+CREATE POLICY "Admin manage topics" ON public.topics
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
