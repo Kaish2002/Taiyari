@@ -104,7 +104,7 @@ export const SSCCPOSection: React.FC = () => {
           <span className="font-black text-sm text-white">Paper-I (200 Marks) + Paper-II (200 Marks) = 400 Total Marks</span>
         </div>
         <span className="text-[11px] text-slate-300">
-          + Bonus marks for NCC \'A\', \'B\', or \'C\' Certificate holders (up to 10 marks).
+          + Bonus marks for NCC &apos;A&apos;, &apos;B&apos;, or &apos;C&apos; Certificate holders (up to 10 marks).
         </span>
       </div>
 
