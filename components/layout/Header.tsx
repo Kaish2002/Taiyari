@@ -522,7 +522,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -562,7 +562,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -602,7 +602,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -642,7 +642,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -685,7 +685,7 @@ export const Header: React.FC = () => {
                     title="Your Daily Preparation Streak"
                   >
                     <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 animate-pulse shrink-0" />
-                    <span>{profile.streak_count || 5} Days</span>
+                    <span>{profile.streak_count ?? 0} {profile.streak_count === 1 ? 'Day' : 'Days'}</span>
                   </Link>
 
                   {/* Profile Menu Trigger */}
@@ -694,8 +694,12 @@ export const Header: React.FC = () => {
                       onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                       className="flex items-center space-x-2 p-0.5 rounded-full hover:bg-slate-100 border border-slate-200 transition-colors"
                     >
-                      <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        {profile.name ? profile.name.charAt(0).toUpperCase() : 'U'}
+                      <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden">
+                        {profile.avatar_url ? (
+                          <img src={profile.avatar_url} alt={profile.name || 'User'} className="w-full h-full object-cover" />
+                        ) : (
+                          profile.name ? profile.name.charAt(0).toUpperCase() : 'U'
+                        )}
                       </div>
                     </button>
 

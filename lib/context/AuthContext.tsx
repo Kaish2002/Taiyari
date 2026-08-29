@@ -11,7 +11,7 @@ interface AuthContextType {
   isAdmin: boolean;
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any }>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
   incrementStreak: () => Promise<void>;
@@ -101,6 +101,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (msg.includes('rate limit') || msg.includes('too many requests')) {
       return 'Too many attempts. Please wait a moment and try again.';
     }
+    if (msg.includes('oauth') || msg.includes('google') || msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
+      return 'Google Sign-In is temporarily unavailable. Please verify provider settings or sign in with email.';
+    }
     if (msg.includes('fetch') || msg.includes('network') || msg.includes('failed to fetch')) {
       return 'Unable to reach the authentication service. Please check your internet connection.';
     }
@@ -175,13 +178,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginWithGoogle = async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
+  const loginWithGoogle = async (redirectPath?: string) => {
+    try {
+      const origin = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || '');
+      const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
+      const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(target)}`;
+
+      const res = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          },
+        },
+      });
+
+      if (res.error) {
+        return {
+          error: {
+            ...res.error,
+            userMessage: mapAuthError(res.error),
+          },
+        };
+      }
+      return { error: null };
+    } catch (err: any) {
+      return {
+        error: {
+          message: err.message,
+          userMessage: mapAuthError(err),
+        },
+      };
+    }
   };
 
   const logout = async () => {
@@ -244,4 +274,3 @@ export const useAuth = () => {
   }
   return context;
 };
-

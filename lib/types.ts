@@ -400,8 +400,8 @@ export type LiveFormCategory =
   | 'Banking' 
   | 'Railways' 
   | 'UPSC' 
-  | 'CUET'
-  | 'NEET'
+  | 'CUET' 
+  | 'NEET' 
   | 'Defence' 
   | 'Teaching' 
   | 'Police' 
@@ -516,3 +516,18 @@ export interface ExamAdmissionCutoff {
   created_at?: string;
 }
 
+export interface QuestionAttempt {
+  id: string;
+  user_id: string;
+  question_id: string;
+  selected_option: 'A' | 'B' | 'C' | 'D' | 'E' | null;
+  is_correct: boolean;
+  time_spent_seconds: number;
+  source: 'practice' | 'pyq' | 'mock_test' | 'quiz' | 'drill';
+  subject_id?: string | null;
+  topic_id?: string | null;
+  exam_id?: string | null;
+  attempt_id?: string | null;
+  created_at: string;
+  question?: Question & { subject?: Subject; topic?: Topic; exam?: Exam };
+}
