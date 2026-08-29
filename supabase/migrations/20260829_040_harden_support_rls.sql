@@ -5,6 +5,9 @@
 -- ==============================================================================
 
 -- 1. SUPPORT_REQUESTS
+DROP POLICY IF EXISTS "Allow all"                          ON public.support_requests;
+DROP POLICY IF EXISTS "Allow public read support_requests" ON public.support_requests;
+DROP POLICY IF EXISTS "Allow write for all on support_requests" ON public.support_requests;
 DROP POLICY IF EXISTS "Users read own support_requests"   ON public.support_requests;
 DROP POLICY IF EXISTS "Users insert support_requests"     ON public.support_requests;
 DROP POLICY IF EXISTS "support_select_own"                ON public.support_requests;
@@ -26,6 +29,9 @@ CREATE POLICY "Admin manage support_requests" ON public.support_requests
 
 
 -- 2. QUESTION_REPORTS
+DROP POLICY IF EXISTS "Allow all"                          ON public.question_reports;
+DROP POLICY IF EXISTS "Allow public read question_reports" ON public.question_reports;
+DROP POLICY IF EXISTS "Allow write for all on question_reports" ON public.question_reports;
 DROP POLICY IF EXISTS "Users manage own question_reports" ON public.question_reports;
 DROP POLICY IF EXISTS "reports_select_own"                ON public.question_reports;
 DROP POLICY IF EXISTS "reports_insert_own"                ON public.question_reports;

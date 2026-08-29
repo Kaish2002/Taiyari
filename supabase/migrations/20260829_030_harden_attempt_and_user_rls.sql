@@ -5,6 +5,9 @@
 -- ==============================================================================
 
 -- 1. TEST_ATTEMPTS
+DROP POLICY IF EXISTS "Allow all"                      ON public.test_attempts;
+DROP POLICY IF EXISTS "Allow public read test_attempts" ON public.test_attempts;
+DROP POLICY IF EXISTS "Allow write for all on test_attempts" ON public.test_attempts;
 DROP POLICY IF EXISTS "Users read own test_attempts"   ON public.test_attempts;
 DROP POLICY IF EXISTS "Users insert own test_attempts" ON public.test_attempts;
 DROP POLICY IF EXISTS "Users update own test_attempts" ON public.test_attempts;
@@ -33,6 +36,9 @@ CREATE POLICY "Admin manage test_attempts" ON public.test_attempts
 
 
 -- 2. TEST_ANSWERS (Scoped through parent attempt)
+DROP POLICY IF EXISTS "Allow all"                        ON public.test_answers;
+DROP POLICY IF EXISTS "Allow public read test_answers"   ON public.test_answers;
+DROP POLICY IF EXISTS "Allow write for all on test_answers" ON public.test_answers;
 DROP POLICY IF EXISTS "Users manage test_answers"        ON public.test_answers;
 DROP POLICY IF EXISTS "answers_select_own"               ON public.test_answers;
 DROP POLICY IF EXISTS "answers_write_own_in_progress"    ON public.test_answers;
@@ -83,9 +89,12 @@ CREATE POLICY "Admin manage test_answers" ON public.test_answers
 
 
 -- 3. BOOKMARKS
-DROP POLICY IF EXISTS "Users manage bookmarks" ON public.bookmarks;
-DROP POLICY IF EXISTS "bookmarks_own"          ON public.bookmarks;
-DROP POLICY IF EXISTS "Admin manage bookmarks" ON public.bookmarks;
+DROP POLICY IF EXISTS "Allow all"                      ON public.bookmarks;
+DROP POLICY IF EXISTS "Allow public read bookmarks"    ON public.bookmarks;
+DROP POLICY IF EXISTS "Allow write for all on bookmarks" ON public.bookmarks;
+DROP POLICY IF EXISTS "Users manage bookmarks"         ON public.bookmarks;
+DROP POLICY IF EXISTS "bookmarks_own"                  ON public.bookmarks;
+DROP POLICY IF EXISTS "Admin manage bookmarks"         ON public.bookmarks;
 
 CREATE POLICY "bookmarks_own" ON public.bookmarks
   FOR ALL TO authenticated
@@ -99,9 +108,12 @@ CREATE POLICY "Admin manage bookmarks" ON public.bookmarks
 
 
 -- 4. USER_PERFORMANCE_SUMMARY (Read-only to owner; written by server functions)
-DROP POLICY IF EXISTS "Users read own performance_summary" ON public.user_performance_summary;
-DROP POLICY IF EXISTS "summary_select_own"                ON public.user_performance_summary;
-DROP POLICY IF EXISTS "Admin manage performance_summary"  ON public.user_performance_summary;
+DROP POLICY IF EXISTS "Allow all"                                 ON public.user_performance_summary;
+DROP POLICY IF EXISTS "Allow public read user_performance_summary" ON public.user_performance_summary;
+DROP POLICY IF EXISTS "Allow write for all on user_performance_summary" ON public.user_performance_summary;
+DROP POLICY IF EXISTS "Users read own performance_summary"        ON public.user_performance_summary;
+DROP POLICY IF EXISTS "summary_select_own"                        ON public.user_performance_summary;
+DROP POLICY IF EXISTS "Admin manage performance_summary"          ON public.user_performance_summary;
 
 CREATE POLICY "summary_select_own" ON public.user_performance_summary
   FOR SELECT TO authenticated

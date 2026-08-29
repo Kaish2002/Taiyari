@@ -21,11 +21,15 @@ CREATE INDEX IF NOT EXISTS idx_exam_subjects_subject_id ON public.exam_subjects(
 
 ALTER TABLE public.exam_subjects ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow all" ON public.exam_subjects;
+DROP POLICY IF EXISTS "Allow public read exam_subjects" ON public.exam_subjects;
+DROP POLICY IF EXISTS "Allow write for all on exam_subjects" ON public.exam_subjects;
 DROP POLICY IF EXISTS "Public read exam_subjects" ON public.exam_subjects;
+DROP POLICY IF EXISTS "Admin manage exam_subjects" ON public.exam_subjects;
+
 CREATE POLICY "Public read exam_subjects" ON public.exam_subjects
     FOR SELECT USING (true);
 
-DROP POLICY IF EXISTS "Admin manage exam_subjects" ON public.exam_subjects;
 CREATE POLICY "Admin manage exam_subjects" ON public.exam_subjects
     FOR ALL TO authenticated
     USING (public.is_admin(auth.uid()))
@@ -60,11 +64,15 @@ CREATE INDEX IF NOT EXISTS idx_practice_sets_status ON public.practice_sets(stat
 
 ALTER TABLE public.practice_sets ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow all" ON public.practice_sets;
+DROP POLICY IF EXISTS "Allow public read practice_sets" ON public.practice_sets;
+DROP POLICY IF EXISTS "Allow write for all on practice_sets" ON public.practice_sets;
 DROP POLICY IF EXISTS "Public read published practice_sets" ON public.practice_sets;
+DROP POLICY IF EXISTS "Admin manage practice_sets" ON public.practice_sets;
+
 CREATE POLICY "Public read published practice_sets" ON public.practice_sets
     FOR SELECT USING (status = 'published' OR public.is_admin(auth.uid()));
 
-DROP POLICY IF EXISTS "Admin manage practice_sets" ON public.practice_sets;
 CREATE POLICY "Admin manage practice_sets" ON public.practice_sets
     FOR ALL TO authenticated
     USING (public.is_admin(auth.uid()))
@@ -88,7 +96,12 @@ CREATE INDEX IF NOT EXISTS idx_practice_set_questions_question_id ON public.prac
 
 ALTER TABLE public.practice_set_questions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow all" ON public.practice_set_questions;
+DROP POLICY IF EXISTS "Allow public read practice_set_questions" ON public.practice_set_questions;
+DROP POLICY IF EXISTS "Allow write for all on practice_set_questions" ON public.practice_set_questions;
 DROP POLICY IF EXISTS "Public read practice_set_questions" ON public.practice_set_questions;
+DROP POLICY IF EXISTS "Admin manage practice_set_questions" ON public.practice_set_questions;
+
 CREATE POLICY "Public read practice_set_questions" ON public.practice_set_questions
     FOR SELECT USING (
         EXISTS (
@@ -98,7 +111,6 @@ CREATE POLICY "Public read practice_set_questions" ON public.practice_set_questi
         )
     );
 
-DROP POLICY IF EXISTS "Admin manage practice_set_questions" ON public.practice_set_questions;
 CREATE POLICY "Admin manage practice_set_questions" ON public.practice_set_questions
     FOR ALL TO authenticated
     USING (public.is_admin(auth.uid()))
@@ -134,11 +146,15 @@ CREATE INDEX IF NOT EXISTS idx_current_affairs_days_date ON public.current_affai
 
 ALTER TABLE public.current_affairs_days ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Allow all" ON public.current_affairs_days;
+DROP POLICY IF EXISTS "Allow public read current_affairs_days" ON public.current_affairs_days;
+DROP POLICY IF EXISTS "Allow write for all on current_affairs_days" ON public.current_affairs_days;
 DROP POLICY IF EXISTS "Public read published current_affairs_days" ON public.current_affairs_days;
+DROP POLICY IF EXISTS "Admin manage current_affairs_days" ON public.current_affairs_days;
+
 CREATE POLICY "Public read published current_affairs_days" ON public.current_affairs_days
     FOR SELECT USING (published = true OR status = 'published' OR public.is_admin(auth.uid()));
 
-DROP POLICY IF EXISTS "Admin manage current_affairs_days" ON public.current_affairs_days;
 CREATE POLICY "Admin manage current_affairs_days" ON public.current_affairs_days
     FOR ALL TO authenticated
     USING (public.is_admin(auth.uid()))

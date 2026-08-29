@@ -8,7 +8,13 @@
 -- ==============================================================================
 
 -- 1. MAKE DOCUMENTS BUCKET PRIVATE
-UPDATE storage.buckets SET public = false WHERE id = 'documents';
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('documents', 'documents', false)
+ON CONFLICT (id) DO UPDATE SET public = false;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('public-assets', 'public-assets', true)
+ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "documents_read_authenticated" ON storage.objects;
 CREATE POLICY "documents_read_authenticated" ON storage.objects
@@ -64,3 +70,69 @@ BEGIN
   );
 END;
 $$;
+
+
+-- 6. PURGE LEGACY OPEN WRITE POLICIES ON CORE CONTENT TABLES
+DROP POLICY IF EXISTS "Allow all" ON public.questions;
+DROP POLICY IF EXISTS "Allow write for all on questions" ON public.questions;
+DROP POLICY IF EXISTS "Admin manage questions" ON public.questions;
+CREATE POLICY "Admin manage questions" ON public.questions
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.question_options;
+DROP POLICY IF EXISTS "Allow write for all on question_options" ON public.question_options;
+DROP POLICY IF EXISTS "Admin manage question_options" ON public.question_options;
+CREATE POLICY "Admin manage question_options" ON public.question_options
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.mock_tests;
+DROP POLICY IF EXISTS "Allow write for all on mock_tests" ON public.mock_tests;
+DROP POLICY IF EXISTS "Admin manage mock_tests" ON public.mock_tests;
+CREATE POLICY "Admin manage mock_tests" ON public.mock_tests
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.mock_test_questions;
+DROP POLICY IF EXISTS "Allow write for all on mock_test_questions" ON public.mock_test_questions;
+DROP POLICY IF EXISTS "Admin manage mock_test_questions" ON public.mock_test_questions;
+CREATE POLICY "Admin manage mock_test_questions" ON public.mock_test_questions
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.study_materials;
+DROP POLICY IF EXISTS "Allow write for all on study_materials" ON public.study_materials;
+DROP POLICY IF EXISTS "Admin manage study_materials" ON public.study_materials;
+CREATE POLICY "Admin manage study_materials" ON public.study_materials
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.current_affairs;
+DROP POLICY IF EXISTS "Allow write for all on current_affairs" ON public.current_affairs;
+DROP POLICY IF EXISTS "Admin manage current_affairs" ON public.current_affairs;
+CREATE POLICY "Admin manage current_affairs" ON public.current_affairs
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.pyq_papers;
+DROP POLICY IF EXISTS "Allow write for all on pyq_papers" ON public.pyq_papers;
+DROP POLICY IF EXISTS "Admin manage pyq_papers" ON public.pyq_papers;
+CREATE POLICY "Admin manage pyq_papers" ON public.pyq_papers
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS "Allow all" ON public.live_forms;
+DROP POLICY IF EXISTS "Allow write for all on live_forms" ON public.live_forms;
+DROP POLICY IF EXISTS "Admin manage live_forms" ON public.live_forms;
+CREATE POLICY "Admin manage live_forms" ON public.live_forms
+  FOR ALL TO authenticated
+  USING (public.is_admin(auth.uid()))
+  WITH CHECK (public.is_admin(auth.uid()));

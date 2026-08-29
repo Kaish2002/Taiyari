@@ -88,9 +88,16 @@ CREATE TRIGGER on_auth_user_created
 
 
 -- 4. HARDEN PROFILES RLS POLICIES
-DROP POLICY IF EXISTS "Users read own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Allow all" ON public.profiles;
+DROP POLICY IF EXISTS "Allow public read profiles" ON public.profiles;
 DROP POLICY IF EXISTS "Public profiles read" ON public.profiles;
+DROP POLICY IF EXISTS "Users read own profile" ON public.profiles;
 DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users insert own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Admin manage all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Admin manage profiles" ON public.profiles;
+DROP POLICY IF EXISTS "profiles_select_authenticated" ON public.profiles;
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 
 CREATE POLICY "profiles_select_authenticated" ON public.profiles
   FOR SELECT TO authenticated
@@ -102,7 +109,6 @@ CREATE POLICY "profiles_update_own" ON public.profiles
   WITH CHECK (auth.uid() = id);
 
 -- Admin can manage all profiles
-DROP POLICY IF EXISTS "Admin manage profiles" ON public.profiles;
 CREATE POLICY "Admin manage profiles" ON public.profiles
   FOR ALL TO authenticated
   USING (public.is_admin(auth.uid()))

@@ -11,6 +11,11 @@ ALTER TABLE public.test_attempts
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS longest_streak INT NOT NULL DEFAULT 0;
 
+ALTER TABLE public.test_answers
+  DROP CONSTRAINT IF EXISTS uq_test_answers_attempt_question;
+ALTER TABLE public.test_answers
+  ADD CONSTRAINT uq_test_answers_attempt_question UNIQUE (attempt_id, question_id);
+
 
 -- 2. PUBLIC QUESTIONS VIEW (Masks correct_option and explanation for in-progress attempts)
 CREATE OR REPLACE VIEW public.questions_public AS
@@ -20,11 +25,11 @@ SELECT
     topic_id,
     exam_id,
     question_text,
+    question_image,
     question_type,
     difficulty,
     marks,
     negative_marks,
-    time_allotted_seconds,
     language,
     source,
     year,
@@ -245,40 +250,34 @@ BEGIN
 
   INSERT INTO public.user_performance_summary (
     user_id,
-    total_tests_taken,
+    total_tests_completed,
     total_questions_attempted,
     total_correct,
     total_incorrect,
-    total_unattempted,
     overall_accuracy,
     average_score,
-    best_score,
-    total_time_spent_seconds,
-    updated_at
+    highest_score,
+    last_updated
   ) VALUES (
     p_user_id,
     v_total_tests,
     v_total_questions,
     v_correct_count,
     v_incorrect_count,
-    v_unattempted_count,
     ROUND(v_avg_accuracy, 2),
     ROUND(v_avg_score, 2),
     ROUND(v_best_score, 2),
-    v_total_time,
     NOW()
   )
   ON CONFLICT (user_id) DO UPDATE SET
-    total_tests_taken = EXCLUDED.total_tests_taken,
+    total_tests_completed = EXCLUDED.total_tests_completed,
     total_questions_attempted = EXCLUDED.total_questions_attempted,
     total_correct = EXCLUDED.total_correct,
     total_incorrect = EXCLUDED.total_incorrect,
-    total_unattempted = EXCLUDED.total_unattempted,
     overall_accuracy = EXCLUDED.overall_accuracy,
     average_score = EXCLUDED.average_score,
-    best_score = EXCLUDED.best_score,
-    total_time_spent_seconds = EXCLUDED.total_time_spent_seconds,
-    updated_at = NOW();
+    highest_score = EXCLUDED.highest_score,
+    last_updated = NOW();
 END;
 $$;
 
@@ -506,17 +505,19 @@ BEGIN
   END IF;
 
   IF v_profile.last_active_date = v_today_ist THEN
-    -- Already active today, return existing streak
+    -- Already active today, return existing streak (minimum 1)
+    v_new_streak := GREATEST(COALESCE(v_profile.streak_count, 1), 1);
+    v_new_longest := GREATEST(COALESCE(v_profile.longest_streak, 1), v_new_streak);
     RETURN jsonb_build_object(
-      'streak_count', COALESCE(v_profile.streak_count, 1),
-      'longest_streak', COALESCE(v_profile.longest_streak, 1),
+      'streak_count', v_new_streak,
+      'longest_streak', v_new_longest,
       'last_active_date', v_today_ist
     );
   ELSIF v_profile.last_active_date = (v_today_ist - 1) THEN
     -- Active yesterday: increment streak
-    v_new_streak := COALESCE(v_profile.streak_count, 0) + 1;
+    v_new_streak := GREATEST(COALESCE(v_profile.streak_count, 0), 0) + 1;
   ELSE
-    -- Missed more than 1 day: reset streak to 1
+    -- Missed more than 1 day or first active: set streak to 1
     v_new_streak := 1;
   END IF;
 
