@@ -1,0 +1,757 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { 
+  Upload, 
+  FileSpreadsheet, 
+  FileCode, 
+  Download, 
+  CheckCircle2, 
+  AlertCircle, 
+  AlertTriangle, 
+  ArrowLeft, 
+  Sparkles, 
+  RotateCcw, 
+  X, 
+  ArrowRight,
+  Layers,
+  Settings2,
+  Check,
+  FolderPlus,
+  Clock
+} from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { Subject, Topic, Exam } from '@/lib/types';
+import { 
+  ImportTarget,
+  DuplicateStrategy,
+  ImportQuestionRow, 
+  BulkValidationResult, 
+  BulkImportProgress,
+  ColumnMappingConfig,
+  parseRawInputWithMapping,
+  validateImportRows, 
+  executeUniversalBatchImport, 
+  downloadTemplateFile,
+  downloadErrorReportCsv,
+  detectColumnMappings
+} from '@/lib/utils/bulkImporter';
+import { ColumnMapper } from '@/components/admin/ColumnMapper';
+import { ImportValidationPanel, FilterTab } from '@/components/admin/ImportValidationPanel';
+import { QuestionPreviewTable } from '@/components/admin/QuestionPreviewTable';
+import { DuplicateReview } from '@/components/admin/DuplicateReview';
+
+type WizardStep = 'upload' | 'mapping' | 'preview';
+
+export default function BulkImportPage() {
+  const router = useRouter();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Taxonomy from Supabase
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [loadingTaxonomy, setLoadingTaxonomy] = useState(true);
+
+  // Wizard Navigation
+  const [currentStep, setCurrentStep] = useState<WizardStep>('upload');
+  const [activeInputMode, setActiveInputMode] = useState<'upload' | 'paste'>('upload');
+
+  // Input & Raw text
+  const [rawText, setRawText] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [fileType, setFileType] = useState<'csv' | 'json'>('csv');
+  const [detectedHeaders, setDetectedHeaders] = useState<string[]>([]);
+  const [columnMapping, setColumnMapping] = useState<ColumnMappingConfig>({});
+  const [sampleRawRows, setSampleRawRows] = useState<Record<string, string>[]>([]);
+
+  // Target Destination
+  const [targetType, setTargetType] = useState<ImportTarget>('bank');
+  const [practiceSetName, setPracticeSetName] = useState('New Practice Set #01');
+  const [mockTestName, setMockTestName] = useState('New Full Mock Examination');
+
+  // Fallbacks & Duplicate Strategy
+  const [fallbackExamId, setFallbackExamId] = useState('');
+  const [fallbackSubjectId, setFallbackSubjectId] = useState('');
+  const [fallbackTopicId, setFallbackTopicId] = useState('');
+  const [fallbackYear, setFallbackYear] = useState<number>(2024);
+  const [fallbackShift, setFallbackShift] = useState('Shift 1');
+  const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>('skip');
+
+  // Validation Results & Filter
+  const [parsedRows, setParsedRows] = useState<ImportQuestionRow[]>([]);
+  const [validationSummary, setValidationSummary] = useState<BulkValidationResult | null>(null);
+  const [isValidating, setIsValidating] = useState(false);
+  const [activeFilterTab, setActiveFilterTab] = useState<FilterTab>('all');
+  const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
+
+  // Execution Progress
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [importProgress, setImportProgress] = useState<BulkImportProgress | null>(null);
+  const [completedResult, setCompletedResult] = useState<{
+    successful: number;
+    failed: number;
+    skipped: number;
+    replaced: number;
+    errors: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    loadTaxonomy();
+  }, []);
+
+  const loadTaxonomy = async () => {
+    try {
+      const [sRes, tRes, eRes] = await Promise.all([
+        supabase.from('subjects').select('*').order('name', { ascending: true }),
+        supabase.from('topics').select('*').order('name', { ascending: true }),
+        supabase.from('exams').select('*').order('name', { ascending: true }),
+      ]);
+
+      if (sRes.data) {
+        setSubjects(sRes.data);
+        if (sRes.data.length > 0) setFallbackSubjectId(sRes.data[0].id);
+      }
+      if (tRes.data) setTopics(tRes.data);
+      if (eRes.data) {
+        setExams(eRes.data);
+        if (eRes.data.length > 0) setFallbackExamId(eRes.data[0].id);
+      }
+    } finally {
+      setLoadingTaxonomy(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFileName(file.name);
+    const isJson = file.name.endsWith('.json');
+    setFileType(isJson ? 'json' : 'csv');
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      setRawText(content);
+      initiateParse(content, isJson);
+    };
+    reader.readAsText(file);
+  };
+
+  const initiateParse = (content: string, isJson: boolean) => {
+    try {
+      const { rows, headers } = parseRawInputWithMapping(content, isJson, undefined, {
+        exam_id: fallbackExamId,
+        subject_id: fallbackSubjectId,
+        topic_id: fallbackTopicId,
+        year: fallbackYear,
+        shift: fallbackShift,
+        difficulty: fallbackDifficulty,
+      });
+
+      setDetectedHeaders(headers);
+      const autoMapping = detectColumnMappings(headers);
+      setColumnMapping(autoMapping);
+
+      const samples = rows.slice(0, 3).map((r) => r.raw_data || {});
+      setSampleRawRows(samples);
+
+      if (!isJson && headers.length > 0) {
+        setCurrentStep('mapping');
+      } else {
+        runValidation(rows);
+      }
+    } catch (err: any) {
+      alert(`Parse Error: ${err.message}`);
+    }
+  };
+
+  const runValidation = async (rows: ImportQuestionRow[]) => {
+    setIsValidating(true);
+    try {
+      const validated = await validateImportRows(rows, { subjects, topics, exams });
+      setParsedRows(validated.rows);
+      setValidationSummary(validated);
+
+      const validSet = new Set<number>();
+      validated.rows.forEach((r, idx) => {
+        if (r.is_valid && (duplicateStrategy !== 'skip' || !r.is_duplicate)) {
+          validSet.add(idx);
+        }
+      });
+      setSelectedIndices(validSet);
+      setCurrentStep('preview');
+    } catch (err: any) {
+      alert(`Validation error: ${err.message}`);
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
+  const handleRowChange = (index: number, field: keyof ImportQuestionRow, value: any) => {
+    const updated = [...parsedRows];
+    updated[index] = { ...updated[index], [field]: value };
+    runValidation(updated);
+  };
+
+  const handleDeleteRow = (index: number) => {
+    const updated = parsedRows.filter((_, idx) => idx !== index);
+    runValidation(updated);
+  };
+
+  const handleToggleSelect = (index: number) => {
+    const next = new Set(selectedIndices);
+    if (next.has(index)) next.delete(index);
+    else next.add(index);
+    setSelectedIndices(next);
+  };
+
+  const handleSelectAllValid = () => {
+    const validSet = new Set<number>();
+    parsedRows.forEach((r, idx) => {
+      if (r.is_valid) validSet.add(idx);
+    });
+    setSelectedIndices(validSet);
+  };
+
+  const handleDeselectAll = () => {
+    setSelectedIndices(new Set());
+  };
+
+  const handleExecuteImport = async () => {
+    const rowsToImport = parsedRows.filter((_, idx) => selectedIndices.has(idx) && parsedRows[idx].is_valid);
+    if (rowsToImport.length === 0) {
+      alert('No valid questions selected for import.');
+      return;
+    }
+
+    setIsConfirmModalOpen(false);
+    setImportProgress({
+      total: rowsToImport.length,
+      processed: 0,
+      successful: 0,
+      failed: 0,
+      skipped: 0,
+      replaced: 0,
+      current_batch: 0,
+      total_batches: Math.ceil(rowsToImport.length / 50),
+      current_step: 'Initializing batch chunking...',
+      status: 'saving',
+    });
+
+    try {
+      const result = await executeUniversalBatchImport(
+        rowsToImport,
+        targetType,
+        {
+          practice_set_title: practiceSetName,
+          practice_set_exam_id: fallbackExamId,
+          practice_set_subject_id: fallbackSubjectId,
+          practice_set_topic_id: fallbackTopicId,
+          mock_test_title: mockTestName,
+          mock_test_exam_id: fallbackExamId,
+          duplicate_strategy: duplicateStrategy,
+        },
+        (prog) => setImportProgress(prog)
+      );
+
+      setCompletedResult({
+        successful: result.successfulCount,
+        failed: result.failedCount,
+        skipped: result.skippedCount,
+        replaced: result.replacedCount,
+        errors: result.errors,
+      });
+    } catch (err: any) {
+      alert(`Import Failed: ${err.message}`);
+      setImportProgress(null);
+    }
+  };
+
+  const filteredRows = parsedRows.filter((r) => {
+    if (activeFilterTab === 'valid') return r.is_valid && !r.is_duplicate;
+    if (activeFilterTab === 'errors') return !r.is_valid;
+    if (activeFilterTab === 'duplicates') return r.is_duplicate;
+    return true;
+  });
+
+  const duplicateOnlyRows = parsedRows.filter((r) => r.is_duplicate);
+
+  return (
+    <div className="space-y-6 pb-20">
+      
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <Link
+            href="/admin/questions"
+            className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 mb-1"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Question Bank</span>
+          </Link>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            Bulk Question Import Wizard
+          </h1>
+          <p className="text-xs text-slate-500">
+            Import thousands of questions into Question Bank, Practice Sets, or Mock Tests with automatic column mapping and duplicate resolution.
+          </p>
+        </div>
+
+        {/* Template Downloads */}
+        <div className="flex items-center space-x-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => downloadTemplateFile(targetType === 'mock_test' ? 'mock_csv' : 'csv')}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+            <span>Sample CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadTemplateFile('json')}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+          >
+            <FileCode className="w-4 h-4 text-purple-600" />
+            <span>Sample JSON</span>
+          </button>
+        </div>
+      </div>
+
+      {/* --- STEP 1: UPLOAD & DESTINATION CONFIG --- */}
+      {currentStep === 'upload' && (
+        <div className="space-y-6">
+          
+          {/* Destination Target Selector */}
+          <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+            <label className="font-extrabold text-slate-900 text-xs uppercase block">
+              Select Destination Target:
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div
+                onClick={() => setTargetType('bank')}
+                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                  targetType === 'bank'
+                    ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                    : 'border-slate-200 bg-slate-50 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between font-bold text-slate-900">
+                  <span>Question Bank</span>
+                  <Layers className="w-4 h-4 text-brand-600" />
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Import directly into master question bank with tags.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setTargetType('practice_set')}
+                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                  targetType === 'practice_set'
+                    ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                    : 'border-slate-200 bg-slate-50 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between font-bold text-slate-900">
+                  <span>Practice Set</span>
+                  <FolderPlus className="w-4 h-4 text-brand-600" />
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Package questions into a 10-Q subject-wise practice set.
+                </p>
+              </div>
+
+              <div
+                onClick={() => setTargetType('mock_test')}
+                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                  targetType === 'mock_test'
+                    ? 'border-amber-500 bg-amber-50/50 shadow-sm'
+                    : 'border-slate-200 bg-slate-50 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between font-bold text-slate-900">
+                  <span>Complete Mock Test</span>
+                  <Clock className="w-4 h-4 text-amber-600" />
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Auto-create sections and build full mock exam.
+                </p>
+              </div>
+            </div>
+
+            {targetType === 'practice_set' && (
+              <div className="pt-2">
+                <label className="font-bold text-slate-700 text-xs block mb-1">
+                  Practice Set Title:
+                </label>
+                <input
+                  type="text"
+                  value={practiceSetName}
+                  onChange={(e) => setPracticeSetName(e.target.value)}
+                  placeholder="e.g. Biology Genetics Practice Set #01"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
+                />
+              </div>
+            )}
+
+            {targetType === 'mock_test' && (
+              <div className="pt-2">
+                <label className="font-bold text-slate-700 text-xs block mb-1">
+                  Mock Test Title:
+                </label>
+                <input
+                  type="text"
+                  value={mockTestName}
+                  onChange={(e) => setMockTestName(e.target.value)}
+                  placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Upload Dropzone & Defaults Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b pb-3 text-xs">
+                <div className="flex items-center space-x-2 font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setActiveInputMode('upload')}
+                    className={`px-3 py-1.5 rounded-xl transition-all ${
+                      activeInputMode === 'upload' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Upload CSV / JSON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInputMode('paste')}
+                    className={`px-3 py-1.5 rounded-xl transition-all ${
+                      activeInputMode === 'paste' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Paste Structured Text
+                  </button>
+                </div>
+              </div>
+
+              {activeInputMode === 'upload' ? (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-10 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-3"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
+                    <Upload className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-slate-800">
+                      {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV / JSON File Here'}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      Supports large batches of questions. Pre-flight verification catches errors before database insertion.
+                    </p>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".csv,.json,.txt"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <textarea
+                    rows={8}
+                    value={rawText}
+                    onChange={(e) => setRawText(e.target.value)}
+                    placeholder="Paste CSV text with headers or JSON array of questions..."
+                    className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 font-mono text-xs focus:bg-white focus:ring-2 focus:ring-brand-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => initiateParse(rawText, rawText.trim().startsWith('[') || rawText.trim().startsWith('{'))}
+                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 ml-auto"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Parse & Proceed to Mapping</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Default Fallback Settings */}
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3.5 text-xs">
+              <div className="flex items-center space-x-2 text-slate-900 font-extrabold border-b pb-3">
+                <Settings2 className="w-4 h-4 text-brand-600" />
+                <span>Fallback Defaults</span>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Target Exam (Fallback)</label>
+                <select
+                  value={fallbackExamId}
+                  onChange={(e) => setFallbackExamId(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
+                >
+                  {exams.map((e) => (
+                    <option key={e.id} value={e.id}>{e.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Subject (Fallback)</label>
+                <select
+                  value={fallbackSubjectId}
+                  onChange={(e) => setFallbackSubjectId(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
+                >
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">PYQ Year</label>
+                  <input
+                    type="number"
+                    value={fallbackYear}
+                    onChange={(e) => setFallbackYear(parseInt(e.target.value, 10))}
+                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Shift</label>
+                  <input
+                    type="text"
+                    value={fallbackShift}
+                    onChange={(e) => setFallbackShift(e.target.value)}
+                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- STEP 2: COLUMN MAPPING --- */}
+      {currentStep === 'mapping' && (
+        <div className="space-y-4">
+          <ColumnMapper
+            detectedHeaders={detectedHeaders}
+            mapping={columnMapping}
+            onChangeMapping={setColumnMapping}
+            sampleRows={sampleRawRows}
+          />
+
+          <div className="flex items-center justify-between pt-2">
+            <button
+              type="button"
+              onClick={() => setCurrentStep('upload')}
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center space-x-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Upload</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const { rows } = parseRawInputWithMapping(rawText, fileType === 'json', columnMapping, {
+                  exam_id: fallbackExamId,
+                  subject_id: fallbackSubjectId,
+                  topic_id: fallbackTopicId,
+                  year: fallbackYear,
+                  shift: fallbackShift,
+                  difficulty: fallbackDifficulty,
+                });
+                runValidation(rows);
+              }}
+              className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5"
+            >
+              <span>Validate ({detectedHeaders.length} Columns Mapped)</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --- STEP 3: PREVIEW & INGESTION --- */}
+      {currentStep === 'preview' && validationSummary && (
+        <div className="space-y-6">
+          
+          <ImportValidationPanel
+            summary={validationSummary}
+            activeFilterTab={activeFilterTab}
+            onChangeFilterTab={setActiveFilterTab}
+            selectedCount={selectedIndices.size}
+            onSelectAllValid={handleSelectAllValid}
+            onDeselectAll={handleDeselectAll}
+            onProceedImport={() => setIsConfirmModalOpen(true)}
+          />
+
+          {duplicateOnlyRows.length > 0 && (
+            <DuplicateReview
+              duplicateRows={duplicateOnlyRows}
+              strategy={duplicateStrategy}
+              onChangeStrategy={setDuplicateStrategy}
+            />
+          )}
+
+          <QuestionPreviewTable
+            rows={filteredRows}
+            selectedIndices={selectedIndices}
+            onToggleSelect={handleToggleSelect}
+            onToggleSelectAll={(sel) => (sel ? handleSelectAllValid() : handleDeselectAll())}
+            onRowChange={handleRowChange}
+            onDeleteRow={handleDeleteRow}
+            totalFilteredCount={parsedRows.length}
+          />
+
+          <div className="flex items-center justify-between pt-2 border-t">
+            <button
+              type="button"
+              onClick={() => setCurrentStep('mapping')}
+              className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center space-x-1.5"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Adjust Column Mapping</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={selectedIndices.size === 0}
+              onClick={() => setIsConfirmModalOpen(true)}
+              className="px-7 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 transition-all"
+            >
+              <Check className="w-4 h-4" />
+              <span>Start Database Import ({selectedIndices.size} Questions)</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {isConfirmModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5">
+            <h3 className="text-lg font-black text-slate-900 border-b pb-3">
+              Confirm Ingestion ({selectedIndices.size} Questions)
+            </h3>
+            <div className="space-y-3 text-xs text-slate-600">
+              <p>You are about to insert verified questions and associated option records into:</p>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold space-y-1 text-slate-800">
+                <div>Target: <span className="text-brand-600 uppercase">{targetType.replace('_', ' ')}</span></div>
+                {targetType === 'practice_set' && <div>Set Name: {practiceSetName}</div>}
+                {targetType === 'mock_test' && <div>Test Name: {mockTestName}</div>}
+                <div>Duplicate Rule: <span className="text-amber-700 uppercase">{duplicateStrategy}</span></div>
+              </div>
+            </div>
+            <div className="flex justify-end space-x-2 pt-3 border-t">
+              <button
+                type="button"
+                onClick={() => setIsConfirmModalOpen(false)}
+                className="px-4 py-2 font-bold text-slate-600 text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleExecuteImport}
+                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20"
+              >
+                Start Database Import
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Progress & Summary Modal */}
+      {importProgress && (
+        <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6 text-center">
+            {importProgress.status === 'saving' ? (
+              <div className="space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto animate-spin">
+                  <RotateCcw className="w-7 h-7" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-lg font-black text-slate-900">Ingesting Question Bank Data</h4>
+                  <p className="text-xs text-slate-500">{importProgress.current_step}</p>
+                </div>
+                <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                  <div
+                    className="bg-brand-600 h-full transition-all duration-300 rounded-full"
+                    style={{ width: `${Math.round((importProgress.processed / importProgress.total) * 100)}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-xs font-bold text-slate-500">
+                  <span>Batch {importProgress.current_batch} of {importProgress.total_batches}</span>
+                  <span>{importProgress.processed} / {importProgress.total}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="text-lg font-black text-slate-900">Import Complete!</h4>
+                  <p className="text-xs text-slate-500">All questions successfully committed.</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 font-semibold text-slate-700">
+                  <div className="flex justify-between">
+                    <span>Successfully Imported:</span>
+                    <strong className="text-emerald-700 font-bold">{completedResult?.successful || 0}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Skipped (Duplicates):</span>
+                    <strong className="text-amber-700 font-bold">{completedResult?.skipped || 0}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Replaced:</span>
+                    <strong className="text-brand-700 font-bold">{completedResult?.replaced || 0}</strong>
+                  </div>
+                </div>
+                <div className="space-y-2 pt-2">
+                  <Link
+                    href={targetType === 'practice_set' ? '/admin/practice-sets' : targetType === 'mock_test' ? '/admin/mock-tests' : '/admin/questions'}
+                    className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs block text-center"
+                  >
+                    View in {targetType === 'practice_set' ? 'Practice Sets' : targetType === 'mock_test' ? 'Mock Tests' : 'Question Bank'}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImportProgress(null);
+                      setCurrentStep('upload');
+                      setRawText('');
+                      setFileName('');
+                      setParsedRows([]);
+                    }}
+                    className="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50"
+                  >
+                    Import Another File
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
