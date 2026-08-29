@@ -403,6 +403,32 @@ function MockTestAttemptInner() {
           });
 
           await supabase.from('test_answers').insert(answersPayload);
+
+          const qAttemptsPayload = questions
+            .filter((q) => currentAnswers[q.id]?.selectedOption)
+            .map((q) => {
+              const a = currentAnswers[q.id];
+              return {
+                user_id: profile.id,
+                question_id: q.id,
+                selected_option: a.selectedOption,
+                is_correct: a.selectedOption === q.correct_option,
+                time_spent_seconds: a.timeSpentSeconds || 0,
+                source: 'mock_test',
+                subject_id: q.subject_id || null,
+                topic_id: q.topic_id || null,
+                exam_id: test.exam_id || q.exam_id || null,
+                attempt_id: attemptId,
+              };
+            });
+
+          if (qAttemptsPayload.length > 0) {
+            try {
+              await supabase.from('question_attempts').insert(qAttemptsPayload);
+            } catch (qErr) {
+              console.error('Error inserting question_attempts for mock test:', qErr);
+            }
+          }
         }
       }
 

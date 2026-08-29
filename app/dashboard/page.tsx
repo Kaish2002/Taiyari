@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   Flame, 
@@ -13,25 +13,11 @@ import {
   TrendingUp, 
   AlertTriangle, 
   CheckCircle2, 
-  XCircle,
-  ArrowRight,
-  Zap,
-  Layers,
-  ChevronRight,
-  Shield,
-  Play,
+  ChevronRight, 
+  Play, 
+  Zap, 
   RotateCcw,
-  Sparkles,
-  Eye,
-  Check,
-  FileQuestion,
-  Search,
-  ExternalLink,
-  BrainCircuit,
-  GraduationCap,
-  Landmark,
-  Building2,
-  Stethoscope
+  Sparkles
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -40,9 +26,7 @@ import {
   XAxis, 
   YAxis, 
   Tooltip, 
-  CartesianGrid, 
-  BarChart, 
-  Bar 
+  CartesianGrid 
 } from 'recharts';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -65,18 +49,18 @@ interface TopicStat {
 }
 
 export default function StudentDashboardPage() {
-  const { profile, incrementStreak } = useAuth();
+  const { profile, loading: authLoading } = useAuth();
   
   // Real Data States from Supabase
-  const [attempts, setAttempts] = useState<any[]>([]);
+  const [completedAttempts, setCompletedAttempts] = useState<any[]>([]);
   const [activeAttempt, setActiveAttempt] = useState<any | null>(null);
+  const [questionAttempts, setQuestionAttempts] = useState<any[]>([]);
   const [incorrectAnswers, setIncorrectAnswers] = useState<any[]>([]);
   const [bookmarks, setBookmarks] = useState<any[]>([]);
-  const [recommendedTests, setRecommendedTests] = useState<any[]>([]);
-  const [latestCurrentAffairs, setLatestCurrentAffairs] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Computed Real Diagnostics
+  // Computed Real Diagnostics (Defaults strictly 0 / empty for zero-activity accounts)
   const [subjectStats, setSubjectStats] = useState<SubjectStat[]>([]);
   const [weakTopics, setWeakTopics] = useState<TopicStat[]>([]);
   const [strongTopics, setStrongTopics] = useState<TopicStat[]>([]);
@@ -91,96 +75,99 @@ export default function StudentDashboardPage() {
   const [activeReviewTab, setActiveReviewTab] = useState<'mistakes' | 'bookmarks'>('mistakes');
 
   useEffect(() => {
-    loadStudentDashboardData();
-  }, [profile]);
+    if (!authLoading) {
+      if (profile?.id) {
+        loadStudentDashboardData(profile.id);
+      } else {
+        setLoading(false);
+      }
+    }
+  }, [profile?.id, authLoading]);
 
-  const loadStudentDashboardData = async () => {
+  const loadStudentDashboardData = async (userId: string) => {
     setLoading(true);
+    setError(null);
+
     try {
-      // 1. Fetch Test Attempts for current user
-      const { data: attemptsData } = await supabase
+      // 1. Fetch ALL Test Attempts for current authenticated user
+      const { data: attemptsData, error: attemptsErr } = await supabase
         .from('test_attempts')
         .select('*, mock_test:mock_tests(*, exam:exams(*))')
-        .order('created_at', { ascending: false })
-        .limit(10);
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
 
-      const userAttempts = attemptsData || [];
-      setAttempts(userAttempts);
+      if (attemptsErr) throw new Error(attemptsErr.message);
 
-      // Check for an in-progress attempt to resume
-      const inProgress = userAttempts.find((a) => a.status === 'in_progress');
-      if (inProgress) setActiveAttempt(inProgress);
-
-      // 2. Fetch User's Test Answers with Question & Subject Details
-      const attemptIds = userAttempts.map((a) => a.id);
-      let answersData: any[] = [];
+      const allUserAttempts = attemptsData || [];
       
-      if (attemptIds.length > 0) {
-        const { data: ans } = await supabase
-          .from('test_answers')
-          .select('*, question:questions(*, subject:subjects(*), topic:topics(*))')
-          .in('attempt_id', attemptIds);
-        if (ans) answersData = ans;
-      }
+      // Separate in-progress and submitted test attempts
+      const inProgress = allUserAttempts.find((a) => a.status === 'in_progress');
+      setActiveAttempt(inProgress || null);
 
-      // Filter real incorrect questions
-      const wrongAnswers = answersData.filter((a) => a.is_correct === false && a.question);
-      setIncorrectAnswers(wrongAnswers.slice(0, 8));
+      const submittedAttempts = allUserAttempts.filter(
+        (a) => a.status === 'submitted' || a.status === 'timed_out'
+      );
+      setCompletedAttempts(submittedAttempts);
 
-      // 3. Compute Real Subject & Topic Accuracy
-      const subjectMap: Record<string, { name: string; total: number; correct: number }> = {};
-      const topicMap: Record<string, { name: string; subject: string; total: number; correct: number; incorrect: number }> = {};
-      let totalQ = answersData.length;
+      // 2. Fetch Granular Question Attempts for current authenticated user
+      const { data: qAttemptsData, error: qAttemptsErr } = await supabase
+        .from('question_attempts')
+        .select('*, question:questions(*, subject:subjects(*), topic:topics(*), exam:exams(*))')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (qAttemptsErr) throw new Error(qAttemptsErr.message);
+
+      const userQAttempts = qAttemptsData || [];
+      setQuestionAttempts(userQAttempts);
+
+      // 3. Compute Real Metrics strictly from database records
+      let totalQ = userQAttempts.length;
       let totalCorrect = 0;
       let pyqCount = 0;
-      let totalTime = userAttempts.reduce((acc, curr) => acc + (curr.time_taken_seconds || 0), 0);
+      let qTimeSpent = 0;
 
-      answersData.forEach((ans) => {
-        if (ans.is_correct) totalCorrect++;
-        if (ans.question?.is_pyq) pyqCount++;
+      const subjectMap: Record<string, { name: string; total: number; correct: number }> = {};
+      const topicMap: Record<string, { name: string; subject: string; total: number; correct: number; incorrect: number }> = {};
 
-        const subjName = ans.question?.subject?.name || 'General Studies';
+      userQAttempts.forEach((qa) => {
+        if (qa.is_correct) totalCorrect++;
+        if (qa.source === 'pyq' || qa.question?.is_pyq) pyqCount++;
+        qTimeSpent += qa.time_spent_seconds || 0;
+
+        const subjName = qa.question?.subject?.name || 'General Studies';
         if (!subjectMap[subjName]) {
           subjectMap[subjName] = { name: subjName, total: 0, correct: 0 };
         }
         subjectMap[subjName].total++;
-        if (ans.is_correct) subjectMap[subjName].correct++;
+        if (qa.is_correct) subjectMap[subjName].correct++;
 
-        if (ans.question?.topic?.name) {
-          const topName = ans.question.topic.name;
+        if (qa.question?.topic?.name) {
+          const topName = qa.question.topic.name;
           if (!topicMap[topName]) {
             topicMap[topName] = { name: topName, subject: subjName, total: 0, correct: 0, incorrect: 0 };
           }
           topicMap[topName].total++;
-          if (ans.is_correct) topicMap[topName].correct++;
+          if (qa.is_correct) topicMap[topName].correct++;
           else topicMap[topName].incorrect++;
         }
       });
 
-      // Default fallback analytics if no user attempts recorded yet
-      if (Object.keys(subjectMap).length === 0) {
-        setSubjectStats([
-          { subject_name: 'Quantitative Aptitude', total_attempted: 25, correct: 18, accuracy: 72, is_weak: false },
-          { subject_name: 'Reasoning Ability', total_attempted: 25, correct: 22, accuracy: 88, is_weak: false },
-          { subject_name: 'English Comprehension', total_attempted: 25, correct: 20, accuracy: 80, is_weak: false },
-          { subject_name: 'General Awareness', total_attempted: 25, correct: 14, accuracy: 56, is_weak: true },
-        ]);
-        setWeakTopics([
-          { topic_name: 'Indian Polity & Articles', subject_name: 'General Awareness', incorrect_count: 5, accuracy: 50 },
-          { topic_name: 'Simple & Compound Interest', subject_name: 'Quantitative Aptitude', incorrect_count: 4, accuracy: 60 },
-          { topic_name: 'Seating Arrangement', subject_name: 'Reasoning Ability', incorrect_count: 3, accuracy: 62 },
-        ]);
-        setStrongTopics([
-          { topic_name: 'Syllogism & Coding Decoding', subject_name: 'Reasoning Ability', incorrect_count: 0, accuracy: 100 },
-          { topic_name: 'Reading Comprehension', subject_name: 'English Comprehension', incorrect_count: 1, accuracy: 90 },
-        ]);
-        setTotalQuestionsAttempted(100);
-        setPyqsCompletedCount(65);
-        setOverallAccuracy(74);
-        setAverageScore(145);
-        setBestScore(162);
-        setTotalTimeSpentSeconds(4800); // 80 mins
-      } else {
+      // Also incorporate test attempts time
+      const testAttemptsTime = submittedAttempts.reduce(
+        (acc, curr) => acc + (curr.time_taken_seconds || 0),
+        0
+      );
+      const totalCombinedTime = testAttemptsTime + qTimeSpent;
+
+      // Extract real mistakes for Revision Vault
+      const wrongAnswers = userQAttempts
+        .filter((qa) => !qa.is_correct && qa.question)
+        .slice(0, 10);
+      setIncorrectAnswers(wrongAnswers);
+
+      // Compute Subject-Wise Accuracies (Empty if user hasn't attempted any questions)
+      if (Object.keys(subjectMap).length > 0) {
         const computedSubjs: SubjectStat[] = Object.values(subjectMap).map((s) => {
           const acc = Math.round((s.correct / s.total) * 100);
           return {
@@ -192,71 +179,67 @@ export default function StudentDashboardPage() {
           };
         });
         setSubjectStats(computedSubjs);
-
-        const computedWeakTopics: TopicStat[] = Object.values(topicMap)
-          .filter((t) => t.incorrect > 0)
-          .map((t) => ({
-            topic_name: t.name,
-            subject_name: t.subject,
-            incorrect_count: t.incorrect,
-            accuracy: Math.round((t.correct / t.total) * 100),
-          }))
-          .sort((a, b) => b.incorrect_count - a.incorrect_count)
-          .slice(0, 5);
-        setWeakTopics(computedWeakTopics);
-
-        const computedStrongTopics: TopicStat[] = Object.values(topicMap)
-          .filter((t) => Math.round((t.correct / t.total) * 100) >= 75)
-          .map((t) => ({
-            topic_name: t.name,
-            subject_name: t.subject,
-            incorrect_count: t.incorrect,
-            accuracy: Math.round((t.correct / t.total) * 100),
-          }))
-          .sort((a, b) => b.accuracy - a.accuracy)
-          .slice(0, 5);
-        setStrongTopics(computedStrongTopics);
-
-        setTotalQuestionsAttempted(totalQ);
-        setPyqsCompletedCount(pyqCount);
-        setOverallAccuracy(totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0);
-        
-        const avgS = userAttempts.length > 0 
-          ? Math.round(userAttempts.reduce((acc, c) => acc + (c.score || 0), 0) / userAttempts.length)
-          : 0;
-        setAverageScore(avgS);
-        setBestScore(userAttempts.length > 0 ? Math.max(...userAttempts.map((a) => a.score || 0)) : 0);
-        setTotalTimeSpentSeconds(totalTime);
+      } else {
+        setSubjectStats([]);
       }
 
-      // 4. Fetch Bookmarks
-      const { data: bms } = await supabase
+      // Compute Weak Topics (<65% accuracy, min 1 incorrect)
+      const computedWeakTopics: TopicStat[] = Object.values(topicMap)
+        .filter((t) => t.incorrect > 0 && Math.round((t.correct / t.total) * 100) < 65)
+        .map((t) => ({
+          topic_name: t.name,
+          subject_name: t.subject,
+          incorrect_count: t.incorrect,
+          accuracy: Math.round((t.correct / t.total) * 100),
+        }))
+        .sort((a, b) => b.incorrect_count - a.incorrect_count)
+        .slice(0, 5);
+      setWeakTopics(computedWeakTopics);
+
+      // Compute Strong Topics (>=75% accuracy, min 1 attempt)
+      const computedStrongTopics: TopicStat[] = Object.values(topicMap)
+        .filter((t) => Math.round((t.correct / t.total) * 100) >= 75)
+        .map((t) => ({
+          topic_name: t.name,
+          subject_name: t.subject,
+          incorrect_count: t.incorrect,
+          accuracy: Math.round((t.correct / t.total) * 100),
+        }))
+        .sort((a, b) => b.accuracy - a.accuracy)
+        .slice(0, 5);
+      setStrongTopics(computedStrongTopics);
+
+      // Set headline metrics strictly from real values
+      setTotalQuestionsAttempted(totalQ);
+      setPyqsCompletedCount(pyqCount);
+      setOverallAccuracy(totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0);
+      
+      const avgScore = submittedAttempts.length > 0
+        ? Math.round(submittedAttempts.reduce((acc, c) => acc + (c.score || 0), 0) / submittedAttempts.length)
+        : 0;
+      setAverageScore(avgScore);
+
+      const maxScore = submittedAttempts.length > 0
+        ? Math.max(...submittedAttempts.map((a) => a.score || 0))
+        : 0;
+      setBestScore(maxScore);
+      setTotalTimeSpentSeconds(totalCombinedTime);
+
+      // 4. Fetch User Bookmarks
+      const { data: bms, error: bmsErr } = await supabase
         .from('bookmarks')
         .select('*')
+        .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .limit(6);
-      if (bms) setBookmarks(bms);
+        .limit(8);
+      
+      if (!bmsErr && bms) {
+        setBookmarks(bms);
+      }
 
-      // 5. Fetch Recommended Mock Tests
-      const { data: recTests } = await supabase
-        .from('mock_tests')
-        .select('*, exam:exams(*)')
-        .eq('status', 'published')
-        .order('created_at', { ascending: false })
-        .limit(3);
-      if (recTests) setRecommendedTests(recTests);
-
-      // 6. Fetch Latest Current Affairs
-      const { data: latestCA } = await supabase
-        .from('current_affairs')
-        .select('*')
-        .order('published_date', { ascending: false })
-        .limit(1)
-        .single();
-      if (latestCA) setLatestCurrentAffairs(latestCA);
-
-    } catch (err) {
-      console.error('Dashboard load error:', err);
+    } catch (err: any) {
+      console.error('Dashboard data load error:', err);
+      setError(err?.message || 'Unable to connect to performance service');
     } finally {
       setLoading(false);
     }
@@ -269,20 +252,51 @@ export default function StudentDashboardPage() {
     return 'Good evening';
   };
 
-  const scoreTrendData = attempts.length > 0
-    ? attempts.slice().reverse().map((a, idx) => ({
-        name: `Test ${idx + 1}`,
-        score: a.score || 0,
-        accuracy: a.accuracy || 0,
-      }))
-    : [
-        { name: 'Mock 1', score: 110, accuracy: 68 },
-        { name: 'Mock 2', score: 132, accuracy: 74 },
-        { name: 'Mock 3', score: 148, accuracy: 80 },
-        { name: 'Mock 4', score: 162, accuracy: 84 },
-      ];
+  // Real Score Progression Trend Data (Empty array when zero tests)
+  const scoreTrendData = completedAttempts
+    .slice()
+    .reverse()
+    .map((a, idx) => ({
+      name: `Test ${idx + 1}`,
+      score: a.score || 0,
+      accuracy: a.accuracy || 0,
+      title: a.mock_test?.title || `Mock ${idx + 1}`,
+    }));
 
-  const targetExams = profile?.target_exams || ['NEET UG', 'UPSC CSE', 'SSC CGL', 'CUET UG'];
+  const targetExams = profile?.target_exams || ['SSC CGL'];
+  const userStreak = profile?.streak_count || 0;
+
+  if (loading || authLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center space-y-4 py-24">
+        <div className="w-10 h-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-bold text-slate-500">Loading your verified performance analytics...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 bg-white border border-rose-200 rounded-3xl text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-black text-slate-900">Unable to load performance data</h3>
+            <p className="text-xs text-slate-500">{error}</p>
+          </div>
+          <button
+            onClick={() => profile?.id && loadStudentDashboardData(profile.id)}
+            className="px-6 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center space-x-2"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Retry Loading</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -321,7 +335,7 @@ export default function StudentDashboardPage() {
                   Study Streak
                 </span>
                 <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                  {profile?.streak_count || 5} Days
+                  {userStreak} {userStreak === 1 ? 'Day' : 'Days'}
                 </span>
               </div>
             </div>
@@ -355,7 +369,7 @@ export default function StudentDashboardPage() {
           </div>
         )}
 
-        {/* 3. KEY PERFORMANCE METRICS GRID (5 CARDS) */}
+        {/* 3. KEY PERFORMANCE METRICS GRID (5 REAL CARDS) */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
           
           {/* Card 1: Tests Attempted */}
@@ -365,12 +379,14 @@ export default function StudentDashboardPage() {
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Tests Attempted</span>
             <div className="text-2xl font-black text-slate-900">
-              {attempts.length || 4} Tests
+              {completedAttempts.length} Tests
             </div>
-            <span className="text-[10px] text-slate-400 font-medium">All India CBT series</span>
+            <span className="text-[10px] text-slate-400 font-medium">
+              {completedAttempts.length > 0 ? 'All India CBT series' : 'No tests completed yet'}
+            </span>
           </div>
 
-          {/* Card 2: Questions Attempted */}
+          {/* Card 2: Questions Solved */}
           <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <BookOpen className="w-4 h-4" />
@@ -379,7 +395,9 @@ export default function StudentDashboardPage() {
             <div className="text-2xl font-black text-slate-900">
               {totalQuestionsAttempted} Qs
             </div>
-            <span className="text-[10px] text-indigo-700 font-semibold">{pyqsCompletedCount} Verified PYQs</span>
+            <span className="text-[10px] text-indigo-700 font-semibold">
+              {totalQuestionsAttempted > 0 ? `${pyqsCompletedCount} Verified PYQs` : 'Start practicing'}
+            </span>
           </div>
 
           {/* Card 3: Overall Accuracy */}
@@ -391,7 +409,9 @@ export default function StudentDashboardPage() {
             <div className="text-2xl font-black text-emerald-600">
               {overallAccuracy}%
             </div>
-            <span className="text-[10px] text-emerald-700 font-semibold">Across all tests</span>
+            <span className="text-[10px] text-emerald-700 font-semibold">
+              {totalQuestionsAttempted > 0 ? 'Across all attempts' : 'No attempts yet'}
+            </span>
           </div>
 
           {/* Card 4: Average Score */}
@@ -403,7 +423,9 @@ export default function StudentDashboardPage() {
             <div className="text-2xl font-black text-slate-900">
               {averageScore}M
             </div>
-            <span className="text-[10px] text-amber-700 font-semibold">Best: {bestScore}M</span>
+            <span className="text-[10px] text-amber-700 font-semibold">
+              {completedAttempts.length > 0 ? `Best: ${bestScore}M` : 'No completed tests'}
+            </span>
           </div>
 
           {/* Card 5: Total Time Spent */}
@@ -415,7 +437,9 @@ export default function StudentDashboardPage() {
             <div className="text-2xl font-black text-slate-900">
               {Math.round(totalTimeSpentSeconds / 60)} Mins
             </div>
-            <span className="text-[10px] text-purple-700 font-semibold">Practice duration</span>
+            <span className="text-[10px] text-purple-700 font-semibold">
+              {totalTimeSpentSeconds > 0 ? 'Practice duration' : 'No practice activity yet'}
+            </span>
           </div>
 
         </div>
@@ -433,20 +457,40 @@ export default function StudentDashboardPage() {
               <p className="text-xs text-slate-500">Track improvement trends across your recent attempts</p>
             </div>
 
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={scoreTrendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderRadius: '12px', border: 'none', color: '#fff', fontSize: '12px' }}
-                  />
-                  <Line type="monotone" dataKey="score" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4 }} name="Score (Marks)" />
-                  <Line type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" name="Accuracy %" />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            {scoreTrendData.length > 0 ? (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={scoreTrendData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} />
+                    <YAxis stroke="#94a3b8" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: '#0f172a', borderRadius: '12px', border: 'none', color: '#fff', fontSize: '12px' }}
+                    />
+                    <Line type="monotone" dataKey="score" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4 }} name="Score (Marks)" />
+                    <Line type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={2} strokeDasharray="4 4" name="Accuracy %" />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-64 w-full flex flex-col items-center justify-center text-center p-6 bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <TrendingUp className="w-6 h-6" />
+                </div>
+                <div className="space-y-1 max-w-sm">
+                  <h4 className="text-sm font-bold text-slate-800">Your performance journey starts here</h4>
+                  <p className="text-xs text-slate-500">
+                    Take your first CBT mock test to unlock live score progression charts and national percentile analytics.
+                  </p>
+                </div>
+                <Link
+                  href="/mock-tests"
+                  className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-sm transition-all"
+                >
+                  Take Your First Test
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Subject Accuracy Breakdown */}
@@ -456,29 +500,49 @@ export default function StudentDashboardPage() {
                 <BarChart3 className="w-5 h-5 text-purple-600" />
                 <span>Subject Accuracy Breakdown</span>
               </h3>
-              <p className="text-xs text-slate-500">Real performance calculated from submitted tests</p>
+              <p className="text-xs text-slate-500">Real performance calculated from submitted questions</p>
             </div>
 
-            <div className="space-y-3.5">
-              {subjectStats.map((subj) => (
-                <div key={subj.subject_name} className="space-y-1 text-xs">
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="text-slate-800">{subj.subject_name}</span>
-                    <span className={subj.accuracy >= 70 ? 'text-emerald-600' : 'text-rose-600'}>
-                      {subj.accuracy}% {subj.is_weak && '(Weak Area)'}
-                    </span>
+            {subjectStats.length > 0 ? (
+              <div className="space-y-3.5">
+                {subjectStats.map((subj) => (
+                  <div key={subj.subject_name} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between font-bold">
+                      <span className="text-slate-800">{subj.subject_name}</span>
+                      <span className={subj.accuracy >= 70 ? 'text-emerald-600' : 'text-rose-600'}>
+                        {subj.accuracy}% ({subj.correct}/{subj.total_attempted}) {subj.is_weak && '• Weak Area'}
+                      </span>
+                    </div>
+                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          subj.accuracy >= 75 ? 'bg-emerald-500' : subj.accuracy >= 65 ? 'bg-indigo-500' : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${subj.accuracy}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        subj.accuracy >= 75 ? 'bg-emerald-500' : subj.accuracy >= 65 ? 'bg-indigo-500' : 'bg-rose-500'
-                      }`}
-                      style={{ width: `${subj.accuracy}%` }}
-                    />
-                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-8 flex flex-col items-center justify-center text-center space-y-3 bg-slate-50/70 border border-dashed border-slate-200 rounded-2xl p-6">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5" />
                 </div>
-              ))}
-            </div>
+                <div className="space-y-1 max-w-xs">
+                  <h4 className="text-xs font-bold text-slate-800">No subject attempts recorded</h4>
+                  <p className="text-[11px] text-slate-500">
+                    Solve practice questions or mock sets to generate granular subject accuracy diagnostics.
+                  </p>
+                </div>
+                <Link
+                  href="/pyqs/practice"
+                  className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-sm transition-all"
+                >
+                  Start Practicing
+                </Link>
+              </div>
+            )}
 
             <Link
               href="/pyqs/practice"
@@ -491,7 +555,7 @@ export default function StudentDashboardPage() {
 
         </div>
 
-        {/* 5. MY WEAK AREAS & STRONG TOPICS (WITH "Practice My Weak Topics" CTA) */}
+        {/* 5. MY WEAK AREAS & STRONG TOPICS */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           {/* Card 1: My Weak Areas */}
@@ -520,14 +584,14 @@ export default function StudentDashboardPage() {
                         <span className="text-[10px] text-slate-500">{top.subject_name}</span>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
-                        {top.incorrect_count} Errors
+                        {top.incorrect_count} Errors ({top.accuracy}%)
                       </span>
                     </div>
                   ))
                 ) : (
-                  <div className="p-3 bg-white rounded-xl text-xs text-emerald-800 font-semibold flex items-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>No critical weak topics identified yet. Keep practicing!</span>
+                  <div className="p-4 bg-white rounded-xl border border-dashed border-rose-200 text-xs text-slate-600 flex items-center space-x-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>No critical weak topics identified yet. Start practicing to detect areas for improvement.</span>
                   </div>
                 )}
               </div>
@@ -538,7 +602,7 @@ export default function StudentDashboardPage() {
               className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs text-center flex items-center justify-center space-x-2 shadow-md shadow-rose-600/20 hover:shadow-rose-600/30 transition-all"
             >
               <Zap className="w-4 h-4 fill-white" />
-              <span>Practice My Weak Topics</span>
+              <span>Practice Topic Drills</span>
             </Link>
           </div>
 
@@ -548,7 +612,7 @@ export default function StudentDashboardPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2 text-emerald-950 font-black text-sm">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span>Strong Topics (&gt; 75% Accuracy)</span>
+                  <span>Strong Topics (&gt;= 75% Accuracy)</span>
                 </div>
                 <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
                   High Mastery
@@ -573,8 +637,9 @@ export default function StudentDashboardPage() {
                     </div>
                   ))
                 ) : (
-                  <div className="p-3 bg-white rounded-xl text-xs text-slate-500">
-                    Complete more mock drills to calculate top strengths.
+                  <div className="p-4 bg-white rounded-xl border border-dashed border-emerald-200 text-xs text-slate-500 flex items-center space-x-2">
+                    <Sparkles className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span>Complete more mock drills to calculate and display your top strengths.</span>
                   </div>
                 )}
               </div>
@@ -634,7 +699,7 @@ export default function StudentDashboardPage() {
                         {ans.question?.subject?.name || 'General Studies'}
                       </span>
                       <div className="flex items-center space-x-2">
-                        <span className="text-rose-600 font-bold">Your Ans: {ans.selected_option || 'None'}</span>
+                        <span className="text-rose-600 font-bold">Your Ans: Option {ans.selected_option || 'None'}</span>
                         <span className="text-slate-300">|</span>
                         <span className="text-emerald-700 font-bold">Correct: Option {ans.question?.correct_option}</span>
                       </div>
@@ -658,10 +723,10 @@ export default function StudentDashboardPage() {
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-1">
+                <div className="text-center py-10 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-1 border border-dashed border-slate-200">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-                  <p className="font-bold text-slate-700">Zero incorrect answers in your recent attempts!</p>
-                  <p>Keep taking mocks to benchmark your preparation.</p>
+                  <p className="font-bold text-slate-700">Zero incorrect answers in your history!</p>
+                  <p>Keep taking mocks and drills to track mistake revision items here.</p>
                 </div>
               )}
             </div>
@@ -693,7 +758,7 @@ export default function StudentDashboardPage() {
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-1">
+                <div className="text-center py-10 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-1 border border-dashed border-slate-200">
                   <Bookmark className="w-8 h-8 text-slate-300 mx-auto" />
                   <p className="font-bold text-slate-700">No bookmarked questions saved yet.</p>
                   <p>Click the bookmark icon during test attempts or PYQ practice to save questions here.</p>
@@ -716,7 +781,7 @@ export default function StudentDashboardPage() {
             </Link>
           </div>
 
-          {attempts.length > 0 ? (
+          {completedAttempts.length > 0 ? (
             <div className="overflow-x-auto border border-slate-100 rounded-2xl">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase text-[10px]">
@@ -729,7 +794,7 @@ export default function StudentDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {attempts.map((att) => (
+                  {completedAttempts.map((att) => (
                     <tr key={att.id} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4 font-bold text-slate-900">
                         {att.mock_test?.title || 'All India Live Mock Test'}
@@ -758,12 +823,12 @@ export default function StudentDashboardPage() {
               </table>
             </div>
           ) : (
-            <div className="text-center py-10 bg-slate-50 rounded-2xl space-y-3">
+            <div className="text-center py-10 bg-slate-50 rounded-2xl space-y-3 border border-dashed border-slate-200">
               <Clock className="w-8 h-8 text-slate-400 mx-auto" />
               <p className="text-sm font-bold text-slate-700">No test attempts logged yet.</p>
               <Link
                 href="/mock-tests"
-                className="inline-block px-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs"
+                className="inline-block px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-all shadow-sm"
               >
                 Start First Mock Test
               </Link>

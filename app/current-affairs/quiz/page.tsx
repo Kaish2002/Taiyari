@@ -121,13 +121,33 @@ function CurrentAffairsQuizContent() {
 
   const currentQ = questions[currentIndex];
 
-  const handleCheck = () => {
+  const handleCheck = async () => {
     if (!selectedOption || !currentQ) return;
     setIsAnswerChecked(true);
     setUserAnswers((prev) => ({ ...prev, [currentIndex]: selectedOption }));
 
-    if (selectedOption === currentQ.correct_option) {
+    const isCorrect = selectedOption === currentQ.correct_option;
+    if (isCorrect) {
       setScore((prev) => prev + 1);
+    }
+
+    if (profile?.id) {
+      try {
+        await supabase.from('question_attempts').insert({
+          user_id: profile.id,
+          question_id: currentQ.id,
+          selected_option: selectedOption,
+          is_correct: isCorrect,
+          time_spent_seconds: 10,
+          source: 'quiz',
+          subject_id: currentQ.subject_id || null,
+          topic_id: currentQ.topic_id || null,
+          exam_id: currentQ.exam_id || null,
+        });
+        incrementStreak();
+      } catch (e) {
+        console.error('Failed to log quiz question attempt:', e);
+      }
     }
   };
 

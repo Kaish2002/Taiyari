@@ -275,8 +275,8 @@ function TopicPracticeContent() {
     }));
   };
 
-  const handleCheckAnswer = () => {
-    if (!currentAnswer.selectedOption) return;
+  const handleCheckAnswer = async () => {
+    if (!currentAnswer.selectedOption || !currentQuestion) return;
     setUserAnswers(prev => ({
       ...prev,
       [currentIndex]: {
@@ -284,7 +284,26 @@ function TopicPracticeContent() {
         isSubmitted: true,
       },
     }));
-    if (profile?.id) incrementStreak();
+
+    if (profile?.id) {
+      const isCorrect = currentAnswer.selectedOption === currentQuestion.correct_option;
+      try {
+        await supabase.from('question_attempts').insert({
+          user_id: profile.id,
+          question_id: currentQuestion.id,
+          selected_option: currentAnswer.selectedOption,
+          is_correct: isCorrect,
+          time_spent_seconds: currentAnswer.timeSpentSeconds || 1,
+          source: currentQuestion.is_pyq ? 'pyq' : 'practice',
+          subject_id: currentQuestion.subject_id || null,
+          topic_id: currentQuestion.topic_id || null,
+          exam_id: currentQuestion.exam_id || null,
+        });
+        incrementStreak();
+      } catch (e) {
+        console.error('Failed to log question attempt:', e);
+      }
+    }
   };
 
   const toggleBookmark = async () => {
@@ -324,35 +343,32 @@ function TopicPracticeContent() {
     setIsSessionSubmitted(true);
     setIsSubmitModalOpen(false);
 
-    let correctCount = 0;
-    let attemptedCount = 0;
-    questions.forEach((q, idx) => {
-      const ans = userAnswers[idx];
-      if (ans?.selectedOption) {
-        attemptedCount++;
-        if (ans.selectedOption === q.correct_option) correctCount++;
-      }
-    });
+    if (profile?.id && practiceMode === 'timed') {
+      const attemptsToInsert: any[] = [];
+      questions.forEach((q, idx) => {
+        const ans = userAnswers[idx];
+        if (ans?.selectedOption) {
+          attemptsToInsert.push({
+            user_id: profile.id,
+            question_id: q.id,
+            selected_option: ans.selectedOption,
+            is_correct: ans.selectedOption === q.correct_option,
+            time_spent_seconds: ans.timeSpentSeconds || 0,
+            source: q.is_pyq ? 'pyq' : 'drill',
+            subject_id: q.subject_id || null,
+            topic_id: q.topic_id || null,
+            exam_id: q.exam_id || null,
+          });
+        }
+      });
 
-    if (profile?.id) {
-      incrementStreak();
-      try {
-        await supabase.from('test_attempts').insert({
-          user_id: profile.id,
-          test_id: '55555555-5555-5555-5555-555555555501',
-          score: correctCount * 2,
-          accuracy: attemptedCount > 0 ? (correctCount / attemptedCount) * 100 : 0,
-          time_taken_seconds: Object.values(userAnswers).reduce((acc, a) => acc + (a.timeSpentSeconds || 0), 0),
-          status: 'submitted',
-          summary: {
-            type: 'topic_drill',
-            totalQuestions: questions.length,
-            attempted: attemptedCount,
-            correct: correctCount,
-          }
-        });
-      } catch (e) {
-        console.error(e);
+      if (attemptsToInsert.length > 0) {
+        try {
+          await supabase.from('question_attempts').insert(attemptsToInsert);
+          incrementStreak();
+        } catch (e) {
+          console.error('Error logging timed drill answers:', e);
+        }
       }
     }
   };
