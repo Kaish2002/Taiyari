@@ -8,8 +8,12 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://fgeynvegdligvuqwprks.supabase.co';
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZnZXludmVnZGxpZ3Z1cXdwcmtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5MzgwNTUsImV4cCI6MjEwMzUxNDA1NX0.gxlPYtexPMTWyxo5z-ByRd_7xsHxmuKvtMl2gqVQScE';
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Supabase environment variables are not configured');
+  }
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -48,7 +52,7 @@ export async function middleware(request: NextRequest) {
         .eq('id', user.id)
         .maybeSingle();
 
-      const isAdmin = profile?.role === 'admin' || user.email?.includes('admin');
+      const isAdmin = profile?.role === 'admin';
       return NextResponse.redirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url));
     }
   }
@@ -68,7 +72,7 @@ export async function middleware(request: NextRequest) {
       .eq('id', user.id)
       .maybeSingle();
 
-    const isAdmin = profile?.role === 'admin' || user.email?.includes('admin');
+    const isAdmin = profile?.role === 'admin';
     if (!isAdmin) {
       const dashUrl = new URL('/dashboard', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');

@@ -45,7 +45,7 @@ import { SearchModal } from './SearchModal';
 export const Header: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, isAdmin, logout, loginAsDemoUser } = useAuth();
+  const { profile, isAdmin, logout } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -731,7 +731,7 @@ export const Header: React.FC = () => {
                             <span>Saved Questions & PYQs</span>
                           </Link>
 
-                          {isAdmin ? (
+                          {isAdmin && (
                             <Link
                               href="/admin"
                               className="flex items-center space-x-2 px-4 py-2 text-sm text-brand-600 hover:bg-brand-50 font-semibold"
@@ -739,17 +739,6 @@ export const Header: React.FC = () => {
                               <ShieldCheck className="w-4 h-4 text-brand-600" />
                               <span>Admin Portal</span>
                             </Link>
-                          ) : (
-                            <button
-                              onClick={async () => {
-                                const res = await loginAsDemoUser('admin');
-                                if (!res.error) router.push('/admin');
-                              }}
-                              className="w-full text-left flex items-center space-x-2 px-4 py-2 text-xs text-brand-600 hover:bg-brand-50 font-medium"
-                            >
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>Switch to Admin Mode</span>
-                            </button>
                           )}
                         </div>
 

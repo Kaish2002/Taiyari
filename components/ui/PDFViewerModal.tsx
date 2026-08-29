@@ -18,6 +18,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { PYQPaper } from '@/lib/types';
+import { supabase } from '@/lib/supabase/client';
 
 interface PDFViewerModalProps {
   paper: PYQPaper | null;
@@ -32,6 +33,8 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
   const [totalPages] = useState<number>(paper?.question_count ? Math.ceil(paper.question_count / 10) + 2 : 12);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [showSearch, setShowSearch] = useState<boolean>(false);
+  const [resolvedPdfUrl, setResolvedPdfUrl] = useState<string | null>(null);
+  const [loadingPdf, setLoadingPdf] = useState<boolean>(true);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -43,19 +46,52 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Reset state when opening a new paper
+  // Reset state when opening a new paper and resolve signed URL
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && paper) {
       setZoom(100);
       setCurrentPage(1);
       setShowSearch(false);
       setSearchTerm('');
+      
+      let isMounted = true;
+      const resolveUrl = async () => {
+        setLoadingPdf(true);
+        try {
+          if (paper.pdf_storage_path) {
+            const { data, error } = await supabase.storage
+              .from(paper.storage_bucket || 'documents')
+              .createSignedUrl(paper.pdf_storage_path, 3600);
+            if (data?.signedUrl && isMounted) {
+              setResolvedPdfUrl(data.signedUrl);
+              return;
+            }
+          }
+          if (paper.pdf_url && paper.pdf_url.startsWith('http')) {
+            if (isMounted) setResolvedPdfUrl(paper.pdf_url);
+            return;
+          }
+          if (isMounted) setResolvedPdfUrl(null);
+        } catch (err) {
+          console.error('Error resolving signed PDF URL:', err);
+          if (isMounted) setResolvedPdfUrl(null);
+        } finally {
+          if (isMounted) setLoadingPdf(false);
+        }
+      };
+
+      resolveUrl();
+      return () => {
+        isMounted = false;
+      };
+    } else {
+      setResolvedPdfUrl(null);
     }
   }, [isOpen, paper]);
 
   if (!isOpen || !paper) return null;
 
-  const pdfSrc = paper.pdf_url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+  const pdfSrc = resolvedPdfUrl;
 
   const handleZoomIn = () => {
     setZoom((prev) => Math.min(prev + 25, 200));
@@ -109,26 +145,30 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
           </div>
 
           <div className="flex items-center space-x-1.5 shrink-0">
-            <a
-              href={pdfSrc}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
-              title="Open in new window"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span className="hidden sm:inline">New Tab</span>
-            </a>
+            {pdfSrc && (
+              <>
+                <a
+                  href={pdfSrc}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                  title="Open in new window"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span className="hidden sm:inline">New Tab</span>
+                </a>
 
-            <a
-              href={pdfSrc}
-              download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
-              className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-              title="Download PDF"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download</span>
-            </a>
+                <a
+                  href={pdfSrc}
+                  download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
+                  className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+                  title="Download PDF"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+              </>
+            )}
 
             <button
               onClick={onClose}
@@ -248,19 +288,38 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
 
         {/* 4. MAIN EMBEDDED PDF VIEWER CANVAS */}
         <div className="flex-1 bg-slate-200/80 overflow-auto flex items-center justify-center p-2 sm:p-4">
-          <div 
-            className="w-full h-full bg-white shadow-md rounded-xl overflow-hidden flex flex-col transition-all duration-200"
-            style={{ 
-              maxWidth: zoom === 100 ? '100%' : `${zoom}%`,
-              maxHeight: zoom === 100 ? '100%' : `${zoom}%`
-            }}
-          >
-            <iframe
-              src={`${pdfSrc}#toolbar=0&navpanes=0&scrollbar=1&page=${currentPage}`}
-              className="w-full h-full border-0 rounded-xl"
-              title={paper.title}
-            />
-          </div>
+          {loadingPdf ? (
+            <div className="text-center space-y-3 py-12">
+              <RotateCcw className="w-8 h-8 text-brand-600 animate-spin mx-auto" />
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Loading Official Document...</p>
+            </div>
+          ) : pdfSrc ? (
+            <div 
+              className="w-full h-full bg-white shadow-md rounded-xl overflow-hidden flex flex-col transition-all duration-200"
+              style={{ 
+                maxWidth: zoom === 100 ? '100%' : `${zoom}%`,
+                maxHeight: zoom === 100 ? '100%' : `${zoom}%`
+              }}
+            >
+              <iframe
+                src={`${pdfSrc}#toolbar=0&navpanes=0&scrollbar=1&page=${currentPage}`}
+                className="w-full h-full border-0 rounded-xl"
+                title={paper.title}
+              />
+            </div>
+          ) : (
+            <div className="max-w-md w-full p-8 rounded-2xl bg-white border border-slate-200 text-center space-y-4 shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                <FileText className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-base font-bold text-slate-900">Document Processing</h4>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  The verified official PDF for this paper is currently being digitized and formatted. You can still practice individual questions online.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* 5. FOOTER STATUS BAR */}

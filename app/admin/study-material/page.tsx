@@ -157,20 +157,10 @@ export default function AdminStudyMaterialPage() {
           });
 
         if (uploadError) {
-          console.warn('Storage upload note:', uploadError);
+          throw new Error(`File upload failed: ${uploadError.message}`);
         }
 
-        const { data: publicUrlData } = supabase.storage
-          .from('documents')
-          .getPublicUrl(finalStoragePath);
-
-        if (publicUrlData?.publicUrl) {
-          finalFileUrl = publicUrlData.publicUrl;
-        }
-      }
-
-      if (!finalFileUrl) {
-        finalFileUrl = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
+        finalFileUrl = finalStoragePath;
       }
 
       const payload = {

@@ -298,11 +298,11 @@ function LiveFormsContent() {
     if (!reportingForm) return;
     setSubmittingReport(true);
     try {
-      await supabase.from('support_tickets').insert({
+      await supabase.from('support_requests').insert({
         user_id: profile?.id || null,
         name: profile?.name || 'Aspirant',
         email: profile?.email || 'aspirant@taiyaribook.com',
-        query_type: 'Form Discrepancy Report',
+        query_type: 'other',
         message: `[Live Form: ${reportingForm.title} (ID: ${reportingForm.id})] Type: ${reportType}. Details: ${reportDetails}`,
         status: 'open',
       });

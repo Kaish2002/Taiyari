@@ -63,6 +63,12 @@ function MockTestAttemptInner() {
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const qTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
+  const remainingSecondsRef = useRef(remainingSeconds);
+  remainingSecondsRef.current = remainingSeconds;
+
   // 1. Fetch Test and Questions
   useEffect(() => {
     const fetchExamData = async () => {
@@ -338,74 +344,81 @@ function MockTestAttemptInner() {
 
   // Submit test logic
   const handleAutoSubmit = () => {
-    handleFinalSubmit();
+    handleFinalSubmit(true);
   };
 
-  const handleFinalSubmit = async () => {
+  const handleFinalSubmit = async (isAutoTimeout = false) => {
     if (!test || isSubmitting) return;
     setIsSubmitting(true);
 
     try {
-      const timeTaken = (test.duration_minutes * 60) - remainingSeconds;
-      const evaluation = evaluateTestSubmission(test, questions, answers, timeTaken);
+      const currentAnswers = answersRef.current;
+      const currentRemaining = isAutoTimeout ? 0 : remainingSecondsRef.current;
+      const timeTaken = (test.duration_minutes * 60) - currentRemaining;
+      const evaluation = evaluateTestSubmission(test, questions, currentAnswers, timeTaken);
 
-      const userId = profile?.id || 'demo-user-12345';
+      let attemptId = `attempt-${Date.now()}`;
 
-      // Insert attempt into Supabase
-      const { data: attemptData, error: attemptError } = await supabase
-        .from('test_attempts')
-        .insert({
-          user_id: userId,
-          test_id: test.id,
-          score: evaluation.score,
-          accuracy: evaluation.accuracy,
-          time_taken_seconds: timeTaken,
-          status: 'submitted',
-          submitted_at: new Date().toISOString(),
-          section_scores: evaluation.sectionScores,
-          summary: {
-            totalQuestions: evaluation.totalQuestions,
-            attempted: evaluation.attempted,
-            correct: evaluation.correct,
-            incorrect: evaluation.incorrect,
-            unattempted: evaluation.unattempted,
-            markedForReview: evaluation.markedForReview,
-            maxMarks: evaluation.maxMarks,
-            percentile: evaluation.percentile,
-            insights: evaluation.insights,
-          },
-        })
-        .select()
-        .single();
+      if (profile?.id) {
+        // Insert attempt into Supabase
+        const { data: attemptData, error: attemptError } = await supabase
+          .from('test_attempts')
+          .insert({
+            user_id: profile.id,
+            test_id: test.id,
+            score: evaluation.score,
+            accuracy: evaluation.accuracy,
+            time_taken_seconds: timeTaken,
+            status: isAutoTimeout ? 'timed_out' : 'submitted',
+            submitted_at: new Date().toISOString(),
+            section_scores: evaluation.sectionScores,
+            summary: {
+              totalQuestions: evaluation.totalQuestions,
+              attempted: evaluation.attempted,
+              correct: evaluation.correct,
+              incorrect: evaluation.incorrect,
+              unattempted: evaluation.unattempted,
+              markedForReview: evaluation.markedForReview,
+              maxMarks: evaluation.maxMarks,
+              percentile: evaluation.percentile,
+              insights: evaluation.insights,
+            },
+          })
+          .select()
+          .single();
 
-      const attemptId = attemptData?.id || `attempt-${Date.now()}`;
+        if (attemptData?.id) {
+          attemptId = attemptData.id;
+          // Insert answers
+          const answersPayload = questions.map((q) => {
+            const a = currentAnswers[q.id];
+            return {
+              attempt_id: attemptId,
+              question_id: q.id,
+              selected_option: a?.selectedOption || null,
+              is_correct: a?.selectedOption ? a.selectedOption === q.correct_option : null,
+              time_spent_seconds: a?.timeSpentSeconds || 0,
+              marked_for_review: a?.markedForReview || false,
+            };
+          });
 
-      // Insert answers
-      const answersPayload = questions.map((q) => {
-        const a = answers[q.id];
-        return {
-          attempt_id: attemptId,
-          question_id: q.id,
-          selected_option: a?.selectedOption || null,
-          is_correct: a?.selectedOption ? a.selectedOption === q.correct_option : null,
-          time_spent_seconds: a?.timeSpentSeconds || 0,
-          marked_for_review: a?.markedForReview || false,
-        };
-      });
-
-      await supabase.from('test_answers').insert(answersPayload);
+          await supabase.from('test_answers').insert(answersPayload);
+        }
+      }
 
       // Save local attempt cache for instantaneous result loading
       localStorage.setItem(`taiyari_last_result_${attemptId}`, JSON.stringify({
         test,
         questions,
-        answers,
+        answers: currentAnswers,
         evaluation,
         attemptId,
       }));
 
       localStorage.removeItem(`taiyari_test_attempt_${testId}`);
-      incrementStreak();
+      if (profile?.id) {
+        incrementStreak();
+      }
 
       // Redirect to Result Analysis Page
       router.push(`/mock-tests/${test.id}/result/${attemptId}`);
@@ -806,7 +819,7 @@ function MockTestAttemptInner() {
               </button>
               <button
                 type="button"
-                onClick={handleFinalSubmit}
+                onClick={() => handleFinalSubmit(false)}
                 disabled={isSubmitting}
                 className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-black text-xs shadow-md transition-all flex items-center space-x-1.5"
               >

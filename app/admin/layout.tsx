@@ -24,8 +24,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, user, isAdmin, loading, loginAsDemoUser, logout } = useAuth();
-  const [demoLoading, setDemoLoading] = useState(false);
+  const { profile, user, isAdmin, loading, logout } = useAuth();
 
   const navGroups = [
     {
@@ -54,18 +53,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       ]
     }
   ];
-
-  const handleAdminDemo = async () => {
-    setDemoLoading(true);
-    try {
-      const res = await loginAsDemoUser('admin');
-      if (!res.error) {
-        window.location.href = '/admin';
-      }
-    } finally {
-      setDemoLoading(false);
-    }
-  };
 
   const handleLogout = async () => {
     await logout();
@@ -109,16 +96,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <ShieldCheck className="w-4 h-4" />
               <span>Sign In with Admin Account</span>
             </Link>
-            
-            <button
-              type="button"
-              disabled={demoLoading}
-              onClick={handleAdminDemo}
-              className="w-full py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-brand-700 font-bold text-xs flex items-center justify-center space-x-2 transition-all"
-            >
-              {demoLoading ? <RotateCcw className="w-3.5 h-3.5 animate-spin" /> : <ShieldCheck className="w-3.5 h-3.5" />}
-              <span>{demoLoading ? 'Authenticating Admin...' : 'Authenticate with Admin Demo'}</span>
-            </button>
 
             <Link
               href="/"

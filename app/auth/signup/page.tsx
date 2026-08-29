@@ -31,11 +31,7 @@ export default function SignupPage() {
     } else {
       setSuccessMsg('Account created successfully! Redirecting...');
       setTimeout(() => {
-        if (email.toLowerCase().includes('admin')) {
-          router.push('/admin');
-        } else {
-          router.push('/dashboard');
-        }
+        router.push('/dashboard');
       }, 1000);
     }
   };

@@ -376,7 +376,7 @@ function CurrentAffairsHubContent() {
             <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
               {currentDayData?.video_url ? (
                 <button
-                  onClick={() => setActiveVideoUrl(currentDayData.video_url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')}
+                  onClick={() => setActiveVideoUrl(currentDayData.video_url || null)}
                   className="px-6 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs sm:text-sm shadow-md shadow-purple-500/25 transition-all flex items-center space-x-2"
                 >
                   <Play className="w-4 h-4 fill-white" />
@@ -398,7 +398,7 @@ function CurrentAffairsHubContent() {
 
               {currentDayData?.pdf_url ? (
                 <button
-                  onClick={() => setPreviewPdfUrl(currentDayData.pdf_url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf')}
+                  onClick={() => setPreviewPdfUrl(currentDayData.pdf_url || null)}
                   className="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm border border-slate-200 transition-colors flex items-center space-x-2"
                 >
                   <FileText className="w-4 h-4 text-purple-600" />
@@ -500,19 +500,21 @@ function CurrentAffairsHubContent() {
 
               {/* Video Thumbnail Canvas */}
               <div 
-                onClick={() => setActiveVideoUrl(currentDayData?.video_url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')}
-                className="relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-slate-900 group cursor-pointer shadow-inner"
+                onClick={() => currentDayData?.video_url && setActiveVideoUrl(currentDayData.video_url)}
+                className={`relative h-56 sm:h-64 rounded-2xl overflow-hidden bg-slate-900 group shadow-inner ${currentDayData?.video_url ? 'cursor-pointer' : 'cursor-default'}`}
               >
                 <img
                   src={currentDayData?.video_thumbnail || getCategoryArtwork('news')}
                   alt={currentDayData?.title || 'Daily Current Affairs Video'}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-85"
                 />
-                <div className="absolute inset-0 bg-slate-950/40 flex items-center justify-center group-hover:bg-slate-950/30 transition-colors">
-                  <div className="w-14 h-14 rounded-2xl bg-rose-600 group-hover:bg-rose-500 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                    <Play className="w-7 h-7 fill-white ml-1" />
+                {currentDayData?.video_url && (
+                  <div className="absolute inset-0 bg-slate-950/40 flex items-center justify-center group-hover:bg-slate-950/30 transition-colors">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-600 group-hover:bg-rose-500 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                      <Play className="w-7 h-7 fill-white ml-1" />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-slate-950/80 text-white font-bold text-[11px] backdrop-blur-md">
                   {currentDayData?.video_duration || '20 min'}
@@ -529,13 +531,19 @@ function CurrentAffairsHubContent() {
               </div>
             </div>
 
-            <button
-              onClick={() => setActiveVideoUrl(currentDayData?.video_url || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')}
-              className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-purple-600 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
-            >
-              <Play className="w-3.5 h-3.5 fill-white" />
-              <span>Watch Full Video Masterclass</span>
-            </button>
+            {currentDayData?.video_url ? (
+              <button
+                onClick={() => setActiveVideoUrl(currentDayData.video_url || null)}
+                className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-purple-600 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" />
+                <span>Watch Full Video Masterclass</span>
+              </button>
+            ) : (
+              <div className="w-full py-3 rounded-2xl bg-slate-100 text-slate-400 font-bold text-xs flex items-center justify-center">
+                <span>Video Masterclass Scheduled</span>
+              </div>
+            )}
           </div>
 
           {/* Right Side Column (6 Cols): [ 2. Daily PDF ] + [ 3. 10-Q Quiz ] */}
@@ -562,24 +570,30 @@ function CurrentAffairsHubContent() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <button
-                  onClick={() => setPreviewPdfUrl(currentDayData?.pdf_url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf')}
-                  className="py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Preview PDF</span>
-                </button>
+              {currentDayData?.pdf_url ? (
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    onClick={() => setPreviewPdfUrl(currentDayData.pdf_url || null)}
+                    className="py-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview PDF</span>
+                  </button>
 
-                <a
-                  href={currentDayData?.pdf_url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'}
-                  download={`Current-Affairs-${selectedDate}.pdf`}
-                  className="py-3 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download PDF</span>
-                </a>
-              </div>
+                  <a
+                    href={currentDayData.pdf_url}
+                    download={`Current-Affairs-${selectedDate}.pdf`}
+                    className="py-3 rounded-2xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors shadow-xs"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PDF</span>
+                  </a>
+                </div>
+              ) : (
+                <div className="py-2.5 px-4 rounded-xl bg-slate-50 border border-slate-100 text-center text-xs text-slate-400 font-medium">
+                  PDF will be published shortly after the editorial review.
+                </div>
+              )}
             </div>
 
             {/* Card 3: Daily 10-Question Quiz */}
@@ -1014,14 +1028,13 @@ function CurrentAffairsHubContent() {
                 <h5 className="text-xs font-bold text-slate-900">August 2026 — Week 4</h5>
                 <p className="text-[11px] text-slate-500">22 Aug to 28 Aug 2026 coverage</p>
               </div>
-              <a
-                href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                download="Weekly-Capsule-August-Week-4.pdf"
+              <Link
+                href="/study-material"
                 className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs text-center flex items-center justify-center space-x-1 shadow-2xs"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </a>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>View in Library</span>
+              </Link>
             </div>
 
             {/* Weekly Capsule 2 */}
@@ -1033,14 +1046,13 @@ function CurrentAffairsHubContent() {
                 <h5 className="text-xs font-bold text-slate-900">August 2026 — Week 3</h5>
                 <p className="text-[11px] text-slate-500">15 Aug to 21 Aug 2026 coverage</p>
               </div>
-              <a
-                href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                download="Weekly-Capsule-August-Week-3.pdf"
+              <Link
+                href="/study-material"
                 className="w-full py-2 rounded-xl bg-slate-900 hover:bg-purple-600 text-white font-bold text-xs text-center flex items-center justify-center space-x-1 transition-colors"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </a>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>View in Library</span>
+              </Link>
             </div>
 
             {/* Monthly Capsule August */}
@@ -1052,14 +1064,13 @@ function CurrentAffairsHubContent() {
                 <h5 className="text-xs font-bold text-slate-900">August 2026 Complete Digest</h5>
                 <p className="text-[11px] text-slate-500">Full month 300+ MCQs & key tables</p>
               </div>
-              <a
-                href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                download="Monthly-Capsule-August-2026.pdf"
+              <Link
+                href="/study-material"
                 className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs text-center flex items-center justify-center space-x-1 shadow-2xs"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Monthly PDF</span>
-              </a>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>View in Library</span>
+              </Link>
             </div>
 
             {/* Monthly Capsule July */}
@@ -1071,14 +1082,13 @@ function CurrentAffairsHubContent() {
                 <h5 className="text-xs font-bold text-slate-900">July 2026 Complete Digest</h5>
                 <p className="text-[11px] text-slate-500">All India verified compilation</p>
               </div>
-              <a
-                href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                download="Monthly-Capsule-July-2026.pdf"
+              <Link
+                href="/study-material"
                 className="w-full py-2 rounded-xl bg-slate-900 hover:bg-purple-600 text-white font-bold text-xs text-center flex items-center justify-center space-x-1 transition-colors"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Monthly PDF</span>
-              </a>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>View in Library</span>
+              </Link>
             </div>
 
           </div>

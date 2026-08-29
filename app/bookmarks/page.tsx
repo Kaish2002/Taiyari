@@ -27,7 +27,7 @@ import { PYQPaper } from '@/lib/types';
 export default function BookmarksHubPage() {
   const { profile } = useAuth();
   const [bookmarks, setBookmarks] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<'question' | 'pyq_paper' | 'mock_test' | 'current_affairs'>('question');
+  const [activeTab, setActiveTab] = useState<'question' | 'pyq_paper' | 'current_affairs' | 'live_form' | 'study_material'>('question');
   const [loading, setLoading] = useState<boolean>(true);
 
   // PDF Preview Modal for saved PYQ Papers
@@ -58,8 +58,9 @@ export default function BookmarksHubPage() {
     fetchBookmarks();
   }, [profile]);
 
-  const removeBookmark = async (id: string) => {
-    await supabase.from('bookmarks').delete().eq('id', id);
+  const removeBookmark = async (id: string, contentType: string) => {
+    if (!profile?.id) return;
+    await supabase.from('bookmarks').delete().eq('id', id).eq('user_id', profile.id).eq('content_type', contentType);
     setBookmarks((prev) => prev.filter((b) => b.id !== id));
   };
 
@@ -89,7 +90,7 @@ export default function BookmarksHubPage() {
               Saved Questions & Resources
             </h1>
             <p className="text-xs sm:text-sm text-slate-600">
-              Access your bookmarked PYQ shift papers, difficult questions, and mock tests for quick revision.
+              Access your bookmarked PYQ shift papers, difficult questions, live government form deadlines, and revision capsules.
             </p>
           </div>
 
@@ -102,10 +103,11 @@ export default function BookmarksHubPage() {
         {/* Navigation Tabs */}
         <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none border-b border-slate-200">
           {[
-            { id: 'question', label: 'Bookmarked Questions', icon: FileText },
-            { id: 'pyq_paper', label: 'Saved PYQ Papers', icon: BookOpen },
-            { id: 'mock_test', label: 'Saved Mock Tests', icon: Clock },
+            { id: 'question', label: 'Questions', icon: FileText },
+            { id: 'live_form', label: 'Live Forms', icon: Zap },
+            { id: 'pyq_paper', label: 'PYQ Papers', icon: BookOpen },
             { id: 'current_affairs', label: 'Current Affairs', icon: Sparkles },
+            { id: 'study_material', label: 'Study Material', icon: Layers },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -155,6 +157,11 @@ export default function BookmarksHubPage() {
                         {item.metadata.subject}
                       </span>
                     )}
+                    {item.metadata?.organization && (
+                      <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">
+                        {item.metadata.organization}
+                      </span>
+                    )}
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 line-clamp-2">
                     <MathRenderer text={item.metadata?.title || item.metadata?.question_text || 'Saved Practice Item'} />
@@ -170,12 +177,28 @@ export default function BookmarksHubPage() {
                       <span>Practice Question</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
-                  ) : item.content_type === 'mock_test' ? (
+                  ) : item.content_type === 'live_form' ? (
                     <Link
-                      href={`/mock-tests/${item.content_id}/attempt`}
-                      className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
+                      href={`/live-forms/${item.metadata?.slug || item.content_id}`}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
                     >
-                      <span>Attempt Mock</span>
+                      <span>View Form Details</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : item.content_type === 'current_affairs' ? (
+                    <Link
+                      href={item.metadata?.slug ? `/current-affairs/${item.metadata.slug}` : `/current-affairs`}
+                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
+                    >
+                      <span>Read Analysis</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : item.content_type === 'study_material' ? (
+                    <Link
+                      href="/study-material"
+                      className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-colors"
+                    >
+                      <span>Open Materials</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   ) : (
@@ -189,7 +212,7 @@ export default function BookmarksHubPage() {
                   )}
 
                   <button
-                    onClick={() => removeBookmark(item.id)}
+                    onClick={() => removeBookmark(item.id, item.content_type)}
                     className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                     title="Remove Bookmark"
                   >

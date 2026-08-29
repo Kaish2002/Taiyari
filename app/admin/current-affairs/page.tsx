@@ -171,10 +171,10 @@ export default function AdminCurrentAffairsPage() {
       setDayDate(today);
       setDayTitle(`Daily Current Affairs — ${today}`);
       setDayDesc('Complete daily exam-focused coverage of national and international developments.');
-      setDayVideoUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-      setDayVideoThumb('https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=800&auto=format&fit=crop&q=80');
+      setDayVideoUrl('');
+      setDayVideoThumb('');
       setDayVideoDur('22 min');
-      setDayPdfUrl('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf');
+      setDayPdfUrl('');
       setDaySource('PIB New Delhi (Press Information Bureau)');
       setDayDownloadsCount(0);
       setDayLanguage('English & Hindi');
@@ -536,10 +536,10 @@ export default function AdminCurrentAffairsPage() {
 
         // Insert Options
         const optionsPayload = [
-          { question_id: qId, option_key: 'A', option_text: item.option_a, is_correct: item.correct_option === 'A' },
-          { question_id: qId, option_key: 'B', option_text: item.option_b, is_correct: item.correct_option === 'B' },
-          { question_id: qId, option_key: 'C', option_text: item.option_c, is_correct: item.correct_option === 'C' },
-          { question_id: qId, option_key: 'D', option_text: item.option_d, is_correct: item.correct_option === 'D' },
+          { question_id: qId, option_key: 'A', option_text: item.option_a },
+          { question_id: qId, option_key: 'B', option_text: item.option_b },
+          { question_id: qId, option_key: 'C', option_text: item.option_c },
+          { question_id: qId, option_key: 'D', option_text: item.option_d },
         ];
 
         await supabase.from('question_options').insert(optionsPayload);

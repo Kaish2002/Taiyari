@@ -12,33 +12,20 @@ interface AuthContextType {
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any }>;
   loginWithGoogle: () => Promise<void>;
-  loginAsDemoUser: (role?: 'user' | 'admin') => Promise<{ error: any; profile?: UserProfile | null }>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
-  incrementStreak: () => void;
+  incrementStreak: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Real development credentials configured on Supabase Auth
-export const DEMO_CREDENTIALS = {
-  admin: {
-    email: 'admin@taiyaribook.com',
-    password: 'Admin@Taiyari2026!',
-  },
-  user: {
-    email: 'aspirant@taiyaribook.com',
-    password: 'Aspirant@Taiyari2026!',
-  },
-};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Fetch or ensure user profile in public.profiles
+  // Fetch user profile from public.profiles
   const fetchProfile = async (userId: string, email?: string): Promise<UserProfile | null> => {
     try {
       const { data, error } = await supabase
@@ -52,30 +39,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return data as UserProfile;
       }
 
-      // If profile record is missing, auto-create it securely
-      const newProfile: UserProfile = {
-        id: userId,
-        name: email?.split('@')[0] || 'Aspirant',
-        email: email || '',
-        avatar_url: null,
-        role: (email && (email.toLowerCase().includes('admin') || email === 'admin@taiyaribook.com')) ? 'admin' : 'user',
-        preferred_language: 'en',
-        target_exams: ['SSC CGL'],
-        preparation_level: 'intermediate',
-        streak_count: 1,
-        last_active_date: new Date().toISOString().split('T')[0],
-        created_at: new Date().toISOString(),
-      };
-
-      const { data: created, error: insertErr } = await supabase
-        .from('profiles')
-        .upsert(newProfile)
-        .select()
-        .single();
-
-      const resolved = created || newProfile;
-      setProfile(resolved as UserProfile);
-      return resolved as UserProfile;
+      return null;
     } catch (e) {
       console.error('Error in fetchProfile:', e);
       return null;
@@ -183,7 +147,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         options: {
           data: {
             name: name.trim(),
-            role: email.toLowerCase().includes('admin') ? 'admin' : 'user',
           },
         },
       });
@@ -221,11 +184,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const loginAsDemoUser = async (role: 'user' | 'admin' = 'user') => {
-    const creds = role === 'admin' ? DEMO_CREDENTIALS.admin : DEMO_CREDENTIALS.user;
-    return await loginWithEmail(creds.email, creds.password);
-  };
-
   const logout = async () => {
     await supabase.auth.signOut();
     setUser(null);
@@ -239,19 +197,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await supabase.from('profiles').update(data).eq('id', profile.id);
   };
 
-  const incrementStreak = () => {
+  const incrementStreak = async () => {
     if (!profile) return;
-    const today = new Date().toISOString().split('T')[0];
-    if (profile.last_active_date !== today) {
-      const newStreak = (profile.streak_count || 0) + 1;
-      updateProfile({
-        streak_count: newStreak,
-        last_active_date: today,
-      });
+    try {
+      const { data, error } = await supabase.rpc('touch_streak');
+      if (data && !error) {
+        setProfile((prev) => prev ? {
+          ...prev,
+          streak_count: data.streak_count,
+          longest_streak: data.longest_streak,
+          last_active_date: data.last_active_date,
+        } : null);
+      }
+    } catch (e) {
+      console.error('Error in incrementStreak:', e);
     }
   };
 
-  const isAdmin = profile?.role === 'admin' || user?.email?.includes('admin');
+  const isAdmin = profile?.role === 'admin';
 
   return (
     <AuthContext.Provider
@@ -263,7 +226,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithEmail,
         signupWithEmail,
         loginWithGoogle,
-        loginAsDemoUser,
         logout,
         updateProfile,
         incrementStreak,

@@ -3,8 +3,8 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Mail, Lock, ArrowRight, ShieldCheck, User, RotateCcw, AlertCircle } from 'lucide-react';
-import { useAuth, DEMO_CREDENTIALS } from '@/lib/context/AuthContext';
+import { Mail, Lock, ArrowRight, RotateCcw, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/lib/context/AuthContext';
 
 function LoginForm() {
   const router = useRouter();
@@ -12,7 +12,7 @@ function LoginForm() {
   const redirectParam = searchParams.get('redirect');
   const errorParam = searchParams.get('error');
 
-  const { loginWithEmail, loginAsDemoUser } = useAuth();
+  const { loginWithEmail } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,10 +21,9 @@ function LoginForm() {
     errorParam === 'unauthorized' ? 'Access denied. Admin privileges are required to view that page.' : ''
   );
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<'user' | 'admin' | null>(null);
 
-  const handleSuccessfulLogin = (profileRole?: string, userEmail?: string) => {
-    const isUserAdmin = profileRole === 'admin' || userEmail?.includes('admin');
+  const handleSuccessfulLogin = (profileRole?: string) => {
+    const isUserAdmin = profileRole === 'admin';
     const destination = (redirectParam && (redirectParam.startsWith('/admin') ? isUserAdmin : true))
       ? redirectParam
       : (isUserAdmin ? '/admin' : '/dashboard');
@@ -41,25 +40,7 @@ function LoginForm() {
       setErrorMsg(res.error.userMessage || res.error.message || 'Login failed. Please check your credentials.');
       setLoading(false);
     } else {
-      handleSuccessfulLogin(res.profile?.role, email);
-    }
-  };
-
-  const handleDemo = async (role: 'user' | 'admin') => {
-    setDemoLoading(role);
-    setErrorMsg('');
-    try {
-      const res = await loginAsDemoUser(role);
-      if (res.error) {
-        setErrorMsg(res.error.userMessage || res.error.message || 'Demo authentication failed.');
-        setDemoLoading(null);
-      } else {
-        const creds = role === 'admin' ? DEMO_CREDENTIALS.admin : DEMO_CREDENTIALS.user;
-        handleSuccessfulLogin(role, creds.email);
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Demo authentication error');
-      setDemoLoading(null);
+      handleSuccessfulLogin(res.profile?.role);
     }
   };
 
@@ -129,7 +110,7 @@ function LoginForm() {
 
         <button
           type="submit"
-          disabled={loading || demoLoading !== null}
+          disabled={loading}
           className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2"
         >
           {loading ? (
@@ -145,41 +126,6 @@ function LoginForm() {
           )}
         </button>
       </form>
-
-      {/* Demo Authentic Logins */}
-      <div className="pt-4 border-t border-slate-100 space-y-2">
-        <p className="text-[11px] uppercase font-bold text-slate-400 text-center tracking-wider">
-          Quick One-Click Demo Access
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={loading || demoLoading !== null}
-            onClick={() => handleDemo('user')}
-            className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-50 text-xs font-bold text-slate-700 flex items-center justify-center space-x-1.5 transition-colors"
-          >
-            {demoLoading === 'user' ? (
-              <RotateCcw className="w-3.5 h-3.5 text-brand-600 animate-spin" />
-            ) : (
-              <User className="w-3.5 h-3.5 text-brand-600" />
-            )}
-            <span>{demoLoading === 'user' ? 'Logging in...' : 'Aspirant Demo'}</span>
-          </button>
-          <button
-            type="button"
-            disabled={loading || demoLoading !== null}
-            onClick={() => handleDemo('admin')}
-            className="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 disabled:opacity-50 text-xs font-bold text-brand-700 flex items-center justify-center space-x-1.5 transition-colors"
-          >
-            {demoLoading === 'admin' ? (
-              <RotateCcw className="w-3.5 h-3.5 text-brand-600 animate-spin" />
-            ) : (
-              <ShieldCheck className="w-3.5 h-3.5 text-brand-600" />
-            )}
-            <span>{demoLoading === 'admin' ? 'Logging in...' : 'Admin Demo'}</span>
-          </button>
-        </div>
-      </div>
 
       {/* Footer Link */}
       <p className="text-center text-xs text-slate-500">
