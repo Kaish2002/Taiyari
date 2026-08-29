@@ -1,5 +1,5 @@
-/** @type {import(tailwindcss).Config} */
-const sharedTokens = require(../shared/theme/tokens.json);
+/** @type {import('tailwindcss').Config} */
+const sharedTokens = require('../shared/theme/tokens.json');
 
 module.exports = {
   content: [
