@@ -522,7 +522,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -562,7 +562,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -602,7 +602,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -642,7 +642,7 @@ export const Header: React.FC = () => {
                               <div className="flex flex-col min-w-0">
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }`}>
+                                }}`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">

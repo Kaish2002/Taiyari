@@ -402,8 +402,8 @@ export type LiveFormCategory =
   | 'Banking' 
   | 'Railways' 
   | 'UPSC' 
-  | 'CUET'
-  | 'NEET'
+  | 'CUET' 
+  | 'NEET' 
   | 'Defence' 
   | 'Teaching' 
   | 'Police' 
@@ -533,5 +533,3 @@ export interface QuestionAttempt {
   created_at: string;
   question?: Question & { subject?: Subject; topic?: Topic; exam?: Exam };
 }
-
-
