@@ -69,7 +69,12 @@ function MockTestAttemptInner() {
   const remainingSecondsRef = useRef(remainingSeconds);
   remainingSecondsRef.current = remainingSeconds;
 
-  // 1. Fetch Test and Questions
+  // Server attempt tracking
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const attemptIdRef = useRef<string | null>(null);
+  attemptIdRef.current = attemptId;
+
+  // 1. Fetch Test and Questions securely via RPC
   useEffect(() => {
     const fetchExamData = async () => {
       if (!testId) return;
@@ -86,39 +91,51 @@ function MockTestAttemptInner() {
         if (!testData) return;
         setTest(testData);
 
-        // Fetch questions linked to test
-        const { data: mtqData } = await supabase
-          .from('mock_test_questions')
-          .select('*, question:questions(*, options:question_options(*), subject:subjects(*))')
-          .eq('test_id', testData.id)
-          .order('question_order', { ascending: true });
-
+        let activeAttemptId: string | null = null;
         let loadedQuestions: ExamQuestionItem[] = [];
+        let serverDeadline: string | null = null;
 
-        if (mtqData && mtqData.length > 0) {
-          loadedQuestions = mtqData.map((item: any) => ({
-            ...item.question,
-            section_name: item.section_name || 'General Intelligence & Reasoning',
-            question_order: item.question_order,
-            test_marks: item.marks || 2.0,
-            test_negative_marks: item.negative_marks || 0.5,
-            options: (item.question.options || []).sort((a: any, b: any) => a.option_key.localeCompare(b.option_key)),
-          }));
-        } else {
-          // Fallback fetch all questions
-          const { data: allQ } = await supabase
-            .from('questions')
-            .select('*, options:question_options(*), subject:subjects(*)')
-            .limit(10);
-          
-          if (allQ) {
-            loadedQuestions = allQ.map((q: any, idx) => ({
-              ...q,
-              section_name: q.subject?.name || 'General Section',
-              question_order: idx + 1,
-              test_marks: 2.0,
-              test_negative_marks: 0.5,
-              options: (q.options || []).sort((a: any, b: any) => a.option_key.localeCompare(b.option_key)),
+        // If authenticated, start or resume server-authoritative attempt
+        if (profile?.id) {
+          const { data: startData, error: startErr } = await supabase.rpc('start_test_attempt', {
+            p_test_id: testData.id,
+          });
+
+          if (!startErr && startData?.attempt_id) {
+            activeAttemptId = startData.attempt_id;
+            setAttemptId(activeAttemptId);
+            serverDeadline = startData.deadline_at;
+
+            // Fetch sanitized questions (WITHOUT correct_option or explanation)
+            const { data: qData, error: qErr } = await supabase.rpc('get_attempt_questions', {
+              p_attempt_id: activeAttemptId,
+            });
+
+            if (!qErr && qData?.questions && qData.questions.length > 0) {
+              loadedQuestions = qData.questions.map((q: any) => ({
+                ...q,
+                options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
+              }));
+            }
+          }
+        }
+
+        // Fallback if guest or RPC fallback needed
+        if (loadedQuestions.length === 0) {
+          const { data: mtqData } = await supabase
+            .from('mock_test_questions')
+            .select('section_name, question_order, marks, negative_marks, question:questions(id, question_text, question_image, question_type, difficulty, subject_id, topic_id, exam_id, options:question_options(id, option_key, option_text, option_image))')
+            .eq('test_id', testData.id)
+            .order('question_order', { ascending: true });
+
+          if (mtqData && mtqData.length > 0) {
+            loadedQuestions = mtqData.map((item: any) => ({
+              ...item.question,
+              section_name: item.section_name || 'General Intelligence & Reasoning',
+              question_order: item.question_order,
+              test_marks: item.marks || testData.default_positive_marks || 2.0,
+              test_negative_marks: item.negative_marks || testData.default_negative_marks || 0.5,
+              options: (item.question?.options || []).sort((a: any, b: any) => a.option_key.localeCompare(b.option_key)),
             }));
           }
         }
@@ -142,6 +159,13 @@ function MockTestAttemptInner() {
           };
         });
 
+        // Calculate remaining seconds from deadline or local storage
+        let initialSeconds = testData.duration_minutes * 60;
+        if (serverDeadline) {
+          const diffSec = Math.max(10, Math.floor((new Date(serverDeadline).getTime() - Date.now()) / 1000));
+          initialSeconds = Math.min(diffSec, testData.duration_minutes * 60);
+        }
+
         // Check local storage for test resumption
         const savedState = localStorage.getItem(`taiyari_test_attempt_${testId}`);
         if (savedState) {
@@ -152,18 +176,18 @@ function MockTestAttemptInner() {
             } else {
               setAnswers(initialAnswers);
             }
-            if (parsed.remainingSeconds && parsed.remainingSeconds > 0) {
+            if (parsed.remainingSeconds && parsed.remainingSeconds > 0 && !serverDeadline) {
               setRemainingSeconds(parsed.remainingSeconds);
             } else {
-              setRemainingSeconds(testData.duration_minutes * 60);
+              setRemainingSeconds(initialSeconds);
             }
           } catch {
             setAnswers(initialAnswers);
-            setRemainingSeconds(testData.duration_minutes * 60);
+            setRemainingSeconds(initialSeconds);
           }
         } else {
           setAnswers(initialAnswers);
-          setRemainingSeconds(testData.duration_minutes * 60);
+          setRemainingSeconds(initialSeconds);
         }
       } finally {
         setLoading(false);
@@ -171,7 +195,7 @@ function MockTestAttemptInner() {
     };
 
     fetchExamData();
-  }, [testId]);
+  }, [testId, profile?.id]);
 
   // 2. Countdown Timer
   useEffect(() => {
@@ -355,91 +379,36 @@ function MockTestAttemptInner() {
       const currentAnswers = answersRef.current;
       const currentRemaining = isAutoTimeout ? 0 : remainingSecondsRef.current;
       const timeTaken = (test.duration_minutes * 60) - currentRemaining;
-      const evaluation = evaluateTestSubmission(test, questions, currentAnswers, timeTaken);
 
-      let attemptId = `attempt-${Date.now()}`;
+      let finalAttemptId = attemptIdRef.current || attemptId;
 
-      if (profile?.id) {
-        // Insert attempt into Supabase
-        const { data: attemptData, error: attemptError } = await supabase
-          .from('test_attempts')
-          .insert({
-            user_id: profile.id,
-            test_id: test.id,
-            score: evaluation.score,
-            accuracy: evaluation.accuracy,
-            time_taken_seconds: timeTaken,
-            status: isAutoTimeout ? 'timed_out' : 'submitted',
-            submitted_at: new Date().toISOString(),
-            section_scores: evaluation.sectionScores,
-            summary: {
-              totalQuestions: evaluation.totalQuestions,
-              attempted: evaluation.attempted,
-              correct: evaluation.correct,
-              incorrect: evaluation.incorrect,
-              unattempted: evaluation.unattempted,
-              markedForReview: evaluation.markedForReview,
-              maxMarks: evaluation.maxMarks,
-              percentile: evaluation.percentile,
-              insights: evaluation.insights,
-            },
-          })
-          .select()
-          .single();
+      if (profile?.id && finalAttemptId) {
+        // Submit answers to Server-Authoritative Grading RPC
+        const { data: submitResult, error: submitError } = await supabase.rpc('submit_test_attempt', {
+          p_attempt_id: finalAttemptId,
+          p_answers: currentAnswers,
+        });
 
-        if (attemptData?.id) {
-          attemptId = attemptData.id;
-          // Insert answers
-          const answersPayload = questions.map((q) => {
-            const a = currentAnswers[q.id];
-            return {
-              attempt_id: attemptId,
-              question_id: q.id,
-              selected_option: a?.selectedOption || null,
-              is_correct: a?.selectedOption ? a.selectedOption === q.correct_option : null,
-              time_spent_seconds: a?.timeSpentSeconds || 0,
-              marked_for_review: a?.markedForReview || false,
-            };
-          });
-
-          await supabase.from('test_answers').insert(answersPayload);
-
-          const qAttemptsPayload = questions
-            .filter((q) => currentAnswers[q.id]?.selectedOption)
-            .map((q) => {
-              const a = currentAnswers[q.id];
-              return {
-                user_id: profile.id,
-                question_id: q.id,
-                selected_option: a.selectedOption,
-                is_correct: a.selectedOption === q.correct_option,
-                time_spent_seconds: a.timeSpentSeconds || 0,
-                source: 'mock_test',
-                subject_id: q.subject_id || null,
-                topic_id: q.topic_id || null,
-                exam_id: test.exam_id || q.exam_id || null,
-                attempt_id: attemptId,
-              };
-            });
-
-          if (qAttemptsPayload.length > 0) {
-            try {
-              await supabase.from('question_attempts').insert(qAttemptsPayload);
-            } catch (qErr) {
-              console.error('Error inserting question_attempts for mock test:', qErr);
-            }
-          }
+        if (submitError) {
+          console.error('Server submission error:', submitError);
+          throw submitError;
         }
-      }
 
-      // Save local attempt cache for instantaneous result loading
-      localStorage.setItem(`taiyari_last_result_${attemptId}`, JSON.stringify({
-        test,
-        questions,
-        answers: currentAnswers,
-        evaluation,
-        attemptId,
-      }));
+        if (submitResult?.attempt_id) {
+          finalAttemptId = submitResult.attempt_id;
+        }
+      } else {
+        // Fallback for unauthenticated guest session
+        const clientEval = evaluateTestSubmission(test, questions, currentAnswers, timeTaken);
+        finalAttemptId = `attempt-${Date.now()}`;
+        localStorage.setItem(`taiyari_last_result_${finalAttemptId}`, JSON.stringify({
+          test,
+          questions,
+          answers: currentAnswers,
+          evaluation: clientEval,
+          attemptId: finalAttemptId,
+        }));
+      }
 
       localStorage.removeItem(`taiyari_test_attempt_${testId}`);
       if (profile?.id) {
@@ -447,11 +416,10 @@ function MockTestAttemptInner() {
       }
 
       // Redirect to Result Analysis Page
-      router.push(`/mock-tests/${test.id}/result/${attemptId}`);
+      router.push(`/mock-tests/${test.id}/result/${finalAttemptId}`);
     } catch (err) {
       console.error('Submission error:', err);
-      // Fallback redirect with generated ID
-      const fallbackId = `attempt-${Date.now()}`;
+      const fallbackId = attemptIdRef.current || `attempt-${Date.now()}`;
       router.push(`/mock-tests/${test.id}/result/${fallbackId}`);
     } finally {
       setIsSubmitting(false);
