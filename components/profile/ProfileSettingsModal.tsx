@@ -69,7 +69,7 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
           setSelectedExamIds(userPrefsRes.data.map((p: any) => p.exam_id));
         } else if (profile?.target_exams && profile.target_exams.length > 0 && examsRes.data) {
           const matchedIds = examsRes.data
-            .filter((e) => profile.target_exams.some((t) => e.name.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(e.name.toLowerCase())))
+            .filter((e) => profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(e.name.toLowerCase())))
             .map((e) => e.id);
           if (matchedIds.length > 0) setSelectedExamIds(matchedIds);
         }

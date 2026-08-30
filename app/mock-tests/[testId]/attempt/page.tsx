@@ -464,6 +464,7 @@ function MockTestAttemptInner() {
 
   // 2. Fetch Error Screen
   if (fetchError) {
+    const isOnboardingError = fetchError.toLowerCase().includes('onboarding incomplete');
     return (
       <div className="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
         <div className="max-w-md w-full p-8 rounded-3xl bg-slate-900 border border-rose-900/50 text-center space-y-5 shadow-2xl text-white">
@@ -471,16 +472,27 @@ function MockTestAttemptInner() {
             <AlertCircle className="w-7 h-7" />
           </div>
           <div className="space-y-1.5">
-            <h2 className="text-lg font-black text-white">Unable to Load Examination</h2>
+            <h2 className="text-lg font-black text-white">
+              {isOnboardingError ? 'Onboarding Required' : 'Unable to Load Examination'}
+            </h2>
             <p className="text-xs text-slate-400">{fetchError}</p>
           </div>
           <div className="pt-2 flex flex-col gap-2">
-            <button
-              onClick={() => window.location.reload()}
-              className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors"
-            >
-              Retry Session
-            </button>
+            {isOnboardingError ? (
+              <Link
+                href="/onboarding"
+                className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors block text-center"
+              >
+                Complete Onboarding Setup
+              </Link>
+            ) : (
+              <button
+                onClick={() => window.location.reload()}
+                className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors"
+              >
+                Retry Session
+              </button>
+            )}
             <Link
               href={`/mock-tests/${testId}`}
               className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"

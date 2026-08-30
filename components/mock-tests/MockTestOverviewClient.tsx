@@ -72,6 +72,10 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
       router.push(`/auth/login?redirect=${encodeURIComponent(`/mock-tests/${test.id}`)}`);
       return;
     }
+    if (profile && !profile.onboarding_completed) {
+      router.push('/onboarding');
+      return;
+    }
     if (!agreed) return;
     router.push(`/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`);
   };
@@ -191,7 +195,7 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
           </select>
         </div>
 
-        {!isAuthenticated && (
+        {!isAuthenticated ? (
           <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-medium flex items-start space-x-3">
             <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
@@ -201,7 +205,17 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
               </p>
             </div>
           </div>
-        )}
+        ) : (profile && !profile.onboarding_completed) ? (
+          <div className="p-4 rounded-2xl bg-purple-50/80 border border-purple-200 text-purple-900 text-xs font-medium flex items-start space-x-3">
+            <Info className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Onboarding Completion Required</p>
+              <p className="text-purple-800 text-[11px] mt-0.5">
+                Please complete your student profile setup (Date of Birth & Target Exams) to unlock CBT mock test attempts.
+              </p>
+            </div>
+          </div>
+        ) : null}
 
         <label className="flex items-start space-x-3 cursor-pointer pt-2">
           <input
@@ -221,7 +235,7 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
             disabled={isAuthenticated && !agreed}
             className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
           >
-            <span>{isAuthenticated ? 'I am Ready to Begin' : 'Sign In to Start Test'}</span>
+            <span>{!isAuthenticated ? 'Sign In to Start Test' : (profile && !profile.onboarding_completed) ? 'Complete Onboarding to Start Test' : 'I am Ready to Begin'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

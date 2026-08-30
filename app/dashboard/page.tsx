@@ -32,6 +32,8 @@ import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { formatDate } from '@/lib/utils/formatters';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { Exam } from '@/lib/types';
+import { resolveTargetExams, getPrimaryTargetExam, formatTargetExamsLabel } from '@/lib/utils/personalization';
 
 interface SubjectStat {
   subject_name: string;
@@ -53,6 +55,7 @@ export default function StudentDashboardPage() {
   const { profile, user, loading: authLoading, setIsProfileModalOpen } = useAuth();
   
   // Real Data States from Supabase
+  const [allExams, setAllExams] = useState<Exam[]>([]);
   const [completedAttempts, setCompletedAttempts] = useState<any[]>([]);
   const [activeAttempt, setActiveAttempt] = useState<any | null>(null);
   const [questionAttempts, setQuestionAttempts] = useState<any[]>([]);
@@ -90,6 +93,13 @@ export default function StudentDashboardPage() {
     setError(null);
 
     try {
+      // 0. Fetch active exams for ID resolution
+      const { data: examsData } = await supabase
+        .from('exams')
+        .select('*, category:exam_categories(*)')
+        .eq('active', true);
+      if (examsData) setAllExams(examsData);
+
       // 1. Fetch ALL Test Attempts for current authenticated user
       const { data: attemptsData, error: attemptsErr } = await supabase
         .from('test_attempts')
@@ -266,7 +276,9 @@ export default function StudentDashboardPage() {
       title: a.mock_test?.title || `Mock ${idx + 1}`,
     }));
 
-  const targetExams = profile?.target_exams && profile.target_exams.length > 0 ? profile.target_exams : ['All Exams'];
+  const resolvedTargetExams = resolveTargetExams(profile?.target_exams, allExams);
+  const primaryTargetExam = getPrimaryTargetExam(profile?.target_exams, allExams);
+  const targetExamLabel = primaryTargetExam?.name || formatTargetExamsLabel(profile?.target_exams, allExams);
   const userStreak = profile?.streak_count || 0;
 
   if (authLoading) {
@@ -358,13 +370,13 @@ export default function StudentDashboardPage() {
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
-                <Target className="w-3.5 h-3.5" />
-                <span>Target: {targetExams.join(' • ')}</span>
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold tracking-wide">
+                <Target className="w-3.5 h-3.5 text-brand-600" />
+                <span>TARGET EXAM: <strong className="text-slate-900 font-extrabold">{targetExamLabel}</strong></span>
                 <button
                   onClick={() => setIsProfileModalOpen(true)}
-                  className="ml-1 px-2 py-0.5 rounded-full bg-brand-200/60 hover:bg-brand-200 text-[10px] font-black text-brand-800 transition-colors cursor-pointer"
-                  title="Update target exams"
+                  className="ml-1.5 px-2.5 py-0.5 rounded-full bg-brand-200/80 hover:bg-brand-300 text-[10px] font-black text-brand-900 transition-colors cursor-pointer"
+                  title="Update target exam"
                 >
                   Change
                 </button>
@@ -373,7 +385,7 @@ export default function StudentDashboardPage() {
                 {getGreeting()}, {profile?.name || 'Aspirant'} 👋
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
-                Real-time test accuracy analytics, strong & weak topic diagnostics, and mistake revision.
+                Track your progress, strengthen weak areas, and stay consistent.
               </p>
             </div>
 

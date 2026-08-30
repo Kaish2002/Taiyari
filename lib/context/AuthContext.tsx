@@ -248,7 +248,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) {
         console.error('RPC save_user_onboarding_profile error:', error);
-        throw error;
+        return { error };
       }
 
       if (user?.id) {

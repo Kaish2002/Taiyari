@@ -89,9 +89,12 @@ function TopicPracticeContent() {
 
         setExams(targetExams);
         if (targetExams.length > 0) {
-          const initialExam = paramExam 
-            ? targetExams.find(e => e.slug === paramExam || e.slug.includes(paramExam)) || targetExams[0]
-            : targetExams[0];
+          let initialExam = targetExams[0];
+          if (paramExam) {
+            initialExam = targetExams.find(e => e.slug === paramExam || e.slug.includes(paramExam)) || initialExam;
+          } else if (profile?.target_exams && profile.target_exams.length > 0) {
+            initialExam = targetExams.find(e => profile.target_exams.some(t => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))) || initialExam;
+          }
           setSelectedExamId(initialExam.id);
         }
 

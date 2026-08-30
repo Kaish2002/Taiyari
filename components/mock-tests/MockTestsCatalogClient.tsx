@@ -17,15 +17,27 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { MockTest, Exam } from '@/lib/types';
+import { useAuth } from '@/lib/context/AuthContext';
 
 function MockTestsCatalogContent() {
   const searchParams = useSearchParams();
   const examParam = searchParams.get('exam') || 'all';
+  const { profile } = useAuth();
 
   const [mockTests, setMockTests] = useState<MockTest[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [selectedType, setSelectedType] = useState<string>('all');
-  const [selectedExamFilter, setSelectedExamFilter] = useState<string>(examParam);
+  const [selectedExamFilter, setSelectedExamFilter] = useState<string>(() => {
+    if (examParam && examParam !== 'all') return examParam;
+    if (profile?.target_exams && profile.target_exams.length > 0) {
+      const firstTarget = profile.target_exams[0].toLowerCase();
+      if (firstTarget.includes('neet')) return 'neet';
+      if (firstTarget.includes('upsc')) return 'upsc';
+      if (firstTarget.includes('ssc')) return 'ssc';
+      if (firstTarget.includes('cuet')) return 'cuet';
+    }
+    return 'all';
+  });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -50,7 +62,7 @@ function MockTestsCatalogContent() {
   }, []);
 
   useEffect(() => {
-    if (examParam) {
+    if (examParam && examParam !== 'all') {
       setSelectedExamFilter(examParam);
     }
   }, [examParam]);

@@ -33,11 +33,8 @@ function SignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || searchParams.get('next');
-  const targetDestination = (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//'))
-    ? redirectParam
-    : '/dashboard';
 
-  const { signupWithEmail, loginWithGoogle, setIsOnboardingModalOpen } = useAuth();
+  const { signupWithEmail, loginWithGoogle } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -60,11 +57,10 @@ function SignupForm() {
       setErrorMsg(res.error.userMessage || res.error.message || 'Registration failed. Please try again.');
       setLoading(false);
     } else {
-      setSuccessMsg('Account created successfully! Preparing personalization...');
-      setIsOnboardingModalOpen(true);
+      setSuccessMsg('Account created successfully! Directing to onboarding setup...');
       setTimeout(() => {
-        router.push(targetDestination);
-      }, 800);
+        router.push('/onboarding');
+      }, 500);
     }
   };
 
@@ -74,7 +70,7 @@ function SignupForm() {
     setErrorMsg('');
     setSuccessMsg('');
 
-    const res = await loginWithGoogle(targetDestination);
+    const res = await loginWithGoogle('/onboarding');
     if (res?.error) {
       setErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
       setGoogleLoading(false);
@@ -248,4 +244,3 @@ export default function SignupPage() {
     </div>
   );
 }
-

@@ -38,26 +38,49 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
 
-  // 1. If already authenticated and visiting /auth/login or /auth/signup, forward them
+  // Fetch user profile if logged in
+  let profile: any = null;
+  if (user) {
+    const { data: pData } = await supabase
+      .from('profiles')
+      .select('role, onboarding_completed')
+      .eq('id', user.id)
+      .maybeSingle();
+    profile = pData;
+  }
+
+  const isOnboarded = profile?.onboarding_completed === true;
+
+  // 1. Guard /onboarding route
+  if (path === '/onboarding') {
+    if (!user) {
+      const loginUrl = new URL('/auth/login', request.url);
+      loginUrl.searchParams.set('redirect', '/onboarding');
+      return NextResponse.redirect(loginUrl);
+    }
+    if (isOnboarded) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+    return response;
+  }
+
+  // 2. Guard auth routes for logged in users
   if (path === '/auth/login' || path === '/auth/signup') {
     if (user) {
+      if (!isOnboarded) {
+        return NextResponse.redirect(new URL('/onboarding', request.url));
+      }
       const redirect = request.nextUrl.searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/')) {
+      if (redirect && redirect.startsWith('/') && !redirect.startsWith('/onboarding')) {
         return NextResponse.redirect(new URL(redirect, request.url));
       }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .maybeSingle();
 
       const isAdmin = profile?.role === 'admin';
       return NextResponse.redirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url));
     }
   }
 
-  // 2. Guard /admin routes
+  // 3. Guard /admin routes
   if (path.startsWith('/admin')) {
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
@@ -65,27 +88,31 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Check admin role in public.profiles
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
-
     const isAdmin = profile?.role === 'admin';
     if (!isAdmin) {
-      const dashUrl = new URL('/dashboard', request.url);
+      const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');
       return NextResponse.redirect(dashUrl);
     }
   }
 
-  // 3. Guard /dashboard or /bookmarks for unauthenticated users
-  if (path.startsWith('/dashboard') || path.startsWith('/bookmarks')) {
+  // 4. Guard protected student routes requiring completed onboarding
+  const requiresOnboarding = 
+    path.startsWith('/dashboard') ||
+    path.startsWith('/bookmarks') ||
+    path.startsWith('/pyqs/practice') ||
+    path.includes('/attempt');
+
+  if (requiresOnboarding) {
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
       return NextResponse.redirect(loginUrl);
+    }
+
+    if (!isOnboarded) {
+      const onboardingUrl = new URL('/onboarding', request.url);
+      return NextResponse.redirect(onboardingUrl);
     }
   }
 
@@ -94,13 +121,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public files (images, icons)
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

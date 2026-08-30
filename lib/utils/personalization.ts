@@ -1,6 +1,7 @@
 /**
  * TaiyariBook Data-Driven Personalization & Demographic Engine
  */
+import { Exam } from '@/lib/types';
 
 /**
  * Calculates real-time integer age from a Date of Birth string (YYYY-MM-DD) or Date object.
@@ -23,32 +24,106 @@ export function calculateAge(dob: string | Date | null | undefined): number | nu
 }
 
 /**
- * Normalizes an exam identifier or title into comparable tokens.
+ * Normalizes an exam identifier or title into comparable alphanumeric tokens.
  */
 function normalizeExamToken(token: string): string {
   return token.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 /**
- * Checks if a content item's exam identifier matches any of the user's target exams.
+ * Resolves a single exam identifier (UUID, slug, or name) to a full Exam object from the loaded exams list.
  */
+export function resolveExam(
+  identifier: string | null | undefined,
+  allExams: Exam[]
+): Exam | null {
+  if (!identifier || !allExams || allExams.length === 0) return null;
+  const cleanId = identifier.trim().toLowerCase();
+  
+  return (
+    allExams.find(
+      (e) =>
+        e.id === identifier ||
+        e.slug.toLowerCase() === cleanId ||
+        e.name.toLowerCase() === cleanId ||
+        (e.short_code && e.short_code.toLowerCase() === cleanId)
+    ) || null
+  );
+}
+
+/**
+ * Resolves a list of user target exam identifiers (UUIDs, slugs, or names) into full Exam objects.
+ */
+export function resolveTargetExams(
+  targetExamIds: string[] | null | undefined,
+  allExams: Exam[]
+): Exam[] {
+  if (!targetExamIds || targetExamIds.length === 0 || !allExams || allExams.length === 0) {
+    return [];
+  }
+
+  const resolved: Exam[] = [];
+  const seenIds = new Set<string>();
+
+  targetExamIds.forEach((target) => {
+    if (!target) return;
+    const exam = resolveExam(target, allExams);
+    if (exam && !seenIds.has(exam.id)) {
+      seenIds.add(exam.id);
+      resolved.push(exam);
+    }
+  });
+
+  return resolved;
+}
+
+/**
+ * Returns the primary (first) resolved Target Exam for the user, or null.
+ */
+export function getPrimaryTargetExam(
+  targetExamIds: string[] | null | undefined,
+  allExams: Exam[]
+): Exam | null {
+  const resolved = resolveTargetExams(targetExamIds, allExams);
+  return resolved.length > 0 ? resolved[0] : null;
+}
+
 /**
  * Checks if a content item's exam identifier matches any of the user's target exams.
+ * Accurately matches against exam UUIDs, slugs, full names, short codes, and descriptive keywords.
  */
 export function isExamMatchingTarget(
   itemExamIdentifier: string | string[] | null | undefined,
-  targetExams: string[]
+  targetExams: string[],
+  allExams?: Exam[]
 ): boolean {
   if (!itemExamIdentifier || !targetExams || targetExams.length === 0) return false;
-  
+
   const identifiers = Array.isArray(itemExamIdentifier) ? itemExamIdentifier : [itemExamIdentifier];
-  
+  const resolvedTargets = allExams ? resolveTargetExams(targetExams, allExams) : [];
+
+  // Build target tokens pool (including resolved names, slugs, IDs)
+  const targetTokens: string[] = [];
+  targetExams.forEach((t) => {
+    if (t) targetTokens.push(normalizeExamToken(t));
+  });
+  resolvedTargets.forEach((re) => {
+    targetTokens.push(normalizeExamToken(re.id));
+    targetTokens.push(normalizeExamToken(re.slug));
+    targetTokens.push(normalizeExamToken(re.name));
+    if (re.short_code) targetTokens.push(normalizeExamToken(re.short_code));
+  });
+
   return identifiers.some((ident) => {
     if (!ident) return false;
     const normalizedItem = normalizeExamToken(ident);
-    return targetExams.some((target) => {
-      const normalizedTarget = normalizeExamToken(target);
-      return normalizedItem.includes(normalizedTarget) || normalizedTarget.includes(normalizedItem);
+    return targetTokens.some((tToken) => {
+      if (!tToken) return false;
+      return (
+        normalizedItem === tToken ||
+        normalizedItem.includes(tToken) ||
+        tToken.includes(normalizedItem)
+      );
     });
   });
 }
@@ -62,7 +137,8 @@ export function isExamMatchingTarget(
 export function rankContentByPreferences<T>(
   items: T[],
   targetExams: string[] | null | undefined,
-  getExamIdentifier: (item: T) => string | string[] | null | undefined
+  getExamIdentifier: (item: T) => string | string[] | null | undefined,
+  allExams?: Exam[]
 ): T[] {
   if (!items || items.length === 0) return [];
   if (!targetExams || targetExams.length === 0) return items;
@@ -78,7 +154,7 @@ export function rankContentByPreferences<T>(
     if (seenIds.has(idKey)) return;
     seenIds.add(idKey);
 
-    if (isExamMatchingTarget(identifier, targetExams)) {
+    if (isExamMatchingTarget(identifier, targetExams, allExams)) {
       matched.push(item);
     } else {
       unmatched.push(item);
@@ -90,16 +166,42 @@ export function rankContentByPreferences<T>(
 
 /**
  * Formats a list of target exams into human-readable text for UI badges and greetings.
+ * Automatically resolves UUIDs to real exam names if allExams is provided or if names are already resolved.
  */
-export function formatTargetExamsLabel(targetExams: string[] | null | undefined): string {
+export function formatTargetExamsLabel(
+  targetExams: string[] | null | undefined,
+  allExams?: Exam[]
+): string {
   if (!targetExams || targetExams.length === 0) {
     return 'All Competitive Exams';
   }
-  if (targetExams.length === 1) {
-    return targetExams[0];
+
+  const names: string[] = [];
+  targetExams.forEach((t) => {
+    if (!t) return;
+    if (allExams && allExams.length > 0) {
+      const resolved = resolveExam(t, allExams);
+      if (resolved) {
+        names.push(resolved.name);
+        return;
+      }
+    }
+    // If it is a UUID and wasn't resolved, skip raw UUID display
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
+    if (!isUuid) {
+      names.push(t);
+    }
+  });
+
+  if (names.length === 0) {
+    return 'All Competitive Exams';
   }
-  if (targetExams.length === 2) {
-    return `${targetExams[0]} & ${targetExams[1]}`;
+
+  if (names.length === 1) {
+    return names[0];
   }
-  return `${targetExams.slice(0, 2).join(', ')} +${targetExams.length - 2} more`;
+  if (names.length === 2) {
+    return `${names[0]} & ${names[1]}`;
+  }
+  return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
 }

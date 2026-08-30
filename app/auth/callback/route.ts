@@ -13,27 +13,25 @@ export async function GET(request: NextRequest) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error) {
-        // Safe internal destination redirect
         let destination = '/dashboard';
-        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
-          destination = redirectParam;
-        } else {
-          // Check role to route admins to /admin and students to /dashboard
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user) {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', user.id)
-              .maybeSingle();
+        
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role, onboarding_completed')
+            .eq('id', user.id)
+            .maybeSingle();
 
-            if (profile?.role === 'admin') {
-              destination = '/admin';
-            }
+          if (profile?.onboarding_completed === false) {
+            destination = '/onboarding';
+          } else if (profile?.role === 'admin') {
+            destination = '/admin';
+          } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.startsWith('/onboarding')) {
+            destination = redirectParam;
           }
         }
 
-        // Forward to destination
         return NextResponse.redirect(new URL(destination, origin));
       } else {
         console.error('OAuth token exchange error:', error);
@@ -43,7 +41,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // If code exchange failed or no code present, redirect back to login with friendly error
   const loginUrl = new URL('/auth/login', origin);
   loginUrl.searchParams.set('error', 'oauth_failed');
   return NextResponse.redirect(loginUrl);
