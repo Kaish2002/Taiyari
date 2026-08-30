@@ -14,14 +14,18 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { MockTest } from '@/lib/types';
+import { useAuth } from '@/lib/context/AuthContext';
 
 export function MockTestOverviewClient({ testId, initialTest }: { testId: string; initialTest?: MockTest | null }) {
   const router = useRouter();
+  const { user, profile } = useAuth();
 
   const [test, setTest] = useState<MockTest | null>(initialTest || null);
   const [agreed, setAgreed] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('English');
   const [loading, setLoading] = useState(!initialTest);
+
+  const isAuthenticated = Boolean(user?.id || profile?.id);
 
   useEffect(() => {
     if (initialTest) {
@@ -64,6 +68,10 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
   }
 
   const handleStartAttempt = () => {
+    if (!isAuthenticated) {
+      router.push(`/auth/login?redirect=${encodeURIComponent(`/mock-tests/${test.id}`)}`);
+      return;
+    }
     if (!agreed) return;
     router.push(`/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`);
   };
@@ -183,6 +191,18 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
           </select>
         </div>
 
+        {!isAuthenticated && (
+          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-900 text-xs font-medium flex items-start space-x-3">
+            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Authentication Required</p>
+              <p className="text-amber-800 text-[11px] mt-0.5">
+                Sign in to create your official exam attempt, record your time per question, and receive detailed percentile rankings on your performance dashboard.
+              </p>
+            </div>
+          </div>
+        )}
+
         <label className="flex items-start space-x-3 cursor-pointer pt-2">
           <input
             type="checkbox"
@@ -198,10 +218,10 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
         <div className="pt-2 flex justify-end">
           <button
             onClick={handleStartAttempt}
-            disabled={!agreed}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center space-x-2"
+            disabled={isAuthenticated && !agreed}
+            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
           >
-            <span>I am Ready to Begin</span>
+            <span>{isAuthenticated ? 'I am Ready to Begin' : 'Sign In to Start Test'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

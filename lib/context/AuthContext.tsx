@@ -9,11 +9,17 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
+  isOnboardingModalOpen: boolean;
+  setIsOnboardingModalOpen: (open: boolean) => void;
+  isProfileModalOpen: boolean;
+  setIsProfileModalOpen: (open: boolean) => void;
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
-  signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any }>;
+  signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
   loginWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
+  saveOnboardingProfile: (dob: string | null, gender: string | null, examIds: string[]) => Promise<{ error: any; data?: any }>;
+  skipOnboarding: () => Promise<void>;
   incrementStreak: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
@@ -24,6 +30,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Fetch user profile from public.profiles
   const fetchProfile = async (userId: string, email?: string): Promise<UserProfile | null> => {
@@ -166,6 +174,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data?.user) {
         setUser(res.data.user);
         await fetchProfile(res.data.user.id, res.data.user.email);
+        return { error: null, user: res.data.user };
       }
       return { error: null };
     } catch (err: any) {
@@ -218,6 +227,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setIsOnboardingModalOpen(false);
+    setIsProfileModalOpen(false);
   };
 
   const updateProfile = async (data: Partial<UserProfile>) => {
@@ -225,6 +236,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updated = { ...profile, ...data };
     setProfile(updated);
     await supabase.from('profiles').update(data).eq('id', profile.id);
+  };
+
+  const saveOnboardingProfile = async (dob: string | null, gender: string | null, examIds: string[]) => {
+    try {
+      const { data, error } = await supabase.rpc('save_user_onboarding_profile', {
+        p_date_of_birth: dob || null,
+        p_gender: gender || null,
+        p_exam_ids: examIds && examIds.length > 0 ? examIds : null,
+      });
+
+      if (error) {
+        console.error('RPC save_user_onboarding_profile error:', error);
+        throw error;
+      }
+
+      if (user?.id) {
+        await fetchProfile(user.id, user.email);
+      }
+      setIsOnboardingModalOpen(false);
+      return { error: null, data };
+    } catch (err: any) {
+      console.error('Error in saveOnboardingProfile:', err);
+      return { error: err };
+    }
+  };
+
+  const skipOnboarding = async () => {
+    setIsOnboardingModalOpen(false);
+    if (profile?.id && !profile.onboarding_completed) {
+      await updateProfile({ onboarding_completed: true });
+    }
   };
 
   const incrementStreak = async () => {
@@ -253,11 +295,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         loading,
         isAdmin,
+        isOnboardingModalOpen,
+        setIsOnboardingModalOpen,
+        isProfileModalOpen,
+        setIsProfileModalOpen,
         loginWithEmail,
         signupWithEmail,
         loginWithGoogle,
         logout,
         updateProfile,
+        saveOnboardingProfile,
+        skipOnboarding,
         incrementStreak,
         refreshSession,
       }}

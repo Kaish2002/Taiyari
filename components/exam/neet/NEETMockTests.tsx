@@ -29,7 +29,7 @@ export const NEETMockTests: React.FC = () => {
       badge: 'Full Syllabus 720M',
       badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       desc: 'Complete NTA exam pattern test with 45 Physics, 45 Chemistry, 45 Botany, and 45 Zoology questions.',
-      attemptUrl: '/mock-tests/55555555-5555-5555-5555-555555555504/attempt'
+      attemptUrl: '/mock-tests/55555555-5555-5555-5555-555555555504'
     },
     {
       id: 'neet-mock-2',
@@ -43,7 +43,7 @@ export const NEETMockTests: React.FC = () => {
       badge: 'Botany + Zoology',
       badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
       desc: 'High-intensity 90-question test covering NCERT Genetics, Human Physiology, Ecology, and Cell Biology.',
-      attemptUrl: '/mock-tests/55555555-5555-5555-5555-555555555505/attempt'
+      attemptUrl: '/mock-tests/55555555-5555-5555-5555-555555555505'
     },
     {
       id: 'neet-mock-3',

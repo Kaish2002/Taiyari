@@ -43,7 +43,7 @@ export const NEETCTA: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
           <Link
-            href="/mock-tests/55555555-5555-5555-5555-555555555504/attempt"
+            href="/mock-tests/55555555-5555-5555-5555-555555555504"
             className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
           >
             <Award className="w-4 h-4 text-slate-950" />

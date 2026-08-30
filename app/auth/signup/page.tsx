@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Mail, Lock, User, ArrowRight, RotateCcw, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 
@@ -29,9 +29,15 @@ function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
-  const { signupWithEmail, loginWithGoogle } = useAuth();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get('redirect') || searchParams.get('next');
+  const targetDestination = (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//'))
+    ? redirectParam
+    : '/dashboard';
+
+  const { signupWithEmail, loginWithGoogle, setIsOnboardingModalOpen } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -54,10 +60,11 @@ export default function SignupPage() {
       setErrorMsg(res.error.userMessage || res.error.message || 'Registration failed. Please try again.');
       setLoading(false);
     } else {
-      setSuccessMsg('Account created successfully! Redirecting to dashboard...');
+      setSuccessMsg('Account created successfully! Preparing personalization...');
+      setIsOnboardingModalOpen(true);
       setTimeout(() => {
-        router.push('/dashboard');
-      }, 1000);
+        router.push(targetDestination);
+      }, 800);
     }
   };
 
@@ -67,7 +74,7 @@ export default function SignupPage() {
     setErrorMsg('');
     setSuccessMsg('');
 
-    const res = await loginWithGoogle('/dashboard');
+    const res = await loginWithGoogle(targetDestination);
     if (res?.error) {
       setErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
       setGoogleLoading(false);
@@ -75,158 +82,170 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="clay-card max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 shadow-xl space-y-6">
-        
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-full overflow-hidden shadow-md shadow-brand-500/20 mx-auto border border-slate-100 bg-white">
-            <img src="/logo.png" alt="TaiyariBook Official Logo" className="w-full h-full object-cover" />
-          </div>
-          <h2 className="text-2xl font-black text-slate-900">Create Free Account</h2>
-          <p className="text-xs text-slate-500">Join thousands of aspirants preparing on TaiyariBook</p>
+    <div className="clay-card max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 shadow-xl space-y-6">
+      
+      {/* Header */}
+      <div className="text-center space-y-2">
+        <div className="w-14 h-14 rounded-full overflow-hidden shadow-md shadow-brand-500/20 mx-auto border border-slate-100 bg-white">
+          <img src="/logo.png" alt="TaiyariBook Official Logo" className="w-full h-full object-cover" />
         </div>
-
-        {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* Google OAuth Button */}
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={handleGoogleSignUp}
-            disabled={loading || googleLoading}
-            className="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm shadow-xs hover:shadow-sm transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {googleLoading ? (
-              <>
-                <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
-                <span>Connecting to Google...</span>
-              </>
-            ) : (
-              <>
-                <GoogleIcon className="w-4 h-4 shrink-0" />
-                <span>Continue with Google</span>
-              </>
-            )}
-          </button>
-
-          {/* Divider */}
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-[11px] uppercase">
-              <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
-                Or register with email
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Full Name
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                required
-                disabled={loading || googleLoading}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Aman Sharma"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="email"
-                required
-                disabled={loading || googleLoading}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="aspirant@example.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Create Password
-            </label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                disabled={loading || googleLoading}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-700 font-semibold p-1"
-              >
-                {showPassword ? 'Hide' : 'Show'}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || googleLoading}
-            className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
-          >
-            {loading ? (
-              <>
-                <RotateCcw className="w-4 h-4 animate-spin" />
-                <span>Creating account...</span>
-              </>
-            ) : (
-              <>
-                <span>Start Free Preparation</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Footer Link */}
-        <p className="text-center text-xs text-slate-500">
-          Already registered?{' '}
-          <Link href="/auth/login" className="text-brand-600 font-bold hover:underline">
-            Sign In Here
-          </Link>
-        </p>
-
+        <h2 className="text-2xl font-black text-slate-900">Create Free Account</h2>
+        <p className="text-xs text-slate-500">Join thousands of aspirants preparing on TaiyariBook</p>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span>{successMsg}</span>
+        </div>
+      )}
+
+      {/* Google OAuth Button */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={handleGoogleSignUp}
+          disabled={loading || googleLoading}
+          className="w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm shadow-xs hover:shadow-sm transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        >
+          {googleLoading ? (
+            <>
+              <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
+              <span>Connecting to Google...</span>
+            </>
+          ) : (
+            <>
+              <GoogleIcon className="w-4 h-4 shrink-0" />
+              <span>Continue with Google</span>
+            </>
+          )}
+        </button>
+
+        {/* Divider */}
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-slate-200" />
+          </div>
+          <div className="relative flex justify-center text-[11px] uppercase">
+            <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
+              Or register with email
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Full Name
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <input
+              type="text"
+              required
+              disabled={loading || googleLoading}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Aman Sharma"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Email Address
+          </label>
+          <div className="relative">
+            <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <input
+              type="email"
+              required
+              disabled={loading || googleLoading}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="aspirant@example.com"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Create Password
+          </label>
+          <div className="relative">
+            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              disabled={loading || googleLoading}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-700 font-semibold p-1"
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading || googleLoading}
+          className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
+        >
+          {loading ? (
+            <>
+              <RotateCcw className="w-4 h-4 animate-spin" />
+              <span>Creating account...</span>
+            </>
+          ) : (
+            <>
+              <span>Start Free Preparation</span>
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Footer Link */}
+      <p className="text-center text-xs text-slate-500">
+        Already registered?{' '}
+        <Link 
+          href={redirectParam ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}` : '/auth/login'} 
+          className="text-brand-600 font-bold hover:underline"
+        >
+          Sign In Here
+        </Link>
+      </p>
+
     </div>
   );
 }
+
+export default function SignupPage() {
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
+      <Suspense fallback={<div className="text-sm font-bold text-slate-400">Loading sign up...</div>}>
+        <SignupForm />
+      </Suspense>
+    </div>
+  );
+}
+

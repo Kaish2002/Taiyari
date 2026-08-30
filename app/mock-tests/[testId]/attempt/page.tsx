@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { 
   Clock, 
@@ -11,6 +12,7 @@ import {
   Layers, 
   ChevronLeft, 
   ChevronRight, 
+  ArrowRight,
   RotateCcw, 
   Send, 
   X, 
@@ -39,13 +41,14 @@ function MockTestAttemptInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const testId = params?.testId as string;
-  const { profile, incrementStreak } = useAuth();
+  const { profile, user, loading: authLoading, incrementStreak } = useAuth();
 
   const [test, setTest] = useState<MockTest | null>(null);
   const [questions, setQuestions] = useState<ExamQuestionItem[]>([]);
   const [sections, setSections] = useState<string[]>([]);
   const [activeSection, setActiveSection] = useState<string>('');
   const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   
   // User answers map: questionId -> answer state
   const [answers, setAnswers] = useState<Record<string, UserTestAnswer>>({});
@@ -76,8 +79,16 @@ function MockTestAttemptInner() {
 
   // 1. Fetch Test and Questions securely via RPC
   useEffect(() => {
+    if (authLoading) return;
+    if (!profile?.id && !user?.id) {
+      setLoading(false);
+      return;
+    }
+
     const fetchExamData = async () => {
       if (!testId) return;
+      setLoading(true);
+      setFetchError(null);
       try {
         const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testId);
         let query = supabase.from('mock_tests').select('*, exam:exams(*)');
@@ -86,59 +97,48 @@ function MockTestAttemptInner() {
         } else {
           query = query.eq('slug', testId);
         }
-        const { data: testData } = await query.maybeSingle();
+        const { data: testData, error: testErr } = await query.maybeSingle();
 
-        if (!testData) return;
+        if (testErr || !testData) {
+          setFetchError('Mock test not found or unavailable.');
+          return;
+        }
         setTest(testData);
 
         let activeAttemptId: string | null = null;
         let loadedQuestions: ExamQuestionItem[] = [];
         let serverDeadline: string | null = null;
 
-        // If authenticated, start or resume server-authoritative attempt
-        if (profile?.id) {
-          const { data: startData, error: startErr } = await supabase.rpc('start_test_attempt', {
-            p_test_id: testData.id,
-          });
+        // Call server-authoritative attempt initialization
+        const { data: startData, error: startErr } = await supabase.rpc('start_test_attempt', {
+          p_test_id: testData.id,
+        });
 
-          if (!startErr && startData?.attempt_id) {
-            activeAttemptId = startData.attempt_id;
-            setAttemptId(activeAttemptId);
-            serverDeadline = startData.deadline_at;
-
-            // Fetch sanitized questions (WITHOUT correct_option or explanation)
-            const { data: qData, error: qErr } = await supabase.rpc('get_attempt_questions', {
-              p_attempt_id: activeAttemptId,
-            });
-
-            if (!qErr && qData?.questions && qData.questions.length > 0) {
-              loadedQuestions = qData.questions.map((q: any) => ({
-                ...q,
-                options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
-              }));
-            }
-          }
+        if (startErr || !startData?.attempt_id) {
+          console.error('start_test_attempt error:', startErr);
+          setFetchError(startErr?.message || 'Failed to initialize authenticated test attempt.');
+          return;
         }
 
-        // Fallback if guest or RPC fallback needed
-        if (loadedQuestions.length === 0) {
-          const { data: mtqData } = await supabase
-            .from('mock_test_questions')
-            .select('section_name, question_order, marks, negative_marks, question:questions(id, question_text, question_image, question_type, difficulty, subject_id, topic_id, exam_id, options:question_options(id, option_key, option_text, option_image))')
-            .eq('test_id', testData.id)
-            .order('question_order', { ascending: true });
+        activeAttemptId = startData.attempt_id;
+        setAttemptId(activeAttemptId);
+        serverDeadline = startData.deadline_at;
 
-          if (mtqData && mtqData.length > 0) {
-            loadedQuestions = mtqData.map((item: any) => ({
-              ...item.question,
-              section_name: item.section_name || 'General Intelligence & Reasoning',
-              question_order: item.question_order,
-              test_marks: item.marks || testData.default_positive_marks || 2.0,
-              test_negative_marks: item.negative_marks || testData.default_negative_marks || 0.5,
-              options: (item.question?.options || []).sort((a: any, b: any) => a.option_key.localeCompare(b.option_key)),
-            }));
-          }
+        // Fetch sanitized questions strictly through security-definer RPC (No answers in payload)
+        const { data: qData, error: qErr } = await supabase.rpc('get_attempt_questions', {
+          p_attempt_id: activeAttemptId,
+        });
+
+        if (qErr || !qData?.questions || qData.questions.length === 0) {
+          console.error('get_attempt_questions error:', qErr);
+          setFetchError(qErr?.message || 'Unable to load sanitized exam questions.');
+          return;
         }
+
+        loadedQuestions = qData.questions.map((q: any) => ({
+          ...q,
+          options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
+        }));
 
         setQuestions(loadedQuestions);
 
@@ -397,17 +397,6 @@ function MockTestAttemptInner() {
         if (submitResult?.attempt_id) {
           finalAttemptId = submitResult.attempt_id;
         }
-      } else {
-        // Fallback for unauthenticated guest session
-        const clientEval = evaluateTestSubmission(test, questions, currentAnswers, timeTaken);
-        finalAttemptId = `attempt-${Date.now()}`;
-        localStorage.setItem(`taiyari_last_result_${finalAttemptId}`, JSON.stringify({
-          test,
-          questions,
-          answers: currentAnswers,
-          evaluation: clientEval,
-          attemptId: finalAttemptId,
-        }));
       }
 
       localStorage.removeItem(`taiyari_test_attempt_${testId}`);
@@ -416,15 +405,93 @@ function MockTestAttemptInner() {
       }
 
       // Redirect to Result Analysis Page
-      router.push(`/mock-tests/${test.id}/result/${finalAttemptId}`);
+      if (finalAttemptId) {
+        router.push(`/mock-tests/${test.id}/result/${finalAttemptId}`);
+      } else {
+        router.push(`/mock-tests/${test.id}`);
+      }
     } catch (err) {
       console.error('Submission error:', err);
-      const fallbackId = attemptIdRef.current || `attempt-${Date.now()}`;
-      router.push(`/mock-tests/${test.id}/result/${fallbackId}`);
+      if (attemptIdRef.current) {
+        router.push(`/mock-tests/${test.id}/result/${attemptIdRef.current}`);
+      } else {
+        router.push(`/mock-tests/${test.id}`);
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // 1. Unauthenticated Security Gate
+  if (!authLoading && !profile?.id && !user?.id) {
+    return (
+      <div className="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
+        <div className="clay-card max-w-md w-full p-8 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-6 shadow-2xl text-white">
+          <div className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-inner">
+            <Shield className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-black text-white">Authentication Required</h2>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              You must be logged in to attempt official CBT mock tests, calculate accurate percentile scores, and track your performance diagnostics.
+            </p>
+          </div>
+          <div className="space-y-3 pt-2">
+            <Link
+              href={`/auth/login?redirect=${encodeURIComponent(`/mock-tests/${testId}`)}`}
+              className="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-md shadow-brand-600/30"
+            >
+              <span>Sign In to Attempt Test</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href={`/auth/signup?redirect=${encodeURIComponent(`/mock-tests/${testId}`)}`}
+              className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center space-x-2 transition-all border border-slate-700"
+            >
+              <span>Create Free Account</span>
+            </Link>
+            <Link
+              href={`/mock-tests/${testId}`}
+              className="inline-block text-xs font-semibold text-slate-500 hover:text-slate-300 pt-1 transition-colors"
+            >
+              Back to Test Overview
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Fetch Error Screen
+  if (fetchError) {
+    return (
+      <div className="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
+        <div className="max-w-md w-full p-8 rounded-3xl bg-slate-900 border border-rose-900/50 text-center space-y-5 shadow-2xl text-white">
+          <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-black text-white">Unable to Load Examination</h2>
+            <p className="text-xs text-slate-400">{fetchError}</p>
+          </div>
+          <div className="pt-2 flex flex-col gap-2">
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors"
+            >
+              Retry Session
+            </button>
+            <Link
+              href={`/mock-tests/${testId}`}
+              className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+            >
+              Return to Instructions
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Palette counts
   const counts = {

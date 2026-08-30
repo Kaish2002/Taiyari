@@ -32,8 +32,12 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { ExamCategory, Exam, MockTest, CurrentAffairsItem, LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { useAuth } from '@/lib/context/AuthContext';
+import { rankContentByPreferences } from '@/lib/utils/personalization';
 
 export function HomeClient() {
+  const { profile, setIsProfileModalOpen } = useAuth();
+
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ssc');
   const [exams, setExams] = useState<Exam[]>([]);
@@ -67,29 +71,23 @@ export function HomeClient() {
           .eq('active', true);
         if (examData) setExams(examData);
 
-        // Fetch Mock Tests & Random Selection across UPSC, SSC, CUET, NEET
+        // Fetch Mock Tests & Personalize if target exams exist
         const { data: testData } = await supabase
           .from('mock_tests')
           .select('*, exam:exams(*)')
           .eq('status', 'published');
         
         if (testData && testData.length > 0) {
-          setMockTests(testData.slice(0, 4));
+          const userTargets = profile?.target_exams || [];
+          const rankedMocks = userTargets.length > 0
+            ? rankContentByPreferences(testData, userTargets, (t) => [t.exam?.name, t.exam?.slug, t.title])
+            : testData;
 
-          // Target 4 core exams: UPSC, SSC, CUET, NEET
-          const corePool = testData.filter((t) => {
-            const slug = t.exam?.slug?.toLowerCase() || '';
-            return (
-              slug === 'upsc' || slug === 'upsc-cse' ||
-              slug === 'ssc' || slug.startsWith('ssc-') ||
-              slug === 'cuet' || slug === 'cuet-ug' ||
-              slug === 'neet'
-            );
-          });
+          setMockTests(rankedMocks.slice(0, 4));
 
-          const pool = corePool.length > 0 ? corePool : testData;
-          const chosen = pool[Math.floor(Math.random() * pool.length)];
-          setRandomLiveMock(chosen);
+          // Live Hero Mock: prioritize targeted exams or core fallback
+          const heroCandidate = rankedMocks[0] || testData[0];
+          setRandomLiveMock(heroCandidate);
         }
 
         // Fetch Current Affairs
@@ -100,15 +98,22 @@ export function HomeClient() {
           .limit(3);
         if (caData) setCurrentAffairs(caData);
 
-        // Fetch Live Forms (Prioritize active & closing soon)
+        // Fetch Live Forms (Personalize by target exams)
         const { data: formsData } = await supabase
           .from('live_forms')
           .select('*')
           .eq('status', 'published')
           .order('featured', { ascending: false })
-          .order('application_last_date', { ascending: true })
-          .limit(6);
-        if (formsData) setLiveForms(formsData);
+          .order('application_last_date', { ascending: true });
+        
+        if (formsData) {
+          const userTargets = profile?.target_exams || [];
+          const rankedForms = userTargets.length > 0
+            ? rankContentByPreferences(formsData, userTargets, (f) => [f.title, f.organization, f.description])
+            : formsData;
+
+          setLiveForms(rankedForms.slice(0, 6));
+        }
 
       } catch (err) {
         console.error('Error fetching homepage data:', err);
@@ -118,7 +123,7 @@ export function HomeClient() {
     };
 
     loadHomeData();
-  }, []);
+  }, [profile?.target_exams]);
 
   const filteredExams = exams.filter(
     (e) => e.category?.slug === selectedCategory || (e as any).category_slug === selectedCategory
@@ -463,8 +468,21 @@ export function HomeClient() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-600 mb-1">
-              Real Exam CBT Interface
+            <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-amber-600 mb-1">
+              {profile?.target_exams && profile.target_exams.length > 0 ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Personalized for {profile.target_exams.slice(0, 3).join(' • ')}</span>
+                  <button
+                    onClick={() => setIsProfileModalOpen(true)}
+                    className="ml-1 text-[10px] text-slate-500 hover:text-brand-600 underline font-semibold normal-case cursor-pointer"
+                  >
+                    (edit targets)
+                  </button>
+                </>
+              ) : (
+                <span>Real Exam CBT Interface</span>
+              )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
               All India Live Mock Tests

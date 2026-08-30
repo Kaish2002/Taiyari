@@ -25,7 +25,7 @@ import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { PYQPaper } from '@/lib/types';
 
 export default function BookmarksHubPage() {
-  const { profile } = useAuth();
+  const { profile, user, loading: authLoading } = useAuth();
   const [bookmarks, setBookmarks] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'question' | 'pyq_paper' | 'current_affairs' | 'live_form' | 'study_material'>('question');
   const [loading, setLoading] = useState<boolean>(true);
@@ -35,16 +35,18 @@ export default function BookmarksHubPage() {
   const [isViewerOpen, setIsViewerOpen] = useState<boolean>(false);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!profile?.id && !user?.id) {
+      setLoading(false);
+      return;
+    }
+
     const fetchBookmarks = async () => {
-      if (!profile?.id) {
-        setLoading(false);
-        return;
-      }
       try {
         const { data } = await supabase
           .from('bookmarks')
           .select('*')
-          .eq('user_id', profile.id)
+          .eq('user_id', profile?.id || user?.id)
           .order('created_at', { ascending: false });
 
         if (data) setBookmarks(data);
@@ -56,7 +58,7 @@ export default function BookmarksHubPage() {
     };
 
     fetchBookmarks();
-  }, [profile]);
+  }, [profile?.id, user?.id, authLoading]);
 
   const removeBookmark = async (id: string, contentType: string) => {
     if (!profile?.id) return;
@@ -139,6 +141,31 @@ export default function BookmarksHubPage() {
           <div className="py-20 text-center text-slate-400 space-y-3">
             <div className="w-8 h-8 border-3 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs font-bold">Loading your saved study library...</p>
+          </div>
+        ) : (!profile?.id && !user?.id) ? (
+          <div className="text-center py-16 bg-white rounded-3xl border border-slate-200 space-y-4 max-w-lg mx-auto shadow-sm">
+            <Bookmark className="w-12 h-12 text-slate-300 mx-auto" />
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-slate-800">Sign in to Access Your Library</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Sign in to save and access your difficult questions, PYQ shift solutions, and live form deadlines from anywhere.
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Link
+                href="/auth/login?redirect=/bookmarks"
+                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition-all flex items-center space-x-1.5"
+              >
+                <span>Sign In to Continue</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/auth/signup?redirect=/bookmarks"
+                className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-all"
+              >
+                <span>Register</span>
+              </Link>
+            </div>
           </div>
         ) : filteredBookmarks.length > 0 ? (
           <div className="space-y-4">

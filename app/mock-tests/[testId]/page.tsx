@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { MockTestOverviewClient } from '@/components/mock-tests/MockTestOverviewClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -8,6 +8,7 @@ interface Props {
 }
 
 async function getMockTest(testId: string) {
+  const supabase = await createClient();
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testId);
   let query = supabase.from('mock_tests').select('*, exam:exams(*)');
   if (isUUID) {

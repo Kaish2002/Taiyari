@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { CurrentAffairsDetailClient } from '@/components/current-affairs/CurrentAffairsDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -8,11 +8,12 @@ interface Props {
 }
 
 async function getArticle(slug: string) {
+  const supabase = await createClient();
   const { data } = await supabase
     .from('current_affairs')
     .select('*')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
   return data;
 }

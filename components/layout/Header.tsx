@@ -41,11 +41,21 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { SearchModal } from './SearchModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
+import { ProfileSettingsModal } from '@/components/profile/ProfileSettingsModal';
 
 export const Header: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, isAdmin, logout } = useAuth();
+  const { 
+    profile, 
+    isAdmin, 
+    logout,
+    isOnboardingModalOpen,
+    setIsOnboardingModalOpen,
+    isProfileModalOpen,
+    setIsProfileModalOpen
+  } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -720,6 +730,16 @@ export const Header: React.FC = () => {
                         </div>
 
                         <div className="py-1">
+                          <button
+                            onClick={() => {
+                              setIsProfileMenuOpen(false);
+                              setIsProfileModalOpen(true);
+                            }}
+                            className="w-full text-left flex items-center space-x-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium"
+                          >
+                            <User className="w-4 h-4 text-slate-400" />
+                            <span>Profile & Target Exams</span>
+                          </button>
                           <Link
                             href="/dashboard"
                             className="flex items-center space-x-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium"
@@ -1038,6 +1058,18 @@ export const Header: React.FC = () => {
 
       {/* Global Search Modal */}
       <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+
+      {/* Global Post-Signup Onboarding Modal */}
+      <OnboardingModal
+        isOpen={isOnboardingModalOpen}
+        onClose={() => setIsOnboardingModalOpen(false)}
+      />
+
+      {/* Global Profile & Personalization Settings Modal */}
+      <ProfileSettingsModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+      />
     </>
   );
 };

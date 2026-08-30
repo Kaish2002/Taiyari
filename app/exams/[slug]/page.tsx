@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ExamHubContainer } from '@/components/exam/ExamHubContainer';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
 
 interface Props {
@@ -28,6 +28,7 @@ const FALLBACK_EXAM_TITLES: Record<string, { name: string; desc: string }> = {
 };
 
 async function getExamData(slug: string) {
+  const supabase = await createClient();
   const normalizedSlug = slug.toLowerCase();
   const fallback = FALLBACK_EXAM_TITLES[normalizedSlug];
 

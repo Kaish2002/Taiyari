@@ -49,7 +49,7 @@ interface TopicStat {
 }
 
 export default function StudentDashboardPage() {
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, user, loading: authLoading, setIsProfileModalOpen } = useAuth();
   
   // Real Data States from Supabase
   const [completedAttempts, setCompletedAttempts] = useState<any[]>([]);
@@ -263,10 +263,52 @@ export default function StudentDashboardPage() {
       title: a.mock_test?.title || `Mock ${idx + 1}`,
     }));
 
-  const targetExams = profile?.target_exams || ['SSC CGL'];
+  const targetExams = profile?.target_exams && profile.target_exams.length > 0 ? profile.target_exams : ['All Exams'];
   const userStreak = profile?.streak_count || 0;
 
-  if (loading || authLoading) {
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center space-y-4 py-24">
+        <div className="w-10 h-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-bold text-slate-500">Verifying session...</p>
+      </div>
+    );
+  }
+
+  if (!profile?.id && !user?.id) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="clay-card max-w-md w-full p-8 bg-white border border-slate-200 rounded-3xl text-center space-y-6 shadow-xl">
+          <div className="w-16 h-16 rounded-3xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
+            <BarChart3 className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black text-slate-900">Student Dashboard</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Sign in to view your verified performance analytics, strong & weak topic diagnostics, CBT attempt histories, and personalized recommendations.
+            </p>
+          </div>
+          <div className="space-y-3 pt-2">
+            <Link
+              href="/auth/login?redirect=/dashboard"
+              className="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-md shadow-brand-600/30"
+            >
+              <span>Sign In to Dashboard</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/auth/signup?redirect=/dashboard"
+              className="w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-2 transition-all"
+            >
+              <span>Create Free Account</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center space-y-4 py-24">
         <div className="w-10 h-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
@@ -316,6 +358,13 @@ export default function StudentDashboardPage() {
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
                 <Target className="w-3.5 h-3.5" />
                 <span>Target: {targetExams.join(' • ')}</span>
+                <button
+                  onClick={() => setIsProfileModalOpen(true)}
+                  className="ml-1 px-2 py-0.5 rounded-full bg-brand-200/60 hover:bg-brand-200 text-[10px] font-black text-brand-800 transition-colors cursor-pointer"
+                  title="Update target exams"
+                >
+                  Change
+                </button>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
                 {getGreeting()}, {profile?.name || 'Aspirant'} 👋

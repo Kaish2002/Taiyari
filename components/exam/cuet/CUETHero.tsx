@@ -184,7 +184,7 @@ export const CUETHero: React.FC = () => {
 
               {/* Primary Action Button */}
               <Link
-                href="/mock-tests/55555555-5555-5555-5555-555555555507/attempt"
+                href="/mock-tests/55555555-5555-5555-5555-555555555507"
                 className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base flex items-center justify-center space-x-2 shadow-xl shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all"
               >
                 <span>Attempt Full Mock Now</span>

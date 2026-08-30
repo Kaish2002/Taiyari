@@ -286,7 +286,7 @@ function MockTestsCatalogContent() {
                       Instructions
                     </Link>
                     <Link
-                      href={`/mock-tests/${test.id}/attempt`}
+                      href={`/mock-tests/${test.id}`}
                       className="flex-1 py-3 rounded-2xl bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white font-black text-xs text-center flex items-center justify-center space-x-1.5 transition-all shadow-sm group-hover:shadow-md"
                     >
                       <span>Attempt Mock</span>

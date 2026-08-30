@@ -1,4 +1,5 @@
 export type UserRole = 'user' | 'admin';
+export type UserGender = 'male' | 'female' | 'other' | 'prefer_not_to_say';
 
 export interface UserProfile {
   id: string;
@@ -6,12 +7,25 @@ export interface UserProfile {
   email: string | null;
   avatar_url: string | null;
   role: UserRole;
+  date_of_birth?: string | null;
+  gender?: UserGender | null;
   preferred_language: 'en' | 'hi';
   target_exams: string[];
+  onboarding_completed?: boolean;
   preparation_level: 'beginner' | 'intermediate' | 'advanced';
   streak_count: number;
+  longest_streak?: number;
   last_active_date: string;
   created_at: string;
+  updated_at?: string;
+}
+
+export interface UserExamPreference {
+  id: string;
+  user_id: string;
+  exam_id: string;
+  created_at: string;
+  exam?: Exam;
 }
 
 export interface ExamCategory {
@@ -30,6 +44,8 @@ export interface Exam {
   category_id: string;
   name: string;
   slug: string;
+  short_code?: string;
+  short_name?: string;
   description: string;
   syllabus: {
     sections?: { name: string; topics: string[] }[];

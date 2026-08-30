@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { supabase } from '@/lib/supabase/client';
+import { createClient } from '@/lib/supabase/server';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -8,11 +8,12 @@ interface Props {
 }
 
 async function getLiveForm(slug: string) {
+  const supabase = await createClient();
   const { data } = await supabase
     .from('live_forms')
     .select('*')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
   return data;
 }
