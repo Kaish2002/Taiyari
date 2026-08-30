@@ -69,6 +69,8 @@ export interface Topic {
   subject_id: string;
   name: string;
   slug: string;
+  description?: string | null;
+  display_order?: number;
 }
 
 export interface QuestionOption {

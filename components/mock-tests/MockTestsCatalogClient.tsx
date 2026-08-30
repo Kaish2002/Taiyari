@@ -1,0 +1,315 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { 
+  Clock, 
+  Award, 
+  Search, 
+  ArrowRight, 
+  Layers, 
+  Stethoscope, 
+  Landmark, 
+  Building2, 
+  GraduationCap, 
+  ChevronRight 
+} from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
+import { MockTest, Exam } from '@/lib/types';
+
+function MockTestsCatalogContent() {
+  const searchParams = useSearchParams();
+  const examParam = searchParams.get('exam') || 'all';
+
+  const [mockTests, setMockTests] = useState<MockTest[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [selectedType, setSelectedType] = useState<string>('all');
+  const [selectedExamFilter, setSelectedExamFilter] = useState<string>(examParam);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    const fetchTests = async () => {
+      setLoading(true);
+      try {
+        const [tRes, eRes] = await Promise.all([
+          supabase.from('mock_tests').select('*, exam:exams(*)').eq('status', 'published').order('created_at', { ascending: false }),
+          supabase.from('exams').select('*').eq('active', true),
+        ]);
+
+        if (tRes.data) setMockTests(tRes.data);
+        if (eRes.data) setExams(eRes.data);
+      } catch (err) {
+        console.error('Error fetching mock tests:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchTests();
+  }, []);
+
+  useEffect(() => {
+    if (examParam) {
+      setSelectedExamFilter(examParam);
+    }
+  }, [examParam]);
+
+  const examCategories = [
+    { id: 'all', label: 'All 4 Exams', icon: Layers },
+    { id: 'neet', label: 'NEET UG 2026', icon: Stethoscope, color: 'text-emerald-600' },
+    { id: 'upsc', label: 'UPSC CSE 2026', icon: Landmark, color: 'text-amber-600' },
+    { id: 'ssc', label: 'SSC Exams 2026', icon: Building2, color: 'text-indigo-600' },
+    { id: 'cuet', label: 'CUET UG 2026', icon: GraduationCap, color: 'text-sky-600' },
+  ];
+
+  const filteredTests = useMemo(() => {
+    return mockTests.filter((test) => {
+      const examSlug = test.exam?.slug?.toLowerCase() || '';
+
+      const isTargetExam = (
+        examSlug.includes('neet') ||
+        examSlug.includes('upsc') ||
+        examSlug.includes('ssc') ||
+        examSlug.includes('cuet')
+      );
+
+      if (!isTargetExam) return false;
+
+      if (selectedExamFilter !== 'all') {
+        if (!examSlug.includes(selectedExamFilter.toLowerCase())) {
+          return false;
+        }
+      }
+
+      if (selectedType !== 'all' && test.test_type !== selectedType) {
+        return false;
+      }
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = test.title.toLowerCase().includes(q);
+        const matchDesc = test.description?.toLowerCase().includes(q);
+        const matchExam = test.exam?.name?.toLowerCase().includes(q);
+        if (!matchTitle && !matchDesc && !matchExam) return false;
+      }
+
+      return true;
+    });
+  }, [mockTests, selectedExamFilter, selectedType, searchQuery]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
+      
+      {/* 1. HEADER HERO SECTION */}
+      <section className="bg-white border-b border-slate-200/90 pt-8 pb-10 sm:pt-12 sm:pb-12 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          
+          <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs text-slate-500">
+            <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-slate-500">Practice</span>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-brand-600 font-semibold">Online Mock Tests</span>
+          </nav>
+
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-bold uppercase tracking-wider">
+                <Clock className="w-3.5 h-3.5 text-amber-600" />
+                <span>Authentic CBT Examination Engine</span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                Online Mock Tests Series
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Take exam-specific All-India live mock tests modeled on official NEET UG, UPSC CSE, SSC, and CUET patterns with real-time scorecards and weak-area analysis.
+              </p>
+            </div>
+
+            <div className="relative w-full md:max-w-xs">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search mock tests..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {examCategories.map((cat) => {
+              const Icon = cat.icon;
+              const isSelected = selectedExamFilter === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedExamFilter(cat.id)}
+                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all flex items-center space-x-2 border ${
+                    isSelected
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                      : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200/90'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isSelected ? 'text-amber-400' : (cat.color || 'text-slate-500')}`} />
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+        </div>
+      </section>
+
+      {/* 3. MAIN TESTS CATALOG */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+        
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center space-x-2">
+            {[
+              { id: 'all', label: 'All Tests' },
+              { id: 'full_length', label: 'Full Length Mocks' },
+              { id: 'sectional', label: 'Sectional Drills' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setSelectedType(t.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  selectedType === t.id
+                    ? 'bg-brand-600 text-white shadow-2xs'
+                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="text-xs text-slate-500 font-medium">
+            Showing <strong>{filteredTests.length}</strong> active tests
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="py-20 text-center text-slate-400 space-y-3">
+            <div className="w-8 h-8 border-3 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs font-bold">Loading official mock test series...</p>
+          </div>
+        ) : filteredTests.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-3">
+            <Award className="w-12 h-12 text-slate-300 mx-auto" />
+            <h4 className="text-sm font-bold text-slate-800">No mock tests found matching selection</h4>
+            <p className="text-xs text-slate-500">Try switching your exam filter to view all available tests.</p>
+            <button
+              onClick={() => {
+                setSelectedExamFilter('all');
+                setSelectedType('all');
+                setSearchQuery('');
+              }}
+              className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold mt-2"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTests.map((test) => {
+              const examSlug = test.exam?.slug?.toLowerCase() || '';
+              
+              let examBadge = 'bg-slate-100 text-slate-800 border-slate-200';
+              let examName = test.exam?.name || 'All India Mock';
+              if (examSlug.includes('neet')) {
+                examBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                examName = 'NEET UG 2026';
+              } else if (examSlug.includes('upsc')) {
+                examBadge = 'bg-amber-50 text-amber-800 border-amber-200';
+                examName = 'UPSC CSE 2026';
+              } else if (examSlug.includes('ssc')) {
+                examBadge = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+                examName = 'SSC CGL / CHSL';
+              } else if (examSlug.includes('cuet')) {
+                examBadge = 'bg-sky-50 text-sky-800 border-sky-200';
+                examName = 'CUET UG 2026';
+              }
+
+              return (
+                <div
+                  key={test.id}
+                  className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-amber-400 hover:shadow-xl transition-all flex flex-col justify-between space-y-5 group"
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${examBadge}`}>
+                        {examName}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Active CBT</span>
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
+                        <Link href={`/mock-tests/${test.id}`}>
+                          {test.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                        {test.description || 'Full syllabus official pattern simulation with negative marking and detailed analytical scorecard.'}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">DURATION</span>
+                        <span className="font-black text-slate-900">{test.duration_minutes} Mins</span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">MAX MARKS</span>
+                        <span className="font-black text-slate-900">{test.total_marks}M</span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">NEGATIVE</span>
+                        <span className="font-black text-rose-600">-{test.default_negative_marks || '0.50'}</span>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <div className="pt-2 flex gap-2">
+                    <Link
+                      href={`/mock-tests/${test.id}`}
+                      className="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center transition-colors"
+                    >
+                      Instructions
+                    </Link>
+                    <Link
+                      href={`/mock-tests/${test.id}/attempt`}
+                      className="flex-1 py-3 rounded-2xl bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white font-black text-xs text-center flex items-center justify-center space-x-1.5 transition-all shadow-sm group-hover:shadow-md"
+                    >
+                      <span>Attempt Mock</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </Link>
+                  </div>
+
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+      </main>
+
+    </div>
+  );
+}
+
+export function MockTestsCatalogClient() {
+  return (
+    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">Loading Mock Tests Series...</div>}>
+      <MockTestsCatalogContent />
+    </Suspense>
+  );
+}

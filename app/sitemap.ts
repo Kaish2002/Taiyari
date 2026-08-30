@@ -1,0 +1,254 @@
+import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/seo';
+import { supabase } from '@/lib/supabase/client';
+
+export const revalidate = 3600; // Revalidate sitemap hourly
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const currentDate = new Date().toISOString();
+
+  // 1. Static Core Landing Pages
+  const staticRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${SITE_URL}`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 1.0,
+    },
+    {
+      url: `${SITE_URL}/exams`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/exams/neet`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/exams/cuet`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/exams/upsc`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/exams/ssc`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.95,
+    },
+    {
+      url: `${SITE_URL}/pyqs`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/pyqs/practice`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/current-affairs`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/current-affairs/quiz`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.85,
+    },
+    {
+      url: `${SITE_URL}/live-forms`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/mock-tests`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/study-material`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.75,
+    },
+    {
+      url: `${SITE_URL}/about`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
+      url: `${SITE_URL}/support`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+  ];
+
+  const dynamicRoutes: MetadataRoute.Sitemap = [];
+
+  try {
+    const [
+      examsRes,
+      liveFormsRes,
+      currentAffairsRes,
+      mockTestsRes,
+      pyqPapersRes,
+      pyqQuestionsRes,
+      examSubjectsRes,
+      topicsRes,
+      topicQuestionsRes,
+    ] = await Promise.all([
+      supabase.from('exams').select('id, slug, updated_at').eq('active', true),
+      supabase.from('live_forms').select('slug, updated_at').eq('status', 'published'),
+      supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
+      supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
+      supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),
+      supabase.from('questions').select('exam_id, year').eq('is_pyq', true),
+      supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
+      supabase.from('topics').select('id, subject_id, slug, name'),
+      supabase.from('questions').select('exam_id, subject_id, topic_id'),
+    ]);
+
+    const exams = examsRes.data || [];
+    const liveForms = liveFormsRes.data || [];
+    const currentAffairs = currentAffairsRes.data || [];
+    const mockTests = mockTestsRes.data || [];
+    const pyqPapers = pyqPapersRes.data || [];
+    const pyqQuestions = pyqQuestionsRes.data || [];
+    const examSubjects = examSubjectsRes.data || [];
+    const topics = topicsRes.data || [];
+    const topicQuestions = topicQuestionsRes.data || [];
+
+    const dedicatedSlugs = new Set(['neet', 'cuet', 'upsc', 'ssc']);
+
+    // 2. Process Exams
+    exams.forEach((exam: any) => {
+      const examSlug = exam.slug;
+      const lastMod = exam.updated_at || currentDate;
+
+      // Add dynamic exam landing page if not dedicated
+      if (!dedicatedSlugs.has(examSlug)) {
+        dynamicRoutes.push({
+          url: `${SITE_URL}/exams/${examSlug}`,
+          lastModified: lastMod,
+          changeFrequency: 'daily',
+          priority: 0.9,
+        });
+      }
+
+      // 3. PYQ Archives (Only if papers or questions exist for this exam)
+      const examPapers = pyqPapers.filter((p: any) => p.exam_id === exam.id);
+      const examQuestions = pyqQuestions.filter((q: any) => q.exam_id === exam.id);
+      const examYears = Array.from(
+        new Set([
+          ...examPapers.map((p: any) => p.year),
+          ...examQuestions.map((q: any) => q.year).filter((y: any) => typeof y === 'number'),
+        ])
+      );
+
+      if (examYears.length > 0) {
+        dynamicRoutes.push({
+          url: `${SITE_URL}/exams/${examSlug}/pyq`,
+          lastModified: lastMod,
+          changeFrequency: 'weekly',
+          priority: 0.85,
+        });
+
+        examYears.forEach((year) => {
+          dynamicRoutes.push({
+            url: `${SITE_URL}/exams/${examSlug}/pyq/${year}`,
+            lastModified: lastMod,
+            changeFrequency: 'monthly',
+            priority: 0.8,
+          });
+        });
+      }
+
+      // 4. Subjects & Topics (Only for mapped exam_subjects)
+      const subjectsForExam = examSubjects
+        .filter((es: any) => es.exam_id === exam.id && es.subject?.slug)
+        .map((es: any) => es.subject);
+
+      subjectsForExam.forEach((subj: any) => {
+        // Exam-Subject Hub
+        dynamicRoutes.push({
+          url: `${SITE_URL}/exams/${examSlug}/${subj.slug}`,
+          lastModified: lastMod,
+          changeFrequency: 'weekly',
+          priority: 0.8,
+        });
+
+        // Exam-Subject-Topic Banks (Only if topics exist)
+        const subjTopics = topics.filter((t: any) => t.subject_id === subj.id);
+        subjTopics.forEach((topic: any) => {
+          // Check if questions exist for this topic
+          const hasQuestions = topicQuestions.some(
+            (tq: any) => tq.exam_id === exam.id && tq.topic_id === topic.id
+          );
+
+          // Only index topic pages that contain real content
+          if (hasQuestions) {
+            dynamicRoutes.push({
+              url: `${SITE_URL}/exams/${examSlug}/${subj.slug}/${topic.slug}`,
+              lastModified: lastMod,
+              changeFrequency: 'weekly',
+              priority: 0.75,
+            });
+          }
+        });
+      });
+    });
+
+    // 5. Live Forms
+    liveForms.forEach((form: any) => {
+      dynamicRoutes.push({
+        url: `${SITE_URL}/live-forms/${form.slug}`,
+        lastModified: form.updated_at || currentDate,
+        changeFrequency: 'daily',
+        priority: 0.85,
+      });
+    });
+
+    // 6. Current Affairs Articles
+    currentAffairs.forEach((article: any) => {
+      dynamicRoutes.push({
+        url: `${SITE_URL}/current-affairs/${article.slug}`,
+        lastModified: article.published_date || article.created_at || currentDate,
+        changeFrequency: 'monthly',
+        priority: 0.75,
+      });
+    });
+
+    // 7. Mock Tests
+    mockTests.forEach((test: any) => {
+      dynamicRoutes.push({
+        url: `${SITE_URL}/mock-tests/${test.id}`,
+        lastModified: test.published_at || currentDate,
+        changeFrequency: 'weekly',
+        priority: 0.75,
+      });
+    });
+
+  } catch (error) {
+    console.error('Error generating dynamic sitemap:', error);
+  }
+
+  return [...staticRoutes, ...dynamicRoutes];
+}

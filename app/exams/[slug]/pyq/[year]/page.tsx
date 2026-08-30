@@ -1,0 +1,138 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { supabase } from '@/lib/supabase/client';
+import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
+import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+
+interface Props {
+  params: Promise<{ slug: string; year: string }>;
+}
+
+async function getExamAndYearPYQData(slug: string, yearStr: string) {
+  const year = parseInt(yearStr, 10);
+  const { data: exam } = await supabase
+    .from('exams')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle();
+
+  if (!exam || isNaN(year)) return { exam: null, papers: [], questions: [], years: [], subjects: [], year };
+
+  const [papersRes, questionsRes, allPapersRes, allQuestionsRes, examSubjectsRes] = await Promise.all([
+    supabase
+      .from('pyq_papers')
+      .select('*')
+      .eq('exam_id', exam.id)
+      .eq('year', year)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('questions')
+      .select('*, options:question_options(*)')
+      .eq('exam_id', exam.id)
+      .eq('is_pyq', true)
+      .eq('year', year)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('pyq_papers')
+      .select('year')
+      .eq('exam_id', exam.id),
+    supabase
+      .from('questions')
+      .select('year')
+      .eq('exam_id', exam.id)
+      .eq('is_pyq', true),
+    supabase
+      .from('exam_subjects')
+      .select('subject:subjects(id, name, slug)')
+      .eq('exam_id', exam.id),
+  ]);
+
+  const paperList = papersRes.data || [];
+  const questionList = (questionsRes.data || []).map((q: any) => ({
+    ...q,
+    options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
+  }));
+
+  const paperYears = (allPapersRes.data || []).map((p) => p.year);
+  const questionYears = (allQuestionsRes.data || []).map((q) => q.year).filter((y): y is number => typeof y === 'number');
+  const years = Array.from(new Set([...paperYears, ...questionYears])).sort((a, b) => b - a);
+
+  const subjects = (examSubjectsRes.data || [])
+    .map((es: any) => es.subject)
+    .filter(Boolean);
+
+  return { exam, papers: paperList, questions: questionList, years, subjects, year };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug, year: yearStr } = await params;
+  const { exam, papers, questions, year } = await getExamAndYearPYQData(slug, yearStr);
+
+  if (!exam) {
+    return constructMetadata({
+      title: 'Previous Year Question Papers — TaiyariBook',
+      description: 'Official previous year question papers in PDF format.',
+      canonicalPath: `/exams/${slug}/pyq/${yearStr}`,
+      noIndex: true,
+    });
+  }
+
+  const hasContent = papers.length > 0 || questions.length > 0;
+  const title = `${exam.name} ${year} Solved Questions & Shift Papers with Solutions`;
+  const description = `Solve official shifts of ${exam.name} ${year} previous year questions with step-by-step verified solutions, answer keys, and PDF question papers on TaiyariBook.`;
+
+  return constructMetadata({
+    title,
+    description,
+    canonicalPath: `/exams/${slug}/pyq/${yearStr}`,
+    noIndex: !hasContent,
+    keywords: [
+      `${exam.name} ${year} Question Paper PDF`,
+      `${exam.name} ${year} Solved Shift Questions`,
+      `${exam.name} ${year} Answer Key`,
+      `${exam.name} ${year} PYQ with Explanation`,
+    ],
+  });
+}
+
+export default async function ExamYearPYQPage({ params }: Props) {
+  const { slug, year: yearStr } = await params;
+  const { exam, papers, questions, years, subjects, year } = await getExamAndYearPYQData(slug, yearStr);
+
+  if (!exam || isNaN(year)) {
+    notFound();
+  }
+
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Exams', url: '/exams' },
+    { name: exam.name, url: `/exams/${slug}` },
+    { name: 'Previous Year Papers', url: `/exams/${slug}/pyq` },
+    { name: `${year} Solved PYQs`, url: `/exams/${slug}/pyq/${yearStr}` },
+  ]);
+
+  const quizJsonLd = questions.length > 0
+    ? getQuizJsonLd({
+        name: `${exam.name} ${year} Solved Previous Year Questions`,
+        description: `Official shift questions for ${exam.name} ${year} with verified step-by-step solutions.`,
+        educationalLevel: exam.name,
+        url: `/exams/${slug}/pyq/${yearStr}`,
+        questionsCount: questions.length,
+      })
+    : null;
+
+  return (
+    <>
+      <JsonLdScript data={breadcrumbJsonLd} />
+      {quizJsonLd && <JsonLdScript data={quizJsonLd} />}
+      <ExamPYQClient
+        exam={exam}
+        papers={papers}
+        questions={questions}
+        years={years}
+        subjects={subjects}
+        currentYear={year}
+      />
+    </>
+  );
+}

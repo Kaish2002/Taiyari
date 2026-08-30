@@ -1,15 +1,90 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 import { AuthProvider } from '@/lib/context/AuthContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
+import { Analytics } from '@vercel/analytics/next';
+import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
-  description: 'Practice Previous Year Questions (PYQs), attempt realistic online mock tests with detailed rule-based analytics, and stay ahead with daily current affairs.',
-  keywords: 'SSC CGL, IBPS PO, RRB NTPC, Mock Tests, PYQs, Current Affairs, Competitive Exam Preparation India',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
+    template: `%s | ${SITE_NAME}`,
+  },
+  description:
+    'Complete preparation platform for competitive exams in India (NEET, UPSC, SSC, CUET, Banking, Railways). Practice official shift PYQs, attempt CBT mock tests with rule-based analytics, and track live government application forms.',
+  keywords: [
+    'Competitive Exam Preparation India',
+    'Previous Year Questions',
+    'PYQ Papers with Solutions',
+    'Online Mock Tests',
+    'Live Government Forms',
+    'Sarkari Result and Jobs Alerts',
+    'Daily Current Affairs Notes PDF',
+    'SSC CGL 2026',
+    'NEET UG 2026',
+    'CUET UG 2026',
+    'UPSC CSE 2026',
+  ],
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  applicationName: SITE_NAME,
+  alternates: {
+    canonical: SITE_URL,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
+    description:
+      'Practice authentic shift PYQs, take realistic CBT mock tests, track live recruitment vacancies, and revise daily current affairs.',
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: 'TaiyariBook Platform',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
+    description:
+      'Practice authentic shift PYQs, take realistic CBT mock tests, track live recruitment vacancies, and revise daily current affairs.',
+    images: [DEFAULT_OG_IMAGE],
+    creator: '@taiyaribook',
+    site: '@taiyaribook',
+  },
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon.ico',
+    apple: '/logo.png',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#4f46e5',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 export default function RootLayout({
@@ -17,8 +92,15 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const organizationJsonLd = getOrganizationJsonLd();
+  const websiteJsonLd = getWebSiteJsonLd();
+
   return (
     <html lang="en" className="h-full scroll-smooth">
+      <head>
+        <JsonLdScript data={organizationJsonLd} />
+        <JsonLdScript data={websiteJsonLd} />
+      </head>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
         <AuthProvider>
           <a
@@ -33,6 +115,7 @@ export default function RootLayout({
           </main>
           <Footer />
           <MobileNav />
+          <Analytics />
         </AuthProvider>
       </body>
     </html>

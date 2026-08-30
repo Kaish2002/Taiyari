@@ -1,12 +1,111 @@
-'use client';
-
-import React from 'react';
-import { useParams } from 'next/navigation';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { ExamHubContainer } from '@/components/exam/ExamHubContainer';
+import { supabase } from '@/lib/supabase/client';
+import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
 
-export default function DynamicExamPage() {
-  const params = useParams();
-  const slug = (params?.slug as string) || '';
+interface Props {
+  params: Promise<{ slug: string }>;
+}
 
-  return <ExamHubContainer slug={slug} />;
+const FALLBACK_EXAM_TITLES: Record<string, { name: string; desc: string }> = {
+  neet: {
+    name: 'NEET UG 2026',
+    desc: 'Complete medical entrance examination portal for NEET UG: Physics, Chemistry, Biology chapter-wise PYQs, CBT mock tests, cutoff trends, and official NTA syllabus.',
+  },
+  cuet: {
+    name: 'CUET UG 2026',
+    desc: 'Central Universities Entrance Test preparation hub: Domain subjects, General Test, Language section papers, official PYQs, and online CBT mock series.',
+  },
+  upsc: {
+    name: 'UPSC CSE 2026',
+    desc: 'Union Public Service Commission Civil Services Examination: Prelims GS Paper 1, CSAT Paper 2, Mains syllabus, previous years papers, and daily current affairs.',
+  },
+  ssc: {
+    name: 'SSC CGL & Tier-1 2026',
+    desc: 'Staff Selection Commission Combined Graduate Level Examination: Quantitative Aptitude, Reasoning, English, and General Awareness shift PYQs and mock series.',
+  },
+};
+
+async function getExamData(slug: string) {
+  const normalizedSlug = slug.toLowerCase();
+  const fallback = FALLBACK_EXAM_TITLES[normalizedSlug];
+
+  const { data: exam } = await supabase
+    .from('exams')
+    .select('*')
+    .eq('slug', normalizedSlug)
+    .maybeSingle();
+
+  if (!exam && !fallback) {
+    return null;
+  }
+
+  const name = exam?.name || fallback?.name || slug.toUpperCase();
+  const description =
+    exam?.description ||
+    fallback?.desc ||
+    `Complete examination preparation hub for ${name}.`;
+
+  return { exam, name, description, slug: normalizedSlug };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const examData = await getExamData(slug);
+
+  if (!examData) {
+    return constructMetadata({
+      title: 'Exam Not Found — TaiyariBook',
+      description: 'The requested competitive examination was not found on TaiyariBook.',
+      canonicalPath: `/exams/${slug.toLowerCase()}`,
+      noIndex: true,
+    });
+  }
+
+  const { name, description, slug: normalizedSlug } = examData;
+
+  return constructMetadata({
+    title: `${name} Preparation, Shift PYQs & CBT Mock Tests`,
+    description,
+    canonicalPath: `/exams/${normalizedSlug}`,
+    keywords: [
+      `${name} 2026`,
+      `${name} PYQ Papers`,
+      `${name} Mock Tests Free`,
+      `${name} Syllabus and Exam Pattern`,
+      `${name} Previous Year Questions with Solutions`,
+    ],
+  });
+}
+
+export default async function DynamicExamPage({ params }: Props) {
+  const { slug } = await params;
+  const examData = await getExamData(slug);
+
+  if (!examData) {
+    notFound();
+  }
+
+  const { name, description, slug: normalizedSlug } = examData;
+
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Exams', url: '/exams' },
+    { name: name, url: `/exams/${normalizedSlug}` },
+  ]);
+
+  const courseJsonLd = getCourseJsonLd({
+    name: `${name} Exam Preparation Program`,
+    description,
+    url: `/exams/${normalizedSlug}`,
+  });
+
+  return (
+    <>
+      <JsonLdScript data={breadcrumbJsonLd} />
+      <JsonLdScript data={courseJsonLd} />
+      <ExamHubContainer slug={normalizedSlug} />
+    </>
+  );
 }

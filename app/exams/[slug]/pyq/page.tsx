@@ -1,0 +1,125 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { supabase } from '@/lib/supabase/client';
+import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
+import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+
+interface Props {
+  params: Promise<{ slug: string }>;
+}
+
+async function getExamAndPYQData(slug: string) {
+  const { data: exam } = await supabase
+    .from('exams')
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle();
+
+  if (!exam) return { exam: null, papers: [], questions: [], years: [], subjects: [] };
+
+  const [papersRes, questionsRes, examSubjectsRes] = await Promise.all([
+    supabase
+      .from('pyq_papers')
+      .select('*')
+      .eq('exam_id', exam.id)
+      .order('year', { ascending: false }),
+    supabase
+      .from('questions')
+      .select('*, options:question_options(*)')
+      .eq('exam_id', exam.id)
+      .eq('is_pyq', true)
+      .order('year', { ascending: false }),
+    supabase
+      .from('exam_subjects')
+      .select('subject:subjects(id, name, slug)')
+      .eq('exam_id', exam.id),
+  ]);
+
+  const paperList = papersRes.data || [];
+  const questionList = (questionsRes.data || []).map((q: any) => ({
+    ...q,
+    options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
+  }));
+
+  const paperYears = paperList.map((p) => p.year);
+  const questionYears = questionList.map((q) => q.year).filter((y): y is number => typeof y === 'number');
+  const years = Array.from(new Set([...paperYears, ...questionYears])).sort((a, b) => b - a);
+
+  const subjects = (examSubjectsRes.data || [])
+    .map((es: any) => es.subject)
+    .filter(Boolean);
+
+  return { exam, papers: paperList, questions: questionList, years, subjects };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const { exam, papers, questions, years } = await getExamAndPYQData(slug);
+
+  if (!exam) {
+    return constructMetadata({
+      title: 'Previous Year Question Papers — TaiyariBook',
+      description: 'Official previous year question papers in PDF format with answer keys.',
+      canonicalPath: `/exams/${slug}/pyq`,
+      noIndex: true,
+    });
+  }
+
+  const hasContent = papers.length > 0 || questions.length > 0;
+  const title = `${exam.name} Previous Year Question Papers (PYQs) PDF with Solutions`;
+  const description = `Practice official shift questions and download ${exam.name} previous year question papers with official answer keys, step-by-step verified explanations, and chapter-wise breakdowns on TaiyariBook.`;
+
+  return constructMetadata({
+    title,
+    description,
+    canonicalPath: `/exams/${slug}/pyq`,
+    noIndex: !hasContent,
+    keywords: [
+      `${exam.name} PYQ PDF`,
+      `${exam.name} Previous Year Papers`,
+      `${exam.name} Question Papers with Solutions`,
+      `${exam.name} Shift Wise Solved Papers`,
+      `${exam.name} Official Answer Key`,
+    ],
+  });
+}
+
+export default async function ExamPYQArchivePage({ params }: Props) {
+  const { slug } = await params;
+  const { exam, papers, questions, years, subjects } = await getExamAndPYQData(slug);
+
+  if (!exam) {
+    notFound();
+  }
+
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Exams', url: '/exams' },
+    { name: exam.name, url: `/exams/${slug}` },
+    { name: 'Previous Year Papers', url: `/exams/${slug}/pyq` },
+  ]);
+
+  const quizJsonLd = questions.length > 0
+    ? getQuizJsonLd({
+        name: `${exam.name} Previous Year Questions Bank`,
+        description: `Official shift previous year questions for ${exam.name} with step-by-step solutions.`,
+        educationalLevel: exam.name,
+        url: `/exams/${slug}/pyq`,
+        questionsCount: questions.length,
+      })
+    : null;
+
+  return (
+    <>
+      <JsonLdScript data={breadcrumbJsonLd} />
+      {quizJsonLd && <JsonLdScript data={quizJsonLd} />}
+      <ExamPYQClient
+        exam={exam}
+        papers={papers}
+        questions={questions}
+        years={years}
+        subjects={subjects}
+      />
+    </>
+  );
+}
