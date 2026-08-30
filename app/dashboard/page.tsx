@@ -42,6 +42,7 @@ interface SubjectStat {
 }
 
 interface TopicStat {
+  topic_id?: string;
   topic_name: string;
   subject_name: string;
   incorrect_count: number;
@@ -128,7 +129,7 @@ export default function StudentDashboardPage() {
       let qTimeSpent = 0;
 
       const subjectMap: Record<string, { name: string; total: number; correct: number }> = {};
-      const topicMap: Record<string, { name: string; subject: string; total: number; correct: number; incorrect: number }> = {};
+      const topicMap: Record<string, { id?: string; name: string; subject: string; total: number; correct: number; incorrect: number }> = {};
 
       userQAttempts.forEach((qa) => {
         if (qa.is_correct) totalCorrect++;
@@ -144,8 +145,9 @@ export default function StudentDashboardPage() {
 
         if (qa.question?.topic?.name) {
           const topName = qa.question.topic.name;
+          const topId = qa.question.topic.id || qa.question.topic_id;
           if (!topicMap[topName]) {
-            topicMap[topName] = { name: topName, subject: subjName, total: 0, correct: 0, incorrect: 0 };
+            topicMap[topName] = { id: topId, name: topName, subject: subjName, total: 0, correct: 0, incorrect: 0 };
           }
           topicMap[topName].total++;
           if (qa.is_correct) topicMap[topName].correct++;
@@ -187,6 +189,7 @@ export default function StudentDashboardPage() {
       const computedWeakTopics: TopicStat[] = Object.values(topicMap)
         .filter((t) => t.incorrect > 0 && Math.round((t.correct / t.total) * 100) < 65)
         .map((t) => ({
+          topic_id: t.id,
           topic_name: t.name,
           subject_name: t.subject,
           incorrect_count: t.incorrect,
@@ -632,9 +635,17 @@ export default function StudentDashboardPage() {
                         <span className="font-bold text-slate-900 block">{top.topic_name}</span>
                         <span className="text-[10px] text-slate-500">{top.subject_name}</span>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
-                        {top.incorrect_count} Errors ({top.accuracy}%)
-                      </span>
+                      <div className="flex items-center space-x-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold text-[11px]">
+                          {top.incorrect_count} Errors ({top.accuracy}%)
+                        </span>
+                        <Link
+                          href={top.topic_id ? `/pyqs/practice?topic=${top.topic_id}&mode=adaptive` : '/pyqs/practice?mode=adaptive'}
+                          className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px] transition-colors"
+                        >
+                          Drill →
+                        </Link>
+                      </div>
                     </div>
                   ))
                 ) : (
@@ -647,11 +658,11 @@ export default function StudentDashboardPage() {
             </div>
 
             <Link
-              href="/pyqs/practice"
+              href={weakTopics.length > 0 && weakTopics[0].topic_id ? `/pyqs/practice?topic=${weakTopics[0].topic_id}&mode=adaptive` : '/pyqs/practice?mode=adaptive'}
               className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs text-center flex items-center justify-center space-x-2 shadow-md shadow-rose-600/20 hover:shadow-rose-600/30 transition-all"
             >
               <Zap className="w-4 h-4 fill-white" />
-              <span>Practice Topic Drills</span>
+              <span>Practice Weak Area Drills</span>
             </Link>
           </div>
 

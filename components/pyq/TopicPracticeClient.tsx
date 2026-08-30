@@ -56,7 +56,7 @@ function TopicPracticeContent() {
   const [selectedTopicId, setSelectedTopicId] = useState<string>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedCount, setSelectedCount] = useState<number>(25);
-  const [practiceMode, setPracticeMode] = useState<'instant' | 'timed'>('instant');
+  const [practiceMode, setPracticeMode] = useState<'instant' | 'timed' | 'adaptive'>('instant');
 
   const [isDrillActive, setIsDrillActive] = useState<boolean>(false);
   const [questions, setQuestions] = useState<(Question & { options: QuestionOption[] })[]>([]);
@@ -163,31 +163,53 @@ function TopicPracticeContent() {
   }, [selectedSubjectId, topics]);
 
   useEffect(() => {
-    if (paramTopic || (paramExam && paramSubject)) {
-      if (paramDifficulty) setSelectedDifficulty(paramDifficulty);
-      if (paramCount) setSelectedCount(parseInt(paramCount) || 25);
-      if (paramMode) setPracticeMode(paramMode === 'timed' ? 'timed' : 'instant');
+    if (paramTopic) setSelectedTopicId(paramTopic);
+    if (paramDifficulty) setSelectedDifficulty(paramDifficulty);
+    if (paramCount) setSelectedCount(parseInt(paramCount) || 25);
+    if (paramMode === 'adaptive') setPracticeMode('adaptive');
+    else if (paramMode === 'timed') setPracticeMode('timed');
+
+    if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSubject)) {
       handleStartDrill();
     }
-  }, [paramTopic, paramExam, paramSubject]);
+  }, [paramTopic, paramExam, paramSubject, paramMode]);
 
   const handleStartDrill = async () => {
     setLoadingQuestions(true);
     try {
-      let query = supabase
-        .from('questions')
-        .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
-        .eq('is_pyq', true);
+      let data: any[] | null = null;
 
-      if (selectedExamId) query = query.eq('exam_id', selectedExamId);
-      if (selectedSubjectId) query = query.eq('subject_id', selectedSubjectId);
-      if (selectedTopicId !== 'all') query = query.eq('topic_id', selectedTopicId);
-      if (selectedDifficulty !== 'all') query = query.eq('difficulty', selectedDifficulty);
+      // 1. ADAPTIVE FEED MODE: Fetch from get_personalized_feed RPC
+      if ((practiceMode === 'adaptive' || paramMode === 'adaptive') && profile?.id) {
+        const { data: feedData, error: feedErr } = await supabase.rpc('get_personalized_feed', {
+          p_user_id: profile.id,
+          p_limit: selectedCount,
+          p_topic_id: selectedTopicId !== 'all' ? selectedTopicId : (paramTopic || null),
+        });
 
-      query = query.limit(selectedCount);
+        if (!feedErr && feedData && feedData.length > 0) {
+          data = feedData;
+        }
+      }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      // 2. FALLBACK / MANUAL FILTER MODE: Query public questions
+      if (!data || data.length === 0) {
+        let query = supabase
+          .from('questions')
+          .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .eq('is_pyq', true);
+
+        if (selectedExamId) query = query.eq('exam_id', selectedExamId);
+        if (selectedSubjectId) query = query.eq('subject_id', selectedSubjectId);
+        if (selectedTopicId !== 'all') query = query.eq('topic_id', selectedTopicId);
+        if (selectedDifficulty !== 'all') query = query.eq('difficulty', selectedDifficulty);
+
+        query = query.limit(selectedCount);
+
+        const { data: standardData, error } = await query;
+        if (error) throw error;
+        data = standardData;
+      }
 
       if (data && data.length > 0) {
         const sorted = data.map((q: any) => ({
@@ -542,7 +564,26 @@ function TopicPracticeContent() {
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
                   6. Practice Mode
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPracticeMode('adaptive')}
+                    className={`p-3 rounded-2xl border text-left transition-all ${
+                      practiceMode === 'adaptive'
+                        ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-500/20 text-purple-950 font-bold'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-1.5 font-black text-xs">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-600 fill-purple-600" />
+                      <span>Adaptive Feed</span>
+                      <span className="px-1.5 py-0.5 rounded bg-purple-200 text-purple-900 text-[9px] font-black uppercase">AI</span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 block mt-0.5">
+                      Prioritizes weak topics & target exams
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => setPracticeMode('instant')}
@@ -599,6 +640,18 @@ function TopicPracticeContent() {
         ) : (
           <div className="space-y-6">
             
+            {practiceMode === 'adaptive' && (
+              <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between text-xs text-purple-950 font-bold shadow-2xs">
+                <div className="flex items-center space-x-2">
+                  <Sparkles className="w-4 h-4 text-purple-600 fill-purple-600 shrink-0" />
+                  <span>AI Adaptive Feed Active — Questions ranked by your weak topics (&lt;65% accuracy), target exams, and performance metrics.</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 text-[10px] font-black uppercase shrink-0">
+                  Scored & Ranked
+                </span>
+              </div>
+            )}
+
             <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex items-center justify-between shadow-2xs">
               <div className="flex items-center space-x-3">
                 <span className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 font-black text-xs flex items-center justify-center">
@@ -609,7 +662,7 @@ function TopicPracticeContent() {
                     {currentQuestion?.subject?.name} • {currentQuestion?.topic?.name || 'All Topics'}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    Question {currentIndex + 1} of {questions.length} • {practiceMode === 'instant' ? 'Instant Mode' : 'Timed Mode'}
+                    Question {currentIndex + 1} of {questions.length} • {practiceMode === 'adaptive' ? 'AI Adaptive Feed' : practiceMode === 'instant' ? 'Instant Mode' : 'Timed Mode'}
                   </span>
                 </div>
               </div>
