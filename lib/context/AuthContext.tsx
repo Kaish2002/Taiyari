@@ -14,8 +14,11 @@ interface AuthContextType {
   isProfileModalOpen: boolean;
   setIsProfileModalOpen: (open: boolean) => void;
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
+  signInWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
+  signUpWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
   loginWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
+  signInWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
   saveOnboardingProfile: (dob: string | null, gender: string | null, examIds: string[]) => Promise<{ error: any; data?: any }>;
@@ -300,8 +303,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isProfileModalOpen,
         setIsProfileModalOpen,
         loginWithEmail,
+        signInWithEmail: loginWithEmail,
         signupWithEmail,
+        signUpWithEmail: signupWithEmail,
         loginWithGoogle,
+        signInWithGoogle: loginWithGoogle,
         logout,
         updateProfile,
         saveOnboardingProfile,
