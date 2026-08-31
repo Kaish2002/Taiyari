@@ -273,7 +273,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           mock_test_exam_id: fallbackExamId,
           duplicate_strategy: duplicateStrategy,
         },
-        (prog) => setImportProgress(prog)
+        (prog: BulkImportProgress) => setImportProgress(prog)
       );
 
       setCompletedResult({
