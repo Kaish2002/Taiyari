@@ -148,3 +148,5 @@ export const NEETSubjectPreparation: React.FC = () => {
     </section>
   );
 };
+
+export default NEETSubjectPreparation;

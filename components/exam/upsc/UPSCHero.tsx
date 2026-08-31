@@ -218,3 +218,5 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({
     </section>
   );
 };
+
+export default UPSCHero;

@@ -162,3 +162,5 @@ export const UPSCQuickStructure: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCQuickStructure;

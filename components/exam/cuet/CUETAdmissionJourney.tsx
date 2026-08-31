@@ -161,3 +161,5 @@ export const CUETAdmissionJourney: React.FC = () => {
     </section>
   );
 };
+
+export default CUETAdmissionJourney;

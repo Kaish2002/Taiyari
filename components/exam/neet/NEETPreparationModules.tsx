@@ -152,3 +152,5 @@ export const NEETPreparationModules: React.FC = () => {
     </section>
   );
 };
+
+export default NEETPreparationModules;

@@ -376,3 +376,5 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
     </section>
   );
 };
+
+export default ExamOverview;

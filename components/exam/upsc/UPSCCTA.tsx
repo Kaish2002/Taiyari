@@ -83,3 +83,5 @@ export const UPSCCTA: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCCTA;

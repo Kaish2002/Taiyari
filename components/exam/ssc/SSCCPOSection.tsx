@@ -111,3 +111,5 @@ export const SSCCPOSection: React.FC = () => {
     </section>
   );
 };
+
+export default SSCCPOSection;

@@ -123,3 +123,5 @@ export const CUETOfficialUpdates: React.FC = () => {
     </section>
   );
 };
+
+export default CUETOfficialUpdates;

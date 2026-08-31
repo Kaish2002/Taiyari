@@ -319,3 +319,5 @@ export function StudyMaterialClient() {
     </div>
   );
 }
+
+export default StudyMaterialClient;

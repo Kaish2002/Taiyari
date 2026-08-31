@@ -230,3 +230,5 @@ export const UPSCOfficialInfo: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCOfficialInfo;

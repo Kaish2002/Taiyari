@@ -115,3 +115,5 @@ export const SSCGDSection: React.FC = () => {
     </section>
   );
 };
+
+export default SSCGDSection;

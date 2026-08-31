@@ -86,3 +86,5 @@ export const UPSCImportantDates: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCImportantDates;

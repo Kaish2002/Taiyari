@@ -366,3 +366,5 @@ export const UPSCCutoffTrends: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCCutoffTrends;

@@ -192,3 +192,5 @@ export const NEETQuickPractice: React.FC = () => {
     </section>
   );
 };
+
+export default NEETQuickPractice;

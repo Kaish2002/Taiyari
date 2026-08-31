@@ -309,3 +309,5 @@ export function ExamTopicClient({
     </div>
   );
 }
+
+export default ExamTopicClient;

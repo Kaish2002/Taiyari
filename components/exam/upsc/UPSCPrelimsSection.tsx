@@ -227,3 +227,5 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
     </section>
   );
 };
+
+export default UPSCPrelimsSection;

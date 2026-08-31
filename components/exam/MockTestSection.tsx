@@ -216,3 +216,5 @@ export const MockTestSection: React.FC<MockTestSectionProps> = ({
     </section>
   );
 };
+
+export default MockTestSection;

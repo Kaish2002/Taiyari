@@ -133,3 +133,5 @@ export const SSCExamCards: React.FC<SSCExamCardsProps> = ({ onSelectExam }) => {
     </section>
   );
 };
+
+export default SSCExamCards;

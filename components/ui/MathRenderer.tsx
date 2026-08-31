@@ -102,3 +102,5 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
     </div>
   );
 };
+
+export default MathRenderer;

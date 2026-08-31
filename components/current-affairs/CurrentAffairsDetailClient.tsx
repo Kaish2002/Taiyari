@@ -222,3 +222,5 @@ export function CurrentAffairsDetailClient({ slug, initialItem }: { slug: string
     </div>
   );
 }
+
+export default CurrentAffairsDetailClient;

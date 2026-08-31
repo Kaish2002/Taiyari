@@ -251,3 +251,5 @@ export const SSCHero: React.FC<SSCHeroProps> = ({ activeExamTab, setActiveExamTa
     </section>
   );
 };
+
+export default SSCHero;

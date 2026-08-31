@@ -349,3 +349,5 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
     </div>
   );
 };
+
+export default PDFViewerModal;

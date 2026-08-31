@@ -240,3 +240,5 @@ export function ExamsCatalogClient() {
     </div>
   );
 }
+
+export default ExamsCatalogClient;

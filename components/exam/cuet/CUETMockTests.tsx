@@ -215,3 +215,5 @@ export const CUETMockTests: React.FC = () => {
     </section>
   );
 };
+
+export default CUETMockTests;

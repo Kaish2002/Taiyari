@@ -359,3 +359,5 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
     </section>
   );
 };
+
+export default QuickActions;

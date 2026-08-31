@@ -135,3 +135,5 @@ export const CUETEligibility: React.FC = () => {
     </section>
   );
 };
+
+export default CUETEligibility;

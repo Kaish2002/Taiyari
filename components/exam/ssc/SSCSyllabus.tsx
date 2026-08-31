@@ -218,3 +218,5 @@ export const SSCSyllabus: React.FC = () => {
     </section>
   );
 };
+
+export default SSCSyllabus;

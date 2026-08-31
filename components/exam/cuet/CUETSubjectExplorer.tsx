@@ -204,3 +204,5 @@ export const CUETSubjectExplorer: React.FC = () => {
     </section>
   );
 };
+
+export default CUETSubjectExplorer;

@@ -190,3 +190,5 @@ export const CUETSyllabus: React.FC = () => {
     </section>
   );
 };
+
+export default CUETSyllabus;

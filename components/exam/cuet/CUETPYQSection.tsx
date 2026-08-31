@@ -332,3 +332,5 @@ export const CUETPYQSection: React.FC<CUETPYQSectionProps> = ({ questions = [] }
     </section>
   );
 };
+
+export default CUETPYQSection;

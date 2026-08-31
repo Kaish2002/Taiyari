@@ -830,3 +830,5 @@ export function LiveFormsCatalogClient() {
     </Suspense>
   );
 }
+
+export default LiveFormsCatalogClient;

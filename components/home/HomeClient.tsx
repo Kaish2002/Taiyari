@@ -833,3 +833,5 @@ export function HomeClient() {
     </div>
   );
 }
+
+export default HomeClient;

@@ -121,3 +121,5 @@ export const SSCMTSSection: React.FC = () => {
     </section>
   );
 };
+
+export default SSCMTSSection;

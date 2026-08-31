@@ -203,3 +203,5 @@ export const ExamLiveForms: React.FC<ExamLiveFormsProps> = ({ forms, examName })
     </section>
   );
 };
+
+export default ExamLiveForms;

@@ -552,3 +552,5 @@ export const ExamCutoffSection: React.FC<ExamCutoffSectionProps> = ({
     </section>
   );
 };
+
+export default ExamCutoffSection;

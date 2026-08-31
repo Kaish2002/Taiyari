@@ -637,3 +637,5 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
     </div>
   );
 };
+
+export default ExamHubContainer;

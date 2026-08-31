@@ -869,3 +869,5 @@ export function TopicPracticeClient() {
     </Suspense>
   );
 }
+
+export default TopicPracticeClient;

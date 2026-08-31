@@ -124,3 +124,5 @@ export const ImportantDates: React.FC<ImportantDatesProps> = ({
     </section>
   );
 };
+
+export default ImportantDates;

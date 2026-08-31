@@ -136,3 +136,5 @@ export const UPSCDailyPractice: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCDailyPractice;

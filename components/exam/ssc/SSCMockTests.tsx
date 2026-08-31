@@ -209,3 +209,5 @@ export const SSCMockTests: React.FC = () => {
     </section>
   );
 };
+
+export default SSCMockTests;

@@ -213,3 +213,5 @@ export const ColumnMapper: React.FC<ColumnMapperProps> = ({
     </div>
   );
 };
+
+export default ColumnMapper;

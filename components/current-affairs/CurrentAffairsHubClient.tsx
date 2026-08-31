@@ -964,3 +964,5 @@ export function CurrentAffairsHubClient() {
     </Suspense>
   );
 }
+
+export default CurrentAffairsHubClient;

@@ -294,3 +294,5 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
     </div>
   );
 };
+
+export default QuestionSelector;

@@ -279,3 +279,5 @@ export const SubjectCards: React.FC<SubjectCardsProps> = ({
     </section>
   );
 };
+
+export default SubjectCards;

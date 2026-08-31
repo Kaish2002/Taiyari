@@ -818,3 +818,5 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
     </div>
   );
 };
+
+export default SectionBulkQuestionUploader;

@@ -142,3 +142,5 @@ export const DuplicateReview: React.FC<DuplicateReviewProps> = ({
     </div>
   );
 };
+
+export default DuplicateReview;

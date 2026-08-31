@@ -162,3 +162,5 @@ export const NEETOfficialInfo: React.FC = () => {
     </section>
   );
 };
+
+export default NEETOfficialInfo;

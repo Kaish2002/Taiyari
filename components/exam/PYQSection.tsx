@@ -394,3 +394,5 @@ export const PYQSection: React.FC<PYQSectionProps> = ({
     </section>
   );
 };
+
+export default PYQSection;

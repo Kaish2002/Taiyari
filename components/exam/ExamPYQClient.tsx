@@ -379,3 +379,5 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
     </div>
   );
 }
+
+export default ExamPYQClient;

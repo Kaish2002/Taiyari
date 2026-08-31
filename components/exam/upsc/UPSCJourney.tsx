@@ -137,3 +137,5 @@ export const UPSCJourney: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCJourney;

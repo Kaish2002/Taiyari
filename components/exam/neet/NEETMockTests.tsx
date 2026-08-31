@@ -180,3 +180,5 @@ export const NEETMockTests: React.FC = () => {
     </section>
   );
 };
+
+export default NEETMockTests;

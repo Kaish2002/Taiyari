@@ -189,3 +189,5 @@ export const ImportValidationPanel: React.FC<ImportValidationPanelProps> = ({
     </div>
   );
 };
+
+export default ImportValidationPanel;

@@ -125,3 +125,5 @@ export const SSCOfficialUpdates: React.FC = () => {
     </section>
   );
 };
+
+export default SSCOfficialUpdates;

@@ -206,3 +206,5 @@ export const CUETHero: React.FC = () => {
     </section>
   );
 };
+
+export default CUETHero;

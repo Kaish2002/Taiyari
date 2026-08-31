@@ -245,3 +245,5 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
     </div>
   );
 }
+
+export default MockTestOverviewClient;

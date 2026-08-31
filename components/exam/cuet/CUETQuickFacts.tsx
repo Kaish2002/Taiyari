@@ -114,3 +114,5 @@ export const CUETQuickFacts: React.FC = () => {
     </section>
   );
 };
+
+export default CUETQuickFacts;

@@ -325,3 +325,5 @@ export function MockTestsCatalogClient() {
     </Suspense>
   );
 }
+
+export default MockTestsCatalogClient;

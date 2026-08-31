@@ -133,3 +133,5 @@ export const UPSCExamContainer: React.FC = () => {
     </div>
   );
 };
+
+export default UPSCExamContainer;

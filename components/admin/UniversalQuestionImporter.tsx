@@ -782,3 +782,5 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     </div>
   );
 };
+
+export default UniversalQuestionImporter;

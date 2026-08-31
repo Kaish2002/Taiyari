@@ -278,3 +278,5 @@ export const UPSCMainsAnswerWriting: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCMainsAnswerWriting;

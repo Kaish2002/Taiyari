@@ -113,3 +113,5 @@ export const SSCFAQs: React.FC = () => {
     </section>
   );
 };
+
+export default SSCFAQs;

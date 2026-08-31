@@ -213,3 +213,5 @@ export const CUETUniversityExplorer: React.FC = () => {
     </section>
   );
 };
+
+export default CUETUniversityExplorer;

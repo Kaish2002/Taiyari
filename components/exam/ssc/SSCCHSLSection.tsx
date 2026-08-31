@@ -133,3 +133,5 @@ export const SSCCHSLSection: React.FC = () => {
     </section>
   );
 };
+
+export default SSCCHSLSection;

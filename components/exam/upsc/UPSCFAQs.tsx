@@ -112,3 +112,5 @@ export const UPSCFAQs: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCFAQs;

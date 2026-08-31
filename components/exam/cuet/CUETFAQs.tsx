@@ -112,3 +112,5 @@ export const CUETFAQs: React.FC = () => {
     </section>
   );
 };
+
+export default CUETFAQs;

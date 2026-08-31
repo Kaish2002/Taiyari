@@ -231,3 +231,5 @@ export function SupportClient() {
     </div>
   );
 }
+
+export default SupportClient;

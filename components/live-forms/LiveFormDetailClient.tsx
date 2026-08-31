@@ -540,3 +540,5 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
     </div>
   );
 }
+
+export default LiveFormDetailClient;

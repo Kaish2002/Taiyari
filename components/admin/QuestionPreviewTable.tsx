@@ -383,3 +383,5 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
     </div>
   );
 };
+
+export default QuestionPreviewTable;

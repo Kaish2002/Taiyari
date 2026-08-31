@@ -84,3 +84,5 @@ export const CUETScoreExplanation: React.FC = () => {
     </section>
   );
 };
+
+export default CUETScoreExplanation;

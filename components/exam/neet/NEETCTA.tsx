@@ -75,3 +75,5 @@ export const NEETCTA: React.FC = () => {
     </section>
   );
 };
+
+export default NEETCTA;

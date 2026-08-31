@@ -113,3 +113,5 @@ export const NEETFAQs: React.FC = () => {
     </section>
   );
 };
+
+export default NEETFAQs;

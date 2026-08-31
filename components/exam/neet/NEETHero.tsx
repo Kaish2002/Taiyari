@@ -195,3 +195,5 @@ export const NEETHero: React.FC = () => {
     </section>
   );
 };
+
+export default NEETHero;

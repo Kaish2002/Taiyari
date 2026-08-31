@@ -434,3 +434,5 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
     </div>
   );
 }
+
+export default ProfileSettingsModal;

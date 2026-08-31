@@ -78,3 +78,5 @@ export const NEETExamContainer: React.FC = () => {
     </div>
   );
 };
+
+export default NEETExamContainer;

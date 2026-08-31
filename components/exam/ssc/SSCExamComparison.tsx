@@ -76,3 +76,5 @@ export const SSCExamComparison: React.FC = () => {
     </section>
   );
 };
+
+export default SSCExamComparison;

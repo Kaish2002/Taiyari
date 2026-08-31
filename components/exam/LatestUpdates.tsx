@@ -221,3 +221,5 @@ export const LatestUpdates: React.FC<LatestUpdatesProps> = ({
     </section>
   );
 };
+
+export default LatestUpdates;

@@ -949,3 +949,5 @@ export function PYQCatalogClient() {
     </Suspense>
   );
 }
+
+export default PYQCatalogClient;

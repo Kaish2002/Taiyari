@@ -313,3 +313,5 @@ export const NEETPYQSection: React.FC<NEETPYQSectionProps> = ({ questions = [] }
     </section>
   );
 };
+
+export default NEETPYQSection;

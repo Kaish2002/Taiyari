@@ -318,3 +318,5 @@ export const SSCPYQSection: React.FC<SSCPYQSectionProps> = ({ questions = [] }) 
     </section>
   );
 };
+
+export default SSCPYQSection;

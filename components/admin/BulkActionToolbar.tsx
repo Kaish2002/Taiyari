@@ -131,3 +131,5 @@ export const BulkActionToolbar: React.FC<BulkActionToolbarProps> = ({
     </div>
   );
 };
+
+export default BulkActionToolbar;

@@ -81,3 +81,5 @@ export const SSCCTA: React.FC = () => {
     </section>
   );
 };
+
+export default SSCCTA;

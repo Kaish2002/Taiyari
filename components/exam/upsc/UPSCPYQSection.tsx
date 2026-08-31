@@ -432,3 +432,5 @@ export const UPSCPYQSection: React.FC<UPSCPYQSectionProps> = ({ questions = [] }
     </section>
   );
 };
+
+export default UPSCPYQSection;

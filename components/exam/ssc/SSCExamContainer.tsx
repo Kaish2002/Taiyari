@@ -131,3 +131,5 @@ export const SSCExamContainer: React.FC = () => {
     </div>
   );
 };
+
+export default SSCExamContainer;

@@ -187,3 +187,5 @@ export const UPSCCurrentAffairs: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCCurrentAffairs;

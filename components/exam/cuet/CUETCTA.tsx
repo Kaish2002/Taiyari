@@ -83,3 +83,5 @@ export const CUETCTA: React.FC = () => {
     </section>
   );
 };
+
+export default CUETCTA;

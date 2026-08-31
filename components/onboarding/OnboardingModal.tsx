@@ -433,3 +433,5 @@ export function OnboardingModal({ isOpen, onClose, onCompleted }: OnboardingModa
     </div>
   );
 }
+
+export default OnboardingModal;

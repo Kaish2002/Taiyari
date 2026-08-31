@@ -406,3 +406,5 @@ export function AboutClient() {
     </div>
   );
 }
+
+export default AboutClient;

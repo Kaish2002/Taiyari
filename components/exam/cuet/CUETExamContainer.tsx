@@ -102,3 +102,5 @@ export const CUETExamContainer: React.FC = () => {
     </div>
   );
 };
+
+export default CUETExamContainer;

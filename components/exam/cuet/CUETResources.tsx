@@ -120,3 +120,5 @@ export const CUETResources: React.FC = () => {
     </section>
   );
 };
+
+export default CUETResources;

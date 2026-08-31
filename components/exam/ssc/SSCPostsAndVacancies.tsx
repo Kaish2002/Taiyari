@@ -131,3 +131,5 @@ export const SSCPostsAndVacancies: React.FC = () => {
     </section>
   );
 };
+
+export default SSCPostsAndVacancies;

@@ -149,3 +149,5 @@ export const SSCCutoffTrends: React.FC = () => {
     </section>
   );
 };
+
+export default SSCCutoffTrends;

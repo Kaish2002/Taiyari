@@ -52,3 +52,5 @@ export const MobileNav: React.FC = () => {
     </nav>
   );
 };
+
+export default MobileNav;

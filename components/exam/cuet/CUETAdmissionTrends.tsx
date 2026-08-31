@@ -169,3 +169,5 @@ export const CUETAdmissionTrends: React.FC = () => {
     </section>
   );
 };
+
+export default CUETAdmissionTrends;

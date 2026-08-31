@@ -249,3 +249,5 @@ export const UPSCOptionalSubjects: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCOptionalSubjects;

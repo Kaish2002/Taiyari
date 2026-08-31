@@ -128,3 +128,5 @@ export const SSCResources: React.FC = () => {
     </section>
   );
 };
+
+export default SSCResources;

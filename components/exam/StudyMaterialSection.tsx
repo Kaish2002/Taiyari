@@ -177,3 +177,5 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
     </section>
   );
 };
+
+export default StudyMaterialSection;

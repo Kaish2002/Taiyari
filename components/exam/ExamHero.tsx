@@ -191,3 +191,5 @@ export const ExamHero: React.FC<ExamHeroProps> = ({
     </section>
   );
 };
+
+export default ExamHero;

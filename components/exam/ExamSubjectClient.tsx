@@ -270,3 +270,5 @@ export function ExamSubjectClient({
     </div>
   );
 }
+
+export default ExamSubjectClient;

@@ -188,3 +188,5 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
     </section>
   );
 };
+
+export default PreparationCards;

@@ -487,3 +487,5 @@ export function CurrentAffairsQuizClient() {
     </Suspense>
   );
 }
+
+export default CurrentAffairsQuizClient;

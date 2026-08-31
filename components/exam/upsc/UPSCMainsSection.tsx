@@ -239,3 +239,5 @@ export const UPSCMainsSection: React.FC = () => {
     </section>
   );
 };
+
+export default UPSCMainsSection;

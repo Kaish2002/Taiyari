@@ -168,3 +168,5 @@ export const NEETCutoffTrends: React.FC = () => {
     </section>
   );
 };
+
+export default NEETCutoffTrends;

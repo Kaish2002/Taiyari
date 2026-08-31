@@ -137,3 +137,5 @@ export const CUETExamPattern: React.FC = () => {
     </section>
   );
 };
+
+export default CUETExamPattern;
