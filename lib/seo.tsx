@@ -1,10 +1,139 @@
 import React from 'react';
 import type { Metadata } from 'next';
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://taiyaribook.com';
-export const SITE_NAME = 'TaiyariBook';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://taiyari.in';
+export const SITE_NAME = 'Taiyari';
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
+export interface SEOProps {
+  title: string;
+  description: string;
+  path?: string;
+}
+
+export const defaultMetadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Taiyari — Competitive Exam Prep Platform for UPSC, SSC, CUET & NEET',
+    template: '%s | Taiyari',
+  },
+  description:
+    "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    siteName: SITE_NAME,
+    title: 'Taiyari — Competitive Exam Prep Platform',
+    description:
+      "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
+  },
+};
+
+export function generatePageMetadata({ title, description, path }: SEOProps): Metadata {
+  const url = path ? `${SITE_URL}${path}` : undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+    },
+  };
+}
+
+/**
+ * Options accepted by constructMetadata. All fields optional except title/description,
+ * which fall back to the site defaults so every page can call this safely.
+ */
+export interface ConstructMetadataOptions {
+  title?: string;
+  description?: string;
+  path?: string;
+  canonicalPath?: string;
+  image?: string;
+  ogImage?: string;
+  imageAlt?: string;
+  keywords?: string[] | string;
+  noIndex?: boolean;
+  type?: 'website' | 'article';
+  ogType?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
+  authors?: string[];
+}
+
+/**
+ * Builds a full Next.js Metadata object (title, description, canonical URL,
+ * OpenGraph, Twitter card, robots) from a single options object. Preferred
+ * entry point for page-level metadata going forward; generatePageMetadata is
+ * kept for backward compatibility with existing call sites.
+ */
+export function constructMetadata({
+  title,
+  description,
+  path,
+  canonicalPath,
+  image,
+  ogImage,
+  imageAlt,
+  keywords,
+  noIndex = false,
+  type = 'website',
+  ogType,
+  publishedTime,
+  modifiedTime,
+  authors,
+}: ConstructMetadataOptions = {}): Metadata {
+  const resolvedTitle = title ?? (defaultMetadata.title as { default: string })?.default ?? SITE_NAME;
+  const resolvedDescription = description ?? (defaultMetadata.description as string) ?? '';
+  const targetPath = path ?? canonicalPath;
+  const url = targetPath ? `${SITE_URL}${targetPath.startsWith('/') ? targetPath : `/${targetPath}`}` : SITE_URL;
+  const resolvedImage = image ?? ogImage ?? DEFAULT_OG_IMAGE;
+  const resolvedType = ogType ?? type;
+
+  const parsedKeywords = Array.isArray(keywords)
+    ? keywords.join(', ')
+    : keywords;
+
+  return {
+    title: resolvedTitle,
+    description: resolvedDescription,
+    keywords: parsedKeywords,
+    alternates: {
+      canonical: url,
+    },
+    robots: noIndex
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
+    openGraph: {
+      type: resolvedType,
+      locale: 'en_IN',
+      siteName: SITE_NAME,
+      title: resolvedTitle,
+      description: resolvedDescription,
+      url,
+      images: [
+        {
+          url: resolvedImage.startsWith('http') ? resolvedImage : `${SITE_URL}${resolvedImage.startsWith('/') ? resolvedImage : `/${resolvedImage}`}`,
+          alt: imageAlt ?? resolvedTitle,
+        },
+      ],
+      ...(resolvedType === 'article' && publishedTime ? { publishedTime } : {}),
+      ...(resolvedType === 'article' && modifiedTime ? { modifiedTime } : {}),
+      ...(resolvedType === 'article' && authors?.length ? { authors } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: resolvedTitle,
+      description: resolvedDescription,
+      images: [resolvedImage.startsWith('http') ? resolvedImage : `${SITE_URL}${resolvedImage.startsWith('/') ? resolvedImage : `/${resolvedImage}`}`],
+    },
+  };
+}
+
+/** A single crumb in a breadcrumb trail. `url` may be relative (e.g. "/exams") or absolute. */
 export interface BreadcrumbItem {
   name: string;
   url: string;
@@ -13,108 +142,6 @@ export interface BreadcrumbItem {
 export interface FAQItem {
   question: string;
   answer: string;
-}
-
-/**
- * Generate standard SEO Metadata with canonical and OpenGraph
- */
-export function constructMetadata({
-  title,
-  description,
-  canonicalPath,
-  ogImage = DEFAULT_OG_IMAGE,
-  ogType = 'website',
-  noIndex = false,
-  keywords,
-  publishedTime,
-  modifiedTime,
-}: {
-  title: string;
-  description: string;
-  canonicalPath: string;
-  ogImage?: string;
-  ogType?: 'website' | 'article';
-  noIndex?: boolean;
-  keywords?: string[] | string;
-  publishedTime?: string;
-  modifiedTime?: string;
-}): Metadata {
-  const canonicalUrl = `${SITE_URL}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
-
-  const parsedKeywords = Array.isArray(keywords)
-    ? keywords
-    : keywords
-    ? keywords.split(',').map((k) => k.trim())
-    : [
-        'Competitive Exam Preparation',
-        'Previous Year Questions',
-        'PYQs',
-        'Online Mock Tests',
-        'Government Job Notifications',
-        'Live Forms',
-        'Daily Current Affairs',
-        'SSC CGL',
-        'UPSC CSE',
-        'NEET UG',
-        'CUET UG',
-      ];
-
-  return {
-    title: fullTitle,
-    description,
-    keywords: parsedKeywords,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    robots: noIndex
-      ? {
-          index: false,
-          follow: false,
-          nocache: true,
-          googleBot: {
-            index: false,
-            follow: false,
-          },
-        }
-      : {
-          index: true,
-          follow: true,
-          googleBot: {
-            index: true,
-            follow: true,
-            'max-video-preview': -1,
-            'max-image-preview': 'large',
-            'max-snippet': -1,
-          },
-        },
-    openGraph: {
-      title: fullTitle,
-      description,
-      url: canonicalUrl,
-      siteName: SITE_NAME,
-      images: [
-        {
-          url: ogImage.startsWith('http') ? ogImage : `${SITE_URL}${ogImage}`,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-      type: ogType,
-      locale: 'en_IN',
-      ...(publishedTime && { publishedTime }),
-      ...(modifiedTime && { modifiedTime }),
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: fullTitle,
-      description,
-      images: [ogImage.startsWith('http') ? ogImage : `${SITE_URL}${ogImage}`],
-      creator: '@taiyaribook',
-      site: '@taiyaribook',
-    },
-  };
 }
 
 /**
@@ -138,33 +165,8 @@ export function getWebSiteJsonLd() {
 }
 
 /**
- * JSON-LD Schema: Organization
- */
-export function getOrganizationJsonLd() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'EducationalOrganization',
-    name: SITE_NAME,
-    url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
-    description:
-      'TaiyariBook is an exam preparation and testing platform providing verified shift PYQs, CBT mock tests, live government application alerts, and daily current affairs.',
-    sameAs: [
-      'https://www.youtube.com/@Taiyaribookofficial',
-      'https://www.instagram.com/taiyaribook',
-    ],
-    contactPoint: {
-      '@type': 'ContactPoint',
-      email: 'support@taiyaribook.com',
-      contactType: 'customer support',
-      areaServed: 'IN',
-      availableLanguage: ['English', 'Hindi'],
-    },
-  };
-}
-
-/**
- * JSON-LD Schema: BreadcrumbList
+ * Builds a schema.org BreadcrumbList JSON-LD object for the given trail.
+ * Pass this into <JsonLdScript data={...} />.
  */
 export function getBreadcrumbJsonLd(items: BreadcrumbItem[]) {
   return {
@@ -176,6 +178,23 @@ export function getBreadcrumbJsonLd(items: BreadcrumbItem[]) {
       name: item.name,
       item: item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url.startsWith('/') ? item.url : `/${item.url}`}`,
     })),
+  };
+}
+
+/**
+ * Builds a schema.org Organization JSON-LD object describing Taiyari itself.
+ * Intended for use on the homepage / about page.
+ */
+export function getOrganizationJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.png`,
+    description:
+      "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
+    sameAs: [] as string[],
   };
 }
 
@@ -210,7 +229,7 @@ export function getArticleJsonLd({
   modifiedDate,
   dateModified,
   imageUrl = DEFAULT_OG_IMAGE,
-  authorName = 'TaiyariBook Editorial Team',
+  authorName = 'Taiyari Editorial Team',
   publisherName = SITE_NAME,
 }: {
   title?: string;
@@ -225,7 +244,7 @@ export function getArticleJsonLd({
   authorName?: string;
   publisherName?: string;
 }) {
-  const finalTitle = headline || title || 'TaiyariBook Article';
+  const finalTitle = headline || title || 'Taiyari Article';
   const finalPublished = datePublished || publishedDate || new Date().toISOString();
   const finalModified = dateModified || modifiedDate || finalPublished;
 
@@ -234,12 +253,12 @@ export function getArticleJsonLd({
     '@type': 'NewsArticle',
     headline: finalTitle,
     description: description,
-    image: [imageUrl.startsWith('http') ? imageUrl : `${SITE_URL}${imageUrl}`],
+    image: [imageUrl.startsWith('http') ? imageUrl : `${SITE_URL}${imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`}`],
     datePublished: finalPublished,
     dateModified: finalModified,
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': url.startsWith('http') ? url : `${SITE_URL}${url}`,
+      '@id': url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
     },
     author: {
       '@type': 'Organization',
@@ -283,7 +302,7 @@ export function getCourseJsonLd({
       name: providerName || provider,
       sameAs: SITE_URL,
     },
-    url: url.startsWith('http') ? url : `${SITE_URL}${url}`,
+    url: url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
     isAccessibleForFree: true,
   };
 }
@@ -309,7 +328,7 @@ export function getQuizJsonLd({
     '@type': 'Quiz',
     name,
     description,
-    url: url.startsWith('http') ? url : `${SITE_URL}${url}`,
+    url: url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
     isAccessibleForFree: true,
     ...(educationalLevel ? { educationalLevel } : {}),
     ...(questionsCount ? { numberOfQuestions: questionsCount } : {}),
@@ -317,13 +336,22 @@ export function getQuizJsonLd({
 }
 
 /**
- * Helper component for rendering Schema.org JSON-LD scripts safely
+ * Renders a JSON-LD <script> tag for structured data. Accepts a single
+ * schema object or an array of schema objects (rendered as separate scripts).
  */
-export function JsonLdScript({ data }: { data: Record<string, any> }) {
+export function JsonLdScript({ data }: { data: Record<string, unknown> | Record<string, unknown>[] }) {
+  const items = Array.isArray(data) ? data : [data];
+
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
+    <>
+      {items.map((item, index) => (
+        <script
+          key={index}
+          type="application/ld+json"
+          // eslint-disable-next-line react/no-danger
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
+        />
+      ))}
+    </>
   );
 }
