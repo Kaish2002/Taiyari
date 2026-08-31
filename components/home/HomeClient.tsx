@@ -63,12 +63,13 @@ export function HomeClient() {
     const loadHomeData = async () => {
       setDataLoading(true);
       try {
-        // 1. Fetch Categories & Exams
-        const [catRes, examRes, mockRes, qRes, subjRes, topRes, caRes, formRes] = await Promise.all([
+        // 1. Fetch Categories & Exams (excluding PYQs, which are loaded via the
+        // personalized feed endpoint below so authenticated users get their
+        // target-exam/topic-ranked feed while anonymous users get the generic one).
+        const [catRes, examRes, mockRes, subjRes, topRes, caRes, formRes] = await Promise.all([
           supabase.from('exam_categories').select('*').order('display_order', { ascending: true }),
           supabase.from('exams').select('*, category:exam_categories(*)').eq('active', true).order('name', { ascending: true }),
           supabase.from('mock_tests').select('*, exam:exams(*)').eq('status', 'published').order('created_at', { ascending: false }),
-          supabase.from('questions').select('*, subject:subjects(*), topic:topics(*), exam:exams(*), options:question_options(*)').eq('is_pyq', true).limit(20),
           supabase.from('subjects').select('*').order('name', { ascending: true }),
           supabase.from('topics').select('*').order('display_order', { ascending: true }),
           supabase.from('current_affairs').select('*').order('published_date', { ascending: false }).limit(3),
@@ -81,11 +82,35 @@ export function HomeClient() {
         }
         if (examRes.data) setExams(examRes.data);
         if (mockRes.data) setMockTests(mockRes.data);
-        if (qRes.data) setPyqQuestions(qRes.data);
         if (subjRes.data) setSubjects(subjRes.data);
         if (topRes.data) setTopics(topRes.data);
         if (caRes.data) setCurrentAffairs(caRes.data);
         if (formRes.data) setLiveForms(formRes.data);
+
+        // 2. Fetch the question feed. For authenticated users this endpoint
+        // returns the personalized get_personalized_feed (target-exam + topic
+        // mastery + adaptive ranking). For anonymous users, or if the RPC
+        // errors/returns nothing, it gracefully falls back to the latest 20 PYQs.
+        try {
+          const feedRes = await fetch('/api/feed', { cache: 'no-store' });
+          if (feedRes.ok) {
+            const { personalized, questions } = await feedRes.json();
+            if (Array.isArray(questions)) setPyqQuestions(questions);
+            // For authenticated users, personalization is expected. If the API
+            // reports personalization was unavailable (RPC error/empty and it
+            // fell back to the generic feed), surface a diagnostic warning so
+            // silent fallback is distinguishable from normal anonymous behavior.
+            // The displayed questions and fallback behaviour are unchanged.
+            if (user && personalized === false) {
+              console.warn(
+                'Personalized feed unavailable for authenticated user; fell back to generic questions.'
+              );
+            }
+          }
+        } catch (feedErr) {
+          // Keep the feed empty and let the client-side fallback handle display.
+          console.error('Error fetching personalized feed:', feedErr);
+        }
 
       } catch (err) {
         console.error('Error fetching homepage data:', err);
