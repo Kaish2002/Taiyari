@@ -34,7 +34,7 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
 
   const displayMaterials = studyMaterials.filter((item) => {
     if (selectedSubject === 'all') return true;
-    return item.subject?.slug === selectedSubject || (item as any).subject_slug === selectedSubject;
+    return item.subject?.slug === selectedSubject;
   });
 
   const getResourceTypeBadge = (type: string) => {

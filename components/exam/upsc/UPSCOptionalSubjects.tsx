@@ -107,16 +107,16 @@ export const UPSCOptionalSubjects: React.FC = () => {
       <div className="flex flex-col md:flex-row items-center justify-between gap-3 mb-6">
         {/* Category Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'all', label: 'All Optionals (33)' },
             { id: 'humanities', label: 'Humanities & Social Sci' },
             { id: 'sciences', label: 'Pure & Applied Sciences' },
             { id: 'engineering', label: 'Engineering' },
             { id: 'literature', label: 'Literature Subjects' },
-          ].map((cat) => (
+          ] as const).map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setSelectedCategory(cat.id as any)}
+              onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
                   ? 'bg-slate-900 text-white shadow-xs'

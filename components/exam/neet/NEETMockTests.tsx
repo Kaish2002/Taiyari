@@ -101,15 +101,15 @@ export const NEETMockTests: React.FC = () => {
 
         {/* Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'all', label: 'All Mocks' },
             { id: 'full', label: '720M Full Mocks' },
             { id: 'sectional', label: 'Sectional Tests' },
             { id: 'chapter', label: 'Chapter Drills' },
-          ].map((cat) => (
+          ] as const).map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveFilter(cat.id as any)}
+              onClick={() => setActiveFilter(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeFilter === cat.id
                   ? 'bg-slate-900 text-white shadow-xs'

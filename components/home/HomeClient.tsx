@@ -119,8 +119,8 @@ export function HomeClient() {
   // 4. Exam-specific Subjects & Topics
   // Derive syllabus sections from primaryTargetExam or database subjects
   let examSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
-  if (primaryTargetExam?.syllabus && (primaryTargetExam.syllabus as any)?.sections?.length > 0) {
-    examSubjects = (primaryTargetExam.syllabus as any).sections.map((sec: any) => ({
+  if (primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
+    examSubjects = primaryTargetExam.syllabus.sections.map((sec) => ({
       name: sec.name,
       slug: sec.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       topicNames: sec.topics || [],
@@ -169,7 +169,7 @@ export function HomeClient() {
   ];
 
   const filteredExams = exams.filter(
-    (e) => e.category?.slug === selectedCategory || (e as any).category_slug === selectedCategory
+    (e) => e.category?.slug === selectedCategory
   );
 
   const heroMockCandidate = displayMocks[0] || null;
@@ -693,7 +693,11 @@ export function HomeClient() {
                   </h3>
 
                   <div className="flex items-center gap-4 text-xs text-slate-500 font-medium">
-                    {form.vacancies && <span>🎯 {form.vacancies.toLocaleString()} Vacancies</span>}
+                    {form.vacancies && (
+                      <span>
+                        🎯 {typeof form.vacancies === 'number' ? form.vacancies.toLocaleString() : form.vacancies}
+                      </span>
+                    )}
                     <span>📅 Last Date: {formatIndianDate(form.application_last_date)}</span>
                   </div>
                 </div>

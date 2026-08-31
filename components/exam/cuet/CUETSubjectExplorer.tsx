@@ -65,15 +65,15 @@ export const CUETSubjectExplorer: React.FC = () => {
       <div className="flex flex-col md:flex-row items-center justify-between gap-3 mb-6">
         {/* Category Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'all', label: 'All 37 Subjects' },
             { id: 'language', label: '13 Languages' },
             { id: 'domain', label: '23 Domain Subjects' },
             { id: 'gat', label: '1 General Aptitude Test' },
-          ].map((cat) => (
+          ] as const).map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
+              onClick={() => setActiveCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeCategory === cat.id
                   ? 'bg-slate-900 text-white shadow-xs'

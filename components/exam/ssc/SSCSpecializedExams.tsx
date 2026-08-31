@@ -36,15 +36,15 @@ export const SSCSpecializedExams: React.FC = () => {
 
         {/* Tab Switcher */}
         <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'je', label: 'SSC JE (Engineering)' },
             { id: 'steno', label: 'Stenographer (C & D)' },
             { id: 'jht', label: 'SSC JHT (Hindi Translator)' },
             { id: 'selection_posts', label: 'Selection Posts' },
-          ].map((tab) => (
+          ] as const).map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveSpecialized(tab.id as any)}
+              onClick={() => setActiveSpecialized(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                 activeSpecialized === tab.id
                   ? 'bg-purple-600 text-white shadow-xs'

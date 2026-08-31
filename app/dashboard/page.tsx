@@ -868,8 +868,11 @@ export default function StudentDashboardPage() {
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {completedAttempts.map((att) => (
                     <tr key={att.id} className="hover:bg-slate-50/80">
-                      <td className="py-3.5 px-4 font-bold text-slate-900">
-                        {att.mock_test?.title || 'All India Live Mock Test'}
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-slate-900">{att.mock_test?.title || 'All India Live Mock Test'}</div>
+                        {att.mock_test?.exam?.name && (
+                          <div className="text-[11px] text-slate-400 font-medium">{att.mock_test.exam.name}</div>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-slate-400 text-xs">{formatDate(att.created_at)}</td>
                       <td className="py-3.5 px-3 font-black text-slate-900">{att.score} Marks</td>

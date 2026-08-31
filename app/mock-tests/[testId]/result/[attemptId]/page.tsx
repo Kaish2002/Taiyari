@@ -532,15 +532,15 @@ export default function MockTestResultPage() {
 
           {/* Filter Pills */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1">
-            {[
+            {([
               { id: 'all', label: `All (${questions.length})` },
               { id: 'incorrect', label: `Incorrect (${incorrectQuestions.length})` },
               { id: 'correct', label: `Correct (${correctQuestions.length})` },
               { id: 'unattempted', label: `Unattempted (${unattemptedQuestions.length})` },
-            ].map((tab) => (
+            ] as const).map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setReviewFilter(tab.id as any)}
+                onClick={() => setReviewFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   reviewFilter === tab.id
                     ? 'bg-brand-600 text-white shadow-sm'

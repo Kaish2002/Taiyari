@@ -75,6 +75,7 @@ export interface Subject {
   id: string;
   name: string;
   slug: string;
+  description?: string | null;
   icon?: string | null;
   display_order?: number;
   active?: boolean;
@@ -86,6 +87,7 @@ export interface Topic {
   name: string;
   slug: string;
   description?: string | null;
+  parent_topic_id?: string | null;
   display_order?: number;
 }
 
@@ -171,6 +173,8 @@ export interface MockTestQuestion {
   question?: Question;
 }
 
+export type TestType = 'full_length' | 'sectional' | 'chapter' | 'topic' | 'topic_wise' | 'pyq' | 'previous_year' | 'pyq_mock' | 'live_contest';
+
 export interface MockTest {
   id: string;
   exam_id: string;
@@ -181,7 +185,7 @@ export interface MockTest {
   total_marks: number;
   default_positive_marks: number;
   default_negative_marks: number;
-  test_type: 'full_length' | 'sectional' | 'chapter' | 'topic' | 'pyq';
+  test_type: TestType;
   difficulty: 'easy' | 'moderate' | 'hard';
   status: 'draft' | 'published' | 'archived';
   instructions: string;
@@ -227,7 +231,7 @@ export interface TestAttempt {
   score: number;
   accuracy: number;
   time_taken_seconds: number;
-  status: 'in_progress' | 'submitted' | 'abandoned';
+  status: 'in_progress' | 'submitted' | 'completed' | 'abandoned' | 'timed_out';
   section_scores: Record<string, {
     totalQuestions: number;
     attempted: number;
@@ -248,6 +252,8 @@ export interface TestAttempt {
     percentile?: number;
   };
   mock_test?: MockTest;
+  test?: MockTest;
+  created_at?: string;
 }
 
 export interface Bookmark {
@@ -445,8 +451,8 @@ export interface LiveForm {
   age_relaxation?: string | null;
   application_fee: string;
   fee_details?: string | null;
-  vacancies?: string | null;
-  vacancies_count?: number;
+  vacancies?: string | number | null;
+  vacancies_count?: number | null;
   application_start_date: string;
   application_last_date: string;
   notification_date?: string | null;

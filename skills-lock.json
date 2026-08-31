@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "skills": {
+    "nextjs-bisect-regression": {
+      "source": "vercel-labs/next-maintainer-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-bisect-regression/SKILL.md",
+      "computedHash": "03f686e18672300f96f0762577d56f2d141e5a468e3359a34d0f149621eaf5be"
+    },
+    "nextjs-create-regression-test": {
+      "source": "vercel-labs/next-maintainer-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-create-regression-test/SKILL.md",
+      "computedHash": "f3d8d13177b8def0a71903feab3b7b1cb5906b19e332d10282fac8488e371d62"
+    },
+    "nextjs-fix-issue": {
+      "source": "vercel-labs/next-maintainer-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-fix-issue/SKILL.md",
+      "computedHash": "eafea483fd7fe806646ddde5b586239c40e600a630e0c037b43a435abd5d49f4"
+    },
+    "nextjs-reproduce-issue": {
+      "source": "vercel-labs/next-maintainer-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-reproduce-issue/SKILL.md",
+      "computedHash": "7c16cb8b1a429390db81e2534613341c588fef0b4d91abf75f7ea2566488955f"
+    },
+    "nextjs-verify-canary": {
+      "source": "vercel-labs/next-maintainer-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-verify-canary/SKILL.md",
+      "computedHash": "837d2c4e3eca7d65b317acd4b4020ffa2e0646581f8fac4a945bce71a5d325b0"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "computedHash": "ca7b0c0c6e5f2750043f7f0cd72d16ac4e2abc48f9b5500d047a4b77a2506212"
+    }
+  }
+}

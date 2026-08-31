@@ -825,7 +825,7 @@ export default function AdminPracticeSetsPage() {
                   <label className="font-bold text-slate-700 block mb-1">Difficulty</label>
                   <select
                     value={quickDifficulty}
-                    onChange={(e) => setQuickDifficulty(e.target.value as any)}
+                    onChange={(e) => setQuickDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                   >
                     <option value="easy">Easy</option>

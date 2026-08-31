@@ -82,7 +82,7 @@ export default function AdminSupportPage() {
               <div className="flex items-center space-x-2 shrink-0">
                 <select
                   value={r.status}
-                  onChange={(e) => updateStatus(r.id, e.target.value as any)}
+                  onChange={(e) => updateStatus(r.id, e.target.value as 'open' | 'in_progress' | 'resolved')}
                   className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"
                 >
                   <option value="open">Open</option>

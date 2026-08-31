@@ -136,16 +136,16 @@ export const CUETMockTests: React.FC = () => {
 
         {/* Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'all', label: 'All Mocks' },
             { id: 'language', label: 'Language Mocks' },
             { id: 'domain', label: 'Domain Mocks' },
             { id: 'gat', label: 'GAT Mocks' },
             { id: 'chapter', label: 'Chapter Tests' },
-          ].map((cat) => (
+          ] as const).map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setActiveCategory(cat.id as any)}
+              onClick={() => setActiveCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeCategory === cat.id
                   ? 'bg-slate-900 text-white shadow-xs'

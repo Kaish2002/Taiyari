@@ -40,7 +40,7 @@ export default function AdminQuestionsPage() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [practiceSets, setPracticeSets] = useState<{ id: string; title: string }[]>([]);
-  const [mockTests, setMockTests] = useState<MockTest[]>([]);
+  const [mockTests, setMockTests] = useState<{ id: string; title: string; sections_config?: MockTest['sections_config'] }[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Notifications
@@ -114,7 +114,7 @@ export default function AdminQuestionsPage() {
         if (pRes.data.length > 0) setTargetSetIdForBulk(pRes.data[0].id);
       }
       if (mRes.data) {
-        setMockTests(mRes.data as any);
+        setMockTests(mRes.data);
         if (mRes.data.length > 0) setTargetTestIdForBulk(mRes.data[0].id);
       }
     } catch (err: any) {
@@ -477,7 +477,7 @@ export default function AdminQuestionsPage() {
             <select
               value={filterPyq}
               onChange={(e) => {
-                setFilterPyq(e.target.value as any);
+                setFilterPyq(e.target.value as 'all' | 'pyq' | 'practice');
                 setCurrentPage(1);
               }}
               className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"

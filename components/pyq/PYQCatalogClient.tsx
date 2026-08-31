@@ -535,7 +535,7 @@ function PYQCatalogContent() {
                     <span className="text-xs font-bold text-slate-600">Stage:</span>
                     <select
                       value={selectedUPSCStage}
-                      onChange={(e) => setSelectedUPSCStage(e.target.value as any)}
+                      onChange={(e) => setSelectedUPSCStage(e.target.value as 'all' | 'prelims' | 'mains')}
                       className="px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
                     >
                       <option value="all">Prelims & Mains</option>

@@ -22,12 +22,24 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, user, isAdmin, loading, logout } = useAuth();
 
-  const navGroups = [
+  const navGroups: NavGroup[] = [
     {
       label: 'Platform Core',
       items: [
@@ -185,11 +197,11 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
                         <Icon className="w-4 h-4 shrink-0" />
                         <span className="truncate">{item.name}</span>
                       </div>
-                      {(item as any).badge && (
+                      {item.badge && (
                         <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-extrabold ${
                           isActive ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-600'
                         }`}>
-                          {(item as any).badge}
+                          {item.badge}
                         </span>
                       )}
                     </Link>

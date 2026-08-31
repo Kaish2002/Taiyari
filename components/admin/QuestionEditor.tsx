@@ -413,7 +413,7 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                 </label>
                 <select
                   value={formCorrectOption}
-                  onChange={(e) => setFormCorrectOption(e.target.value as any)}
+                  onChange={(e) => setFormCorrectOption(e.target.value as 'A' | 'B' | 'C' | 'D' | 'E')}
                   className="w-full p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 font-black"
                 >
                   <option value="A">Option A</option>
@@ -428,7 +428,7 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                 <label className="block font-bold text-slate-700 uppercase mb-1">Difficulty Level</label>
                 <select
                   value={formDifficulty}
-                  onChange={(e) => setFormDifficulty(e.target.value as any)}
+                  onChange={(e) => setFormDifficulty(e.target.value as 'easy' | 'medium' | 'hard')}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
                 >
                   <option value="easy">Easy</option>

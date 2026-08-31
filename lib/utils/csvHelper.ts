@@ -223,7 +223,7 @@ function validateQuestionRow(item: any, rowNum: number): ParsedQuestionRow {
     option_c: optC,
     option_d: optD,
     option_e: optE || undefined,
-    correct_option: correct as any,
+    correct_option: (['A', 'B', 'C', 'D', 'E'].includes(correct) ? (correct as 'A' | 'B' | 'C' | 'D' | 'E') : 'A'),
     explanation: exp || 'Detailed step-by-step solution provided.',
     subject_slug: item.subject_slug || item.subject,
     topic_slug: item.topic_slug || item.topic,

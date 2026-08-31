@@ -71,9 +71,9 @@ export function CurrentAffairsDetailClient({ slug, initialItem }: { slug: string
   };
 
   const embedUrl = getEmbedUrl(item.youtube_url);
-  const importantFacts: string[] = (item as any).important_facts || [];
+  const importantFacts: string[] = item.important_facts || [];
   const keyTakeaways: string[] = item.key_takeaways || [];
-  const tags: string[] = (item as any).tags || [];
+  const tags: string[] = item.tags || [];
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
@@ -117,9 +117,9 @@ export function CurrentAffairsDetailClient({ slug, initialItem }: { slug: string
           </h1>
 
           {/* Executive Summary */}
-          {(item as any).summary && (
+          {item.summary && (
             <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 text-xs sm:text-sm text-purple-950 font-medium leading-relaxed">
-              <strong>Executive Summary:</strong> {(item as any).summary}
+              <strong>Executive Summary:</strong> {item.summary}
             </div>
           )}
         </div>

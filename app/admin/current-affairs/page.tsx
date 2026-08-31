@@ -164,7 +164,7 @@ export default function AdminCurrentAffairsPage() {
       setDayLanguage(d.language || 'English & Hindi');
       setDayFileSizeMb(d.file_size_bytes ? Number((d.file_size_bytes / (1024 * 1024)).toFixed(1)) : 3.2);
       setDayHighlights(d.highlights || []);
-      setDayStatus((d.status as any) || 'published');
+      setDayStatus(d.status === 'draft' ? 'draft' : 'published');
     } else {
       setEditingDay(null);
       const today = new Date().toISOString().split('T')[0];
@@ -367,7 +367,7 @@ export default function AdminCurrentAffairsPage() {
             option_b: optB,
             option_c: optC,
             option_d: optD,
-            correct_option: (q?.correct_option as any) || 'A',
+            correct_option: (['A', 'B', 'C', 'D'].includes(q?.correct_option) ? q.correct_option : 'A') as 'A' | 'B' | 'C' | 'D',
             explanation: q?.explanation || '',
             category: q?.source || 'Current Affairs',
           };
@@ -440,7 +440,7 @@ export default function AdminCurrentAffairsPage() {
           } else if (/^(Ans|Answer|Correct)[:.]/i.test(line)) {
             const letter = line.replace(/^(Ans|Answer|Correct)[:.]\s*/i, '').toUpperCase();
             if (['A', 'B', 'C', 'D'].includes(letter.charAt(0))) {
-              correct = letter.charAt(0) as any;
+              correct = letter.charAt(0) as 'A' | 'B' | 'C' | 'D';
             }
           } else if (/^(Exp|Explanation|Solution)[:.]/i.test(line)) {
             exp = line.replace(/^(Exp|Explanation|Solution)[:.]\s*/i, '');
@@ -1215,7 +1215,7 @@ Exp: ULI is designed by RBI for seamless credit flow.`}
                         <label className="font-bold text-slate-700 block mb-1">Correct Answer *</label>
                         <select
                           value={qCorrect}
-                          onChange={(e) => setQCorrect(e.target.value as any)}
+                          onChange={(e) => setQCorrect(e.target.value as 'A' | 'B' | 'C' | 'D')}
                           className="w-full p-1.5 rounded-lg bg-white border border-slate-200 font-bold text-emerald-700"
                         >
                           <option value="A">Option A</option>

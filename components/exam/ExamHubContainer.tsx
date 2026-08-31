@@ -593,7 +593,7 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
       {/* 7. UPCOMING / IMPORTANT DATES TIMELINE */}
       <ImportantDates 
         examName={exam.name}
-        dates={exam.important_dates as any}
+        dates={exam.important_dates}
       />
 
       {/* 8. CUTOFF & ADMISSION / RECRUITMENT TRENDS */}

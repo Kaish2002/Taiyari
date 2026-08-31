@@ -141,8 +141,8 @@ export default function AdminLiveFormsPage() {
     setFormAgeMin(f.age_min || 18);
     setFormAgeMax(f.age_max || 32);
     setFormAgeRelaxation(f.age_relaxation || '');
-    setFormFee(f.application_fee);
-    setFormVacancies(f.vacancies || '');
+    setFormFee(f.application_fee || '');
+    setFormVacancies(f.vacancies !== undefined && f.vacancies !== null ? String(f.vacancies) : '');
     setFormStartDate(f.application_start_date ? f.application_start_date.split('T')[0] : '');
     setFormLastDate(f.application_last_date ? f.application_last_date.split('T')[0] : '');
     setFormExamDate(f.exam_date || '');
@@ -467,7 +467,7 @@ export default function AdminLiveFormsPage() {
                   <label className="font-bold text-slate-700 block mb-1">Category *</label>
                   <select
                     value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value as any)}
+                    onChange={(e) => setFormCategory(e.target.value as LiveFormCategory)}
                     className="w-full p-2.5 rounded-xl border border-slate-200 font-semibold"
                   >
                     {CATEGORIES.map((c) => (

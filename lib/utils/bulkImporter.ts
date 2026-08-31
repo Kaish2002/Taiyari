@@ -409,7 +409,7 @@ function normalizeRowObject(
   let difficulty: 'easy' | 'medium' | 'hard' = defaults.difficulty || 'medium';
   if (item.difficulty && ['easy', 'medium', 'hard', 'moderate'].includes(item.difficulty.toLowerCase())) {
     const d = item.difficulty.toLowerCase();
-    difficulty = d === 'moderate' ? 'medium' : (d as any);
+    difficulty = d === 'easy' ? 'easy' : d === 'hard' ? 'hard' : 'medium';
   }
 
   let year = defaults.year || 2024;
@@ -434,7 +434,7 @@ function normalizeRowObject(
     option_c: optC,
     option_d: optD,
     option_e: optE || undefined,
-    correct_option: correct as any,
+    correct_option: (['A', 'B', 'C', 'D', 'E'].includes(correct) ? (correct as 'A' | 'B' | 'C' | 'D' | 'E') : 'A'),
     explanation,
     subject_slug: item.subject || item.subject_slug,
     topic_slug: item.topic || item.topic_slug,
@@ -536,7 +536,7 @@ export async function validateImportRows(
       const e = taxonomy.exams.find(
         (ex) => ex.slug.toLowerCase() === row.exam_slug?.toLowerCase() ||
                 ex.name.toLowerCase() === row.exam_slug?.toLowerCase() ||
-                (ex as any).short_code?.toLowerCase() === row.exam_slug?.toLowerCase()
+                ex.short_code?.toLowerCase() === row.exam_slug?.toLowerCase()
       );
       if (e) row.exam_id = e.id;
       else row.warnings.push(`Exam '${row.exam_slug}' not found; using fallback.`);

@@ -30,7 +30,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion } from '@/lib/types';
+import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion, TestType } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { SectionBulkQuestionUploader } from '@/components/admin/SectionBulkQuestionUploader';
@@ -102,7 +102,7 @@ export default function AdminMockTestsPage() {
   const [formTotalMarks, setFormTotalMarks] = useState(200);
   const [formPositiveMarks, setFormPositiveMarks] = useState(2.0);
   const [formNegativeMarks, setFormNegativeMarks] = useState(0.5);
-  const [formTestType, setFormTestType] = useState<'full_length' | 'sectional' | 'chapter' | 'topic' | 'pyq'>('full_length');
+  const [formTestType, setFormTestType] = useState<TestType>('full_length');
   const [formDifficulty, setFormDifficulty] = useState<'easy' | 'moderate' | 'hard'>('moderate');
   const [formStatus, setFormStatus] = useState<'draft' | 'published'>('published');
   const [formInstructions, setFormInstructions] = useState(
@@ -564,7 +564,7 @@ export default function AdminMockTestsPage() {
   const totalMockTestsCount = mockTests.length;
   const publishedMockTestsCount = mockTests.filter((t) => t.status === 'published').length;
   const draftMockTestsCount = mockTests.filter((t) => t.status === 'draft').length;
-  const totalMockQuestionsCount = mockTests.reduce((acc, t) => acc + ((t as any).test_questions?.length || 0), 0);
+  const totalMockQuestionsCount = mockTests.reduce((acc, t) => acc + (t.test_questions?.length || 0), 0);
 
   return (
     <div className="space-y-6">
@@ -722,7 +722,7 @@ export default function AdminMockTestsPage() {
       ) : filteredMockTests.length > 0 ? (
         <div className="space-y-4">
           {filteredMockTests.map((test) => {
-            const questionCount = (test as any).test_questions?.length || 0;
+            const questionCount = test.test_questions?.length || 0;
             const sectionsCount = test.sections_config?.length || 1;
 
             return (
@@ -907,7 +907,7 @@ export default function AdminMockTestsPage() {
                   <label className="block font-bold text-slate-700 uppercase mb-1">Test Type</label>
                   <select
                     value={formTestType}
-                    onChange={(e) => setFormTestType(e.target.value as any)}
+                    onChange={(e) => setFormTestType(e.target.value as TestType)}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs"
                   >
                     <option value="full_length">Full Length Mock</option>
@@ -922,7 +922,7 @@ export default function AdminMockTestsPage() {
                   <label className="block font-bold text-slate-700 uppercase mb-1">Difficulty</label>
                   <select
                     value={formDifficulty}
-                    onChange={(e) => setFormDifficulty(e.target.value as any)}
+                    onChange={(e) => setFormDifficulty(e.target.value as 'easy' | 'moderate' | 'hard')}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-xs"
                   >
                     <option value="easy">Easy</option>

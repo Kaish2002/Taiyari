@@ -146,17 +146,17 @@ export const SSCSyllabus: React.FC = () => {
 
         {/* Tab Switcher */}
         <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto pb-1 scrollbar-none">
-          {[
+          {([
             { id: 'quant', label: 'Quant / Math' },
             { id: 'reasoning', label: 'Reasoning' },
             { id: 'english', label: 'English' },
             { id: 'ga', label: 'General Awareness' },
             { id: 'computer', label: 'Computer' },
             { id: 'engg', label: 'JE Engineering' },
-          ].map((sub) => (
+          ] as const).map((sub) => (
             <button
               key={sub.id}
-              onClick={() => setActiveSubject(sub.id as any)}
+              onClick={() => setActiveSubject(sub.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                 activeSubject === sub.id ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}

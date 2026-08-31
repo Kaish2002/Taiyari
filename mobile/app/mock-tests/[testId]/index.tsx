@@ -69,7 +69,8 @@ export default function TestInstructionsScreen() {
         return;
       }
 
-      const attemptId = data?.attempt_id || (data as any)?.id;
+      const rpcData = data as { attempt_id?: string; id?: string } | null;
+      const attemptId = rpcData?.attempt_id || rpcData?.id;
       router.replace({
         pathname: "/mock-tests/[testId]/attempt",
         params: { testId, attemptId }

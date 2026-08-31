@@ -1,11 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { View, Animated, ViewProps } from "react-native";
+import { View, Animated, ViewProps, DimensionValue } from "react-native";
 import { clsx } from "clsx";
 
 export interface SkeletonProps extends ViewProps {
   className?: string;
-  width?: number | string;
-  height?: number | string;
+  width?: DimensionValue;
+  height?: DimensionValue;
   borderRadius?: number;
 }
 
@@ -34,7 +34,7 @@ export function Skeleton({ className, width, height, borderRadius = 16, style, .
   return (
     <Animated.View
       style={[
-        { opacity, borderRadius, width: width as any, height: height as any },
+        { opacity, borderRadius, width, height },
         style
       ]}
       className={clsx("bg-slate-200", className)}

@@ -134,7 +134,7 @@ export function isExamMatchingTarget(
  * so that items matching the user's target exams appear first, followed by general active items.
  * Guarantees no duplicate items and provides a seamless generalized fallback if no preferences are set.
  */
-export function rankContentByPreferences<T>(
+export function rankContentByPreferences<T extends { id?: string }>(
   items: T[],
   targetExams: string[] | null | undefined,
   getExamIdentifier: (item: T) => string | string[] | null | undefined,
@@ -149,7 +149,7 @@ export function rankContentByPreferences<T>(
 
   items.forEach((item) => {
     const identifier = getExamIdentifier(item);
-    const idKey = (item as any)?.id || JSON.stringify(item);
+    const idKey = item?.id || JSON.stringify(item);
 
     if (seenIds.has(idKey)) return;
     seenIds.add(idKey);

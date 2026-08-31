@@ -198,7 +198,7 @@ export default function AdminExamsPage() {
       setExamName(exam.name);
       setExamSlug(exam.slug);
       setExamCatId(exam.category_id);
-      setExamShortCode((exam as any).short_code || '');
+      setExamShortCode(exam.short_code || '');
       setExamDesc(exam.description || '');
       setExamEligibility(exam.eligibility || '');
       setExamSelection(exam.selection_process || '');
@@ -369,8 +369,8 @@ export default function AdminExamsPage() {
       setTopName(top.name);
       setTopSlug(top.slug);
       setTopSubjectId(top.subject_id);
-      setTopParentId((top as any).parent_topic_id || '');
-      setTopOrder((top as any).display_order || 1);
+      setTopParentId(top.parent_topic_id || '');
+      setTopOrder(top.display_order || 1);
     } else {
       setEditingTopic(null);
       setTopName('');
@@ -790,7 +790,7 @@ export default function AdminExamsPage() {
                           </span>
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-500">{top.slug}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-600">#{(top as any).display_order || 1}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-600">#{top.display_order || 1}</td>
                         <td className="py-3 px-4 text-right space-x-1">
                           <button
                             onClick={() => openTopicModal(top)}

@@ -18,7 +18,7 @@ export interface ExamDateItem {
 
 interface ImportantDatesProps {
   examName: string;
-  dates: ExamDateItem[];
+  dates?: ExamDateItem[] | null;
 }
 
 export const ImportantDates: React.FC<ImportantDatesProps> = ({

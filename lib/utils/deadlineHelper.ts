@@ -18,18 +18,21 @@ export interface FormDeadlineInfo {
 }
 
 export function calculateFormDeadline(
-  startDateStr: string,
-  endDateStr: string
+  startDateOrEndDateStr: string | null | undefined,
+  endDateStr?: string | null | undefined
 ): FormDeadlineInfo {
+  const actualEndDateStr = endDateStr !== undefined ? endDateStr : startDateOrEndDateStr;
+  const actualStartDateStr = endDateStr !== undefined ? startDateOrEndDateStr : undefined;
+
   const now = new Date();
-  const start = new Date(startDateStr);
-  const end = new Date(endDateStr);
+  const end = actualEndDateStr ? new Date(actualEndDateStr) : new Date();
+  const start = actualStartDateStr ? new Date(actualStartDateStr) : null;
 
   const msPerDay = 1000 * 60 * 60 * 24;
-  const timeToStart = start.getTime() - now.getTime();
+  const timeToStart = start ? start.getTime() - now.getTime() : -1;
   const timeToEnd = end.getTime() - now.getTime();
 
-  const daysToStart = Math.ceil(timeToStart / msPerDay);
+  const daysToStart = start ? Math.ceil(timeToStart / msPerDay) : -1;
   const daysToEnd = Math.ceil(timeToEnd / msPerDay);
 
   // 1. Upcoming (Start date is in the future)

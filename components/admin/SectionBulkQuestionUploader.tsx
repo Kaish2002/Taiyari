@@ -595,7 +595,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                   </div>
                   <select
                     value={duplicateStrategy}
-                    onChange={(e) => setDuplicateStrategy(e.target.value as any)}
+                    onChange={(e) => setDuplicateStrategy(e.target.value as 'reuse' | 'replace' | 'import_anyway')}
                     className="p-1.5 rounded-xl border border-amber-300 bg-white font-bold text-amber-950 text-xs"
                   >
                     <option value="reuse">Reuse Existing Bank Question (Recommended)</option>

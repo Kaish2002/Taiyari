@@ -114,9 +114,9 @@ export default function AdminStudyMaterialPage() {
       setResourceType(material.resource_type || 'formula_sheet');
       setExamId(material.exam_id || '');
       setSubjectId(material.subject_id || '');
-      setTopicId((material as any).topic_id || '');
+      setTopicId(material.topic_id || '');
       setIsDownloadable(material.is_downloadable !== false);
-      setLanguage((material.language as any) || 'en');
+      setLanguage(material.language === 'hi' ? 'hi' : 'en');
     } else {
       setEditingMaterial(null);
       setTitle('');
@@ -521,7 +521,7 @@ export default function AdminStudyMaterialPage() {
                   <label className="font-bold text-slate-700 block mb-1">Resource Type</label>
                   <select
                     value={resourceType}
-                    onChange={(e) => setResourceType(e.target.value as any)}
+                    onChange={(e) => setResourceType(e.target.value as 'pdf' | 'notes' | 'formula_sheet' | 'capsule' | 'syllabus_pdf')}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                   >
                     <option value="formula_sheet">Formula Sheet</option>
@@ -566,7 +566,7 @@ export default function AdminStudyMaterialPage() {
                   <label className="font-bold text-slate-700 block mb-1">Language</label>
                   <select
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value as any)}
+                    onChange={(e) => setLanguage(e.target.value as 'en' | 'hi')}
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                   >
                     <option value="en">English</option>

@@ -95,17 +95,17 @@ export default function PracticeScreen() {
 
         {/* Segmented Switcher */}
         <View className="flex-row bg-slate-100 p-1 rounded-2xl">
-          {[
+          {([
             { id: "mock_tests", label: "Mock Tests", icon: Zap },
             { id: "pyqs", label: "PYQ Shifts", icon: BookOpen },
             { id: "drills", label: "Topic Drills", icon: Layers }
-          ].map((seg) => {
+          ] as const).map((seg) => {
             const isActive = activeSegment === seg.id;
             const Icon = seg.icon;
             return (
               <TouchableOpacity
                 key={seg.id}
-                onPress={() => setActiveSegment(seg.id as any)}
+                onPress={() => setActiveSegment(seg.id)}
                 activeOpacity={0.7}
                 className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl space-x-1.5 ${
                   isActive ? "bg-white shadow-2xs" : "bg-transparent"
