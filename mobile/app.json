@@ -27,12 +27,16 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-asset",
+      "expo-dev-client"
     ],
     "extra": {
+      "router": {},
       "eas": {
-        "projectId": "taiyaribook-mobile-prod"
+        "projectId": "e6a25464-9aa2-41c5-8670-1b92d01fea8f"
       }
-    }
+    },
+    "owner": "kaishmd2002"
   }
 }

@@ -9,7 +9,23 @@ import { Lock, Mail, ArrowRight, ShieldCheck, Sparkles } from "lucide-react-nati
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signInWithEmail } = useAuth();
+  const { signInWithEmail, signInWithGoogle } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setErrorMsg(null);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) {
+        setErrorMsg(error.message || "Google Sign-In failed.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "An unexpected error occurred.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -54,7 +70,7 @@ export default function LoginScreen() {
               <Sparkles size={28} color="#ffffff" />
             </View>
             <Text variant="display" className="text-2xl text-slate-900 tracking-tight">
-              TaiyariBook
+              Taiyari Book
             </Text>
             <Text variant="caption" className="text-center text-slate-500">
               India&apos;s Dedicated Exam Preparation & CBT Practice Platform
@@ -118,14 +134,22 @@ export default function LoginScreen() {
             </View>
 
             {/* Submit Button */}
-            <View className="pt-2">
+            <View className="pt-2 space-y-2.5">
               <Button
                 variant="primary"
                 size="lg"
-                title="Sign In"
+                title="Sign In with Email"
                 loading={loading}
                 onPress={handleLogin}
                 iconRight={<ArrowRight size={18} color="#ffffff" />}
+              />
+
+              <Button
+                variant="secondary"
+                size="lg"
+                title="Continue with Google"
+                loading={googleLoading}
+                onPress={handleGoogleLogin}
               />
             </View>
 

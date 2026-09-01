@@ -9,7 +9,23 @@ import { User, Lock, Mail, ArrowRight, Sparkles, CheckCircle2 } from "lucide-rea
 
 export default function SignupScreen() {
   const router = useRouter();
-  const { signUpWithEmail } = useAuth();
+  const { signUpWithEmail, signInWithGoogle } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const handleGoogleLogin = async () => {
+    setGoogleLoading(true);
+    setErrorMsg(null);
+    try {
+      const { error } = await signInWithGoogle();
+      if (error) {
+        setErrorMsg(error.message || "Google Sign-In failed.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "An unexpected error occurred.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -138,14 +154,22 @@ export default function SignupScreen() {
             </View>
 
             {/* Submit */}
-            <View className="pt-2">
+            <View className="pt-2 space-y-2.5">
               <Button
                 variant="primary"
                 size="lg"
-                title="Create Account"
+                title="Create Account with Email"
                 loading={loading}
                 onPress={handleSignup}
                 iconRight={<ArrowRight size={18} color="#ffffff" />}
+              />
+
+              <Button
+                variant="secondary"
+                size="lg"
+                title="Continue with Google"
+                loading={googleLoading}
+                onPress={handleGoogleLogin}
               />
             </View>
 

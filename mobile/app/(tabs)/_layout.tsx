@@ -1,9 +1,24 @@
 import React from "react";
-import { Tabs } from "expo-router";
-import { Platform } from "react-native";
-import { Home, BookOpen, Sparkles, FileText, User } from "lucide-react-native";
+import { Tabs, Redirect } from "expo-router";
+import { Platform, ActivityIndicator, View } from "react-native";
+import { Home, BookOpen, Layers, User } from "lucide-react-native";
+import { useAuth } from "@/context/AuthContext";
 
 export default function TabsLayout() {
+  const { session, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View className="flex-1 items-center justify-center bg-slate-50">
+        <ActivityIndicator size="large" color="#4f46e5" />
+      </View>
+    );
+  }
+
+  if (!session) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
@@ -39,17 +54,10 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="current-affairs"
+        name="mock-tests"
         options={{
-          title: "Current",
-          tabBarIcon: ({ color, size }) => <Sparkles size={size - 2} color={color} />
-        }}
-      />
-      <Tabs.Screen
-        name="live-forms"
-        options={{
-          title: "Forms",
-          tabBarIcon: ({ color, size }) => <FileText size={size - 2} color={color} />
+          title: "Mock Tests",
+          tabBarIcon: ({ color, size }) => <Layers size={size - 2} color={color} />
         }}
       />
       <Tabs.Screen
@@ -57,6 +65,18 @@ export default function TabsLayout() {
         options={{
           title: "Profile",
           tabBarIcon: ({ color, size }) => <User size={size - 2} color={color} />
+        }}
+      />
+      <Tabs.Screen
+        name="current-affairs"
+        options={{
+          href: null
+        }}
+      />
+      <Tabs.Screen
+        name="live-forms"
+        options={{
+          href: null
         }}
       />
     </Tabs>

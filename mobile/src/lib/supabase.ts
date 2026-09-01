@@ -1,7 +1,7 @@
 import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
-import { AppState } from "react-native";
+import { AppState, AppStateStatus } from "react-native";
 import { UserProfile } from "@shared/types";
 
 const ExpoSecureStoreAdapter = {
@@ -16,8 +16,8 @@ const ExpoSecureStoreAdapter = {
   }
 };
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "https://fgeynvegdligvuqwprks.supabase.co";
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZnZXludmVnZGxpZ3Z1cXdwcmtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDAxNzE3MTksImV4cCI6MjA1NTc0NzcxOX0.V2zL6q9H-uPjB_V4L9S_K8s1U_m5E8A6L_g5U7p9x0Y";
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -30,7 +30,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 });
 
 // Manage session auto-refresh based on AppState
-AppState.addEventListener("change", (state) => {
+AppState.addEventListener("change", (state: AppStateStatus) => {
   if (state === "active") {
     supabase.auth.startAutoRefresh();
   } else {
