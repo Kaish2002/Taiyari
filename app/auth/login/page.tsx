@@ -98,9 +98,9 @@ function LoginForm() {
       {/* Header */}
       <div className="text-center space-y-2">
         <div className="w-14 h-14 rounded-full overflow-hidden shadow-md shadow-brand-500/20 mx-auto border border-slate-100 bg-white">
-          <img src="/logo.png" alt="TaiyariBook Official Logo" className="w-full h-full object-cover" />
+          <img src="/logo.png" alt="Taiyari Book Official Logo" className="w-full h-full object-cover" />
         </div>
-        <h2 className="text-2xl font-black text-slate-900">Welcome to TaiyariBook</h2>
+        <h2 className="text-2xl font-black text-slate-900">Welcome to Taiyari Book</h2>
         <p className="text-xs text-slate-500">Log in to track your preparation streak and test scores</p>
       </div>
 

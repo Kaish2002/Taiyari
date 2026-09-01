@@ -19,6 +19,7 @@ import { Exam, Subject, Topic } from '@/lib/types';
 interface Props {
   exam: Exam;
   subject: Subject;
+  stageName?: string | null;
   topics: Topic[];
   siblingSubjects?: Subject[];
   pyqYears?: number[];
@@ -28,6 +29,7 @@ interface Props {
 export function ExamSubjectClient({
   exam,
   subject,
+  stageName,
   topics,
   siblingSubjects = [],
   pyqYears = [],
@@ -46,6 +48,12 @@ export function ExamSubjectClient({
             <Link href="/exams" className="hover:text-slate-900 transition-colors">Exams</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <Link href={`/exams/${exam.slug}`} className="hover:text-slate-900 transition-colors">{exam.name}</Link>
+            {stageName && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-slate-600 font-medium">{stageName}</span>
+              </>
+            )}
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-brand-600 font-semibold">{subject.name}</span>
           </nav>
@@ -54,7 +62,7 @@ export function ExamSubjectClient({
             <div className="space-y-2 max-w-3xl">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider">
                 <BookOpen className="w-3.5 h-3.5 text-brand-600" />
-                <span>{exam.name} Subject Hub</span>
+                <span>{stageName ? `${stageName} • ` : ''}{exam.name} Section Hub</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
                 {subject.name} for {exam.name}

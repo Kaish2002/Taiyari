@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { Question, Subject, Topic, Exam, QuestionOption } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
+import { getTaxonomyLineage } from '@/lib/taxonomy';
 
 interface QuestionEditorProps {
   isOpen: boolean;
@@ -56,6 +58,11 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
   const [formSubjectId, setFormSubjectId] = useState('');
   const [formTopicId, setFormTopicId] = useState('');
   const [formExamId, setFormExamId] = useState('');
+  const [formStageId, setFormStageId] = useState<string | null>(null);
+  const [formSectionId, setFormSectionId] = useState<string | null>(null);
+  const [formExamTopicId, setFormExamTopicId] = useState<string | null>(null);
+  const [formSubtopicId, setFormSubtopicId] = useState<string | null>(null);
+  const [isTaxonomyUnclassified, setIsTaxonomyUnclassified] = useState(false);
   const [formDifficulty, setFormDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [formYear, setFormYear] = useState<number>(2024);
   const [formShift, setFormShift] = useState('Shift 1');
@@ -86,7 +93,6 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       setFormExplanation(question.explanation || '');
       setFormSubjectId(question.subject_id || defaultSubjectId || subjects[0]?.id || '');
       setFormTopicId(question.topic_id || defaultTopicId || '');
-      setFormExamId(question.exam_id || defaultExamId || exams[0]?.id || '');
       setFormDifficulty(question.difficulty || 'medium');
       setFormYear(question.year || 2024);
       setFormShift(question.shift || 'Shift 1');
@@ -95,6 +101,32 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       setFormIsPyq(question.is_pyq !== false);
       setFormStatus(question.status || 'published');
       setFormSource(question.source || '');
+
+      if (question.section_id || question.exam_topic_id) {
+        setIsTaxonomyUnclassified(false);
+        getTaxonomyLineage(question.section_id, question.exam_topic_id).then((lineage) => {
+          if (lineage) {
+            setFormExamId(lineage.examId);
+            setFormStageId(lineage.stageId);
+            setFormSectionId(lineage.sectionId);
+            setFormExamTopicId(lineage.topicId);
+            setFormSubtopicId(lineage.subtopicId);
+          } else {
+            setFormExamId(question.exam_id || '');
+            setFormStageId(null);
+            setFormSectionId(question.section_id || null);
+            setFormExamTopicId(question.exam_topic_id || null);
+            setFormSubtopicId(null);
+          }
+        });
+      } else {
+        setIsTaxonomyUnclassified(true);
+        setFormExamId(question.exam_id || defaultExamId || exams[0]?.id || '');
+        setFormStageId(null);
+        setFormSectionId(null);
+        setFormExamTopicId(null);
+        setFormSubtopicId(null);
+      }
     } else {
       setFormText('');
       setFormImage('');
@@ -107,7 +139,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       setFormExplanation('');
       setFormSubjectId(defaultSubjectId || subjects[0]?.id || '');
       setFormTopicId(defaultTopicId || '');
+      setIsTaxonomyUnclassified(false);
       setFormExamId(defaultExamId || exams[0]?.id || '');
+      setFormStageId(null);
+      setFormSectionId(null);
+      setFormExamTopicId(null);
+      setFormSubtopicId(null);
       setFormDifficulty('medium');
       setFormYear(2024);
       setFormShift('Shift 1');
@@ -135,12 +172,14 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
         throw new Error('Please enter text for all 4 options (A, B, C, and D).');
       }
 
-      const questionPayload = {
+      const questionPayload: any = {
         question_text: formText.trim(),
         question_image: formImage.trim() || null,
         explanation: formExplanation.trim() || 'Official step-by-step verified solution.',
         correct_option: formCorrectOption,
         difficulty: formDifficulty,
+        section_id: formSectionId || null,
+        exam_topic_id: formSubtopicId || formExamTopicId || null,
         subject_id: formSubjectId && formSubjectId !== '' ? formSubjectId : (subjects[0]?.id || null),
         topic_id: formTopicId && formTopicId !== '' ? formTopicId : null,
         exam_id: formExamId && formExamId !== '' ? formExamId : null,
@@ -294,50 +333,37 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
               />
             </div>
 
-            {/* Taxonomy */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Subject *</label>
-                <select
-                  value={formSubjectId}
-                  onChange={(e) => {
-                    setFormSubjectId(e.target.value);
-                    setFormTopicId('');
-                  }}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
+            {/* Exam Taxonomy Classification */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block font-black text-slate-800 uppercase text-[11px] tracking-wider">
+                  Exam Taxonomy Classification *
+                </label>
+                {isTaxonomyUnclassified && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">
+                    Not classified in new taxonomy
+                  </span>
+                )}
               </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Topic / Chapter</label>
-                <select
-                  value={formTopicId}
-                  onChange={(e) => setFormTopicId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  <option value="">General Topic</option>
-                  {availableTopics.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 uppercase mb-1">Target Exam</label>
-                <select
-                  value={formExamId}
-                  onChange={(e) => setFormExamId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  {exams.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name}</option>
-                  ))}
-                </select>
-              </div>
+              <ExamTaxonomySelector
+                exams={exams}
+                selectedExamId={formExamId}
+                selectedStageId={formStageId}
+                selectedSectionId={formSectionId}
+                selectedTopicId={formExamTopicId}
+                selectedSubtopicId={formSubtopicId}
+                allowEntireSection={true}
+                onChange={(vals) => {
+                  setFormExamId(vals.examId);
+                  setFormStageId(vals.stageId);
+                  setFormSectionId(vals.sectionId);
+                  setFormExamTopicId(vals.topicId);
+                  setFormSubtopicId(vals.subtopicId);
+                  if (vals.sectionId) {
+                    setIsTaxonomyUnclassified(false);
+                  }
+                }}
+              />
             </div>
 
             {/* Options */}

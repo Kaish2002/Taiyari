@@ -115,6 +115,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       examSubjectsRes,
       topicsRes,
       topicQuestionsRes,
+      examSectionsRes,
+      examTopicsRes,
     ] = await Promise.all([
       supabase.from('exams').select('id, slug, updated_at').eq('active', true),
       supabase.from('live_forms').select('slug, updated_at').eq('status', 'published'),
@@ -124,7 +126,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from('questions').select('exam_id, year').eq('is_pyq', true),
       supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
       supabase.from('topics').select('id, subject_id, slug, name'),
-      supabase.from('questions').select('exam_id, subject_id, topic_id'),
+      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id'),
+      supabase.from('exam_sections').select('id, exam_id, slug, is_active').eq('is_active', true),
+      supabase.from('exam_topics').select('id, section_id, slug, is_active').eq('is_active', true).is('parent_topic_id', null),
     ]);
 
     const exams = examsRes.data || [];
@@ -136,6 +140,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const examSubjects = examSubjectsRes.data || [];
     const topics = topicsRes.data || [];
     const topicQuestions = topicQuestionsRes.data || [];
+    const examSections = examSectionsRes.data || [];
+    const examTopics = examTopicsRes.data || [];
 
     const dedicatedSlugs = new Set(['neet', 'cuet', 'upsc', 'ssc']);
 
@@ -182,39 +188,67 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         });
       }
 
-      // 4. Subjects & Topics (Only for mapped exam_subjects)
-      const subjectsForExam = examSubjects
-        .filter((es: any) => es.exam_id === exam.id && es.subject?.slug)
-        .map((es: any) => es.subject);
+      // 4. Subjects & Topics (Authoritative exam_sections, fallback to exam_subjects)
+      const sectionsForExam = examSections.filter((sec: any) => sec.exam_id === exam.id && sec.slug);
 
-      subjectsForExam.forEach((subj: any) => {
-        // Exam-Subject Hub
-        dynamicRoutes.push({
-          url: `${SITE_URL}/exams/${examSlug}/${subj.slug}`,
-          lastModified: lastMod,
-          changeFrequency: 'weekly',
-          priority: 0.8,
+      if (sectionsForExam.length > 0) {
+        sectionsForExam.forEach((sec: any) => {
+          // Exam Section Hub
+          dynamicRoutes.push({
+            url: `${SITE_URL}/exams/${examSlug}/${sec.slug}`,
+            lastModified: lastMod,
+            changeFrequency: 'weekly',
+            priority: 0.8,
+          });
+
+          // Exam Section Topic Banks
+          const secTopics = examTopics.filter((t: any) => t.section_id === sec.id && t.slug);
+          secTopics.forEach((topic: any) => {
+            const hasQuestions = topicQuestions.some(
+              (q: any) => q.exam_id === exam.id && (q.exam_topic_id === topic.id || q.section_id === sec.id)
+            );
+
+            if (hasQuestions) {
+              dynamicRoutes.push({
+                url: `${SITE_URL}/exams/${examSlug}/${sec.slug}/${topic.slug}`,
+                lastModified: lastMod,
+                changeFrequency: 'weekly',
+                priority: 0.75,
+              });
+            }
+          });
         });
+      } else {
+        // Fallback: Legacy subjects for unmigrated exams
+        const subjectsForExam = examSubjects
+          .filter((es: any) => es.exam_id === exam.id && es.subject?.slug)
+          .map((es: any) => es.subject);
 
-        // Exam-Subject-Topic Banks (Only if topics exist)
-        const subjTopics = topics.filter((t: any) => t.subject_id === subj.id);
-        subjTopics.forEach((topic: any) => {
-          // Check if questions exist for this topic
-          const hasQuestions = topicQuestions.some(
-            (tq: any) => tq.exam_id === exam.id && tq.topic_id === topic.id
-          );
+        subjectsForExam.forEach((subj: any) => {
+          dynamicRoutes.push({
+            url: `${SITE_URL}/exams/${examSlug}/${subj.slug}`,
+            lastModified: lastMod,
+            changeFrequency: 'weekly',
+            priority: 0.8,
+          });
 
-          // Only index topic pages that contain real content
-          if (hasQuestions) {
-            dynamicRoutes.push({
-              url: `${SITE_URL}/exams/${examSlug}/${subj.slug}/${topic.slug}`,
-              lastModified: lastMod,
-              changeFrequency: 'weekly',
-              priority: 0.75,
-            });
-          }
+          const subjTopics = topics.filter((t: any) => t.subject_id === subj.id);
+          subjTopics.forEach((topic: any) => {
+            const hasQuestions = topicQuestions.some(
+              (tq: any) => tq.exam_id === exam.id && tq.topic_id === topic.id
+            );
+
+            if (hasQuestions) {
+              dynamicRoutes.push({
+                url: `${SITE_URL}/exams/${examSlug}/${subj.slug}/${topic.slug}`,
+                lastModified: lastMod,
+                changeFrequency: 'weekly',
+                priority: 0.75,
+              });
+            }
+          });
         });
-      });
+      }
     });
 
     // 5. Live Forms

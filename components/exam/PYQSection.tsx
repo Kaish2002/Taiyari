@@ -81,10 +81,18 @@ export const PYQSection: React.FC<PYQSectionProps> = ({
   // Filter Questions locally
   const filteredQuestions = useMemo(() => {
     return questions.filter((q) => {
-      const matchSubject = selectedSubject === 'all' || q.subject?.slug === selectedSubject;
+      const matchSubject = selectedSubject === 'all' || 
+        q.subject?.slug === selectedSubject || 
+        (q as any).section?.slug === selectedSubject;
       const matchYear = selectedYear === 'all' || String(q.year) === selectedYear;
       const matchDifficulty = selectedDifficulty === 'all' || q.difficulty === selectedDifficulty;
-      const matchTopic = selectedTopic === 'all' || q.topic_id === selectedTopic || q.topic?.id === selectedTopic || q.topic?.slug === selectedTopic;
+      const matchTopic = selectedTopic === 'all' || 
+        q.topic_id === selectedTopic || 
+        q.topic?.id === selectedTopic || 
+        q.topic?.slug === selectedTopic ||
+        (q as any).exam_topic_id === selectedTopic ||
+        (q as any).exam_topic?.id === selectedTopic ||
+        (q as any).exam_topic?.slug === selectedTopic;
       return matchSubject && matchYear && matchDifficulty && matchTopic;
     });
   }, [questions, selectedSubject, selectedYear, selectedDifficulty, selectedTopic]);

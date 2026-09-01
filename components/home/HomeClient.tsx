@@ -53,6 +53,7 @@ export function HomeClient() {
   const [pyqQuestions, setPyqQuestions] = useState<Question[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [examSections, setExamSections] = useState<any[]>([]);
   const [currentAffairs, setCurrentAffairs] = useState<CurrentAffairsItem[]>([]);
   const [liveForms, setLiveForms] = useState<LiveForm[]>([]);
   const [activePill, setActivePill] = useState<string>('pyqs');
@@ -66,12 +67,13 @@ export function HomeClient() {
         // 1. Fetch Categories & Exams (excluding PYQs, which are loaded via the
         // personalized feed endpoint below so authenticated users get their
         // target-exam/topic-ranked feed while anonymous users get the generic one).
-        const [catRes, examRes, mockRes, subjRes, topRes, caRes, formRes] = await Promise.all([
+        const [catRes, examRes, mockRes, subjRes, topRes, secRes, caRes, formRes] = await Promise.all([
           supabase.from('exam_categories').select('*').order('display_order', { ascending: true }),
           supabase.from('exams').select('*, category:exam_categories(*)').eq('active', true).order('name', { ascending: true }),
           supabase.from('mock_tests').select('*, exam:exams(*)').eq('status', 'published').order('created_at', { ascending: false }),
           supabase.from('subjects').select('*').order('name', { ascending: true }),
           supabase.from('topics').select('*').order('display_order', { ascending: true }),
+          supabase.from('exam_sections').select('id, exam_id, name, slug, stage_id, display_order, topics:exam_topics(id, name, slug, parent_topic_id, is_high_yield)').eq('is_active', true).order('display_order', { ascending: true }),
           supabase.from('current_affairs').select('*').order('published_date', { ascending: false }).limit(3),
           supabase.from('live_forms').select('*').eq('status', 'published').order('featured', { ascending: false }).order('application_last_date', { ascending: true }).limit(6),
         ]);
@@ -84,6 +86,7 @@ export function HomeClient() {
         if (mockRes.data) setMockTests(mockRes.data);
         if (subjRes.data) setSubjects(subjRes.data);
         if (topRes.data) setTopics(topRes.data);
+        if (secRes.data) setExamSections(secRes.data);
         if (caRes.data) setCurrentAffairs(caRes.data);
         if (formRes.data) setLiveForms(formRes.data);
 
@@ -142,37 +145,30 @@ export function HomeClient() {
   const displayPYQs = examPYQs.length > 0 ? examPYQs.slice(0, 4) : pyqQuestions.slice(0, 4);
 
   // 4. Exam-specific Subjects & Topics
-  // Derive syllabus sections from primaryTargetExam or database subjects
+  // Derive syllabus sections dynamically from authoritative active exam_sections table
   let examSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
-  if (primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
+  const targetSections = primaryTargetExam
+    ? examSections.filter((sec) => sec.exam_id === primaryTargetExam.id)
+    : [];
+
+  if (targetSections.length > 0) {
+    examSubjects = targetSections.map((sec) => {
+      const rootTopics = (sec.topics || []).filter((t: any) => !t.parent_topic_id);
+      return {
+        id: sec.id,
+        name: sec.name,
+        slug: sec.slug,
+        topicNames: rootTopics.slice(0, 4).map((t: any) => t.name),
+      };
+    });
+  } else if (primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
     examSubjects = primaryTargetExam.syllabus.sections.map((sec) => ({
       name: sec.name,
       slug: sec.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       topicNames: sec.topics || [],
     }));
-  } else if (primaryTargetExam) {
-    // Match subjects for SSC, NEET, UPSC
-    const examNameLower = primaryTargetExam.name.toLowerCase();
-    if (examNameLower.includes('neet')) {
-      examSubjects = [
-        { name: 'Physics', slug: 'physics', topicNames: ['Mechanics & Motion', 'Ray & Wave Optics', 'Electrodynamics'] },
-        { name: 'Chemistry', slug: 'chemistry', topicNames: ['Organic Chemistry', 'Chemical Bonding', 'Physical Chemistry'] },
-        { name: 'Biology', slug: 'biology', topicNames: ['Human Physiology', 'Genetics & Inheritance', 'Cell Biomolecules'] },
-      ];
-    } else if (examNameLower.includes('upsc')) {
-      examSubjects = [
-        { name: 'General Studies Paper 1', slug: 'general-studies-1', topicNames: ['Indian Polity & Constitution', 'Modern History', 'Geography & Environment'] },
-        { name: 'CSAT Paper 2', slug: 'csat-paper-2', topicNames: ['Logical Reasoning', 'Quantitative Aptitude', 'Reading Comprehension'] },
-      ];
-    } else {
-      examSubjects = [
-        { name: 'Quantitative Aptitude', slug: 'quantitative-aptitude', topicNames: ['Percentage & Profit-Loss', 'Ratio & Proportion', 'Algebra'] },
-        { name: 'Reasoning & Intelligence', slug: 'reasoning', topicNames: ['Coding-Decoding', 'Blood Relations', 'Syllogism'] },
-        { name: 'English Comprehension', slug: 'english-comprehension', topicNames: ['Grammar & Error Spotting', 'Reading Comprehension'] },
-        { name: 'General Awareness', slug: 'general-awareness', topicNames: ['Polity & Constitution', 'Modern Indian History'] },
-      ];
-    }
   } else {
+    // Fallback if exam has no sections or syllabus defined
     examSubjects = [
       { name: 'Quantitative Aptitude', slug: 'quantitative-aptitude', topicNames: ['Percentage & Profit-Loss', 'Ratio & Proportion', 'Algebra'] },
       { name: 'Reasoning & Intelligence', slug: 'reasoning', topicNames: ['Coding-Decoding', 'Blood Relations', 'Syllogism'] },

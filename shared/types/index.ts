@@ -1,4 +1,5 @@
 export type UserRole = "user" | "admin";
+export type UserGender = "male" | "female" | "other" | "prefer_not_to_say";
 
 export interface UserProfile {
   id: string;
@@ -6,12 +7,17 @@ export interface UserProfile {
   email: string | null;
   avatar_url: string | null;
   role: UserRole;
+  date_of_birth?: string | null;
+  gender?: UserGender | null;
   preferred_language: "en" | "hi";
   target_exams: string[];
   preparation_level: "beginner" | "intermediate" | "advanced";
+  onboarding_completed?: boolean;
   streak_count: number;
+  longest_streak?: number;
   last_active_date: string;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface ExamCategory {
@@ -119,6 +125,42 @@ export interface MockTestQuestion {
   marks: number;
   negative_marks: number;
   question?: Question;
+}
+
+export interface PracticeSetQuestion {
+  id?: string;
+  practice_set_id: string;
+  question_id: string;
+  question_order: number;
+  marks: number;
+  negative_marks: number;
+  created_at?: string;
+  question?: Question;
+}
+
+export interface PracticeSet {
+  id: string;
+  exam_id?: string | null;
+  subject_id?: string | null;
+  topic_id?: string | null;
+  title: string;
+  slug: string;
+  set_number: number;
+  difficulty: "easy" | "medium" | "hard" | "moderate";
+  total_questions: number;
+  duration_minutes: number;
+  marks_per_question: number;
+  negative_marks: number;
+  total_marks: number;
+  description?: string | null;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at?: string;
+  exam?: Exam;
+  subject?: Subject;
+  topic?: Topic;
+  questions?: (Question & { question_order: number })[];
+  practice_set_questions?: PracticeSetQuestion[];
 }
 
 export type TestType = "full_length" | "sectional" | "chapter" | "topic" | "topic_wise" | "pyq" | "previous_year" | "pyq_mock" | "live_contest";

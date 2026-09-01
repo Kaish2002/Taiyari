@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://taiyari.in';
-export const SITE_NAME = 'Taiyari';
+export const SITE_NAME = 'Taiyari Book';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 export interface SEOProps {
@@ -14,8 +14,8 @@ export interface SEOProps {
 export const defaultMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Taiyari — Competitive Exam Prep Platform for UPSC, SSC, CUET & NEET',
-    template: '%s | Taiyari',
+    default: 'Taiyari Book — Competitive Exam Prep Platform for UPSC, SSC, CUET & NEET',
+    template: '%s | Taiyari Book',
   },
   description:
     "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
@@ -23,7 +23,7 @@ export const defaultMetadata: Metadata = {
     type: 'website',
     locale: 'en_IN',
     siteName: SITE_NAME,
-    title: 'Taiyari — Competitive Exam Prep Platform',
+    title: 'Taiyari Book — Competitive Exam Prep Platform',
     description:
       "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
   },

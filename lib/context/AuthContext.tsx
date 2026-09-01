@@ -192,7 +192,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (redirectPath?: string) => {
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : (process.env.NEXT_PUBLIC_SITE_URL || '');
+      const origin = typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : (process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://taiyari.in');
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
       const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(target)}`;
 
@@ -268,7 +270,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const skipOnboarding = async () => {
     setIsOnboardingModalOpen(false);
     if (profile?.id && !profile.onboarding_completed) {
-      await updateProfile({ onboarding_completed: true });
+      await saveOnboardingProfile(
+        profile.date_of_birth || null,
+        profile.gender || null,
+        profile.target_exams && profile.target_exams.length > 0 ? profile.target_exams : ['SSC CGL'],
+      );
     }
   };
 

@@ -198,7 +198,7 @@ function PYQCatalogContent() {
       try {
         let query = supabase
           .from('questions')
-          .select('*, subject:subjects(*), topic:topics(*), exam:exams(*), options:question_options(*)', { count: 'exact' })
+          .select('*, section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), exam:exams(*), options:question_options(*)', { count: 'exact' })
           .eq('is_pyq', true);
 
         if (selectedFamily !== 'all') {
@@ -842,7 +842,7 @@ function PYQCatalogContent() {
                             Q{qNum}
                           </span>
                           <span className="text-xs font-bold text-slate-600">
-                            {q.exam?.name || 'Target Exam'} • {q.year || '2024'} {q.shift ? `(${q.shift})` : ''}
+                            {q.exam?.name || 'Target Exam'} • {(q as any).section?.name || q.subject?.name ? `${(q as any).section?.name || q.subject?.name} • ` : ''}{q.year || '2024'} {q.shift ? `(${q.shift})` : ''}
                           </span>
                         </div>
                         <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${

@@ -3,27 +3,105 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { ExamSubjectClient } from '@/components/exam/ExamSubjectClient';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
+import { resolveExamSectionBySlug } from '@/lib/taxonomy';
 
 interface Props {
   params: Promise<{ slug: string; subject: string }>;
+  searchParams?: Promise<{ stage?: string }>;
 }
 
-async function getSubjectData(examSlug: string, subjectSlug: string) {
+async function getSubjectData(examSlug: string, subjectSlug: string, stageSlug?: string) {
   const { data: exam } = await supabase
     .from('exams')
     .select('*')
     .eq('slug', examSlug)
     .maybeSingle();
 
-  if (!exam) return { exam: null, subject: null, topics: [], siblingSubjects: [], questionCount: 0 };
+  if (!exam) return { exam: null, subject: null, stageName: null, topics: [], siblingSubjects: [], questionCount: 0 };
 
+  // 1. PRIMARY AUTHORITATIVE RESOLUTION: resolveExamSectionBySlug
+  const section = await resolveExamSectionBySlug(exam.id, subjectSlug, stageSlug);
+
+  if (section) {
+    // Section found in new authoritative taxonomy
+    const [topicsRes, questionsCountRes, siblingSectionsRes, legacySubjRes] = await Promise.all([
+      supabase
+        .from('exam_topics')
+        .select('*')
+        .eq('section_id', section.id)
+        .is('parent_topic_id', null)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
+      supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', exam.id)
+        .eq('section_id', section.id),
+      supabase
+        .from('exam_sections')
+        .select('id, name, slug')
+        .eq('exam_id', exam.id)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
+      supabase
+        .from('subjects')
+        .select('id')
+        .eq('slug', subjectSlug)
+        .maybeSingle(),
+    ]);
+
+    let qCount = questionsCountRes.count || 0;
+    // Safe dual-read: if newly classified question count is 0, check unmigrated legacy questions for this specific exam
+    if (qCount === 0 && legacySubjRes.data?.id) {
+      const { count: legacyCount } = await supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', exam.id)
+        .eq('subject_id', legacySubjRes.data.id)
+        .is('section_id', null);
+      qCount = legacyCount || 0;
+    }
+
+    const topics = (topicsRes.data || []).map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      slug: t.slug,
+      subject_id: section.id,
+      is_high_yield: t.is_high_yield,
+      description: t.description,
+    }));
+
+    const siblingSubjects = (siblingSectionsRes.data || []).map((s: any) => ({
+      id: s.id,
+      name: s.name,
+      slug: s.slug,
+    }));
+
+    const subjectObj = {
+      id: section.id,
+      name: section.name,
+      slug: section.slug,
+      description: (section as any).description || null,
+    };
+
+    return {
+      exam,
+      subject: subjectObj,
+      stageName: section.stage?.name || null,
+      topics,
+      siblingSubjects,
+      questionCount: qCount,
+    };
+  }
+
+  // 2. FALLBACK RESOLUTION: Legacy subjects table
   const { data: subject } = await supabase
     .from('subjects')
     .select('*')
     .eq('slug', subjectSlug)
     .maybeSingle();
 
-  if (!subject) return { exam, subject: null, topics: [], siblingSubjects: [], questionCount: 0 };
+  if (!subject) return { exam, subject: null, stageName: null, topics: [], siblingSubjects: [], questionCount: 0 };
 
   // Verify subject is part of exam_subjects or related
   const [topicsRes, questionsCountRes, examSubjectsRes] = await Promise.all([
@@ -49,12 +127,13 @@ async function getSubjectData(examSlug: string, subjectSlug: string) {
     .map((es: any) => es.subject)
     .filter(Boolean);
 
-  return { exam, subject, topics, siblingSubjects, questionCount };
+  return { exam, subject, stageName: null, topics, siblingSubjects, questionCount };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug, subject: subjectSlug } = await params;
-  const { exam, subject, topics, questionCount } = await getSubjectData(slug, subjectSlug);
+  const sParams = searchParams ? await searchParams : undefined;
+  const { exam, subject, stageName, topics, questionCount } = await getSubjectData(slug, subjectSlug, sParams?.stage);
 
   if (!exam || !subject) {
     return constructMetadata({
@@ -66,8 +145,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const hasContent = topics.length > 0 || questionCount > 0;
-  const title = `${subject.name} for ${exam.name} — Chapter-wise Notes, Topics & PYQs`;
-  const description = `Master ${subject.name} for ${exam.name}. Access chapter-wise syllabus, verified practice questions, official PYQs, key formulas, and topic-wise CBT test drills on TaiyariBook.`;
+  const stagePrefix = stageName ? `${stageName} — ` : '';
+  const title = `${stagePrefix}${subject.name} for ${exam.name} — Chapter-wise Notes, Topics & PYQs`;
+  const description = `Master ${subject.name} for ${exam.name}${stageName ? ` (${stageName})` : ''}. Access chapter-wise syllabus, verified practice questions, official PYQs, key formulas, and topic-wise CBT test drills on TaiyariBook.`;
 
   return constructMetadata({
     title,
@@ -83,20 +163,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function ExamSubjectPage({ params }: Props) {
+export default async function ExamSubjectPage({ params, searchParams }: Props) {
   const { slug, subject: subjectSlug } = await params;
-  const { exam, subject, topics, siblingSubjects, questionCount } = await getSubjectData(slug, subjectSlug);
+  const sParams = searchParams ? await searchParams : undefined;
+  const { exam, subject, stageName, topics, siblingSubjects, questionCount } = await getSubjectData(slug, subjectSlug, sParams?.stage);
 
   if (!exam || !subject) {
     notFound();
   }
 
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+  const breadcrumbItems = [
     { name: 'Home', url: '/' },
     { name: 'Exams', url: '/exams' },
     { name: exam.name, url: `/exams/${slug}` },
-    { name: subject.name, url: `/exams/${slug}/${subjectSlug}` },
-  ]);
+  ];
+  if (stageName) {
+    breadcrumbItems.push({ name: stageName, url: `/exams/${slug}` });
+  }
+  breadcrumbItems.push({ name: subject.name, url: `/exams/${slug}/${subjectSlug}` });
+
+  const breadcrumbJsonLd = getBreadcrumbJsonLd(breadcrumbItems);
 
   const courseJsonLd = getCourseJsonLd({
     name: `${subject.name} for ${exam.name}`,
@@ -112,6 +198,7 @@ export default async function ExamSubjectPage({ params }: Props) {
       <ExamSubjectClient
         exam={exam}
         subject={subject}
+        stageName={stageName}
         topics={topics}
         siblingSubjects={siblingSubjects}
         questionCount={questionCount}

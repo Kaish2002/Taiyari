@@ -22,6 +22,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 interface Props {
   exam: Exam;
   subject: Subject;
+  stageName?: string | null;
   topic: Topic;
   siblingTopics?: Topic[];
   questions: Question[];
@@ -30,6 +31,7 @@ interface Props {
 export function ExamTopicClient({
   exam,
   subject,
+  stageName,
   topic,
   siblingTopics = [],
   questions,
@@ -57,6 +59,12 @@ export function ExamTopicClient({
             <Link href="/exams" className="hover:text-slate-900 transition-colors">Exams</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <Link href={`/exams/${exam.slug}`} className="hover:text-slate-900 transition-colors">{exam.name}</Link>
+            {stageName && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-slate-600 font-medium">{stageName}</span>
+              </>
+            )}
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <Link href={`/exams/${exam.slug}/${subject.slug}`} className="hover:text-slate-900 transition-colors">{subject.name}</Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -67,7 +75,7 @@ export function ExamTopicClient({
             <div className="space-y-2 max-w-3xl">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider">
                 <Target className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Chapter Drill Bank</span>
+                <span>{stageName ? `${stageName} • ` : ''}Chapter Drill Bank</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
                 {topic.name} Questions & PYQs for {exam.name}

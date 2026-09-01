@@ -19,11 +19,13 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { ExamCategory, Exam, Subject, Topic } from '@/lib/types';
+import { ExamTaxonomyManager } from '@/components/admin/ExamTaxonomyManager';
 
-type ActiveTab = 'exams' | 'categories' | 'subjects' | 'topics';
+type ActiveTab = 'exams' | 'taxonomy' | 'categories' | 'subjects' | 'topics';
 
 export default function AdminExamsClient() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('exams');
+  const [taxonomyInitialExamId, setTaxonomyInitialExamId] = useState<string>('');
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -515,11 +517,11 @@ export default function AdminExamsClient() {
         </div>
       )}
 
-      {/* 4-Tab Navigation */}
-      <div className="flex items-center space-x-2 border-b border-slate-200">
+      {/* 5-Tab Navigation */}
+      <div className="flex items-center space-x-2 border-b border-slate-200 overflow-x-auto pb-1 sm:pb-0">
         <button
           onClick={() => { setActiveTab('exams'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
             activeTab === 'exams'
               ? 'border-brand-600 text-brand-600 bg-brand-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -530,8 +532,20 @@ export default function AdminExamsClient() {
         </button>
 
         <button
+          onClick={() => { setActiveTab('taxonomy'); setSearchQuery(''); }}
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
+            activeTab === 'taxonomy'
+              ? 'border-indigo-600 text-indigo-700 bg-indigo-50/50 rounded-t-xl'
+              : 'border-transparent text-slate-500 hover:text-slate-900'
+          }`}
+        >
+          <FolderTree className="w-4 h-4 text-indigo-600" />
+          <span className="font-extrabold text-slate-900">Exam Taxonomy Tree</span>
+        </button>
+
+        <button
           onClick={() => { setActiveTab('categories'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
             activeTab === 'categories'
               ? 'border-purple-600 text-purple-600 bg-purple-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -543,26 +557,26 @@ export default function AdminExamsClient() {
 
         <button
           onClick={() => { setActiveTab('subjects'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
             activeTab === 'subjects'
               ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-900'
           }`}
         >
           <BookOpen className="w-4 h-4" />
-          <span>Subjects ({subjects.length})</span>
+          <span>Legacy Subjects ({subjects.length})</span>
         </button>
 
         <button
           onClick={() => { setActiveTab('topics'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 ${
+          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
             activeTab === 'topics'
               ? 'border-amber-500 text-amber-700 bg-amber-50/50 rounded-t-xl'
               : 'border-transparent text-slate-500 hover:text-slate-900'
           }`}
         >
-          <FolderTree className="w-4 h-4" />
-          <span>Topics ({topics.length})</span>
+          <Tag className="w-4 h-4" />
+          <span>Legacy Topics ({topics.length})</span>
         </button>
       </div>
 
@@ -631,6 +645,17 @@ export default function AdminExamsClient() {
                     </span>
                     <div className="flex items-center space-x-1.5">
                       <button
+                        onClick={() => {
+                          setTaxonomyInitialExamId(exam.id);
+                          setActiveTab('taxonomy');
+                        }}
+                        className="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg flex items-center space-x-1 transition-colors"
+                        title="Manage Stages, Sections, and Topics"
+                      >
+                        <FolderTree className="w-3.5 h-3.5" />
+                        <span>Taxonomy</span>
+                      </button>
+                      <button
                         onClick={() => openExamModal(exam)}
                         className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg flex items-center space-x-1"
                       >
@@ -655,6 +680,15 @@ export default function AdminExamsClient() {
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB: EXAM TAXONOMY HIERARCHY */}
+      {activeTab === 'taxonomy' && (
+        <ExamTaxonomyManager
+          exams={exams}
+          initialExamId={taxonomyInitialExamId || exams[0]?.id}
+          onRefreshExams={loadAllData}
+        />
       )}
 
       {/* TAB 2: EXAM CATEGORIES */}

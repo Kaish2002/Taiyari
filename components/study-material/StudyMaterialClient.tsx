@@ -32,7 +32,10 @@ export function StudyMaterialClient() {
       setLoading(true);
       try {
         const [mRes, eRes, sRes] = await Promise.all([
-          supabase.from('study_materials').select('*, exam:exams(*), subject:subjects(*)').order('created_at', { ascending: false }),
+          supabase
+            .from('study_materials')
+            .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*)')
+            .order('created_at', { ascending: false }),
           supabase.from('exams').select('*').eq('active', true).order('name', { ascending: true }),
           supabase.from('subjects').select('*').order('name', { ascending: true }),
         ]);
@@ -61,7 +64,9 @@ export function StudyMaterialClient() {
   const filteredMaterials = materials.filter((m) => {
     const matchType = selectedType === 'all' || m.resource_type === selectedType;
     const matchExam = selectedExam === 'all' || m.exam?.slug === selectedExam;
-    const matchSubject = selectedSubject === 'all' || m.subject?.slug === selectedSubject;
+    const matchSubject = selectedSubject === 'all' || 
+                         (m as any).section?.slug === selectedSubject || 
+                         m.subject?.slug === selectedSubject;
     const matchSearch = m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                         m.description?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchType && matchExam && matchSubject && matchSearch;
@@ -223,9 +228,15 @@ export function StudyMaterialClient() {
                         {m.exam.name}
                       </span>
                     )}
-                    {m.subject && (
+                    {((m as any).section || m.subject) && (
                       <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
-                        {m.subject.name}
+                        {(m as any).section?.stage?.name ? `${(m as any).section.stage.name} • ` : ''}
+                        {(m as any).section?.name || m.subject?.name}
+                      </span>
+                    )}
+                    {(m as any).exam_topic && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                        {(m as any).exam_topic.name}
                       </span>
                     )}
                     {m.download_count && m.download_count > 0 ? (

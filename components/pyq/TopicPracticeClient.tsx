@@ -23,12 +23,20 @@ import {
   Landmark, 
   Building2, 
   GraduationCap, 
-  Play 
+  Play,
+  AlertCircle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Exam, Subject, Topic, Question, QuestionOption } from '@/lib/types';
+import { Exam, ExamStage, ExamSection, ExamTopic, Question, QuestionOption } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { useAuth } from '@/lib/context/AuthContext';
+import {
+  getExamStages,
+  getExamSections,
+  getExamTopics,
+  getExamTopicChildren,
+  getPracticeQuestions,
+} from '@/lib/taxonomy';
 
 type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -45,19 +53,25 @@ function TopicPracticeContent() {
   const { profile, incrementStreak } = useAuth();
 
   const paramExam = searchParams.get('exam');
-  const paramSubject = searchParams.get('subject');
+  const paramStage = searchParams.get('stage');
+  const paramSection = searchParams.get('section') || searchParams.get('subject');
   const paramTopic = searchParams.get('topic');
+  const paramSubtopic = searchParams.get('subtopic');
   const paramDifficulty = searchParams.get('difficulty');
   const paramCount = searchParams.get('count');
   const paramMode = searchParams.get('mode');
 
+  // Hierarchy Selection State
   const [selectedExamId, setSelectedExamId] = useState<string>('');
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
+  const [selectedStageId, setSelectedStageId] = useState<string>('all');
+  const [selectedSectionId, setSelectedSectionId] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('all');
+  const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedCount, setSelectedCount] = useState<number>(25);
   const [practiceMode, setPracticeMode] = useState<'instant' | 'timed' | 'adaptive'>('instant');
 
+  // Drill Session State
   const [isDrillActive, setIsDrillActive] = useState<boolean>(false);
   const [questions, setQuestions] = useState<(Question & { options: QuestionOption[] })[]>([]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -65,50 +79,49 @@ function TopicPracticeContent() {
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [isSessionSubmitted, setIsSessionSubmitted] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [hasAutoStarted, setHasAutoStarted] = useState<boolean>(false);
 
+  // Taxonomy Trees
   const [exams, setExams] = useState<Exam[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [topics, setTopics] = useState<Topic[]>([]);
+  const [stages, setStages] = useState<ExamStage[]>([]);
+  const [allSections, setAllSections] = useState<ExamSection[]>([]);
+  const [topics, setTopics] = useState<ExamTopic[]>([]);
+  const [subtopics, setSubtopics] = useState<ExamTopic[]>([]);
   const [loadingTaxonomies, setLoadingTaxonomies] = useState<boolean>(true);
   const [loadingQuestions, setLoadingQuestions] = useState<boolean>(false);
 
+  // 1. Initial Load: Fetch active exams & user bookmarks
   useEffect(() => {
-    const fetchTaxonomies = async () => {
+    const fetchExams = async () => {
       setLoadingTaxonomies(true);
       try {
-        const [eRes, sRes, tRes] = await Promise.all([
-          supabase.from('exams').select('*').eq('active', true),
-          supabase.from('subjects').select('*').order('name', { ascending: true }),
-          supabase.from('topics').select('*').order('name', { ascending: true }),
-        ]);
+        const { data: eData } = await supabase
+          .from('exams')
+          .select('*')
+          .eq('active', true)
+          .order('name', { ascending: true });
 
-        const targetExams = (eRes.data || []).filter(e => {
+        const targetExams = (eData || []).filter((e) => {
           const s = e.slug.toLowerCase();
           return s.includes('neet') || s.includes('upsc') || s.includes('ssc') || s.includes('cuet');
         });
 
         setExams(targetExams);
+
         if (targetExams.length > 0) {
           let initialExam = targetExams[0];
           if (paramExam) {
-            initialExam = targetExams.find(e => e.slug === paramExam || e.slug.includes(paramExam)) || initialExam;
+            initialExam = targetExams.find(
+              (e) => e.slug === paramExam || e.id === paramExam || e.slug.includes(paramExam)
+            ) || initialExam;
           } else if (profile?.target_exams && profile.target_exams.length > 0) {
-            initialExam = targetExams.find(e => profile.target_exams.some(t => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))) || initialExam;
+            initialExam = targetExams.find((e) =>
+              profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))
+            ) || initialExam;
           }
           setSelectedExamId(initialExam.id);
         }
-
-        if (sRes.data) {
-          setSubjects(sRes.data);
-          if (sRes.data.length > 0) {
-            const initialSub = paramSubject 
-              ? sRes.data.find(s => s.slug === paramSubject) || sRes.data[0]
-              : sRes.data[0];
-            setSelectedSubjectId(initialSub.id);
-          }
-        }
-
-        if (tRes.data) setTopics(tRes.data);
 
         if (profile?.id) {
           const { data: bmData } = await supabase
@@ -117,68 +130,170 @@ function TopicPracticeContent() {
             .eq('user_id', profile.id)
             .eq('content_type', 'question');
           if (bmData) {
-            setBookmarkedIds(new Set(bmData.map(b => b.content_id)));
+            setBookmarkedIds(new Set(bmData.map((b) => b.content_id)));
           }
         }
       } catch (err) {
-        console.error('Error loading taxonomies:', err);
+        console.error('Error loading exams:', err);
       } finally {
         setLoadingTaxonomies(false);
       }
     };
 
-    fetchTaxonomies();
-  }, [profile?.id, paramExam, paramSubject]);
+    fetchExams();
+  }, [profile?.id, paramExam]);
 
-  const availableSubjects = useMemo(() => {
-    if (!selectedExamId) return subjects;
-    const currentExam = exams.find(e => e.id === selectedExamId);
-    if (!currentExam) return subjects;
-    
-    const slug = currentExam.slug.toLowerCase();
-    return subjects.filter(s => {
-      const sSlug = s.slug.toLowerCase();
-      if (slug.includes('neet')) {
-        return ['physics', 'chemistry', 'biology', 'botany', 'zoology'].includes(sSlug);
+  // 2. When selectedExamId changes: Fetch active stages and sections for this exam
+  useEffect(() => {
+    if (!selectedExamId) return;
+
+    const loadExamTaxonomy = async () => {
+      try {
+        const [stagesData, sectionsData] = await Promise.all([
+          getExamStages(selectedExamId),
+          getExamSections(selectedExamId),
+        ]);
+
+        setStages(stagesData);
+        setAllSections(sectionsData);
+
+        // Resolve stage and section from params or defaults
+        let chosenStageId = 'all';
+        let chosenSectionId = '';
+
+        if (paramSection) {
+          const matchSec = sectionsData.find(
+            (s) => s.slug === paramSection || s.id === paramSection
+          );
+          if (matchSec) {
+            chosenSectionId = matchSec.id;
+            if (matchSec.stage_id) chosenStageId = matchSec.stage_id;
+          }
+        }
+
+        if (!chosenSectionId && paramStage) {
+          const matchStg = stagesData.find(
+            (s) => s.code === paramStage || s.id === paramStage || s.name.toLowerCase().replace(/[^a-z0-9]/g, '-') === paramStage
+          );
+          if (matchStg) {
+            chosenStageId = matchStg.id;
+            const stageSecs = sectionsData.filter((s) => s.stage_id === matchStg.id);
+            if (stageSecs.length > 0) chosenSectionId = stageSecs[0].id;
+          }
+        }
+
+        if (!chosenSectionId && sectionsData.length > 0) {
+          chosenSectionId = sectionsData[0].id;
+          if (sectionsData[0].stage_id) chosenStageId = sectionsData[0].stage_id;
+        }
+
+        setSelectedStageId(chosenStageId);
+        setSelectedSectionId(chosenSectionId);
+        setSelectedTopicId('all');
+        setSelectedSubtopicId('all');
+      } catch (err) {
+        console.error('Error loading exam stages and sections:', err);
       }
-      if (slug.includes('upsc')) {
-        return ['polity', 'economy', 'history', 'geography', 'environment', 'csat', 'general-studies'].includes(sSlug);
-      }
-      if (slug.includes('ssc')) {
-        return ['quantitative-aptitude', 'reasoning', 'english', 'general-awareness', 'math'].includes(sSlug);
-      }
-      if (slug.includes('cuet')) {
-        return ['mathematics', 'physics', 'chemistry', 'biology', 'general-test', 'english'].includes(sSlug);
-      }
-      return true;
-    });
-  }, [selectedExamId, exams, subjects]);
+    };
+
+    loadExamTaxonomy();
+  }, [selectedExamId, paramSection, paramStage]);
+
+  // Available sections filtered by selectedStageId (if exam has stages)
+  const availableSections = useMemo(() => {
+    if (selectedStageId === 'all') return allSections;
+    return allSections.filter((s) => s.stage_id === selectedStageId);
+  }, [selectedStageId, allSections]);
 
   useEffect(() => {
-    if (availableSubjects.length > 0 && !availableSubjects.some(s => s.id === selectedSubjectId)) {
-      setSelectedSubjectId(availableSubjects[0].id);
+    if (availableSections.length > 0 && !availableSections.some((s) => s.id === selectedSectionId)) {
+      setSelectedSectionId(availableSections[0].id);
+      setSelectedTopicId('all');
+      setSelectedSubtopicId('all');
     }
-  }, [availableSubjects, selectedSubjectId]);
+  }, [availableSections, selectedSectionId]);
 
-  const availableTopics = useMemo(() => {
-    if (!selectedSubjectId) return topics;
-    return topics.filter(t => t.subject_id === selectedSubjectId);
-  }, [selectedSubjectId, topics]);
-
+  // 3. When selectedSectionId changes: Fetch root topics for this section
   useEffect(() => {
-    if (paramTopic) setSelectedTopicId(paramTopic);
+    if (!selectedSectionId) {
+      setTopics([]);
+      setSelectedTopicId('all');
+      return;
+    }
+
+    const loadTopics = async () => {
+      try {
+        const rootTopics = await getExamTopics(selectedSectionId, null);
+        setTopics(rootTopics);
+
+        if (paramTopic) {
+          const matchTop = rootTopics.find(
+            (t) => t.slug === paramTopic || t.id === paramTopic
+          );
+          if (matchTop) {
+            setSelectedTopicId(matchTop.id);
+          } else {
+            setSelectedTopicId('all');
+          }
+        } else {
+          setSelectedTopicId('all');
+        }
+        setSelectedSubtopicId('all');
+      } catch (err) {
+        console.error('Error loading topics for section:', err);
+      }
+    };
+
+    loadTopics();
+  }, [selectedSectionId, paramTopic]);
+
+  // 4. When selectedTopicId changes: Fetch child subtopics
+  useEffect(() => {
+    if (!selectedTopicId || selectedTopicId === 'all') {
+      setSubtopics([]);
+      setSelectedSubtopicId('all');
+      return;
+    }
+
+    const loadSubtopics = async () => {
+      try {
+        const childTopics = await getExamTopicChildren(selectedTopicId);
+        setSubtopics(childTopics);
+
+        if (paramSubtopic) {
+          const matchSub = childTopics.find(
+            (s) => s.slug === paramSubtopic || s.id === paramSubtopic
+          );
+          if (matchSub) {
+            setSelectedSubtopicId(matchSub.id);
+          } else {
+            setSelectedSubtopicId('all');
+          }
+        } else {
+          setSelectedSubtopicId('all');
+        }
+      } catch (err) {
+        console.error('Error loading subtopics:', err);
+      }
+    };
+
+    loadSubtopics();
+  }, [selectedTopicId, paramSubtopic]);
+
+  // Sync mode, difficulty, count parameters
+  useEffect(() => {
     if (paramDifficulty) setSelectedDifficulty(paramDifficulty);
-    if (paramCount) setSelectedCount(parseInt(paramCount) || 25);
+    if (paramCount) setSelectedCount(parseInt(paramCount, 10) || 25);
     if (paramMode === 'adaptive') setPracticeMode('adaptive');
     else if (paramMode === 'timed') setPracticeMode('timed');
+    else if (paramMode === 'instant') setPracticeMode('instant');
+  }, [paramDifficulty, paramCount, paramMode]);
 
-    if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSubject)) {
-      handleStartDrill();
-    }
-  }, [paramTopic, paramExam, paramSubject, paramMode]);
-
+  // Authoritative Practice Drill Launcher
   const handleStartDrill = async () => {
+    if (!selectedExamId) return;
     setLoadingQuestions(true);
+    setErrorMessage(null);
     try {
       let data: any[] | null = null;
 
@@ -187,7 +302,7 @@ function TopicPracticeContent() {
         const { data: feedData, error: feedErr } = await supabase.rpc('get_personalized_feed', {
           p_user_id: profile.id,
           p_limit: selectedCount,
-          p_topic_id: selectedTopicId !== 'all' ? selectedTopicId : (paramTopic || null),
+          p_topic_id: selectedTopicId !== 'all' ? selectedTopicId : null,
         });
 
         if (!feedErr && feedData && feedData.length > 0) {
@@ -195,23 +310,17 @@ function TopicPracticeContent() {
         }
       }
 
-      // 2. FALLBACK / MANUAL FILTER MODE: Query public questions
+      // 2. TAXONOMY-AWARE DUAL-READ DRILL QUERY
       if (!data || data.length === 0) {
-        let query = supabase
-          .from('questions')
-          .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
-          .eq('is_pyq', true);
-
-        if (selectedExamId) query = query.eq('exam_id', selectedExamId);
-        if (selectedSubjectId) query = query.eq('subject_id', selectedSubjectId);
-        if (selectedTopicId !== 'all') query = query.eq('topic_id', selectedTopicId);
-        if (selectedDifficulty !== 'all') query = query.eq('difficulty', selectedDifficulty);
-
-        query = query.limit(selectedCount);
-
-        const { data: standardData, error } = await query;
-        if (error) throw error;
-        data = standardData;
+        data = await getPracticeQuestions({
+          examId: selectedExamId,
+          stageId: selectedStageId !== 'all' ? selectedStageId : null,
+          sectionId: selectedSectionId || null,
+          topicId: selectedTopicId !== 'all' ? selectedTopicId : null,
+          subtopicId: selectedSubtopicId !== 'all' ? selectedSubtopicId : null,
+          difficulty: selectedDifficulty,
+          limit: selectedCount,
+        });
       }
 
       if (data && data.length > 0) {
@@ -235,14 +344,28 @@ function TopicPracticeContent() {
         setUserAnswers(initialAnswers);
         setIsDrillActive(true);
       } else {
-        alert('No questions found for this specific filter combination. Please choose another subject or topic.');
+        setErrorMessage(
+          'No verified questions found for this specific selection. Try selecting "Entire Section" or choosing another topic to practice.'
+        );
       }
     } catch (err) {
       console.error('Error starting drill:', err);
+      setErrorMessage('An unexpected error occurred while preparing your drill. Please try again.');
     } finally {
       setLoadingQuestions(false);
     }
   };
+
+  // Auto-start drill if specific drill parameters were passed
+  useEffect(() => {
+    if (hasAutoStarted) return;
+    if (!selectedExamId || !selectedSectionId) return;
+
+    if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSection)) {
+      setHasAutoStarted(true);
+      handleStartDrill();
+    }
+  }, [selectedExamId, selectedSectionId, selectedTopicId, paramTopic, paramMode, paramExam, paramSection, hasAutoStarted]);
 
   useEffect(() => {
     if (!isDrillActive || questions.length === 0 || isSessionSubmitted) return;
@@ -379,6 +502,12 @@ function TopicPracticeContent() {
   const isBookmarked = currentQuestion ? bookmarkedIds.has(currentQuestion.id) : false;
   const showExplanation = (practiceMode === 'instant' && currentAnswer.isSubmitted) || isSessionSubmitted;
 
+  const currentExam = exams.find((e) => e.id === selectedExamId);
+  const currentStage = stages.find((s) => s.id === selectedStageId);
+  const currentSection = allSections.find((s) => s.id === selectedSectionId);
+  const currentTopic = topics.find((t) => t.id === selectedTopicId);
+  const currentSubtopic = subtopics.find((s) => s.id === selectedSubtopicId);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       
@@ -473,38 +602,80 @@ function TopicPracticeContent() {
                 </div>
               </div>
 
-              {/* Step 2: Select Subject */}
+              {/* Step 2 (Conditional): Examination Stage */}
+              {stages.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
+                    2. Stage / Tier
+                  </label>
+                  <select
+                    value={selectedStageId}
+                    onChange={(e) => setSelectedStageId(e.target.value)}
+                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="all">All Stages (Combined)</option>
+                    {stages.map((stg) => (
+                      <option key={stg.id} value={stg.id}>{stg.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Step 3 (or 2 if no stages): Section / Subject */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  2. Subject / Section
+                  {stages.length > 0 ? '3' : '2'}. Section / Subject
                 </label>
                 <select
-                  value={selectedSubjectId}
-                  onChange={(e) => setSelectedSubjectId(e.target.value)}
+                  value={selectedSectionId}
+                  onChange={(e) => setSelectedSectionId(e.target.value)}
                   className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
-                  {availableSubjects.map((sub) => (
-                    <option key={sub.id} value={sub.id}>{sub.name}</option>
+                  {availableSections.map((sec) => (
+                    <option key={sec.id} value={sec.id}>
+                      {sec.stage?.name ? `${sec.stage.name} • ` : ''}{sec.name}
+                    </option>
                   ))}
                 </select>
               </div>
 
-              {/* Step 3: Select Topic */}
+              {/* Step 4 (or 3 if no stages): Chapter / Topic */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  3. Specific Chapter / Topic
+                  {stages.length > 0 ? '4' : '3'}. Chapter / Topic
                 </label>
                 <select
                   value={selectedTopicId}
                   onChange={(e) => setSelectedTopicId(e.target.value)}
                   className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
-                  <option value="all">All Topics in this Subject</option>
-                  {availableTopics.map((top) => (
-                    <option key={top.id} value={top.id}>{top.name}</option>
+                  <option value="all">Entire Section ({currentSection?.name || 'All Topics'})</option>
+                  {topics.map((top) => (
+                    <option key={top.id} value={top.id}>
+                      {top.name}{top.is_high_yield ? ' ⭐' : ''}
+                    </option>
                   ))}
                 </select>
               </div>
+
+              {/* Step 5 (Conditional): Subtopic / Micro-Concept */}
+              {selectedTopicId !== 'all' && subtopics.length > 0 && (
+                <div className="space-y-2 md:col-span-2">
+                  <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
+                    {stages.length > 0 ? '5' : '4'}. Subtopic / Micro-Concept
+                  </label>
+                  <select
+                    value={selectedSubtopicId}
+                    onChange={(e) => setSelectedSubtopicId(e.target.value)}
+                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="all">Entire Chapter ({currentTopic?.name || 'All Subtopics'})</option>
+                    {subtopics.map((sub) => (
+                      <option key={sub.id} value={sub.id}>{sub.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Step 4: Select Difficulty */}
               <div className="space-y-2">
@@ -627,6 +798,17 @@ function TopicPracticeContent() {
 
             </div>
 
+            {/* Error / Empty State Banner */}
+            {errorMessage && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start space-x-2 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-bold">{errorMessage}</p>
+                  <p className="text-[11px] text-amber-700">Tip: Selecting &ldquo;Entire Section&rdquo; or another topic allows practicing across a broader pool of verified questions.</p>
+                </div>
+              </div>
+            )}
+
             {/* Launch Button */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
               <button
@@ -662,7 +844,9 @@ function TopicPracticeContent() {
                 </span>
                 <div>
                   <span className="text-xs font-extrabold text-slate-900 block">
-                    {currentQuestion?.subject?.name} • {currentQuestion?.topic?.name || 'All Topics'}
+                    {(currentQuestion as any)?.section?.stage?.name ? `${(currentQuestion as any).section.stage.name} • ` : ''}
+                    {(currentQuestion as any)?.section?.name || currentQuestion?.subject?.name || 'General Section'} •{' '}
+                    {(currentQuestion as any)?.exam_topic?.name || currentQuestion?.topic?.name || 'Chapter Practice'}
                   </span>
                   <span className="text-[11px] text-slate-400">
                     Question {currentIndex + 1} of {questions.length} • {practiceMode === 'adaptive' ? 'AI Adaptive Feed' : practiceMode === 'instant' ? 'Instant Mode' : 'Timed Mode'}

@@ -91,6 +91,51 @@ export interface Topic {
   display_order?: number;
 }
 
+export interface ExamStage {
+  id: string;
+  exam_id: string;
+  name: string;
+  code?: string | null;
+  description?: string | null;
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+  exam?: Exam;
+}
+
+export interface ExamSection {
+  id: string;
+  exam_id: string;
+  stage_id?: string | null;
+  name: string;
+  slug: string;
+  short_code?: string | null;
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+  exam?: Exam;
+  stage?: ExamStage | null;
+}
+
+export interface ExamTopic {
+  id: string;
+  section_id: string;
+  parent_topic_id?: string | null;
+  name: string;
+  slug: string;
+  description?: string | null;
+  display_order: number;
+  is_high_yield: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+  section?: ExamSection;
+  parent_topic?: ExamTopic | null;
+  subtopics?: ExamTopic[];
+}
+
 export interface QuestionOption {
   id?: string;
   question_id?: string;
@@ -110,6 +155,8 @@ export interface Question {
   question_type?: 'single_choice' | 'multiple_choice' | 'numerical';
   subject_id?: string | null;
   topic_id?: string | null;
+  section_id?: string | null;
+  exam_topic_id?: string | null;
   exam_id?: string | null;
   year?: number | null;
   shift?: string | null;
@@ -123,6 +170,8 @@ export interface Question {
   options?: QuestionOption[];
   subject?: Subject;
   topic?: Topic;
+  section?: ExamSection;
+  exam_topic?: ExamTopic;
   exam?: Exam;
 }
 
@@ -142,6 +191,8 @@ export interface PracticeSet {
   exam_id?: string | null;
   subject_id?: string | null;
   topic_id?: string | null;
+  section_id?: string | null;
+  exam_topic_id?: string | null;
   title: string;
   slug: string;
   set_number: number;
@@ -158,6 +209,8 @@ export interface PracticeSet {
   exam?: Exam;
   subject?: Subject;
   topic?: Topic;
+  section?: ExamSection;
+  exam_topic?: ExamTopic;
   questions?: (Question & { question_order: number })[];
   practice_set_questions?: PracticeSetQuestion[];
 }
@@ -329,6 +382,8 @@ export interface StudyMaterial {
   exam_id?: string | null;
   subject_id?: string | null;
   topic_id?: string | null;
+  section_id?: string | null;
+  exam_topic_id?: string | null;
   title: string;
   slug: string;
   description: string;
@@ -344,6 +399,8 @@ export interface StudyMaterial {
   exam?: Exam;
   subject?: Subject;
   topic?: Topic;
+  section?: ExamSection;
+  exam_topic?: ExamTopic;
 }
 
 export interface SupportRequest {

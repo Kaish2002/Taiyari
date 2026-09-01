@@ -22,6 +22,7 @@ import {
 import { ExamHero } from './ExamHero';
 import { PreparationCards } from './PreparationCards';
 import { SubjectCards } from './SubjectCards';
+import { getPublicExamTaxonomy, PublicExamTaxonomy } from '@/lib/taxonomy';
 import { QuickActions } from './QuickActions';
 import { ExamOverview } from './ExamOverview';
 import { LatestUpdates } from './LatestUpdates';
@@ -314,6 +315,8 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
   const [qualifyingCutoffs, setQualifyingCutoffs] = useState<ExamQualifyingCutoff[]>([]);
   const [admissionCutoffs, setAdmissionCutoffs] = useState<ExamAdmissionCutoff[]>([]);
   const [liveForms, setLiveForms] = useState<LiveForm[]>([]);
+  const [taxonomy, setTaxonomy] = useState<PublicExamTaxonomy>({ stages: [], directSections: [] });
+  const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(!initialExam);
   const [error, setError] = useState<string | null>(null);
 
@@ -381,7 +384,8 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
         updateRes,
         qualCutoffRes,
         admCutoffRes,
-        liveFormsRes
+        liveFormsRes,
+        taxonomyData
       ] = await Promise.all([
         supabase
           .from('exam_subjects')
@@ -429,8 +433,16 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
           .in('category', liveCategoryFilter)
           .eq('status', 'published')
           .order('application_last_date', { ascending: true })
-          .limit(6)
+          .limit(6),
+        getPublicExamTaxonomy(examData.id),
       ]);
+
+      if (taxonomyData) {
+        setTaxonomy(taxonomyData);
+        if (taxonomyData.stages.length > 0) {
+          setSelectedStageId((prev) => prev || taxonomyData.stages[0].id);
+        }
+      }
 
       // 3. Extract STRICTLY exam-scoped subjects from exam_subjects relation
       let examScopedSubjects: Subject[] = [];
@@ -548,13 +560,36 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
     );
   }
 
-  const examSubjectsList = examSubjects.length > 0 
-    ? examSubjects 
+  // Priority: Authoritative new taxonomy sections
+  let authoritativeSections: any[] = [];
+  if (taxonomy.stages.length > 0) {
+    const activeStage = taxonomy.stages.find((s) => s.id === selectedStageId) || taxonomy.stages[0];
+    authoritativeSections = activeStage?.sections || [];
+  } else if (taxonomy.directSections.length > 0) {
+    authoritativeSections = taxonomy.directSections;
+  }
+
+  const examSubjectsList = authoritativeSections.length > 0
+    ? authoritativeSections.map((sec, idx) => ({
+        subject: {
+          id: sec.id,
+          name: sec.name,
+          slug: sec.slug,
+          icon: 'Layers',
+          topics: sec.topics || [],
+        },
+        weightage_marks: 100,
+        questions_count: 50,
+        chapters_count: (sec.topics || []).length,
+        display_order: sec.display_order || idx + 1,
+      }))
+    : examSubjects.length > 0
+    ? examSubjects
     : (subjects.slice(0, 4).map((s, idx) => ({
         subject: s,
         weightage_marks: 100,
         questions_count: 50,
-        display_order: idx + 1
+        display_order: idx + 1,
       })));
 
   const pyqOfTheDay = pyqs.length > 0 ? pyqs[0] : null;
@@ -568,11 +603,38 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
       {/* 2. PREPARATION HUBS (6 Modern Feature Cards) */}
       <PreparationCards exam={exam} />
 
-      {/* 3. SUBJECT-WISE CARDS */}
-      <SubjectCards 
-        examSlug={exam.slug} 
-        examSubjects={examSubjectsList} 
-      />
+      {/* 3. SUBJECT-WISE CARDS WITH STAGE SWITCHER */}
+      <div className="space-y-4">
+        {taxonomy.stages.length > 1 && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs inline-flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 px-3 py-1">
+                Stages:
+              </span>
+              {taxonomy.stages.map((stg) => {
+                const isActive = (selectedStageId || taxonomy.stages[0]?.id) === stg.id;
+                return (
+                  <button
+                    key={stg.id}
+                    onClick={() => setSelectedStageId(stg.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                      isActive
+                        ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/20'
+                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    }`}
+                  >
+                    {stg.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <SubjectCards 
+          examSlug={exam.slug} 
+          examSubjects={examSubjectsList} 
+        />
+      </div>
 
       {/* 4. QUICK PRACTICE & DAILY DRILLS */}
       <QuickActions 

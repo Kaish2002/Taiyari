@@ -5,7 +5,16 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const redirectParam = requestUrl.searchParams.get('redirect') || requestUrl.searchParams.get('next');
-  const origin = requestUrl.origin;
+  
+  // Resolve base origin: check forwarded headers, configured site URL, or requestUrl.origin
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+  const host = forwardedHost || request.headers.get('host');
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
+  
+  const origin = host 
+    ? `${forwardedProto}://${host}` 
+    : (configuredSiteUrl || requestUrl.origin);
 
   if (code) {
     try {
@@ -27,7 +36,13 @@ export async function GET(request: NextRequest) {
             destination = '/onboarding';
           } else if (profile?.role === 'admin') {
             destination = '/admin';
-          } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.startsWith('/onboarding')) {
+          } else if (
+            redirectParam &&
+            redirectParam.startsWith('/') &&
+            !redirectParam.startsWith('//') &&
+            !redirectParam.includes('\\') &&
+            !redirectParam.startsWith('/onboarding')
+          ) {
             destination = redirectParam;
           }
         }

@@ -11,7 +11,7 @@ import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSit
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
+    default: 'Taiyari Book — Prepare Smart. Practice More. Succeed.',
     template: `%s | ${SITE_NAME}`,
   },
   description:
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
+    title: 'Taiyari Book — Prepare Smart. Practice More. Succeed.',
     description:
       'Practice authentic shift PYQs, take realistic CBT mock tests, track live recruitment vacancies, and revise daily current affairs.',
     images: [
