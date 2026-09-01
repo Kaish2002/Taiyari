@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useExamNames } from "@/hooks/useExamNames";
 import { supabase } from "@/lib/supabase";
 import { calculateFormDeadline, formatIndianDate } from "@shared/utils/deadlineHelper";
 import { MockTest, CurrentAffairsDay, LiveForm, PYQPaper } from "@shared/types";
@@ -96,7 +97,8 @@ export default function HomeScreen() {
     refetchPYQs();
   };
 
-  const targetExam = profile?.target_exams?.[0] || "All Exams";
+  const { resolveOne } = useExamNames();
+  const targetExam = resolveOne(profile?.target_exams?.[0] || "") || "All Exams";
   const streak = profile?.streak_count || 0;
 
   return (

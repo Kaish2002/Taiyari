@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useExamNames } from "@/hooks/useExamNames";
 import { supabase } from "@/lib/supabase";
 import { UserPerformanceSummary } from "@shared/types";
 import { 
@@ -65,7 +66,9 @@ export default function ProfileScreen() {
   };
 
   const streak = profile?.streak_count || 0;
-  const targetExams = profile?.target_exams || ["SSC CGL"];
+  const targetExamIds = profile?.target_exams || [];
+  const { resolve } = useExamNames();
+  const targetExams = resolve(targetExamIds);
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">

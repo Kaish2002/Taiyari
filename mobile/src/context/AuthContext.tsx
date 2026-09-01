@@ -14,7 +14,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateTargetExams: (exams: string[]) => Promise<void>;
+  updateTargetExams: (exams: string[]) => Promise<boolean>;
   touchStreak: () => Promise<void>;
 }
 
@@ -66,52 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
 
-    // Listen for incoming deep link URLs during OAuth redirect
-    const handleDeepLink = async ({ url }: { url: string }) => {
-      if (!url) return;
-      try {
-        const parsed = Linking.parse(url);
-        console.log("[TAIYARI DEEPLINK] OAuth callback listener received URL");
-        console.log("[TAIYARI DEEPLINK] Scheme:", parsed.scheme);
-        console.log("[TAIYARI DEEPLINK] Host:", parsed.hostname);
-        console.log("[TAIYARI DEEPLINK] Pathname:", parsed.path);
-        const hasCode = !!(parsed.queryParams?.code || url.includes("code="));
-        console.log("[TAIYARI DEEPLINK] Has 'code' parameter:", hasCode);
-
-        if (url.includes("auth/callback") || hasCode) {
-          const code = (parsed.queryParams?.code as string) || (url.match(/[?&]code=([^&#]+)/)?.[1]);
-          if (code) {
-            console.log("[TAIYARI DEEPLINK] Exchanging code for session (code value redacted)");
-            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-            if (error) {
-              console.log("[TAIYARI DEEPLINK] exchangeCodeForSession FAILURE:", error.message);
-            } else if (data?.session) {
-              console.log("[TAIYARI DEEPLINK] exchangeCodeForSession SUCCESS, session created");
-              console.log("[TAIYARI DEEPLINK] Navigation target: /(tabs)");
-              setSession(data.session);
-              if (data.session.user) {
-                await fetchProfile(data.session.user.id);
-              }
-            }
-          }
-        }
-      } catch (err: any) {
-        console.log("[TAIYARI DEEPLINK] Exception in handleDeepLink:", err.message);
-      }
-    };
-
-    const linkSub = Linking.addEventListener("url", handleDeepLink);
-
-    // Also check if app was launched directly from an initial deep link
-    Linking.getInitialURL().then((url) => {
-      if (url) {
-        handleDeepLink({ url });
-      }
-    });
-
     return () => {
       subscription.unsubscribe();
-      linkSub.remove();
     };
   }, []);
 
@@ -190,19 +146,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateTargetExams = async (exams: string[]) => {
-    if (!session?.user) return;
+  const updateTargetExams = async (exams: string[]): Promise<boolean> => {
+    if (!session?.user) return false;
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ target_exams: exams })
-        .eq("id", session.user.id);
+      const { error } = await supabase.rpc("save_user_onboarding_profile", {
+        p_gender: null,
+        p_exam_ids: exams && exams.length > 0 ? exams : null,
+      });
 
-      if (!error) {
-        setProfile((prev) => prev ? { ...prev, target_exams: exams } : null);
+      if (error) {
+        console.warn("updateTargetExams RPC error:", error.message);
+        return false;
       }
+
+      await refreshProfile();
+      return true;
     } catch (err) {
       console.warn("updateTargetExams error:", err);
+      return false;
     }
   };
 

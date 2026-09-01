@@ -1,56 +1,128 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, ScrollView, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
 import { Text } from "@/components/ui/Text";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/AuthContext";
+import { supabase } from "@/lib/supabase";
 import { CheckCircle2, ArrowRight, Sparkles } from "lucide-react-native";
 
-const AVAILABLE_EXAMS = [
-  { id: "SSC CGL", name: "SSC CGL", category: "Staff Selection Commission", icon: "🏛️" },
-  { id: "SSC CHSL", name: "SSC CHSL", category: "Staff Selection Commission", icon: "📋" },
-  { id: "UPSC CSE", name: "UPSC Civil Services", category: "Union Public Service", icon: "🇮🇳" },
-  { id: "IBPS PO", name: "IBPS PO / Clerk", category: "Banking Sector", icon: "🏦" },
-  { id: "SBI PO", name: "SBI PO / Clerk", category: "Banking Sector", icon: "💳" },
-  { id: "RRB NTPC", name: "RRB NTPC & Group D", category: "Indian Railways", icon: "🚆" },
-  { id: "CUET UG", name: "CUET UG / PG", category: "Central Universities", icon: "🎓" },
-  { id: "NEET UG", name: "NEET UG", category: "Medical Entrance", icon: "🩺" },
-  { id: "State PSC", name: "State PCS & Police", category: "State Government", icon: "⚖️" },
-  { id: "NDA/CDS", name: "NDA & CDS", category: "Defence Services", icon: "🛡️" }
-];
+interface ExamOption {
+  id: string;
+  name: string;
+  slug: string;
+  category: string;
+  icon: string;
+}
+
+const CATEGORY_ICONS: Record<string, string> = {
+  "SSC Exams": "🏛️",
+  "Banking & Insurance": "🏦",
+  "Railways (RRB)": "🚆",
+  "Teaching Exams": "📚",
+  "State Govt Exams": "⚖️",
+  "Civil Services": "🇮🇳",
+  "Defence & Police": "🛡️",
+  "Engineering Exams": "⚙️",
+  "Medical Entrance Exams": "🩺",
+  "University Entrances": "🎓"
+};
+
+const FALLBACK_ICONS: Record<string, string> = {
+  "SSC CGL": "🏛️",
+  "SSC CHSL": "📋",
+  "UPSC Civil Services (CSE) 2026": "🇮🇳",
+  "IBPS PO": "🏦",
+  "SBI PO": "💳",
+  "RRB NTPC": "🚆",
+  "CUET UG 2026": "🎓",
+  "NEET UG 2026": "🩺",
+  "CTET (Central Teacher Eligibility Test)": "📚",
+  "Staff Selection Commission (SSC) Exams 2026": "🏛️",
+  "BPSC": "⚖️"
+};
 
 export default function TargetExamsScreen() {
   const router = useRouter();
   const { updateTargetExams, profile } = useAuth();
 
-  const [selected, setSelected] = useState<string[]>(profile?.target_exams || ["SSC CGL"]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const initializedRef = useRef(false);
+
+  const { data: examOptions, isPending } = useQuery<ExamOption[]>({
+    queryKey: ["onboardingExams"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("exams")
+        .select("id, name, slug, category:exam_categories(name), active")
+        .eq("active", true)
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return (data || []).map((e: any) => ({
+        id: e.id,
+        name: e.name,
+        slug: e.slug,
+        category: e.category?.name || "Other",
+        icon: CATEGORY_ICONS[e.category?.name || ""] || FALLBACK_ICONS[e.name] || "📘"
+      }));
+    }
+  });
+
+  const options = examOptions || [];
+
+  const preselect = useMemo(() => {
+    if (!profile?.target_exams || profile.target_exams.length === 0) {
+      const ssc = options.find((o) => o.slug === "ssc-cgl" || o.name === "SSC CGL");
+      return ssc ? [ssc.id] : [];
+    }
+    return options
+      .filter((e) =>
+        profile.target_exams.some(
+          (t) => e.id === t || e.slug === t || e.name === t ||
+            e.name.toLowerCase().includes(t.toLowerCase()) ||
+            t.toLowerCase().includes(e.name.toLowerCase())
+        )
+      )
+      .map((e) => e.id);
+  }, [profile?.target_exams, options]);
+
+  useEffect(() => {
+    if (!initializedRef.current && (isPending ? false : preselect.length > 0)) {
+      setSelected(preselect);
+      initializedRef.current = true;
+    }
+  }, [preselect, isPending]);
 
   const toggleExam = (id: string) => {
-    if (selected.includes(id)) {
-      if (selected.length > 1) {
-        setSelected(selected.filter((item) => item !== id));
+    setSelected((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
       }
-    } else {
-      setSelected([...selected, id]);
-    }
+      return [...prev, id];
+    });
   };
 
   const handleContinue = async () => {
     setSaving(true);
     try {
-      await updateTargetExams(selected);
-      router.replace("/(tabs)");
+      const saved = await updateTargetExams(selected);
+      if (saved) {
+        router.replace("/(tabs)");
+      }
     } finally {
       setSaving(false);
     }
   };
 
+  const checkedCount = selected.length;
+
   return (
     <SafeAreaView className="flex-1 bg-white">
       <View className="flex-1 px-6 pt-6 justify-between">
-        
+
         <View className="space-y-4">
           <View className="space-y-1">
             <View className="flex-row items-center space-x-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 self-start mb-1">
@@ -65,7 +137,7 @@ export default function TargetExamsScreen() {
 
           <ScrollView className="max-h-[480px]" showsVerticalScrollIndicator={false}>
             <View className="space-y-2.5 pb-6">
-              {AVAILABLE_EXAMS.map((exam) => {
+              {options.map((exam) => {
                 const isChecked = selected.includes(exam.id);
                 return (
                   <TouchableOpacity
@@ -104,7 +176,7 @@ export default function TargetExamsScreen() {
           <Button
             variant="primary"
             size="lg"
-            title={`Continue with ${selected.length} Target Exam${selected.length > 1 ? "s" : ""}`}
+            title={`Continue with ${checkedCount} Target Exam${checkedCount > 1 ? "s" : ""}`}
             loading={saving}
             onPress={handleContinue}
             iconRight={<ArrowRight size={18} color="#ffffff" />}

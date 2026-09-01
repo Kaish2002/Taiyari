@@ -5,7 +5,7 @@ import { Home, BookOpen, Layers, User } from "lucide-react-native";
 import { useAuth } from "@/context/AuthContext";
 
 export default function TabsLayout() {
-  const { session, loading } = useAuth();
+  const { session, profile, loading } = useAuth();
 
   if (loading) {
     return (
@@ -17,6 +17,10 @@ export default function TabsLayout() {
 
   if (!session) {
     return <Redirect href="/(auth)/login" />;
+  }
+
+  if (session && profile && profile.onboarding_completed === false) {
+    return <Redirect href="/(onboarding)/target-exams" />;
   }
 
   return (
