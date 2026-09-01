@@ -37,6 +37,8 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { downloadTemplateFile } from '@/lib/utils/bulkImporter';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { QuestionSelector } from '@/components/admin/QuestionSelector';
+import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
+import { getTaxonomyLineage } from '@/lib/taxonomy';
 
 export default function AdminPracticeSetsClient() {
   const [practiceSets, setPracticeSets] = useState<PracticeSet[]>([]);
@@ -57,6 +59,7 @@ export default function AdminPracticeSetsClient() {
   const [filterTopic, setFilterTopic] = useState('all');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterClassification, setFilterClassification] = useState<'all' | 'classified' | 'unclassified'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'name' | 'questions'>('recent');
 
   // Modals
@@ -73,6 +76,10 @@ export default function AdminPracticeSetsClient() {
   const [editingSet, setEditingSet] = useState<PracticeSet | null>(null);
   const [formTitle, setFormTitle] = useState('');
   const [formExamId, setFormExamId] = useState('');
+  const [formStageId, setFormStageId] = useState<string | null>(null);
+  const [formSectionId, setFormSectionId] = useState<string | null>(null);
+  const [formExamTopicId, setFormExamTopicId] = useState<string | null>(null);
+  const [formSubtopicId, setFormSubtopicId] = useState<string | null>(null);
   const [formSubjectId, setFormSubjectId] = useState('');
   const [formTopicId, setFormTopicId] = useState('');
   const [formDifficulty, setFormDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
@@ -87,6 +94,10 @@ export default function AdminPracticeSetsClient() {
 
   // Quick 10-Question Flow State (Workflow A & B)
   const [quickExamId, setQuickExamId] = useState('');
+  const [quickStageId, setQuickStageId] = useState<string | null>(null);
+  const [quickSectionId, setQuickSectionId] = useState<string | null>(null);
+  const [quickExamTopicId, setQuickExamTopicId] = useState<string | null>(null);
+  const [quickSubtopicId, setQuickSubtopicId] = useState<string | null>(null);
   const [quickSubjectId, setQuickSubjectId] = useState('');
   const [quickTopicId, setQuickTopicId] = useState('');
   const [quickDifficulty, setQuickDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
@@ -112,7 +123,7 @@ export default function AdminPracticeSetsClient() {
       const [setsRes, eRes, sRes, tRes, qRes] = await Promise.all([
         supabase
           .from('practice_sets')
-          .select('*, exam:exams(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(*))')
+          .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(*))')
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
@@ -142,13 +153,10 @@ export default function AdminPracticeSetsClient() {
   };
 
   // Open Standard Create / Edit Modal
-  const openCreateModal = (set?: PracticeSet) => {
+  const openCreateModal = async (set?: PracticeSet) => {
     if (set) {
       setEditingSet(set);
       setFormTitle(set.title);
-      setFormExamId(set.exam_id || exams[0]?.id || '');
-      setFormSubjectId(set.subject_id || subjects[0]?.id || '');
-      setFormTopicId(set.topic_id || '');
       setFormDifficulty((set.difficulty === 'moderate' ? 'medium' : set.difficulty) || 'medium');
       setFormQuestionsCount(set.total_questions || 10);
       setFormDuration(set.duration_minutes || 15);
@@ -157,10 +165,40 @@ export default function AdminPracticeSetsClient() {
       setFormDescription(set.description || '');
       setFormStatus(set.status === 'published' ? 'published' : 'draft');
       setFormSetNumber(set.set_number || 1);
+      setFormSubjectId(set.subject_id || '');
+      setFormTopicId(set.topic_id || '');
+
+      // Load new taxonomy lineage
+      if (set.section_id || set.exam_topic_id) {
+        const lineage = await getTaxonomyLineage(set.section_id, set.exam_topic_id);
+        if (lineage) {
+          setFormExamId(lineage.examId);
+          setFormStageId(lineage.stageId);
+          setFormSectionId(lineage.sectionId);
+          setFormExamTopicId(lineage.topicId);
+          setFormSubtopicId(lineage.subtopicId);
+        } else {
+          setFormExamId(set.exam_id || '');
+          setFormStageId(null);
+          setFormSectionId(set.section_id || null);
+          setFormExamTopicId(set.exam_topic_id || null);
+          setFormSubtopicId(null);
+        }
+      } else {
+        setFormExamId(set.exam_id || exams[0]?.id || '');
+        setFormStageId(null);
+        setFormSectionId(null);
+        setFormExamTopicId(null);
+        setFormSubtopicId(null);
+      }
     } else {
       setEditingSet(null);
       setFormTitle('');
       setFormExamId(filterExam !== 'all' ? filterExam : exams[0]?.id || '');
+      setFormStageId(null);
+      setFormSectionId(null);
+      setFormExamTopicId(null);
+      setFormSubtopicId(null);
       setFormSubjectId(filterSubject !== 'all' ? filterSubject : subjects[0]?.id || '');
       setFormTopicId(filterTopic !== 'all' ? filterTopic : '');
       setFormDifficulty('medium');
@@ -181,10 +219,12 @@ export default function AdminPracticeSetsClient() {
     setSaving(true);
     try {
       const slug = formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now();
-      const payload = {
+      const payload: any = {
         title: formTitle,
         slug: editingSet ? editingSet.slug : slug,
         exam_id: formExamId || null,
+        section_id: formSectionId || null,
+        exam_topic_id: formSubtopicId || formExamTopicId || null,
         subject_id: formSubjectId || null,
         topic_id: formTopicId || null,
         difficulty: formDifficulty,
@@ -240,6 +280,8 @@ export default function AdminPracticeSetsClient() {
           title: newTitle,
           slug: newSlug,
           exam_id: set.exam_id || null,
+          section_id: set.section_id || null,
+          exam_topic_id: set.exam_topic_id || null,
           subject_id: set.subject_id || null,
           topic_id: set.topic_id || null,
           set_number: nextSetNumber,
@@ -252,7 +294,7 @@ export default function AdminPracticeSetsClient() {
           description: set.description || null,
           status: 'draft',
         })
-        .select('*, exam:exams(*), subject:subjects(*), topic:topics(*)')
+        .select('*, exam:exams(*), section:exam_sections(*), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*)')
         .single();
 
       if (error) throw error;
@@ -270,13 +312,25 @@ export default function AdminPracticeSetsClient() {
   };
 
   // Launch Quick 10-Question Wizard (Workflow A & B)
-  const handleStartQuickUpload = () => {
-    const matchedSubject = subjects.find((s) => s.id === quickSubjectId)?.name || 'Subject';
-    const matchedTopic = topics.find((t) => t.id === quickTopicId)?.name;
+  const handleStartQuickUpload = async () => {
+    let sectionName = 'Section';
+    if (quickSectionId) {
+      const { data: sec } = await supabase.from('exam_sections').select('name').eq('id', quickSectionId).maybeSingle();
+      if (sec) sectionName = sec.name;
+    } else {
+      sectionName = subjects.find((s) => s.id === quickSubjectId)?.name || 'Subject';
+    }
+
+    let topicName: string | undefined;
+    if (quickSubtopicId || quickExamTopicId) {
+      const { data: top } = await supabase.from('exam_topics').select('name').eq('id', quickSubtopicId || quickExamTopicId).maybeSingle();
+      if (top) topicName = top.name;
+    }
+
     const formattedNum = String(quickSetNumber).padStart(2, '0');
-    const autoTitle = matchedTopic
-      ? `${matchedSubject} ${matchedTopic} Practice Set #${formattedNum}`
-      : `${matchedSubject} Practice Set #${formattedNum}`;
+    const autoTitle = topicName
+      ? `${sectionName} — ${topicName} Practice Set #${formattedNum}`
+      : `${sectionName} Practice Set #${formattedNum}`;
 
     setImporterTargetSet(null);
     setImporterInitialTitle(autoTitle);
@@ -407,11 +461,14 @@ export default function AdminPracticeSetsClient() {
     const matchTopic = filterTopic === 'all' || s.topic_id === filterTopic;
     const matchDiff = filterDifficulty === 'all' || s.difficulty === filterDifficulty;
     const matchStatus = filterStatus === 'all' || s.status === filterStatus;
+    const isClassified = !!(s.exam_id && s.section_id && s.exam_topic_id);
+    const matchClass = filterClassification === 'all' || 
+      (filterClassification === 'classified' ? isClassified : !isClassified);
     const matchQuery = searchQuery === '' || 
       s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.subject?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.topic?.name?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchExam && matchSubject && matchTopic && matchDiff && matchStatus && matchQuery;
+    return matchExam && matchSubject && matchTopic && matchDiff && matchStatus && matchClass && matchQuery;
   }).sort((a, b) => {
     if (sortBy === 'name') return a.title.localeCompare(b.title);
     if (sortBy === 'questions') return (b.practice_set_questions?.length || 0) - (a.practice_set_questions?.length || 0);
@@ -590,6 +647,19 @@ export default function AdminPracticeSetsClient() {
             </select>
           </div>
 
+          {/* Classification Status */}
+          <div>
+            <select
+              value={filterClassification}
+              onChange={(e) => setFilterClassification(e.target.value as any)}
+              className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
+            >
+              <option value="all">All Classification</option>
+              <option value="classified">Classified Only</option>
+              <option value="unclassified">⚠️ Unclassified Backlog</option>
+            </select>
+          </div>
+
         </div>
       </div>
 
@@ -612,16 +682,34 @@ export default function AdminPracticeSetsClient() {
                   {/* Left info */}
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
-                        {set.subject?.name || 'General Subject'}
-                      </span>
-                      {set.topic && (
-                        <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                          {set.topic.name}
-                        </span>
+                      {set.section ? (
+                        <>
+                          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {set.exam?.name || 'Exam'}
+                          </span>
+                          <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                            {set.section.stage ? `${set.section.stage.name} • ${set.section.name}` : set.section.name}
+                          </span>
+                          {set.exam_topic && (
+                            <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                              {set.exam_topic.name}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                            {set.subject?.name || 'General Subject'}
+                          </span>
+                          {set.topic && (
+                            <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                              {set.topic.name}
+                            </span>
+                          )}
+                          <span className="text-slate-400">•</span>
+                          <span className="font-bold text-slate-700">{set.exam?.name || 'All Exams'}</span>
+                        </>
                       )}
-                      <span className="text-slate-400">•</span>
-                      <span className="font-bold text-slate-700">{set.exam?.name || 'All Exams'}</span>
                       <span className="text-slate-400">•</span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         set.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700' :
@@ -765,48 +853,25 @@ export default function AdminPracticeSetsClient() {
               Select taxonomy and set number. The wizard will instantly open the bulk upload engine and package the 10 questions into your set.
             </p>
 
-            <div className="space-y-3.5 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Target Exam *</label>
-                <select
-                  value={quickExamId}
-                  onChange={(e) => setQuickExamId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  {exams.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Subject *</label>
-                <select
-                  value={quickSubjectId}
-                  onChange={(e) => {
-                    setQuickSubjectId(e.target.value);
-                    setQuickTopicId('');
+            <div className="space-y-3.5">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <ExamTaxonomySelector
+                  exams={exams}
+                  selectedExamId={quickExamId}
+                  selectedStageId={quickStageId}
+                  selectedSectionId={quickSectionId}
+                  selectedTopicId={quickExamTopicId}
+                  selectedSubtopicId={quickSubtopicId}
+                  allowEntireSection={true}
+                  layout="stacked"
+                  onChange={(vals) => {
+                    setQuickExamId(vals.examId);
+                    setQuickStageId(vals.stageId);
+                    setQuickSectionId(vals.sectionId);
+                    setQuickExamTopicId(vals.topicId);
+                    setQuickSubtopicId(vals.subtopicId);
                   }}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Topic / Chapter (Optional)</label>
-                <select
-                  value={quickTopicId}
-                  onChange={(e) => setQuickTopicId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  <option value="">General Subject Questions</option>
-                  {topics.filter((t) => !quickSubjectId || t.subject_id === quickSubjectId).map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -828,9 +893,9 @@ export default function AdminPracticeSetsClient() {
                     onChange={(e) => setQuickDifficulty(e.target.value as any)}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                   >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Moderate / Medium</option>
-                    <option value="hard">Hard</option>
+                    <option value="easy">Easy (Foundational)</option>
+                    <option value="medium">Medium (Standard)</option>
+                    <option value="hard">Hard (Advanced)</option>
                   </select>
                 </div>
               </div>
@@ -887,49 +952,23 @@ export default function AdminPracticeSetsClient() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Target Exam *</label>
-                  <select
-                    value={formExamId}
-                    onChange={(e) => setFormExamId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                  >
-                    {exams.map((e) => (
-                      <option key={e.id} value={e.id}>{e.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Subject *</label>
-                  <select
-                    value={formSubjectId}
-                    onChange={(e) => {
-                      setFormSubjectId(e.target.value);
-                      setFormTopicId('');
-                    }}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                  >
-                    {subjects.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Topic / Chapter</label>
-                  <select
-                    value={formTopicId}
-                    onChange={(e) => setFormTopicId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                  >
-                    <option value="">General Subject Topic</option>
-                    {topics.filter((t) => !formSubjectId || t.subject_id === formSubjectId).map((t) => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
-                  </select>
-                </div>
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <ExamTaxonomySelector
+                  exams={exams}
+                  selectedExamId={formExamId}
+                  selectedStageId={formStageId}
+                  selectedSectionId={formSectionId}
+                  selectedTopicId={formExamTopicId}
+                  selectedSubtopicId={formSubtopicId}
+                  allowEntireSection={true}
+                  onChange={(vals) => {
+                    setFormExamId(vals.examId);
+                    setFormStageId(vals.stageId);
+                    setFormSectionId(vals.sectionId);
+                    setFormExamTopicId(vals.topicId);
+                    setFormSubtopicId(vals.subtopicId);
+                  }}
+                />
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

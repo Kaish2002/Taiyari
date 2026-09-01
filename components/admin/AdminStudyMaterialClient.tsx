@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { StudyMaterial, Exam, Subject, Topic } from '@/lib/types';
+import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
+import { getTaxonomyLineage } from '@/lib/taxonomy';
 
 export default function AdminStudyMaterialClient() {
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
@@ -32,6 +34,7 @@ export default function AdminStudyMaterialClient() {
   const [selectedExamFilter, setSelectedExamFilter] = useState('all');
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('all');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState('all');
+  const [selectedClassificationFilter, setSelectedClassificationFilter] = useState<'all' | 'classified' | 'unclassified'>('all');
 
   // Notifications
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -51,6 +54,10 @@ export default function AdminStudyMaterialClient() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [resourceType, setResourceType] = useState<'pdf' | 'notes' | 'formula_sheet' | 'capsule' | 'syllabus_pdf'>('formula_sheet');
   const [examId, setExamId] = useState('');
+  const [stageId, setStageId] = useState<string | null>(null);
+  const [sectionId, setSectionId] = useState<string | null>(null);
+  const [examTopicId, setExamTopicId] = useState<string | null>(null);
+  const [subtopicId, setSubtopicId] = useState<string | null>(null);
   const [subjectId, setSubjectId] = useState('');
   const [topicId, setTopicId] = useState('');
   const [isDownloadable, setIsDownloadable] = useState(true);
@@ -78,7 +85,7 @@ export default function AdminStudyMaterialClient() {
     try {
       const [mRes, eRes, sRes, tRes] = await Promise.all([
         supabase.from('study_materials')
-          .select('*, exam:exams(*), subject:subjects(*), topic:topics(*)')
+          .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*)')
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
@@ -103,7 +110,7 @@ export default function AdminStudyMaterialClient() {
     }
   };
 
-  const openCreateOrEditModal = (material?: StudyMaterial) => {
+  const openCreateOrEditModal = async (material?: StudyMaterial) => {
     if (material) {
       setEditingMaterial(material);
       setTitle(material.title);
@@ -112,11 +119,33 @@ export default function AdminStudyMaterialClient() {
       setFileUrl(material.file_url || '');
       setSelectedFile(null);
       setResourceType(material.resource_type || 'formula_sheet');
-      setExamId(material.exam_id || '');
       setSubjectId(material.subject_id || '');
       setTopicId((material as any).topic_id || '');
       setIsDownloadable(material.is_downloadable !== false);
       setLanguage((material.language as any) || 'en');
+
+      if (material.section_id || material.exam_topic_id) {
+        const lineage = await getTaxonomyLineage(material.section_id, material.exam_topic_id);
+        if (lineage) {
+          setExamId(lineage.examId);
+          setStageId(lineage.stageId);
+          setSectionId(lineage.sectionId);
+          setExamTopicId(lineage.topicId);
+          setSubtopicId(lineage.subtopicId);
+        } else {
+          setExamId(material.exam_id || '');
+          setStageId(null);
+          setSectionId(material.section_id || null);
+          setExamTopicId(material.exam_topic_id || null);
+          setSubtopicId(null);
+        }
+      } else {
+        setExamId(material.exam_id || '');
+        setStageId(null);
+        setSectionId(null);
+        setExamTopicId(null);
+        setSubtopicId(null);
+      }
     } else {
       setEditingMaterial(null);
       setTitle('');
@@ -126,6 +155,10 @@ export default function AdminStudyMaterialClient() {
       setSelectedFile(null);
       setResourceType('formula_sheet');
       setExamId(exams[0]?.id || '');
+      setStageId(null);
+      setSectionId(null);
+      setExamTopicId(null);
+      setSubtopicId(null);
       setSubjectId(subjects[0]?.id || '');
       setTopicId('');
       setIsDownloadable(true);
@@ -173,7 +206,7 @@ export default function AdminStudyMaterialClient() {
         finalFileUrl = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
       }
 
-      const payload = {
+      const payload: any = {
         title,
         slug: generatedSlug,
         description,
@@ -183,6 +216,8 @@ export default function AdminStudyMaterialClient() {
         file_size_bytes: fileSize,
         resource_type: resourceType,
         exam_id: examId || null,
+        section_id: sectionId || null,
+        exam_topic_id: subtopicId || examTopicId || null,
         subject_id: subjectId || null,
         topic_id: topicId || null,
         language,
@@ -297,10 +332,13 @@ export default function AdminStudyMaterialClient() {
     const matchExam = selectedExamFilter === 'all' || m.exam_id === selectedExamFilter;
     const matchSub = selectedSubjectFilter === 'all' || m.subject_id === selectedSubjectFilter;
     const matchType = selectedTypeFilter === 'all' || m.resource_type === selectedTypeFilter;
+    const isClassified = !!(m.exam_id && m.section_id);
+    const matchClass = selectedClassificationFilter === 'all' || 
+      (selectedClassificationFilter === 'classified' ? isClassified : !isClassified);
     const matchSearch = searchQuery === '' || 
       m.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       m.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchExam && matchSub && matchType && matchSearch;
+    return matchExam && matchSub && matchType && matchClass && matchSearch;
   });
 
   return (
@@ -393,6 +431,18 @@ export default function AdminStudyMaterialClient() {
             </select>
           </div>
 
+          <div className="w-full md:w-44">
+            <select
+              value={selectedClassificationFilter}
+              onChange={(e) => setSelectedClassificationFilter(e.target.value as any)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold"
+            >
+              <option value="all">All Classification</option>
+              <option value="classified">Classified Only</option>
+              <option value="unclassified">⚠️ Unclassified Backlog</option>
+            </select>
+          </div>
+
         </div>
       </div>
 
@@ -412,10 +462,36 @@ export default function AdminStudyMaterialClient() {
                     <span className="font-extrabold uppercase text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-md">
                       {m.resource_type.replace('_', ' ')}
                     </span>
-                    <span className="text-slate-400">•</span>
-                    <span className="font-bold text-slate-700">{m.subject?.name || 'General'}</span>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-500 font-semibold">{m.exam?.name || 'All Exams'}</span>
+                    {m.section ? (
+                      <>
+                        <span className="text-slate-400">•</span>
+                        <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                          {m.exam?.name || 'Exam'}
+                        </span>
+                        <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                          {m.section.stage ? `${m.section.stage.name} • ${m.section.name}` : m.section.name}
+                        </span>
+                        {m.exam_topic && (
+                          <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {m.exam_topic.name}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                          ⚠️ Unclassified Backlog
+                        </span>
+                        {m.subject && (
+                          <>
+                            <span className="text-slate-400">•</span>
+                            <span className="font-bold text-slate-700">{m.subject.name}</span>
+                          </>
+                        )}
+                        <span className="text-slate-400">•</span>
+                        <span className="text-slate-500 font-semibold">{m.exam?.name || 'Unlinked Exam'}</span>
+                      </>
+                    )}
                     <span className="text-slate-400">•</span>
                     <span className="text-slate-500 font-medium">
                       {m.file_size_bytes ? `${(m.file_size_bytes / (1024 * 1024)).toFixed(2)} MB` : '2.5 MB'}
@@ -543,36 +619,6 @@ export default function AdminStudyMaterialClient() {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Subject</label>
-                  <select
-                    value={subjectId}
-                    onChange={(e) => setSubjectId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                  >
-                    <option value="">General Subject</option>
-                    {subjects.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Target Exam</label>
-                  <select
-                    value={examId}
-                    onChange={(e) => setExamId(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                  >
-                    <option value="">All Exams</option>
-                    {exams.map((e) => (
-                      <option key={e.id} value={e.id}>{e.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
                   <label className="font-bold text-slate-700 block mb-1">Language</label>
                   <select
                     value={language}
@@ -583,6 +629,25 @@ export default function AdminStudyMaterialClient() {
                     <option value="hi">Hindi</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <ExamTaxonomySelector
+                  exams={exams}
+                  selectedExamId={examId}
+                  selectedStageId={stageId}
+                  selectedSectionId={sectionId}
+                  selectedTopicId={examTopicId}
+                  selectedSubtopicId={subtopicId}
+                  allowEntireSection={true}
+                  onChange={(vals) => {
+                    setExamId(vals.examId);
+                    setStageId(vals.stageId);
+                    setSectionId(vals.sectionId);
+                    setExamTopicId(vals.topicId);
+                    setSubtopicId(vals.subtopicId);
+                  }}
+                />
               </div>
 
               <div>

@@ -54,6 +54,7 @@ export default function AdminQuestionsClient() {
   const [filterExam, setFilterExam] = useState('all');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterPyq, setFilterPyq] = useState<'all' | 'pyq' | 'practice'>('all');
+  const [filterClassification, setFilterClassification] = useState<'all' | 'classified' | 'unclassified'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
 
@@ -96,7 +97,7 @@ export default function AdminQuestionsClient() {
       const [qRes, sRes, tRes, eRes, pRes, mRes] = await Promise.all([
         supabase
           .from('questions')
-          .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .select('*, options:question_options(*), exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*)')
           .order('created_at', { ascending: false }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
         supabase.from('topics').select('*').order('name', { ascending: true }),
@@ -194,10 +195,13 @@ export default function AdminQuestionsClient() {
     const matchExam = filterExam === 'all' || q.exam_id === filterExam;
     const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
     const matchPyq = filterPyq === 'all' || (filterPyq === 'pyq' ? q.is_pyq : !q.is_pyq);
+    const isClassified = !!(q.exam_id && q.section_id && q.exam_topic_id);
+    const matchClass = filterClassification === 'all' || 
+      (filterClassification === 'classified' ? isClassified : !isClassified);
     const matchSearch = searchQuery === '' || 
       q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       q.explanation?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchSubject && matchTopic && matchExam && matchDiff && matchPyq && matchSearch;
+    return matchSubject && matchTopic && matchExam && matchDiff && matchPyq && matchClass && matchSearch;
   });
 
   const totalPages = Math.ceil(filteredQuestions.length / pageSize) || 1;
@@ -488,6 +492,22 @@ export default function AdminQuestionsClient() {
             </select>
           </div>
 
+          {/* Classification Status Filter */}
+          <div>
+            <select
+              value={filterClassification}
+              onChange={(e) => {
+                setFilterClassification(e.target.value as any);
+                setCurrentPage(1);
+              }}
+              className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
+            >
+              <option value="all">All Classification</option>
+              <option value="classified">Classified Only</option>
+              <option value="unclassified">⚠️ Unclassified Backlog</option>
+            </select>
+          </div>
+
         </div>
       </div>
 
@@ -563,18 +583,44 @@ export default function AdminQuestionsClient() {
                       className="rounded text-brand-600 mr-1"
                     />
 
-                    <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
-                      #{globalIdx} {q.subject?.name || 'General'}
-                    </span>
-                    {q.topic && (
-                      <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                        {q.topic.name}
-                      </span>
+                    {q.section ? (
+                      <>
+                        <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                          #{globalIdx} {q.section.stage ? `${q.section.stage.name} • ${q.section.name}` : q.section.name}
+                        </span>
+                        {q.exam_topic && (
+                          <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {q.exam_topic.name}
+                          </span>
+                        )}
+                        <span className="text-slate-400">•</span>
+                        <span className="font-bold text-slate-700">
+                          {q.exam?.name || 'Exam'} {q.year ? `(${q.year})` : ''} {q.shift ? `• ${q.shift}` : ''}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
+                          #{globalIdx} {q.subject?.name || 'General'}
+                        </span>
+                        {q.topic && (
+                          <span className="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {q.topic.name}
+                          </span>
+                        )}
+                        <span className="text-slate-400">•</span>
+                        <span className="font-bold text-slate-700">
+                          {q.exam?.name || 'Exam'} {q.year ? `(${q.year})` : ''} {q.shift ? `• ${q.shift}` : ''}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                          !q.exam_id || !q.section_id || !q.exam_topic_id
+                            ? 'bg-amber-100 text-amber-900 border-amber-300'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {!q.exam_id || !q.section_id || !q.exam_topic_id ? '⚠️ Unclassified' : 'Legacy'}
+                        </span>
+                      </>
                     )}
-                    <span className="text-slate-400">•</span>
-                    <span className="font-bold text-slate-700">
-                      {q.exam?.name || 'Exam'} {q.year ? `(${q.year})` : ''} {q.shift ? `• ${q.shift}` : ''}
-                    </span>
                     <span className="text-slate-400">•</span>
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                       q.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700' :
