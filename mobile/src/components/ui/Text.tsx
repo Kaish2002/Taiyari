@@ -16,7 +16,7 @@ export type TypographyVariant =
 export interface TextProps extends RNTextProps {
   variant?: TypographyVariant;
   className?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }
 
 const variantStyles: Record<TypographyVariant, string> = {

@@ -28,18 +28,21 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#4f46e5",
-        tabBarInactiveTintColor: "#64748b",
+        tabBarInactiveTintColor: "#94a3b8",
         tabBarStyle: {
           backgroundColor: "#ffffff",
-          borderTopColor: "#e2e8f0",
+          borderTopColor: "#f1f5f9",
           borderTopWidth: 1,
-          height: Platform.OS === "ios" ? 88 : 64,
-          paddingBottom: Platform.OS === "ios" ? 28 : 8,
+          elevation: 0,
+          shadowOpacity: 0,
+          height: Platform.OS === "ios" ? 84 : 62,
+          paddingBottom: Platform.OS === "ios" ? 26 : 8,
           paddingTop: 8
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "700"
+          fontSize: 10,
+          fontWeight: "600",
+          marginTop: -2
         }
       }}
     >
