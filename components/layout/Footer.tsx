@@ -51,7 +51,7 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex flex-col">
                 <span className="text-lg font-black tracking-tight text-white flex items-center gap-1 leading-none">
-                  Taiyari<span className="text-brand-400">Book</span>
+                  Taiyari <span className="text-brand-400">Book</span>
                 </span>
                 <span className="text-[9px] uppercase font-bold tracking-widest text-slate-400 mt-1">
                   PREPARE • PRACTICE • SUCCEED

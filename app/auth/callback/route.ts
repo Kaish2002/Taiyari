@@ -6,15 +6,14 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get('code');
   const redirectParam = requestUrl.searchParams.get('redirect') || requestUrl.searchParams.get('next');
   
-  // Resolve base origin cleanly: check forwarded headers, configured site URL, or requestUrl.origin
-  const forwardedHost = request.headers.get('x-forwarded-host');
-  const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
-  
+  // Resolve destination origin:
+  // 1. If requested on taiyari.in, ensure it stays on https://taiyari.in (never let Vercel x-forwarded-host rewrite it to vercel.app)
+  // 2. Otherwise preserve requestUrl.origin so local development and preview deployments retain their session cookies
+  const requestHost = request.headers.get('host') || requestUrl.host;
   let origin = requestUrl.origin;
-  if (forwardedHost) {
-    origin = `${forwardedProto}://${forwardedHost}`;
-  } else if (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost')) {
-    origin = process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+
+  if (requestHost.includes('taiyari.in')) {
+    origin = 'https://taiyari.in';
   }
 
   if (code) {

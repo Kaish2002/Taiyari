@@ -16,6 +16,17 @@ export async function middleware(request: NextRequest) {
     },
   });
 
+  const path = request.nextUrl.pathname;
+  const code = request.nextUrl.searchParams.get('code');
+
+  // If Supabase ever redirects an OAuth callback to root ('/?code=...') or any non-callback route,
+  // immediately forward it to /auth/callback so the authorization code can be exchanged for a session!
+  if (code && !path.startsWith('/auth/callback')) {
+    const callbackUrl = new URL('/auth/callback', request.url);
+    callbackUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(callbackUrl);
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
 
@@ -44,7 +55,6 @@ export async function middleware(request: NextRequest) {
 
   // Refresh auth session
   const { data: { user } } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
 
   // Fetch user profile if logged in
   let profile: any = null;

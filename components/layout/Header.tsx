@@ -288,7 +288,7 @@ export const Header: React.FC = () => {
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1 leading-none">
-                  Taiyari<span className="text-brand-600">Book</span>
+                  Taiyari <span className="text-brand-600">Book</span>
                 </span>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mt-0.5 hidden sm:inline">
                   Prepare • Practice • Succeed
