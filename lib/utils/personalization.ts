@@ -58,7 +58,7 @@ export function resolveTargetExams(
   targetExamIds: string[] | null | undefined,
   allExams: Exam[]
 ): Exam[] {
-  if (!targetExamIds || targetExamIds.length === 0 || !allExams || allExams.length === 0) {
+  if (!targetExamIds || targetExamIds.length === 0) {
     return [];
   }
 
@@ -67,10 +67,30 @@ export function resolveTargetExams(
 
   targetExamIds.forEach((target) => {
     if (!target) return;
-    const exam = resolveExam(target, allExams);
+    const exam = allExams && allExams.length > 0 ? resolveExam(target, allExams) : null;
     if (exam && !seenIds.has(exam.id)) {
       seenIds.add(exam.id);
       resolved.push(exam);
+    } else if (!exam) {
+      // If it's a custom string (e.g. "GATE", "CAT", "DSSSB") and not a raw UUID, construct a lightweight Exam
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
+      if (!isUuid && target.trim() && !seenIds.has(target)) {
+        seenIds.add(target);
+        resolved.push({
+          id: target,
+          name: target,
+          slug: target.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+          category_id: 'custom',
+          description: `${target} Examination`,
+          syllabus: {},
+          exam_pattern: {},
+          eligibility: 'As per official notification',
+          selection_process: 'As per official pattern',
+          active: true,
+          icon_url: '/logo.png',
+          created_at: new Date().toISOString(),
+        });
+      }
     }
   });
 

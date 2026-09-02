@@ -60,6 +60,17 @@ export function HomeClient() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [dataLoading, setDataLoading] = useState<boolean>(true);
 
+  // OAuth code exchange fail-safe: if Supabase ever redirects to '/?code=...', forward to '/auth/callback'
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      if (code) {
+        window.location.href = `/auth/callback${window.location.search}`;
+      }
+    }
+  }, []);
+
   useEffect(() => {
     const loadHomeData = async () => {
       setDataLoading(true);
@@ -129,25 +140,29 @@ export function HomeClient() {
   const isAuthenticated = Boolean(user && profile);
   const resolvedTargetExams = resolveTargetExams(profile?.target_exams, exams);
   const primaryTargetExam = getPrimaryTargetExam(profile?.target_exams, exams);
-  const targetExamName = primaryTargetExam?.name || (resolvedTargetExams[0]?.name) || 'Competitive Exam';
-  const targetExamSlug = primaryTargetExam?.slug || (resolvedTargetExams[0]?.slug) || 'ssc-cgl';
+  const rawFirstTarget = (profile?.target_exams && profile.target_exams.length > 0)
+    ? profile.target_exams[0]
+    : null;
+  const isCustomExam = primaryTargetExam?.category_id === 'custom' || (!primaryTargetExam && Boolean(rawFirstTarget));
+  const targetExamName = primaryTargetExam?.name || (resolvedTargetExams[0]?.name) || rawFirstTarget || 'Competitive Exam';
+  const targetExamSlug = primaryTargetExam?.slug || (resolvedTargetExams[0]?.slug) || (rawFirstTarget ? rawFirstTarget.toLowerCase().replace(/[^a-z0-9]/g, '-') : 'ssc-cgl');
 
   // 2. Exam-specific Mock Tests (2-3 items)
-  const examMocks = primaryTargetExam
+  const examMocks = (primaryTargetExam && !isCustomExam)
     ? mockTests.filter((m) => m.exam_id === primaryTargetExam.id || (m.exam && m.exam.id === primaryTargetExam.id))
-    : mockTests;
+    : [];
   const displayMocks = examMocks.length > 0 ? examMocks.slice(0, 3) : mockTests.slice(0, 3);
 
   // 3. Exam-specific PYQs
-  const examPYQs = primaryTargetExam
+  const examPYQs = (primaryTargetExam && !isCustomExam)
     ? pyqQuestions.filter((q) => q.exam_id === primaryTargetExam.id || (q.exam && q.exam.id === primaryTargetExam.id))
-    : pyqQuestions;
+    : [];
   const displayPYQs = examPYQs.length > 0 ? examPYQs.slice(0, 4) : pyqQuestions.slice(0, 4);
 
   // 4. Exam-specific Subjects & Topics
   // Derive syllabus sections dynamically from authoritative active exam_sections table
   let examSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
-  const targetSections = primaryTargetExam
+  const targetSections = (primaryTargetExam && !isCustomExam)
     ? examSections.filter((sec) => sec.exam_id === primaryTargetExam.id)
     : [];
 
@@ -161,14 +176,14 @@ export function HomeClient() {
         topicNames: rootTopics.slice(0, 4).map((t: any) => t.name),
       };
     });
-  } else if (primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
+  } else if (!isCustomExam && primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
     examSubjects = primaryTargetExam.syllabus.sections.map((sec) => ({
       name: sec.name,
       slug: sec.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       topicNames: sec.topics || [],
     }));
   } else {
-    // Fallback if exam has no sections or syllabus defined
+    // Fallback if exam has no sections or syllabus defined (General Sections feed!)
     examSubjects = [
       { name: 'Quantitative Aptitude', slug: 'quantitative-aptitude', topicNames: ['Percentage & Profit-Loss', 'Ratio & Proportion', 'Algebra'] },
       { name: 'Reasoning & Intelligence', slug: 'reasoning', topicNames: ['Coding-Decoding', 'Blood Relations', 'Syllogism'] },
@@ -179,11 +194,11 @@ export function HomeClient() {
 
   // Explore Navigation Pills
   const explorePills = [
-    { name: 'PYQs', href: `/pyqs/practice?exam=${targetExamSlug}`, icon: FileText, id: 'pyqs' },
+    { name: 'PYQs', href: isCustomExam ? '/pyqs' : `/pyqs/practice?exam=${targetExamSlug}`, icon: FileText, id: 'pyqs' },
     { name: 'Mock Tests', href: '/mock-tests', icon: Clock, id: 'mock-tests' },
-    { name: 'Subject Tests', href: `/pyqs/practice?exam=${targetExamSlug}&mode=subject`, icon: Layers, id: 'subject-tests' },
-    { name: 'Topic Drills', href: `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`, icon: Target, id: 'topic-drills' },
-    { name: 'Exam Hub', href: `/exams/${targetExamSlug}`, icon: GraduationCap, id: 'exam-hub' },
+    { name: 'Subject Tests', href: isCustomExam ? '/pyqs/practice?mode=subject' : `/pyqs/practice?exam=${targetExamSlug}&mode=subject`, icon: Layers, id: 'subject-tests' },
+    { name: 'Topic Drills', href: isCustomExam ? '/pyqs/practice?mode=adaptive' : `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`, icon: Target, id: 'topic-drills' },
+    { name: 'Exam Hub', href: isCustomExam ? '/exams' : `/exams/${targetExamSlug}`, icon: GraduationCap, id: 'exam-hub' },
     { name: 'Study Material', href: '/study-material', icon: BookOpen, id: 'study-material' },
     { name: 'Live Forms', href: '/live-forms', icon: FileCheck, id: 'live-forms', isLive: true },
     { name: 'Current Affairs', href: '/current-affairs', icon: Sparkles, id: 'current-affairs' },
@@ -256,18 +271,18 @@ export function HomeClient() {
 
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
                 <Link
-                  href={`/pyqs/practice?exam=${targetExamSlug}`}
+                  href={isCustomExam ? '/pyqs/practice' : `/pyqs/practice?exam=${targetExamSlug}`}
                   className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
                 >
                   <Sparkles className="w-4 h-4 text-amber-300" />
                   <span>Start {targetExamName} Practice</span>
                 </Link>
                 <Link
-                  href={`/exams/${targetExamSlug}`}
+                  href={isCustomExam ? '/exams' : `/exams/${targetExamSlug}`}
                   className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 border border-slate-700 font-semibold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
                 >
                   <GraduationCap className="w-4 h-4 text-brand-300" />
-                  <span>View {targetExamName} Hub</span>
+                  <span>{isCustomExam ? 'Explore Exams Hub' : `View ${targetExamName} Hub`}</span>
                 </Link>
               </div>
 
@@ -392,7 +407,7 @@ export function HomeClient() {
             </p>
           </div>
           <Link
-            href={`/pyqs/practice?exam=${targetExamSlug}`}
+            href={isCustomExam ? '/pyqs' : `/pyqs/practice?exam=${targetExamSlug}`}
             className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700 shrink-0"
           >
             <span>Practice All {targetExamName} PYQs</span>
@@ -531,7 +546,7 @@ export function HomeClient() {
             </p>
           </div>
           <Link
-            href={`/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`}
+            href={isCustomExam ? '/pyqs/practice?mode=adaptive' : `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`}
             className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-purple-700 hover:text-purple-800 shrink-0"
           >
             <span>Launch Adaptive Feed</span>
@@ -593,10 +608,10 @@ export function HomeClient() {
 
           <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
             <Link
-              href={`/exams/${targetExamSlug}`}
+              href={isCustomExam ? '/exams' : `/exams/${targetExamSlug}`}
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs sm:text-sm shadow-md transition-all text-center flex items-center justify-center space-x-2"
             >
-              <span>Explore {targetExamName} Hub</span>
+              <span>{isCustomExam ? 'Explore All Exams' : `Explore ${targetExamName} Hub`}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
