@@ -45,14 +45,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .eq('id', userId)
         .maybeSingle();
 
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[PROFILE DIAGNOSTIC]', {
+          queriedUserId: userId,
+          dbProfileId: data?.id || null,
+          dbProfileEmail: data?.email || null,
+          dbProfileName: data?.name || null,
+          dbProfileRole: data?.role || null,
+        });
+      }
+
       if (data) {
         setProfile(data as UserProfile);
         return data as UserProfile;
       }
 
+      // If no profile row is found in the database yet, clear the profile state
+      // so stale profile data from a previous account does not persist in memory
+      setProfile(null);
       return null;
     } catch (e) {
       console.error('Error in fetchProfile:', e);
+      setProfile(null);
       return null;
     }
   };
@@ -60,6 +74,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshSession = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      if (process.env.NODE_ENV === 'development') {
+        const { data: { user: verifiedUser } } = await supabase.auth.getUser();
+        console.log('[AUTH DIAGNOSTIC: refreshSession]', {
+          pathname: typeof window !== 'undefined' ? window.location.pathname : '',
+          getSessionUserId: session?.user?.id || null,
+          getUserUserId: verifiedUser?.id || null,
+          email: session?.user?.email || verifiedUser?.email || null,
+          provider: session?.user?.app_metadata?.provider || null,
+          metadata: session?.user?.user_metadata || null,
+        });
+      }
+
       if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user.id, session.user.email);
@@ -79,6 +105,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshSession();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`[AUTH DIAGNOSTIC: onAuthStateChange:${event}]`, {
+          event,
+          sessionUserId: session?.user?.id || null,
+          email: session?.user?.email || null,
+          provider: session?.user?.app_metadata?.provider || null,
+        });
+      }
+
       if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user.id, session.user.email);
@@ -229,11 +264,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setIsOnboardingModalOpen(false);
-    setIsProfileModalOpen(false);
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.error('SignOut error:', err);
+    } finally {
+      setUser(null);
+      setProfile(null);
+      setIsOnboardingModalOpen(false);
+      setIsProfileModalOpen(false);
+      if (typeof window !== 'undefined') {
+        window.location.href = '/auth/login';
+      }
+    }
   };
 
   const updateProfile = async (data: Partial<UserProfile>) => {

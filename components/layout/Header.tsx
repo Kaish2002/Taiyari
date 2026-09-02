@@ -48,6 +48,7 @@ export const Header: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { 
+    user,
     profile, 
     isAdmin, 
     logout,
@@ -87,6 +88,19 @@ export const Header: React.FC = () => {
     setIsProfileMenuOpen(false);
     setIsMobileMenuOpen(false);
   }, [pathname]);
+
+  // Safe development-only diagnostic logging
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development' && (profile || user)) {
+      console.log('[HEADER DIAGNOSTIC: Rendered User]', {
+        displayedName: profile?.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || 'Aspirant',
+        displayedEmail: profile?.email || user?.email || null,
+        profileId: profile?.id || null,
+        authUserId: user?.id || null,
+        isAdmin,
+      });
+    }
+  }, [profile, user, isAdmin]);
 
   const handleMouseEnter = (menu: 'exams' | 'practice' | 'more') => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -705,10 +719,14 @@ export const Header: React.FC = () => {
                       className="flex items-center space-x-2 p-0.5 rounded-full hover:bg-slate-100 border border-slate-200 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden">
-                        {profile.avatar_url ? (
-                          <img src={profile.avatar_url} alt={profile.name || 'User'} className="w-full h-full object-cover" />
+                        {profile.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) ? (
+                          <img 
+                            src={profile.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string)} 
+                            alt={profile.name || user?.email || 'User'} 
+                            className="w-full h-full object-cover" 
+                          />
                         ) : (
-                          profile.name ? profile.name.charAt(0).toUpperCase() : 'U'
+                          (profile.name || user?.email || 'U').charAt(0).toUpperCase()
                         )}
                       </div>
                     </button>
@@ -720,8 +738,10 @@ export const Header: React.FC = () => {
                         onClick={() => setIsProfileMenuOpen(false)}
                       >
                         <div className="px-4 py-3 border-b border-slate-100">
-                          <p className="text-sm font-bold text-slate-900">{profile.name || 'Aspirant'}</p>
-                          <p className="text-xs text-slate-500 truncate">{profile.email}</p>
+                          <p className="text-sm font-bold text-slate-900">
+                            {profile.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || 'Aspirant'}
+                          </p>
+                          <p className="text-xs text-slate-500 truncate">{profile.email || user?.email}</p>
                           {isAdmin && (
                             <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-brand-700">
                               <ShieldCheck className="w-3 h-3" /> Admin Privileges

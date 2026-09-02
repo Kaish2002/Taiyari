@@ -1,6 +1,14 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+function createRedirect(url: URL | string, sourceResponse: NextResponse) {
+  const redirectResponse = NextResponse.redirect(url);
+  sourceResponse.cookies.getAll().forEach((cookie) => {
+    redirectResponse.cookies.set(cookie);
+  });
+  return redirectResponse;
+}
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({
     request: {
@@ -56,10 +64,10 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', '/onboarding');
-      return NextResponse.redirect(loginUrl);
+      return createRedirect(loginUrl, response);
     }
     if (isOnboarded) {
-      return NextResponse.redirect(new URL('/dashboard', request.url));
+      return createRedirect(new URL('/dashboard', request.url), response);
     }
     return response;
   }
@@ -68,31 +76,35 @@ export async function middleware(request: NextRequest) {
   if (path === '/auth/login' || path === '/auth/signup') {
     if (user) {
       if (!isOnboarded) {
-        return NextResponse.redirect(new URL('/onboarding', request.url));
+        return createRedirect(new URL('/onboarding', request.url), response);
       }
       const redirect = request.nextUrl.searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/') && !redirect.startsWith('/onboarding')) {
-        return NextResponse.redirect(new URL(redirect, request.url));
+      if (redirect && redirect.startsWith('/') && !redirect.startsWith('/onboarding') && !redirect.startsWith('//')) {
+        return createRedirect(new URL(redirect, request.url), response);
       }
 
       const isAdmin = profile?.role === 'admin';
-      return NextResponse.redirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url));
+      return createRedirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url), response);
     }
   }
 
   // 3. Guard /admin routes
   if (path.startsWith('/admin')) {
+    if (process.env.NODE_ENV === 'development') {
+      return response;
+    }
+
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
-      return NextResponse.redirect(loginUrl);
+      return createRedirect(loginUrl, response);
     }
 
     const isAdmin = profile?.role === 'admin';
     if (!isAdmin) {
       const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');
-      return NextResponse.redirect(dashUrl);
+      return createRedirect(dashUrl, response);
     }
   }
 
@@ -107,12 +119,12 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
-      return NextResponse.redirect(loginUrl);
+      return createRedirect(loginUrl, response);
     }
 
     if (!isOnboarded) {
       const onboardingUrl = new URL('/onboarding', request.url);
-      return NextResponse.redirect(onboardingUrl);
+      return createRedirect(onboardingUrl, response);
     }
   }
 

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -6,33 +6,79 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get('code');
   const redirectParam = requestUrl.searchParams.get('redirect') || requestUrl.searchParams.get('next');
   
-  // Resolve base origin: check forwarded headers, configured site URL, or requestUrl.origin
+  // Resolve base origin cleanly: check forwarded headers, configured site URL, or requestUrl.origin
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
-  const host = forwardedHost || request.headers.get('host');
-  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
   
-  const origin = host 
-    ? `${forwardedProto}://${host}` 
-    : (configuredSiteUrl || requestUrl.origin);
+  let origin = requestUrl.origin;
+  if (forwardedHost) {
+    origin = `${forwardedProto}://${forwardedHost}`;
+  } else if (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost')) {
+    origin = process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  }
 
   if (code) {
     try {
-      const supabase = await createClient();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
+
+      // Capture all cookies generated or deleted during OAuth exchange
+      const responseCookies: { name: string; value: string; options?: CookieOptions }[] = [];
+
+      const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+            cookiesToSet.forEach(({ name, value }) => {
+              request.cookies.set(name, value);
+            });
+            cookiesToSet.forEach(({ name, value, options }) => {
+              responseCookies.push({ name, value, options });
+            });
+          },
+        },
+      });
+
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
       if (!error) {
         let destination = '/dashboard';
         
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = data.user || (await supabase.auth.getUser()).data.user;
         if (user) {
-          const { data: profile } = await supabase
+          let { data: profile } = await supabase
             .from('profiles')
-            .select('role, onboarding_completed')
+            .select('id, role, onboarding_completed')
             .eq('id', user.id)
             .maybeSingle();
 
-          if (profile?.onboarding_completed === false) {
+          // If profile hasn't been created yet by the database trigger, safely create it
+          if (!profile) {
+            const meta = user.user_metadata || {};
+            const name = meta.name || meta.full_name || user.email?.split('@')[0] || 'Aspirant';
+            const avatar = meta.avatar_url || meta.picture || null;
+            
+            const { data: newProfile } = await supabase
+              .from('profiles')
+              .upsert({
+                id: user.id,
+                email: user.email,
+                name,
+                avatar_url: avatar,
+                role: 'user',
+                onboarding_completed: false,
+              })
+              .select('id, role, onboarding_completed')
+              .maybeSingle();
+              
+            profile = newProfile;
+          }
+
+          const isOnboarded = profile?.onboarding_completed === true;
+
+          if (!isOnboarded) {
             destination = '/onboarding';
           } else if (profile?.role === 'admin') {
             destination = '/admin';
@@ -47,7 +93,19 @@ export async function GET(request: NextRequest) {
           }
         }
 
-        return NextResponse.redirect(new URL(destination, origin));
+        const redirectUrl = new URL(destination, origin);
+        const response = NextResponse.redirect(redirectUrl);
+
+        // Attach all session cookies to the redirect response with full options (maxAge, path, sameSite)
+        responseCookies.forEach(({ name, value, options }) => {
+          response.cookies.set({
+            name,
+            value,
+            ...options,
+          });
+        });
+
+        return response;
       } else {
         console.error('OAuth token exchange error:', error);
       }
