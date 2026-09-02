@@ -1,25 +1,22 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Sparkles, 
-  Calendar, 
-  User, 
   Check, 
   ArrowRight, 
   X, 
   Search, 
   CheckCircle2, 
-  Layers, 
-  GraduationCap, 
   RotateCcw,
-  Target,
-  AlertCircle
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
+  Calendar
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Exam, ExamCategory, UserGender } from '@/lib/types';
-import { calculateAge } from '@/lib/utils/personalization';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -27,29 +24,54 @@ interface OnboardingModalProps {
   onCompleted?: () => void;
 }
 
-export function OnboardingModal({ isOpen, onClose, onCompleted }: OnboardingModalProps) {
-  const { profile, saveOnboardingProfile, skipOnboarding } = useAuth();
+const FALLBACK_POPULAR_EXAMS: { id: string; name: string; categoryName: string }[] = [
+  { id: '22222222-2222-2222-2222-222222222201', name: 'SSC CGL', categoryName: 'Staff Selection Commission' },
+  { id: '22222222-2222-2222-2222-222222222202', name: 'SSC CHSL', categoryName: 'Staff Selection Commission' },
+  { id: '22222222-2222-2222-2222-222222222214', name: 'UPSC Civil Services (CSE) 2026', categoryName: 'Civil Services' },
+  { id: '22222222-2222-2222-2222-222222222212', name: 'NEET UG 2026', categoryName: 'Medical & Dental' },
+  { id: '22222222-2222-2222-2222-222222222213', name: 'CUET UG 2026', categoryName: 'University Admissions' },
+  { id: '22222222-2222-2222-2222-222222222203', name: 'IBPS PO', categoryName: 'Banking & Financial' },
+  { id: '22222222-2222-2222-2222-222222222204', name: 'SBI PO', categoryName: 'Banking & Financial' },
+  { id: '22222222-2222-2222-2222-222222222205', name: 'RRB NTPC', categoryName: 'Railways' },
+  { id: '22222222-2222-2222-2222-222222222207', name: 'CTET (Central Teacher Eligibility Test)', categoryName: 'Teaching' },
+  { id: '89a5cbf0-c5e1-40a4-b7f6-27ca4b6a7f4b', name: 'BPSC', categoryName: 'State Government' },
+];
 
-  const [step, setStep] = useState<1 | 2>(1);
+export function OnboardingModal({ isOpen, onClose, onCompleted }: OnboardingModalProps) {
+  const { profile, saveOnboardingProfile } = useAuth();
+
+  // Target exam state
+  const [selectedExamId, setSelectedExamId] = useState<string>('');
+  const [selectedExamName, setSelectedExamName] = useState<string>('');
+  const [isOtherSelected, setIsOtherSelected] = useState<boolean>(false);
+  const [customExamName, setCustomExamName] = useState<string>('');
+
+  // Dropdown UI states
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [examSearchQuery, setExamSearchQuery] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Optional Date of Birth state (clean date string YYYY-MM-DD)
   const [dob, setDob] = useState<string>(profile?.date_of_birth || '');
-  const [gender, setGender] = useState<UserGender>((profile?.gender as UserGender) || 'prefer_not_to_say');
-  const [selectedExamIds, setSelectedExamIds] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  
+
+  // Optional Gender state
+  const [gender, setGender] = useState<UserGender | ''>(
+    (profile?.gender as UserGender) || ''
+  );
+
+  // Data fetching states
   const [exams, setExams] = useState<Exam[]>([]);
   const [categories, setCategories] = useState<ExamCategory[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  
-  const [loading, setLoading] = useState(false);
-  const [fetchingData, setFetchingData] = useState(true);
+
+  // Submission & Error states
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Fetch active exams and categories from database
+  // Fetch active exams and categories from database when open
   useEffect(() => {
     if (!isOpen) return;
 
     const loadExamsAndCategories = async () => {
-      setFetchingData(true);
       try {
         const [catsRes, examsRes, userPrefsRes] = await Promise.all([
           supabase.from('exam_categories').select('*').eq('active', true).order('display_order', { ascending: true }),
@@ -60,378 +82,347 @@ export function OnboardingModal({ isOpen, onClose, onCompleted }: OnboardingModa
         if (catsRes.data) setCategories(catsRes.data);
         if (examsRes.data) setExams(examsRes.data);
 
-        // Preselect existing user preferences if available
+        // Preselect existing preference if user has one
         if (userPrefsRes?.data && userPrefsRes.data.length > 0) {
-          setSelectedExamIds(userPrefsRes.data.map((p: any) => p.exam_id));
-        } else if (profile?.target_exams && profile.target_exams.length > 0 && examsRes.data) {
-          const matchedIds = examsRes.data
-            .filter((e) => profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(e.name.toLowerCase())))
-            .map((e) => e.id);
-          if (matchedIds.length > 0) setSelectedExamIds(matchedIds);
+          const firstPref = userPrefsRes.data[0].exam_id;
+          const matched = examsRes.data?.find((e: Exam) => e.id === firstPref);
+          if (matched) {
+            setSelectedExamId(matched.id);
+            setSelectedExamName(matched.name);
+          }
+        } else if (profile?.target_exams && profile.target_exams.length > 0) {
+          const firstTarget = profile.target_exams[0];
+          const matched = examsRes.data?.find((e: Exam) => 
+            e.id === firstTarget || 
+            e.name.toLowerCase() === firstTarget.toLowerCase() ||
+            e.slug.toLowerCase() === firstTarget.toLowerCase()
+          );
+          if (matched) {
+            setSelectedExamId(matched.id);
+            setSelectedExamName(matched.name);
+          } else {
+            setSelectedExamId('other');
+            setSelectedExamName('Other');
+            setIsOtherSelected(true);
+            setCustomExamName(firstTarget);
+          }
         }
       } catch (err) {
-        console.error('Error fetching exams for onboarding:', err);
-      } finally {
-        setFetchingData(false);
+        console.error('Error fetching onboarding exams in modal:', err);
       }
     };
 
     loadExamsAndCategories();
   }, [isOpen, profile?.id]);
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   if (!isOpen) return null;
 
-  const dynamicAge = calculateAge(dob);
+  // Filtered exams for dropdown
+  const allAvailableExams = exams.length > 0 ? exams : FALLBACK_POPULAR_EXAMS;
+  const filteredExams = allAvailableExams.filter((exam) => {
+    if (!examSearchQuery.trim()) return true;
+    const q = examSearchQuery.toLowerCase();
+    const nameMatch = exam.name.toLowerCase().includes(q);
+    const catMatch = (exam as any).category?.name?.toLowerCase().includes(q) || (exam as any).categoryName?.toLowerCase().includes(q);
+    return nameMatch || catMatch;
+  });
 
-  const toggleExamSelection = (id: string) => {
-    setSelectedExamIds((prev) => 
-      prev.includes(id) ? prev.filter((eid) => eid !== id) : [...prev, id]
-    );
+  const handleSelectExam = (id: string, name: string) => {
+    if (id === 'other') {
+      setSelectedExamId('other');
+      setSelectedExamName('Other');
+      setIsOtherSelected(true);
+    } else {
+      setSelectedExamId(id);
+      setSelectedExamName(name);
+      setIsOtherSelected(false);
+      setCustomExamName('');
+    }
+    setIsDropdownOpen(false);
+    setExamSearchQuery('');
+    if (errorMsg) setErrorMsg('');
   };
 
-  const handleNextStep = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (dob) {
+    let targetExamValue = '';
+    if (isOtherSelected) {
+      if (!customExamName.trim()) {
+        setErrorMsg('Please enter your exam name.');
+        return;
+      }
+      targetExamValue = customExamName.trim();
+    } else if (selectedExamId) {
+      targetExamValue = selectedExamId;
+    } else {
+      setErrorMsg('Please select your target exam to proceed.');
+      return;
+    }
+
+    let validDob: string | null = null;
+    if (dob.trim()) {
       const birthDate = new Date(dob);
-      const today = new Date();
-      if (birthDate > today) {
+      if (isNaN(birthDate.getTime())) {
+        setErrorMsg('Please enter a valid date of birth or leave it blank.');
+        return;
+      }
+      if (birthDate > new Date()) {
         setErrorMsg('Date of birth cannot be in the future.');
         return;
       }
-      if (dynamicAge !== null && (dynamicAge < 10 || dynamicAge > 90)) {
-        setErrorMsg('Please enter a realistic date of birth (age between 10 and 90 years).');
+      const ageInMs = Date.now() - birthDate.getTime();
+      const ageInYears = ageInMs / (365.25 * 24 * 60 * 60 * 1000);
+      if (ageInYears < 10 || ageInYears > 90) {
+        setErrorMsg('Age must be between 10 and 90 years, or you may leave Date of Birth blank.');
         return;
       }
+      validDob = dob.trim();
     }
 
-    setStep(2);
+    setSubmitting(true);
+
+    try {
+      const res = await saveOnboardingProfile(
+        validDob,
+        gender || null,
+        [targetExamValue]
+      );
+
+      if (res?.error) {
+        setErrorMsg(res.error.message || 'Failed to update preferences.');
+        setSubmitting(false);
+      } else {
+        onClose();
+        if (onCompleted) onCompleted();
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'An error occurred while saving.');
+      setSubmitting(false);
+    }
   };
 
-  const handleSave = async () => {
-    setLoading(true);
-    setErrorMsg('');
-
-    const res = await saveOnboardingProfile(dob || null, gender, selectedExamIds);
-    if (res.error) {
-      setErrorMsg(res.error.message || 'Failed to save personalization preferences.');
-      setLoading(false);
-    } else {
-      setLoading(false);
-      onClose();
-      if (onCompleted) onCompleted();
-    }
-  };
-
-  const handleSkip = async () => {
-    await skipOnboarding();
-    onClose();
-    if (onCompleted) onCompleted();
-  };
-
-  const filteredExams = exams.filter((exam) => {
-    if (selectedCategory !== 'all' && exam.category_id !== selectedCategory) {
-      return false;
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = exam.name.toLowerCase().includes(q);
-      const matchSlug = exam.slug.toLowerCase().includes(q);
-      const matchCat = exam.category?.name.toLowerCase().includes(q);
-      return matchName || matchSlug || matchCat;
-    }
-    return true;
-  });
+  const isFormValid = isOtherSelected ? customExamName.trim().length > 0 : Boolean(selectedExamId);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="clay-card relative w-full max-w-2xl max-h-[90vh] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-xl bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
         
-        {/* Header */}
-        <div className="px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shadow-inner">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="inline-flex items-center space-x-1.5 text-[11px] font-bold text-brand-600 uppercase tracking-wider">
-                <span>Personalize Your Experience</span>
-                <span>•</span>
-                <span>Step {step} of 2</span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                {step === 1 ? 'Tell us about yourself' : 'What exams are you preparing for?'}
-              </h2>
-            </div>
-          </div>
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute right-5 top-5 text-slate-400 hover:text-slate-700 p-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
 
-          <button
-            onClick={handleSkip}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-            title="Skip for now"
-          >
-            <X className="w-5 h-5" />
-          </button>
+        {/* Modal Header */}
+        <div className="space-y-1.5 pr-8">
+          <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-[11px] font-bold tracking-wide uppercase">
+            <Sparkles className="w-3 h-3 text-brand-600" />
+            <span>Personalization</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            Personalize Your Preparation
+          </h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Tell us a little about yourself so we can customize your mock tests and study material.
+          </p>
         </div>
 
+        {/* Error Alert */}
         {errorMsg && (
-          <div className="mx-6 sm:mx-8 mt-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center space-x-2 shrink-0">
+          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
+        <form onSubmit={handleSave} className="space-y-5">
           
-          {step === 1 && (
-            <form onSubmit={handleNextStep} id="step-1-form" className="space-y-6">
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Provide your details to help us customize relevant eligibility notifications, test series patterns, and age-calculated recruitment alerts.
-              </p>
+          {/* Target Exam Dropdown */}
+          <div className="space-y-1.5" ref={dropdownRef}>
+            <label className="block text-xs font-bold uppercase text-slate-700 tracking-wider">
+              Which exam are you preparing for? <span className="text-brand-600">*</span>
+            </label>
 
-              {/* Date of Birth */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Date of Birth
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="date"
-                    value={dob}
-                    max={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setDob(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs flex items-center justify-between transition-all text-left bg-slate-50/70 hover:bg-slate-50 ${
+                  isDropdownOpen 
+                    ? 'border-brand-500 ring-2 ring-brand-500/20 bg-white' 
+                    : selectedExamName 
+                      ? 'border-slate-300 text-slate-900 font-semibold' 
+                      : 'border-slate-200 text-slate-400'
+                }`}
+              >
+                <span className="truncate">
+                  {selectedExamName ? selectedExamName : 'Select your target exam...'}
+                </span>
+                <div className="flex items-center space-x-1 shrink-0 ml-2 text-slate-400">
+                  {isDropdownOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </div>
-                {dynamicAge !== null ? (
-                  <div className="flex items-center space-x-2 text-xs text-emerald-700 font-semibold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Calculated Age: <strong>{dynamicAge} Years</strong> (Updated dynamically over time)</span>
+              </button>
+
+              {isDropdownOpen && (
+                <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                  <div className="p-2 border-b border-slate-100 bg-slate-50/50">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                      <input
+                        type="text"
+                        autoFocus
+                        value={examSearchQuery}
+                        onChange={(e) => setExamSearchQuery(e.target.value)}
+                        placeholder="Search exam..."
+                        className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-900 placeholder:text-slate-400"
+                      />
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-slate-400">
-                    Age will be calculated dynamically for real-time exam & form eligibility.
-                  </p>
-                )}
-              </div>
 
-              {/* Gender */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Gender
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {[
-                    { id: 'male', label: 'Male' },
-                    { id: 'female', label: 'Female' },
-                    { id: 'other', label: 'Other' },
-                    { id: 'prefer_not_to_say', label: 'Prefer not to say' },
-                  ].map((g) => {
-                    const isSelected = gender === g.id;
-                    return (
-                      <button
-                        type="button"
-                        key={g.id}
-                        onClick={() => setGender(g.id as UserGender)}
-                        className={`p-3 rounded-2xl border text-xs font-bold transition-all text-center flex items-center justify-center space-x-1.5 ${
-                          isSelected
-                            ? 'border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20 shadow-xs'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5 text-brand-600" />}
-                        <span>{g.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </form>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-5">
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Select one or more exams you are targeting. Your homepage, mock tests, PYQ papers, and recruitment feed will prioritize these.
-              </p>
-
-              {/* Search & Category Filter */}
-              <div className="space-y-3">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search target exams (e.g. SSC CGL, NEET, UPSC, IBPS)..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  />
-                </div>
-
-                {/* Category Pills */}
-                <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
-                  <button
-                    onClick={() => setSelectedCategory('all')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                      selectedCategory === 'all'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    All Categories
-                  </button>
-                  {categories.map((cat) => (
+                  <div className="max-h-48 overflow-y-auto p-1 divide-y divide-slate-100/60">
+                    {filteredExams.map((exam) => {
+                      const isSelected = selectedExamId === exam.id;
+                      return (
+                        <button
+                          key={exam.id}
+                          type="button"
+                          onClick={() => handleSelectExam(exam.id, exam.name)}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
+                            isSelected ? 'bg-brand-50 text-brand-700 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <span className="truncate pr-2">{exam.name}</span>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 shrink-0" />}
+                        </button>
+                      );
+                    })}
                     <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                        selectedCategory === cat.id
-                          ? 'bg-brand-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      type="button"
+                      onClick={() => handleSelectExam('other', 'Other')}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
+                        selectedExamId === 'other' ? 'bg-brand-50 text-brand-700 font-bold' : 'hover:bg-slate-50 text-brand-600 font-semibold'
                       }`}
                     >
-                      {cat.name}
+                      <span>Other (Not listed above)</span>
+                      {selectedExamId === 'other' && <Check className="w-3.5 h-3.5 text-brand-600 shrink-0" />}
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Selection Counter */}
-              <div className="flex items-center justify-between text-xs px-1">
-                <span className="font-bold text-slate-600">
-                  Selected Exams: <span className="text-brand-600 font-black">{selectedExamIds.length}</span>
-                </span>
-                {selectedExamIds.length > 0 && (
-                  <button
-                    onClick={() => setSelectedExamIds([])}
-                    className="text-[11px] font-bold text-rose-600 hover:underline"
-                  >
-                    Clear All
-                  </button>
-                )}
-              </div>
-
-              {/* Exams Selection Grid */}
-              {fetchingData ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs">Loading available exams...</p>
-                </div>
-              ) : filteredExams.length === 0 ? (
-                <div className="py-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 text-xs">
-                  No exams found matching &quot;{searchQuery}&quot;.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[36vh] overflow-y-auto pr-1">
-                  {filteredExams.map((exam) => {
-                    const isSelected = selectedExamIds.includes(exam.id);
-                    return (
-                      <button
-                        type="button"
-                        key={exam.id}
-                        onClick={() => toggleExamSelection(exam.id)}
-                        className={`p-3.5 rounded-2xl border text-left flex items-start space-x-3 transition-all ${
-                          isSelected
-                            ? 'border-brand-600 bg-brand-50/70 text-slate-900 ring-2 ring-brand-500/20 shadow-xs'
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
-                          isSelected
-                            ? 'bg-brand-600 border-brand-600 text-white'
-                            : 'border-slate-300 bg-white'
-                        }`}>
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-slate-900 truncate">
-                            {exam.name}
-                          </div>
-                          <div className="text-[10px] text-slate-500 truncate mt-0.5">
-                            {exam.category?.name || 'Competitive Exam'}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                  </div>
                 </div>
               )}
-
             </div>
-          )}
 
-        </div>
-
-        {/* Footer Actions */}
-        <div className="px-6 sm:px-8 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between shrink-0">
-          <div>
-            {step === 2 ? (
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all"
-              >
-                Back
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSkip}
-                className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
-              >
-                Skip for now
-              </button>
+            {isOtherSelected && (
+              <div className="pt-1.5">
+                <input
+                  type="text"
+                  required
+                  value={customExamName}
+                  onChange={(e) => {
+                    setCustomExamName(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  placeholder="Enter exam name (e.g. GATE, State PCS, CLAT)"
+                  className="w-full px-3.5 py-2 rounded-xl border border-brand-300 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white text-slate-900 font-medium"
+                />
+              </div>
             )}
           </div>
 
-          <div className="flex items-center space-x-3">
-            {step === 1 ? (
-              <button
-                type="submit"
-                form="step-1-form"
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-md shadow-brand-600/20 transition-all flex items-center space-x-1.5 cursor-pointer"
-              >
-                <span>Continue</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+          {/* Date of Birth (Optional) */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold uppercase text-slate-700 tracking-wider">
+                Date of Birth (Optional)
+              </label>
+              <span className="text-[11px] text-slate-400 font-medium">Optional</span>
+            </div>
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+              <input
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                value={dob}
+                onChange={(e) => {
+                  setDob(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
+              />
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Optional — helps us personalize age-based eligibility information.
+            </p>
+          </div>
+
+          {/* Gender (Optional) */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase text-slate-700 tracking-wider">
+              Gender <span className="text-slate-400 font-normal lowercase">(optional)</span>
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {[
+                { label: 'Male', val: 'male' },
+                { label: 'Female', val: 'female' },
+                { label: 'Other', val: 'other' },
+                { label: 'Prefer not to say', val: 'prefer_not_to_say' },
+              ].map((item) => {
+                const isSelected = gender === item.val;
+                return (
+                  <button
+                    key={item.val}
+                    type="button"
+                    onClick={() => setGender(isSelected ? '' : (item.val as UserGender))}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border transition-all text-center cursor-pointer ${
+                      isSelected
+                        ? 'bg-brand-50 border-brand-500 text-brand-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* CTA */}
+          <button
+            type="submit"
+            disabled={submitting || !isFormValid}
+            className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
+          >
+            {submitting ? (
+              <>
+                <RotateCcw className="w-3.5 h-3.5 animate-spin" />
+                <span>Saving Preferences...</span>
+              </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={handleSkip}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
-                >
-                  Skip
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleSave}
-                  className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-md shadow-brand-600/20 transition-all flex items-center space-x-1.5 disabled:opacity-60 cursor-pointer"
-                >
-                  {loading ? (
-                    <>
-                      <RotateCcw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Personalizing...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Personalize My TaiyariBook</span>
-                    </>
-                  )}
-                </button>
+                <span>Save Preferences</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </>
             )}
-          </div>
-        </div>
+          </button>
+
+        </form>
 
       </div>
     </div>
   );
 }
-
-export default OnboardingModal;

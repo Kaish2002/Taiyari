@@ -71,8 +71,9 @@ export const Header: React.FC = () => {
   const [mobilePracticeOpen, setMobilePracticeOpen] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
-  // Hide header inside full examination attempt screen
+  // Hide header inside full examination attempt screen and dedicated onboarding
   const isExamAttempt = pathname.includes('/attempt');
+  const isOnboarding = pathname === '/onboarding';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -113,7 +114,7 @@ export const Header: React.FC = () => {
     }, 180);
   };
 
-  if (isExamAttempt) {
+  if (isExamAttempt || isOnboarding) {
     return null;
   }
 
@@ -700,7 +701,7 @@ export const Header: React.FC = () => {
               </button>
 
               {/* User Profile / Auth Actions */}
-              {profile ? (
+              {(profile || user) ? (
                 <div className="flex items-center space-x-2 shrink-0">
                   {/* Streak Badge */}
                   <Link
@@ -709,7 +710,7 @@ export const Header: React.FC = () => {
                     title="Your Daily Preparation Streak"
                   >
                     <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 animate-pulse shrink-0" />
-                    <span>{profile.streak_count ?? 0} {profile.streak_count === 1 ? 'Day' : 'Days'}</span>
+                    <span>{profile?.streak_count ?? 0} {profile?.streak_count === 1 ? 'Day' : 'Days'}</span>
                   </Link>
 
                   {/* Profile Menu Trigger */}
@@ -719,14 +720,14 @@ export const Header: React.FC = () => {
                       className="flex items-center space-x-2 p-0.5 rounded-full hover:bg-slate-100 border border-slate-200 transition-colors"
                     >
                       <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden">
-                        {profile.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) ? (
+                        {profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) ? (
                           <img 
-                            src={profile.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string)} 
-                            alt={profile.name || user?.email || 'User'} 
+                            src={profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string)} 
+                            alt={profile?.name || user?.email || 'User'} 
                             className="w-full h-full object-cover" 
                           />
                         ) : (
-                          (profile.name || user?.email || 'U').charAt(0).toUpperCase()
+                          (profile?.name || user?.email || 'U').charAt(0).toUpperCase()
                         )}
                       </div>
                     </button>
@@ -739,9 +740,9 @@ export const Header: React.FC = () => {
                       >
                         <div className="px-4 py-3 border-b border-slate-100">
                           <p className="text-sm font-bold text-slate-900">
-                            {profile.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || 'Aspirant'}
+                            {profile?.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || 'Aspirant'}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">{profile.email || user?.email}</p>
+                          <p className="text-xs text-slate-500 truncate">{profile?.email || user?.email}</p>
                           {isAdmin && (
                             <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-brand-700">
                               <ShieldCheck className="w-3 h-3" /> Admin Privileges
@@ -1053,7 +1054,7 @@ export const Header: React.FC = () => {
             </div>
 
             {/* Mobile Auth Bottom Bar */}
-            {!profile && (
+            {!(profile || user) && (
               <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2">
                 <Link
                   href="/auth/login"

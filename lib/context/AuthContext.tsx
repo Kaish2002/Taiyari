@@ -29,6 +29,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Canonical origin helper: always preserves the active browser origin to prevent cross-domain PKCE cookie mismatches
+export const getCanonicalOrigin = (): string => {
+  if (typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+  return (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost'))
+    ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
+    : 'https://taiyari.in';
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -74,21 +84,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshSession = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (process.env.NODE_ENV === 'development') {
-        const { data: { user: verifiedUser } } = await supabase.auth.getUser();
-        console.log('[AUTH DIAGNOSTIC: refreshSession]', {
-          pathname: typeof window !== 'undefined' ? window.location.pathname : '',
-          getSessionUserId: session?.user?.id || null,
-          getUserUserId: verifiedUser?.id || null,
-          email: session?.user?.email || verifiedUser?.email || null,
-          provider: session?.user?.app_metadata?.provider || null,
-          metadata: session?.user?.user_metadata || null,
-        });
-      }
-
       if (session?.user) {
+        const p = await fetchProfile(session.user.id, session.user.email);
         setUser(session.user);
-        await fetchProfile(session.user.id, session.user.email);
+        setProfile(p);
       } else {
         setUser(null);
         setProfile(null);
@@ -100,31 +99,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Initialize auth session on mount & subscribe to changes
+  // Initialize auth session on mount & subscribe to changes atomically
   useEffect(() => {
-    refreshSession();
+    let isMounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          const p = await fetchProfile(session.user.id, session.user.email);
+          if (isMounted) {
+            setUser(session.user);
+            setProfile(p);
+          }
+        } else {
+          if (isMounted) {
+            setUser(null);
+            setProfile(null);
+          }
+        }
+      } catch (err) {
+        console.error('Error initializing auth session:', err);
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    initializeAuth();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (process.env.NODE_ENV === 'development') {
-        console.log(`[AUTH DIAGNOSTIC: onAuthStateChange:${event}]`, {
-          event,
-          sessionUserId: session?.user?.id || null,
-          email: session?.user?.email || null,
-          provider: session?.user?.app_metadata?.provider || null,
-        });
+      // Ignore INITIAL_SESSION because initializeAuth handles the initial resolution atomically
+      if (event === 'INITIAL_SESSION') return;
+
+      if (event === 'SIGNED_OUT') {
+        if (isMounted) {
+          setUser(null);
+          setProfile(null);
+          setLoading(false);
+        }
+        return;
       }
 
       if (session?.user) {
-        setUser(session.user);
-        await fetchProfile(session.user.id, session.user.email);
+        const p = await fetchProfile(session.user.id, session.user.email);
+        if (isMounted) {
+          setUser(session.user);
+          setProfile(p);
+          setLoading(false);
+        }
       } else {
-        setUser(null);
-        setProfile(null);
+        if (isMounted) {
+          setUser(null);
+          setProfile(null);
+          setLoading(false);
+        }
       }
-      setLoading(false);
     });
 
     return () => {
+      isMounted = false;
       authListener?.subscription.unsubscribe();
     };
   }, []);
@@ -173,9 +208,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (res.data?.user) {
-        setUser(res.data.user);
         const p = await fetchProfile(res.data.user.id, res.data.user.email);
-        return { error: null, profile: p };
+        setUser(res.data.user);
+        setProfile(p);
+        return { error: null, profile: p, user: res.data.user };
       }
       return { error: null };
     } catch (err: any) {
@@ -210,9 +246,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (res.data?.user) {
+        const p = await fetchProfile(res.data.user.id, res.data.user.email);
         setUser(res.data.user);
-        await fetchProfile(res.data.user.id, res.data.user.email);
-        return { error: null, user: res.data.user };
+        setProfile(p);
+        return { error: null, profile: p, user: res.data.user };
       }
       return { error: null };
     } catch (err: any) {
@@ -227,9 +264,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (redirectPath?: string) => {
     try {
-      const origin = typeof window !== 'undefined' && window.location.origin
-        ? window.location.origin
-        : (process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://taiyari.in');
+      const origin = getCanonicalOrigin();
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
       const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(target)}`;
 
