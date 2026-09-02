@@ -22,16 +22,7 @@ export async function middleware(request: NextRequest) {
   // If Supabase ever redirects an OAuth callback to root ('/?code=...') or any non-callback route,
   // immediately forward it to /auth/callback so the authorization code can be exchanged for a session!
   if (code && !path.startsWith('/auth/callback')) {
-    const hostname = request.nextUrl.hostname;
-    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost');
-    const isPreview =
-      process.env.VERCEL_ENV === 'preview' ||
-      (hostname.endsWith('.vercel.app') &&
-        !hostname.includes('taiyari-kaish2002s-projects') &&
-        !hostname.includes('taiyari-production'));
-
-    const origin = (isLocal || isPreview) ? request.nextUrl.origin : 'https://taiyari.in';
-    const callbackUrl = new URL('/auth/callback', origin);
+    const callbackUrl = new URL('/auth/callback', request.nextUrl.origin);
     callbackUrl.search = request.nextUrl.search;
     return NextResponse.redirect(callbackUrl);
   }

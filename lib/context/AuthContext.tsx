@@ -37,41 +37,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // (Never derive production redirectTo from window.location.origin, x-forwarded-host, or NEXT_PUBLIC_VERCEL_URL)
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    const isLocal =
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.localhost');
-
-    if (isLocal) {
-      return window.location.origin;
-    }
-
-    const isPreview =
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ||
-      (hostname.endsWith('.vercel.app') &&
-        !hostname.includes('taiyari-kaish2002s-projects') &&
-        !hostname.includes('taiyari-production'));
-
-    if (isPreview) {
-      return window.location.origin;
-    }
-
-    // Production web: ALWAYS https://taiyari.in
-    return 'https://taiyari.in';
+    return window.location.origin;
   }
 
   // SSR / Server fallback
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (siteUrl && (siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1'))) {
-    return siteUrl.replace(/\/$/, '');
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
   }
 
-  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' && process.env.NEXT_PUBLIC_VERCEL_URL) {
+  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
     return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
   }
 
-  return 'https://taiyari.in';
+  return 'https://taiyari-kaish2002s-projects.vercel.app';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

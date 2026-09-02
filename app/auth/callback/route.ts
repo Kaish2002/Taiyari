@@ -7,22 +7,11 @@ export async function GET(request: NextRequest) {
   const redirectParam = requestUrl.searchParams.get('redirect') || requestUrl.searchParams.get('next');
   
   // Resolve destination origin:
-  // Rules:
-  // - localhost -> use localhost origin
-  // - preview deployments -> use preview origin
-  // - production web -> ALWAYS https://taiyari.in (never derive from x-forwarded-host, requestUrl.origin, or vercel.app)
-  const requestHost = request.headers.get('host') || requestUrl.host;
+  const requestHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || requestUrl.host;
+  const forwardedProto = request.headers.get('x-forwarded-proto');
   const isLocal = requestHost.includes('localhost') || requestHost.includes('127.0.0.1');
-  const isPreview =
-    process.env.VERCEL_ENV === 'preview' ||
-    (requestHost.endsWith('.vercel.app') &&
-      !requestHost.includes('taiyari-kaish2002s-projects') &&
-      !requestHost.includes('taiyari-production'));
-
-  let origin = 'https://taiyari.in';
-  if (isLocal || isPreview) {
-    origin = requestUrl.origin;
-  }
+  const protocol = forwardedProto || (isLocal ? 'http' : 'https');
+  const origin = `${protocol}://${requestHost}`;
 
   if (code) {
     try {
