@@ -170,21 +170,54 @@ export function HomeClient() {
   const hasTargetSections = targetSections.length > 0 || (!isCustomExam && Boolean(primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0));
 
   if (targetSections.length > 0) {
-    examSubjects = targetSections.map((sec) => {
-      const rootTopics = (sec.topics || []).filter((t: any) => !t.parent_topic_id);
-      return {
-        id: sec.id,
-        name: sec.name,
-        slug: sec.slug,
-        topicNames: rootTopics.slice(0, 4).map((t: any) => t.name),
-      };
-    });
+    const uniqueSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
+    for (const sec of targetSections) {
+      const rawName = sec?.name || '';
+      const normalizedName = rawName.trim();
+      if (!normalizedName) continue;
+      const existing = uniqueSubjects.find((s) => s.name.toLowerCase() === normalizedName.toLowerCase());
+      const rootTopics = (sec.topics || []).filter((t: any) => !t?.parent_topic_id);
+      const newTopicNames = rootTopics.map((t: any) => t?.name || '').filter(Boolean);
+
+      if (existing) {
+        for (const tn of newTopicNames) {
+          if (!existing.topicNames.includes(tn) && existing.topicNames.length < 6) {
+            existing.topicNames.push(tn);
+          }
+        }
+      } else {
+        uniqueSubjects.push({
+          id: sec.id,
+          name: normalizedName,
+          slug: sec.slug || normalizedName.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+          topicNames: newTopicNames.slice(0, 4),
+        });
+      }
+    }
+    examSubjects = uniqueSubjects;
   } else if (!isCustomExam && primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0) {
-    examSubjects = primaryTargetExam.syllabus.sections.map((sec) => ({
-      name: sec.name,
-      slug: sec.name.toLowerCase().replace(/[^a-z0-9]/g, '-'),
-      topicNames: sec.topics || [],
-    }));
+    const uniqueSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
+    for (const sec of primaryTargetExam.syllabus.sections) {
+      const rawName = sec?.name || '';
+      const normalizedName = rawName.trim();
+      if (!normalizedName) continue;
+      const existing = uniqueSubjects.find((s) => s.name.toLowerCase() === normalizedName.toLowerCase());
+      const rawTopics = Array.isArray(sec.topics) ? sec.topics : [];
+      if (existing) {
+        for (const tn of rawTopics) {
+          if (typeof tn === 'string' && !existing.topicNames.includes(tn) && existing.topicNames.length < 6) {
+            existing.topicNames.push(tn);
+          }
+        }
+      } else {
+        uniqueSubjects.push({
+          name: normalizedName,
+          slug: normalizedName.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+          topicNames: rawTopics.filter((t): t is string => typeof t === 'string').slice(0, 4),
+        });
+      }
+    }
+    examSubjects = uniqueSubjects;
   } else {
     // Fallback if exam has no sections or syllabus defined (General Sections feed!)
     examSubjects = [
@@ -566,7 +599,7 @@ export function HomeClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {examSubjects.map((subj, idx) => (
             <div
-              key={subj.name || idx}
+              key={subj.id ? `${subj.id}-${idx}` : `${subj.slug || subj.name}-${idx}`}
               className="clay-card p-6 rounded-2xl bg-white border border-slate-200 hover:border-purple-300 transition-all flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
@@ -578,8 +611,8 @@ export function HomeClient() {
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-bold uppercase text-slate-400 block">Core Topics:</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {subj.topicNames.slice(0, 3).map((t) => (
-                      <span key={t} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                    {(subj.topicNames || []).slice(0, 3).map((t, tIdx) => (
+                      <span key={`${t}-${tIdx}`} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">
                         {t}
                       </span>
                     ))}

@@ -7,6 +7,8 @@ import { Text } from "@/components/ui/Text";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { calculateFormDeadline, formatIndianDate } from "@shared/utils/deadlineHelper";
@@ -30,9 +32,19 @@ import {
   X,
   Check,
   Award,
-  Zap
+  Zap,
+  Menu,
+  Clock,
+  BookOpen,
+  Layers,
+  ArrowRight,
+  BarChart3
 } from "lucide-react-native";
 
+// ---------------------------------------------------------------------------
+// CANONICAL EXACT EXAM / CATEGORY TO LIVE_FORM_CATEGORY MAPPINGS
+// Zero substring matching. Exact normalized key lookups only.
+// ---------------------------------------------------------------------------
 const EXAM_SLUG_TO_FORM_CATEGORIES: Record<string, LiveFormCategory[]> = {
   upsc: ["UPSC"],
   "upsc-cse": ["UPSC"],
@@ -75,6 +87,7 @@ export default function HomeScreen() {
   const { profile, user } = useAuth();
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [showExamModal, setShowExamModal] = useState(false);
+  const [showDrawer, setShowDrawer] = useState(false);
 
   // 1. Resolve All Active Exams
   const { data: allExams, isLoading: loadingExams, refetch: refetchExams } = useQuery({
@@ -90,6 +103,9 @@ export default function HomeScreen() {
     staleTime: 1000 * 60 * 10
   });
 
+  // -------------------------------------------------------------------------
+  // MULTI-TARGET EXAM RESOLUTION (Exact matching priority: ID -> Slug -> Name)
+  // -------------------------------------------------------------------------
   const rawTargetExams = useMemo(() => {
     const list = profile?.target_exams || [];
     return Array.from(new Set(list.map((s: string) => s.trim()).filter(Boolean)));
@@ -298,7 +314,7 @@ export default function HomeScreen() {
         .in("category", matchedLiveFormCategories)
         .gte("application_last_date", new Date().toISOString())
         .order("application_last_date", { ascending: true })
-        .limit(6);
+        .limit(5);
       if (error) return [];
       return (data || []) as LiveForm[];
     }
@@ -348,14 +364,16 @@ export default function HomeScreen() {
     !!relevantInProgressAttempt ||
     !!latestCompletedAttempt;
 
-  // 9. Focus Item Resolution
+  // 9. Focus Item Resolution (Dominant Visual Hero)
   const focusItem = useMemo(() => {
     if (relevantInProgressAttempt) {
       return {
         title: relevantInProgressAttempt.mock_test?.title || "Active Examination Session",
         examName: (relevantInProgressAttempt.mock_test as any)?.exam?.name || targetExamName,
         subtitle: "In-progress test session • Tap to resume where you left off",
-        badge: "In Progress",
+        metaText: "CBT examination session active",
+        badge: "IN PROGRESS",
+        badgeVariant: "brand" as const,
         actionTitle: "Resume Test Session →",
         onPress: () => {
           router.push({
@@ -371,20 +389,24 @@ export default function HomeScreen() {
       return {
         title: unattemptedTest.title,
         examName: unattemptedTest.exam?.name || targetExamName,
-        subtitle: unattemptedTest.duration_minutes + " mins · " + unattemptedTest.total_marks + " marks · Official CBT pattern",
-        badge: hasActivity ? "Daily Target" : "Start Strong",
-        actionTitle: "Start CBT Mock Test →",
+        subtitle: `${unattemptedTest.duration_minutes} min • ${unattemptedTest.total_marks} marks • CBT Pattern`,
+        metaText: `+ ${unattemptedTest.default_positive_marks || 2} / - ${unattemptedTest.default_negative_marks || 0.5} marking scheme`,
+        badge: hasActivity ? "DAILY TARGET" : "START STRONG",
+        badgeVariant: "brand" as const,
+        actionTitle: "Start CBT Mock →",
         onPress: () => {
-          router.push("/mock-tests/" + unattemptedTest.id);
+          router.push(`/mock-tests/${unattemptedTest.id}`);
         }
       };
     }
 
     return {
-      title: targetExamName + " Practice Hub",
+      title: `${targetExamName} Practice Hub`,
       examName: targetExamName,
       subtitle: "Explore all CBT mock tests, previous year papers, and question drills",
-      badge: hasActivity ? "Revision" : "Get Started",
+      metaText: "Full examination catalog available",
+      badge: hasActivity ? "REVISION" : "START STRONG",
+      badgeVariant: "brand" as const,
       actionTitle: "Explore Practice Hub →",
       onPress: () => {
         router.push("/(tabs)/practice");
@@ -400,7 +422,7 @@ export default function HomeScreen() {
   ]);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? "GOOD MORNING" : hour < 17 ? "GOOD AFTERNOON" : "GOOD EVENING";
 
   const formattedName = useMemo(() => {
     const raw = profile?.name || user?.email?.split("@")[0] || "Aspirant";
@@ -422,50 +444,77 @@ export default function HomeScreen() {
         }
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-        {/* 1. App Bar */}
-        <View className="px-6 pt-3 pb-2 flex-row items-center justify-between">
-          <View className="flex-row items-center space-x-2">
-            <View className="w-8 h-8 rounded-xl bg-brand-50 items-center justify-center">
-              <Sparkles size={16} color="#4f46e5" />
+        {/* 1. COMMERCIAL APP HEADER: [☰] TaiyariBook           [🔔] */}
+        <View className="px-5 pt-3 pb-3 flex-row items-center justify-between border-b border-slate-100 bg-white">
+          <View className="flex-row items-center space-x-3">
+            {/* 3-line Hamburger Menu Button on LEFT */}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setShowDrawer(true)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 items-center justify-center shadow-2xs"
+              accessibilityLabel="Open navigation menu"
+            >
+              <Menu size={18} color="#0f172a" />
+            </TouchableOpacity>
+
+            {/* Brand Mark + Wordmark */}
+            <View className="flex-row items-center space-x-2">
+              <View className="w-7 h-7 rounded-lg bg-brand-600 items-center justify-center shadow-xs">
+                <Sparkles size={14} color="#ffffff" />
+              </View>
+              <Text variant="h3" className="text-lg font-black tracking-tight text-slate-900">
+                TaiyariBook
+              </Text>
             </View>
-            <Text variant="h3" className="text-base font-bold tracking-tight text-slate-900">
-              TaiyariBook
-            </Text>
           </View>
 
-          <View className="flex-row items-center space-x-2.5">
+          {/* Right Action Controls: Streak, Notifications, Profile Avatar Affordance */}
+          <View className="flex-row items-center space-x-2">
             {streak > 0 && (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => router.push("/(tabs)/profile")}
-                className="flex-row items-center bg-amber-50/80 px-2.5 py-1 rounded-full space-x-1"
-              >
-                <Flame size={13} color="#d97706" />
-                <Text variant="bodyStrong" className="text-xs text-amber-900 font-bold">
+              <View className="flex-row items-center bg-amber-50 border border-amber-200/90 px-2.5 py-1 rounded-full space-x-1">
+                <Flame size={12} color="#d97706" />
+                <Text variant="bodyStrong" className="text-xs text-amber-900 font-extrabold">
                   {streak}d
                 </Text>
-              </TouchableOpacity>
+              </View>
             )}
 
             <TouchableOpacity
               activeOpacity={0.7}
               onPress={() => router.push("/settings/notifications")}
-              className="w-9 h-9 rounded-full bg-slate-50 items-center justify-center"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 items-center justify-center shadow-2xs"
+              accessibilityLabel="Notifications"
             >
-              <Bell size={16} color="#475569" />
+              <Bell size={16} color="#334155" />
+            </TouchableOpacity>
+
+            {/* Small Profile / Avatar Affordance */}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => router.push("/(tabs)/profile")}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="w-9 h-9 rounded-xl bg-brand-100 border border-brand-200 items-center justify-center shadow-2xs"
+              accessibilityLabel="Go to Profile"
+            >
+              <Text className="text-xs font-black text-brand-700">
+                {(formattedName || "A").slice(0, 2).toUpperCase()}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* 2. Personalized Greeting & Target Exam Switcher */}
-        <View className="px-6 pt-3 pb-5">
-          <Text variant="caption" className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        {/* 2. GREETING & REFINED TARGET EXAM SELECTOR */}
+        <View className="px-5 pt-4 pb-4">
+          <Text variant="caption" className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
             {greeting}
           </Text>
-          <Text variant="display" className="text-2xl font-bold tracking-tight text-slate-900 mt-0.5" numberOfLines={1}>
+          <Text variant="display" className="text-2xl font-black tracking-tight text-slate-900 mt-0.5" numberOfLines={1}>
             {formattedName}
           </Text>
 
+          {/* Refined Selector Pill: [ 🎯 SSC CGL  +1 more ▾ ] */}
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => {
@@ -475,169 +524,213 @@ export default function HomeScreen() {
                 router.push("/(onboarding)/target-exams");
               }
             }}
-            className="flex-row items-center space-x-1.5 mt-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200/80 self-start"
+            className="flex-row items-center space-x-2 mt-2.5 bg-brand-50/70 border border-brand-200/80 px-3.5 py-1.5 rounded-full self-start shadow-2xs"
           >
             <Target size={13} color="#4f46e5" />
-            <Text variant="caption" className="text-xs font-semibold text-slate-800" numberOfLines={1}>
+            <Text variant="caption" className="text-xs font-black text-brand-900 max-w-[200px]" numberOfLines={1}>
               {targetExamName}
             </Text>
             {additionalExamsCount > 0 ? (
-              <View className="flex-row items-center space-x-0.5 ml-0.5">
-                <Text variant="micro" className="text-[10px] text-slate-500 font-bold">
+              <View className="bg-brand-200/70 px-1.5 py-0.5 rounded-md">
+                <Text variant="micro" className="text-[10px] text-brand-800 font-black">
                   +{additionalExamsCount}
                 </Text>
-                <ChevronDown size={12} color="#64748b" />
               </View>
-            ) : (
-              <ChevronRight size={12} color="#94a3b8" />
-            )}
+            ) : null}
+            <ChevronDown size={13} color="#4f46e5" />
           </TouchableOpacity>
         </View>
 
-        <View className="h-[1px] bg-slate-100 mx-6 mb-6" />
+        {/* SECTION DIVIDER */}
+        <View className="h-[1px] bg-slate-100 mx-5 mb-5" />
 
-        <View className="px-6 space-y-7">
-          {/* 3. Today Focus */}
-          <View className="space-y-3">
-            <View className="flex-row items-center justify-between">
-              <Text variant="micro" className="text-[11px] font-bold text-brand-600 tracking-wider">
-                YOUR FOCUS TODAY
-              </Text>
-              <Text variant="micro" className="text-slate-400 font-medium">
-                {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
-              </Text>
-            </View>
+        {/* CONTENT SECTIONS */}
+        <View className="px-5 space-y-5">
+          {/* 3. TODAY FOCUS HERO */}
+          <View>
+            <SectionHeader
+              title="YOUR FOCUS TODAY"
+              rightElement={
+                <Text className="text-slate-400 font-bold uppercase tracking-wider text-[11px]">
+                  {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+                </Text>
+              }
+            />
 
             {loadingTests || loadingExams ? (
-              <Skeleton height={140} borderRadius={20} />
+              <Skeleton height={150} borderRadius={18} />
             ) : (
-              <View className="bg-slate-50/70 rounded-2xl p-5 border border-slate-100/90 space-y-4">
-                <View className="space-y-1">
-                  <View className="flex-row items-center justify-between">
-                    <Text variant="caption" className="text-xs font-semibold text-brand-700">
+              <View className="bg-brand-50/70 rounded-2xl p-5 border border-brand-200 space-y-4 shadow-xs">
+                {/* Top Row: Exam Badge + Status Badge */}
+                <View className="flex-row items-center justify-between">
+                  <View className="bg-brand-100/90 border border-brand-200 px-2.5 py-1 rounded-lg">
+                    <Text className="text-[11px] font-black text-brand-900 uppercase tracking-wide max-w-[200px]" numberOfLines={1}>
                       {focusItem.examName}
                     </Text>
-                    <Badge label={focusItem.badge} variant="brand" />
                   </View>
+                  <Badge label={focusItem.badge} variant={focusItem.badgeVariant} />
+                </View>
 
-                  <Text variant="h2" className="text-lg font-bold text-slate-900 leading-snug">
-                    {focusItem.title}
-                  </Text>
+                {/* Title */}
+                <Text variant="h2" className="text-xl font-black text-slate-900 leading-snug tracking-tight">
+                  {focusItem.title}
+                </Text>
 
-                  <Text variant="caption" className="text-xs text-slate-500 leading-relaxed">
-                    {focusItem.subtitle}
+                {/* Metadata Row */}
+                <View className="space-y-1">
+                  <View className="flex-row items-center space-x-1.5">
+                    <Clock size={13} color="#475569" />
+                    <Text variant="caption" className="text-xs text-slate-700 font-bold">
+                      {focusItem.subtitle}
+                    </Text>
+                  </View>
+                  <Text variant="micro" className="text-[11px] text-slate-500 font-medium pl-4">
+                    {focusItem.metaText}
                   </Text>
                 </View>
 
-                <Button
-                  variant="primary"
-                  size="md"
-                  title={focusItem.actionTitle}
+                {/* Dominant Primary CTA Button */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
                   onPress={focusItem.onPress}
-                />
+                  className="bg-brand-600 active:bg-brand-700 py-3.5 px-4 rounded-xl flex-row items-center justify-center space-x-2 shadow-sm"
+                >
+                  <Text className="text-white text-sm font-black tracking-wide">
+                    {focusItem.actionTitle}
+                  </Text>
+                  <ArrowRight size={16} color="#ffffff" />
+                </TouchableOpacity>
               </View>
             )}
           </View>
 
-          {/* 4. Your Preparation */}
-          <View className="space-y-2.5">
-            <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-              YOUR PREPARATION
-            </Text>
+          {/* 4. YOUR PREPARATION */}
+          <View>
+            <SectionHeader title="YOUR PREPARATION" />
 
             {hasActivity ? (
-              <View className="bg-white rounded-2xl p-4 border border-slate-100 flex-row justify-between">
-                <View className="items-center flex-1">
-                  <Text variant="caption" className="text-[11px] text-slate-400">
-                    Tests Done
-                  </Text>
-                  <Text variant="display" className="text-xl font-bold text-slate-900 mt-1">
+              <View className="flex-row space-x-2.5">
+                {/* Tests Done */}
+                <View className="flex-1 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                  <View className="w-6 h-6 rounded-md bg-brand-100/70 items-center justify-center mb-0.5">
+                    <BarChart3 size={13} color="#4f46e5" />
+                  </View>
+                  <Text variant="display" className="text-lg font-black text-slate-900 tracking-tight">
                     {perfSummary?.total_tests_completed || (latestCompletedAttempt ? 1 : 0)}
                   </Text>
-                </View>
-                <View className="items-center flex-1 border-x border-slate-100">
-                  <Text variant="caption" className="text-[11px] text-slate-400">
-                    Accuracy
+                  <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                    Tests
                   </Text>
-                  <Text variant="display" className="text-xl font-bold text-emerald-600 mt-1">
+                </View>
+
+                {/* Accuracy */}
+                <View className="flex-1 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                  <View className="w-6 h-6 rounded-md bg-emerald-100/70 items-center justify-center mb-0.5">
+                    <Award size={13} color="#059669" />
+                  </View>
+                  <Text variant="display" className="text-lg font-black text-emerald-600 tracking-tight">
                     {perfSummary?.overall_accuracy
-                      ? perfSummary.overall_accuracy + "%"
+                      ? `${perfSummary.overall_accuracy}%`
                       : latestCompletedAttempt?.accuracy
-                      ? latestCompletedAttempt.accuracy + "%"
+                      ? `${latestCompletedAttempt.accuracy}%`
                       : "—"}
                   </Text>
-                </View>
-                <View className="items-center flex-1">
-                  <Text variant="caption" className="text-[11px] text-slate-400">
-                    Streak
+                  <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                    Accuracy
                   </Text>
-                  <Text variant="display" className="text-xl font-bold text-amber-600 mt-1">
+                </View>
+
+                {/* Streak */}
+                <View className="flex-1 bg-slate-50/80 p-3 rounded-2xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                  <View className="w-6 h-6 rounded-md bg-amber-100/70 items-center justify-center mb-0.5">
+                    <Flame size={13} color="#d97706" />
+                  </View>
+                  <Text variant="display" className="text-lg font-black text-amber-600 tracking-tight">
                     {streak}d
+                  </Text>
+                  <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                    Streak
                   </Text>
                 </View>
               </View>
             ) : (
-              <View className="bg-slate-50/60 rounded-2xl p-4 border border-slate-100 flex-row items-center space-x-3">
-                <View className="w-9 h-9 rounded-xl bg-brand-50 items-center justify-center">
-                  <Award size={18} color="#4f46e5" />
+              <View className="bg-slate-50/90 rounded-2xl p-4.5 border border-slate-200/80 space-y-3 shadow-2xs">
+                <View className="flex-row items-center space-x-3">
+                  <View className="w-10 h-10 rounded-xl bg-brand-50 border border-brand-100 items-center justify-center">
+                    <Award size={20} color="#4f46e5" />
+                  </View>
+                  <View className="flex-1">
+                    <Text variant="bodyStrong" className="text-sm font-black text-slate-900">
+                      Start your preparation
+                    </Text>
+                    <Text variant="caption" className="text-xs text-slate-500 font-medium">
+                      Take your first mock test to unlock:
+                    </Text>
+                  </View>
                 </View>
-                <View className="flex-1 space-y-0.5">
-                  <Text variant="bodyStrong" className="text-xs font-semibold text-slate-900">
-                    Your preparation starts today.
-                  </Text>
-                  <Text variant="caption" className="text-[11px] text-slate-500 leading-snug">
-                    Take your first mock test to unlock accuracy insights, score trends, and personalized recommendations.
-                  </Text>
+
+                <View className="pl-2 space-y-1.5 pt-1 border-t border-slate-200/60">
+                  <View className="flex-row items-center space-x-2">
+                    <Text className="text-brand-600 font-bold text-xs">✓</Text>
+                    <Text variant="caption" className="text-xs text-slate-700 font-semibold">
+                      Accuracy insights & score trends
+                    </Text>
+                  </View>
+                  <View className="flex-row items-center space-x-2">
+                    <Text className="text-brand-600 font-bold text-xs">✓</Text>
+                    <Text variant="caption" className="text-xs text-slate-700 font-semibold">
+                      Subject-level strengths & diagnostics
+                    </Text>
+                  </View>
+                  <View className="flex-row items-center space-x-2">
+                    <Text className="text-brand-600 font-bold text-xs">✓</Text>
+                    <Text variant="caption" className="text-xs text-slate-700 font-semibold">
+                      Personalized study recommendations
+                    </Text>
+                  </View>
                 </View>
               </View>
             )}
           </View>
 
-          {/* 5. Continue Studying */}
+          {/* 5. CONTINUE STUDYING */}
           {latestCompletedAttempt && !relevantInProgressAttempt && (
             <View className="space-y-2.5">
-              <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                CONTINUE STUDYING
-              </Text>
+              <SectionHeader title="CONTINUE STUDYING" />
 
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() =>
-                  router.push("/mock-tests/" + latestCompletedAttempt.test_id + "/result/" + latestCompletedAttempt.id)
+                  router.push(`/mock-tests/${latestCompletedAttempt.test_id}/result/${latestCompletedAttempt.id}`)
                 }
-                className="bg-white rounded-2xl p-4 border border-slate-100 flex-row items-center justify-between"
+                className="bg-white rounded-2xl p-4 border border-slate-100 flex-row items-center justify-between shadow-xs"
               >
                 <View className="flex-1 pr-3 space-y-1">
                   <View className="flex-row items-center space-x-1.5">
-                    <CheckCircle2 size={12} color="#059669" />
-                    <Text variant="micro" className="text-emerald-700 font-bold">
+                    <CheckCircle2 size={13} color="#059669" />
+                    <Text variant="micro" className="text-emerald-700 font-extrabold">
                       Completed Attempt
                     </Text>
                   </View>
-                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold" numberOfLines={1}>
+                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-bold" numberOfLines={1}>
                     {latestCompletedAttempt.mock_test?.title || "Recent CBT Attempt"}
                   </Text>
-                  <Text variant="caption" className="text-xs text-slate-400">
+                  <Text variant="caption" className="text-xs text-slate-400 font-medium">
                     Score: {latestCompletedAttempt.score} marks • Accuracy: {latestCompletedAttempt.accuracy}%
                   </Text>
                 </View>
-                <ChevronRight size={18} color="#94a3b8" />
+                <ChevronRight size={16} color="#94a3b8" />
               </TouchableOpacity>
             </View>
           )}
 
-          {/* 6. Recommended For You */}
-          <View className="space-y-3">
-            <View className="flex-row items-center justify-between">
-              <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                RECOMMENDED FOR YOU
-              </Text>
-              <TouchableOpacity onPress={() => router.push("/(tabs)/mock-tests")}>
-                <Text variant="micro" className="text-brand-600 font-bold">
-                  All Mocks →
-                </Text>
-              </TouchableOpacity>
-            </View>
+          {/* 6. RECOMMENDED FOR YOU */}
+          <View>
+            <SectionHeader
+              title="RECOMMENDED FOR YOU"
+              actionText="SEE ALL →"
+              onAction={() => router.push("/(tabs)/mock-tests")}
+            />
 
             {loadingTests ? (
               <View className="space-y-2">
@@ -645,22 +738,26 @@ export default function HomeScreen() {
                 <Skeleton height={60} borderRadius={16} />
               </View>
             ) : recommendedTests.length > 0 ? (
-              <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+              <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden shadow-xs">
                 {recommendedTests.map((test) => (
                   <TouchableOpacity
                     key={test.id}
                     activeOpacity={0.7}
-                    onPress={() => router.push("/mock-tests/" + test.id)}
-                    className="p-4 flex-row items-center justify-between"
+                    onPress={() => router.push(`/mock-tests/${test.id}`)}
+                    className="p-3.5 flex-row items-center justify-between"
                   >
                     <View className="flex-1 pr-3 space-y-1">
-                      <View className="flex-row items-center space-x-1.5">
-                        <Badge label={test.exam?.name || targetExamName} variant="brand" />
-                        <Text variant="caption" className="text-[11px] text-slate-400">
-                          {test.duration_minutes} mins • {test.total_marks} marks
+                      <View className="flex-row items-center space-x-2">
+                        <View className="bg-brand-50 border border-brand-200/80 px-2 py-0.5 rounded-md">
+                          <Text className="text-[10px] font-black text-brand-800 uppercase max-w-[140px]" numberOfLines={1}>
+                            {test.exam?.name || targetExamName}
+                          </Text>
+                        </View>
+                        <Text variant="caption" className="text-[11px] text-slate-500 font-semibold">
+                          {test.duration_minutes} min • {test.total_marks} marks
                         </Text>
                       </View>
-                      <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold" numberOfLines={1}>
+                      <Text variant="bodyStrong" className="text-sm text-slate-900 font-bold" numberOfLines={1}>
                         {test.title}
                       </Text>
                     </View>
@@ -682,71 +779,84 @@ export default function HomeScreen() {
             )}
           </View>
 
-          {/* 7. Daily Current Affairs */}
+          {/* 7. DAILY CURRENT AFFAIRS */}
           {todayCA && (
-            <View className="space-y-2.5">
-              <View className="flex-row items-center justify-between">
-                <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                  DAILY CURRENT AFFAIRS
-                </Text>
-                <TouchableOpacity onPress={() => router.push("/(tabs)/current-affairs")}>
-                  <Text variant="micro" className="text-brand-600 font-bold">
-                    Open Hub →
-                  </Text>
-                </TouchableOpacity>
-              </View>
+            <View>
+              <SectionHeader
+                title="DAILY CURRENT AFFAIRS"
+                actionText="OPEN HUB →"
+                onAction={() => router.push("/(tabs)/current-affairs")}
+              />
 
-              <View className="bg-white rounded-2xl p-4 border border-slate-100 flex-row items-center justify-between">
-                <View className="flex-1 pr-3 space-y-1">
-                  <Text variant="caption" className="text-[11px] font-medium text-slate-400">
-                    Edition: {formatIndianDate(todayCA.date)}
-                  </Text>
-                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold" numberOfLines={2}>
+              <View className="bg-white rounded-2xl p-4.5 border border-amber-200/90 space-y-3 shadow-xs">
+                {/* Edition & Drill Pill */}
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center space-x-1.5">
+                    <Zap size={14} color="#d97706" />
+                    <Text className="text-xs font-black text-amber-700 tracking-wider uppercase">
+                      Edition • {formatIndianDate(todayCA.date)}
+                    </Text>
+                  </View>
+
+                  {todayCA.quiz_available && (
+                    <View className="bg-amber-100 border border-amber-300/80 px-2 py-0.5 rounded-full">
+                      <Text className="text-[10px] text-amber-900 font-black">
+                        10-Q DRILL
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Article Headline & Summary */}
+                <View className="space-y-0.5">
+                  <Text variant="bodyStrong" className="text-base text-slate-900 font-black" numberOfLines={2}>
                     {todayCA.title}
+                  </Text>
+                  <Text variant="caption" className="text-xs text-slate-500 font-medium">
+                    Daily exam-relevant current affairs & editorial summary
                   </Text>
                 </View>
 
-                {todayCA.quiz_available && (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => router.push("/current-affairs/quiz/" + todayCA.date)}
-                    className="bg-brand-50 px-3 py-2 rounded-xl flex-row items-center space-x-1 border border-brand-100"
-                  >
-                    <Zap size={13} color="#4f46e5" />
-                    <Text variant="bodyStrong" className="text-xs text-brand-700 font-bold">
-                      10-Q Drill
-                    </Text>
-                  </TouchableOpacity>
-                )}
+                {/* Action CTA Button */}
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    if (todayCA.quiz_available) {
+                      router.push(`/current-affairs/quiz/${todayCA.date}`);
+                    } else {
+                      router.push("/(tabs)/current-affairs");
+                    }
+                  }}
+                  className="bg-amber-500 active:bg-amber-600 py-2.5 px-4 rounded-xl flex-row items-center justify-center space-x-1.5 shadow-2xs"
+                >
+                  <Text className="text-slate-950 text-xs font-black tracking-wide">
+                    Start 10-Q Drill →
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
           )}
 
-          {/* 8. Upcoming & Deadlines */}
-          <View className="space-y-3">
-            <View className="flex-row items-center justify-between">
-              <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                UPCOMING & DEADLINES
-              </Text>
-              <TouchableOpacity onPress={() => router.push("/(tabs)/live-forms")}>
-                <Text variant="micro" className="text-brand-600 font-bold">
-                  All Forms →
-                </Text>
-              </TouchableOpacity>
-            </View>
+          {/* 8. UPCOMING & DEADLINES */}
+          <View className="space-y-2.5">
+            <SectionHeader
+              title="UPCOMING & DEADLINES"
+              actionText="ALL FORMS →"
+              onAction={() => router.push("/(tabs)/live-forms")}
+            />
 
             {loadingForms ? (
               <Skeleton height={70} borderRadius={16} />
             ) : relevantLiveForms.length > 0 ? (
-              <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+              <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden shadow-xs">
                 {relevantLiveForms.map((form) => {
                   const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
                   return (
                     <TouchableOpacity
                       key={form.id}
                       activeOpacity={0.7}
-                      onPress={() => router.push("/live-forms/" + form.slug)}
-                      className="p-4 flex-row items-center justify-between"
+                      onPress={() => router.push(`/live-forms/${form.slug}`)}
+                      className="p-3.5 flex-row items-center justify-between"
                     >
                       <View className="flex-1 pr-3 space-y-1">
                         <View className="flex-row items-center space-x-1.5">
@@ -755,10 +865,10 @@ export default function HomeScreen() {
                             <Badge label={deadline.timeRemainingText} variant="rose" dot />
                           )}
                         </View>
-                        <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold" numberOfLines={1}>
+                        <Text variant="bodyStrong" className="text-sm text-slate-900 font-bold" numberOfLines={1}>
                           {form.title}
                         </Text>
-                        <Text variant="caption" className="text-xs text-slate-400">
+                        <Text variant="caption" className="text-xs text-slate-400 font-medium">
                           {form.vacancies || "Official Posts"} • Closes {formatIndianDate(form.application_last_date)}
                         </Text>
                       </View>
@@ -769,7 +879,7 @@ export default function HomeScreen() {
               </View>
             ) : (
               <View className="bg-slate-50/70 rounded-2xl p-4 border border-slate-100 items-center">
-                <Text variant="caption" className="text-xs text-slate-500 text-center">
+                <Text variant="caption" className="text-xs text-slate-500 text-center font-medium">
                   No upcoming deadlines for your selected exams.
                 </Text>
               </View>
@@ -778,7 +888,14 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* Multi-Exam Switcher Modal */}
+      {/* HAMBURGER NAVIGATION DRAWER */}
+      <NavDrawer
+        isOpen={showDrawer}
+        onClose={() => setShowDrawer(false)}
+        activeRoute="home"
+      />
+
+      {/* MULTI-EXAM SWITCHER MODAL */}
       {showExamModal && (
         <Modal
           visible={showExamModal}
@@ -786,14 +903,14 @@ export default function HomeScreen() {
           animationType="fade"
           onRequestClose={() => setShowExamModal(false)}
         >
-          <View className="flex-1 bg-slate-900/40 justify-end">
+          <View className="flex-1 bg-slate-950/50 justify-end">
             <View className="bg-white rounded-t-3xl p-6 space-y-4">
               <View className="flex-row items-center justify-between">
                 <View>
-                  <Text variant="h2" className="text-lg font-bold text-slate-900">
+                  <Text variant="h2" className="text-lg font-black text-slate-900">
                     Switch Active Target Exam
                   </Text>
-                  <Text variant="caption" className="text-xs text-slate-500">
+                  <Text variant="caption" className="text-xs text-slate-500 font-medium">
                     Choose which exam to feature on your Home dashboard
                   </Text>
                 </View>
@@ -817,7 +934,7 @@ export default function HomeScreen() {
                         setShowExamModal(false);
                       }}
                       className={"p-3.5 rounded-2xl border flex-row items-center justify-between " + (
-                        isCurrent ? "bg-brand-50/70 border-brand-200" : "bg-white border-slate-100"
+                        isCurrent ? "bg-brand-50/80 border-brand-200" : "bg-white border-slate-100"
                       )}
                     >
                       <View className="flex-row items-center space-x-2.5">

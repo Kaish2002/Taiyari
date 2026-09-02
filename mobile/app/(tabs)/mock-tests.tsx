@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { formatIndianDate } from "@shared/utils/deadlineHelper";
@@ -205,7 +206,7 @@ export default function MockTestsScreen() {
             </Text>
             <View className="flex-row items-center space-x-1.5 mt-0.5">
               <Target size={13} color="#4f46e5" />
-              <Text variant="caption" className="text-xs font-semibold text-slate-600" numberOfLines={1}>
+              <Text variant="caption" className="text-xs font-semibold text-slate-600 max-w-[200px]" numberOfLines={1}>
                 {targetExamName}
               </Text>
               {additionalCount > 0 && (
@@ -277,9 +278,7 @@ export default function MockTestsScreen() {
              ===================================================================== */}
           {activeAttempt && (
             <View className="space-y-2">
-              <Text variant="micro" className="text-[11px] font-bold text-brand-600 tracking-wider">
-                ACTIVE CBT SESSION
-              </Text>
+              <SectionHeader title="ACTIVE CBT SESSION" />
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() =>
@@ -288,24 +287,24 @@ export default function MockTestsScreen() {
                     params: { testId: activeAttempt.test_id, attemptId: activeAttempt.id }
                   })
                 }
-                className="bg-white rounded-2xl p-4 border border-brand-200 flex-row items-center justify-between"
+                className="bg-brand-50/60 rounded-2xl p-4 border border-brand-200/90 flex-row items-center justify-between shadow-xs"
               >
                 <View className="flex-1 pr-3 space-y-1">
                   <View className="flex-row items-center space-x-1.5">
                     <Clock size={13} color="#4f46e5" />
-                    <Text variant="micro" className="text-brand-600 font-bold">
-                      Session In Progress
+                    <Text variant="micro" className="text-brand-700 font-extrabold">
+                      SESSION IN PROGRESS
                     </Text>
                   </View>
-                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold" numberOfLines={1}>
+                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-bold" numberOfLines={1}>
                     {activeAttempt.mock_test?.title || "Active Examination Session"}
                   </Text>
-                  <Text variant="caption" className="text-xs text-slate-400">
+                  <Text variant="caption" className="text-xs text-slate-500 font-medium">
                     Started {formatIndianDate(activeAttempt.started_at)} • Tap to resume test
                   </Text>
                 </View>
-                <View className="bg-brand-600 px-3 py-1.5 rounded-xl">
-                  <Text variant="micro" className="text-white font-bold">
+                <View className="bg-brand-600 px-3.5 py-2 rounded-xl shadow-xs">
+                  <Text variant="micro" className="text-white font-black tracking-wide">
                     Resume →
                   </Text>
                 </View>
@@ -317,14 +316,14 @@ export default function MockTestsScreen() {
               3. MOCK TESTS LIST (Strictly Target-Exam Filtered)
              ===================================================================== */}
           <View className="space-y-3">
-            <View className="flex-row items-center justify-between">
-              <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                EXAMINATION CATALOG
-              </Text>
-              <Text variant="micro" className="text-slate-400 font-medium">
-                {displayTests.length} test{displayTests.length !== 1 ? "s" : ""}
-              </Text>
-            </View>
+            <SectionHeader
+              title="EXAMINATION CATALOG"
+              rightElement={
+                <Text variant="micro" className="text-slate-400 font-semibold text-[11px]">
+                  {displayTests.length} test{displayTests.length !== 1 ? "s" : ""}
+                </Text>
+              }
+            />
 
             {loadingTests ? (
               <View className="space-y-3">

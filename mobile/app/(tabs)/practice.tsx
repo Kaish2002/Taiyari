@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { PYQPaper, PracticeSet } from "@shared/types";
@@ -179,7 +180,7 @@ export default function PracticeScreen() {
             </Text>
             <View className="flex-row items-center space-x-1.5 mt-0.5">
               <Target size={13} color="#4f46e5" />
-              <Text variant="caption" className="text-xs font-semibold text-slate-600" numberOfLines={1}>
+              <Text variant="caption" className="text-xs font-semibold text-slate-600 max-w-[200px]" numberOfLines={1}>
                 {targetExamName}
               </Text>
               {additionalCount > 0 && (
@@ -307,14 +308,14 @@ export default function PracticeScreen() {
              ===================================================================== */}
           {activeSegment === "drills" && (
             <View className="space-y-3">
-              <View className="flex-row items-center justify-between">
-                <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-                  SYLLABUS TOPIC DRILLS
-                </Text>
-                <Text variant="micro" className="text-slate-400 font-medium">
-                  {filteredDrills.length} set{filteredDrills.length !== 1 ? "s" : ""}
-                </Text>
-              </View>
+              <SectionHeader
+                title="SYLLABUS TOPIC DRILLS"
+                rightElement={
+                  <Text variant="micro" className="text-slate-400 font-semibold text-[11px]">
+                    {filteredDrills.length} set{filteredDrills.length !== 1 ? "s" : ""}
+                  </Text>
+                }
+              />
 
               {loadingSets ? (
                 <View className="space-y-3">

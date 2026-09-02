@@ -7,6 +7,7 @@ import { Text } from "@/components/ui/Text";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useExamNames } from "@/hooks/useExamNames";
 import { supabase } from "@/lib/supabase";
@@ -27,8 +28,7 @@ import {
   BookOpen,
   Layers,
   HelpCircle,
-  Info,
-  Compass
+  Info
 } from "lucide-react-native";
 
 export default function ProfileScreen() {
@@ -69,8 +69,8 @@ export default function ProfileScreen() {
 
   const handleHelp = () => {
     Alert.alert(
-      "Help & Support",
-      "Need help with your preparation or technical support?\n\nReach our support desk at support@taiyaribook.com or visit our student portal.",
+      "Help & Student Support",
+      "Need help with your preparation or technical support?\n\nReach our student support desk at support@taiyaribook.com or visit our portal.",
       [{ text: "OK" }]
     );
   };
@@ -99,58 +99,58 @@ export default function ProfileScreen() {
       {/* 1. Header */}
       <View className="px-5 pt-3 pb-3 bg-white border-b border-slate-100 flex-row items-center justify-between">
         <View>
-          <Text variant="h1" className="text-2xl font-bold text-slate-900">
+          <Text variant="h1" className="text-2xl font-black text-slate-900 tracking-tight">
             Profile
           </Text>
-          <Text variant="caption" className="text-xs text-slate-500">
+          <Text variant="caption" className="text-xs font-semibold text-slate-500">
             Preparation Command Center
           </Text>
         </View>
 
-        <View className="w-9 h-9 rounded-xl bg-brand-50 items-center justify-center">
+        <View className="w-9 h-9 rounded-xl bg-brand-50 border border-brand-100/60 items-center justify-center shadow-2xs">
           <User size={18} color="#4f46e5" />
         </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, paddingBottom: 50 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 36 }}
       >
-        <View className="space-y-6">
+        <View className="space-y-4">
           {/* =====================================================================
-              2. STUDENT PROFILE HEADER CARD
+              2. STUDENT PROFILE HERO CARD
              ===================================================================== */}
           {user ? (
-            <Card className="p-5 bg-white border-slate-100 space-y-4">
+            <Card className="p-4 bg-white border-slate-100 space-y-3.5 shadow-xs">
               <View className="flex-row items-center space-x-3.5">
                 <View className="w-13 h-13 rounded-2xl bg-brand-600 items-center justify-center shadow-xs">
-                  <Text variant="h2" className="text-white text-lg font-bold">
+                  <Text variant="h2" className="text-white text-lg font-black">
                     {(formattedName || "A").slice(0, 1).toUpperCase()}
                   </Text>
                 </View>
 
                 <View className="flex-1 space-y-0.5">
                   <View className="flex-row items-center space-x-1.5">
-                    <Text variant="bodyStrong" className="text-base text-slate-900 font-bold" numberOfLines={1}>
+                    <Text variant="bodyStrong" className="text-base text-slate-900 font-black" numberOfLines={1}>
                       {formattedName}
                     </Text>
-                    <ShieldCheck size={16} color="#4f46e5" />
+                    <ShieldCheck size={15} color="#4f46e5" />
                   </View>
-                  <Text variant="caption" className="text-xs text-slate-500" numberOfLines={1}>
+                  <Text variant="caption" className="text-xs text-slate-500 font-medium" numberOfLines={1}>
                     {user.email}
                   </Text>
                 </View>
               </View>
 
-              {/* Target Exams Pill Container */}
-              <View className="pt-3 border-t border-slate-100 space-y-2">
+              {/* Target Goals Container */}
+              <View className="pt-3 border-t border-slate-100 space-y-1.5">
                 <View className="flex-row items-center justify-between">
-                  <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
+                  <Text variant="micro" className="text-[10px] font-black text-slate-400 tracking-wider uppercase">
                     TARGET EXAMS ({targetExams.length})
                   </Text>
                   <TouchableOpacity onPress={() => router.push("/(onboarding)/target-exams")}>
-                    <Text variant="micro" className="text-brand-600 font-bold">
-                      Edit Goals →
+                    <Text variant="micro" className="text-[10px] text-brand-600 font-black tracking-wider uppercase">
+                      EDIT GOALS →
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -167,11 +167,11 @@ export default function ProfileScreen() {
               </View>
             </Card>
           ) : (
-            <Card className="p-5 bg-white border-slate-100 space-y-3 items-center text-center">
-              <View className="w-12 h-12 rounded-2xl bg-brand-50 items-center justify-center">
-                <User size={22} color="#4f46e5" />
+            <Card className="p-4.5 bg-white border-slate-100 space-y-3 items-center text-center shadow-xs">
+              <View className="w-11 h-11 rounded-2xl bg-brand-50 items-center justify-center">
+                <User size={20} color="#4f46e5" />
               </View>
-              <Text variant="h2" className="text-center font-bold text-base">
+              <Text variant="h2" className="text-center font-bold text-base text-slate-900">
                 Guest Mode
               </Text>
               <Text variant="caption" className="text-center text-xs text-slate-500 max-w-xs leading-relaxed">
@@ -187,230 +187,210 @@ export default function ProfileScreen() {
           )}
 
           {/* =====================================================================
-              3. PREPARATION (METRICS GRID)
+              3. PREPARATION PROGRESS (DASHBOARD TILES)
              ===================================================================== */}
-          <View className="space-y-2.5">
-            <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-              PREPARATION PROGRESS
-            </Text>
+          <View className="space-y-2">
+            <SectionHeader title="PREPARATION PROGRESS" />
 
-            <View className="flex-row space-x-2.5">
+            <View className="flex-row space-x-2">
               {/* Tests Done */}
-              <View className="flex-1 bg-white p-3.5 rounded-2xl border border-slate-100 space-y-1">
-                <View className="flex-row items-center justify-between">
-                  <Text variant="micro" className="text-slate-400">
-                    Tests
-                  </Text>
-                  <BarChart3 size={14} color="#4f46e5" />
+              <View className="flex-1 bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                <View className="w-6 h-6 rounded-md bg-brand-100/70 items-center justify-center mb-0.5">
+                  <BarChart3 size={13} color="#4f46e5" />
                 </View>
-                <Text variant="display" className="text-xl font-bold text-slate-900">
+                <Text variant="display" className="text-base font-black text-slate-900 tracking-tight">
                   {performance?.total_tests_completed || 0}
                 </Text>
-                <Text variant="caption" className="text-[10px] text-slate-400">
-                  CBT mocks
+                <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                  Tests
                 </Text>
               </View>
 
               {/* Accuracy */}
-              <View className="flex-1 bg-white p-3.5 rounded-2xl border border-slate-100 space-y-1">
-                <View className="flex-row items-center justify-between">
-                  <Text variant="micro" className="text-slate-400">
-                    Accuracy
-                  </Text>
-                  <Award size={14} color="#059669" />
+              <View className="flex-1 bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                <View className="w-6 h-6 rounded-md bg-emerald-100/70 items-center justify-center mb-0.5">
+                  <Award size={13} color="#059669" />
                 </View>
-                <Text variant="display" className="text-xl font-bold text-emerald-600">
+                <Text variant="display" className="text-base font-black text-emerald-600 tracking-tight">
                   {performance?.overall_accuracy ? `${performance.overall_accuracy}%` : "—"}
                 </Text>
-                <Text variant="caption" className="text-[10px] text-slate-400">
-                  Overall
+                <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                  Accuracy
                 </Text>
               </View>
 
               {/* Streak */}
-              <View className="flex-1 bg-white p-3.5 rounded-2xl border border-slate-100 space-y-1">
-                <View className="flex-row items-center justify-between">
-                  <Text variant="micro" className="text-slate-400">
-                    Streak
-                  </Text>
-                  <Flame size={14} color="#d97706" />
+              <View className="flex-1 bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                <View className="w-6 h-6 rounded-md bg-amber-100/70 items-center justify-center mb-0.5">
+                  <Flame size={13} color="#d97706" />
                 </View>
-                <Text variant="display" className="text-xl font-bold text-amber-600">
+                <Text variant="display" className="text-base font-black text-amber-600 tracking-tight">
                   {streak}d
                 </Text>
-                <Text variant="caption" className="text-[10px] text-slate-400">
-                  Days
+                <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                  Streak
                 </Text>
               </View>
 
-              {/* Questions */}
-              <View className="flex-1 bg-white p-3.5 rounded-2xl border border-slate-100 space-y-1">
-                <View className="flex-row items-center justify-between">
-                  <Text variant="micro" className="text-slate-400">
-                    MCQs
-                  </Text>
-                  <Zap size={14} color="#6366f1" />
+              {/* MCQs */}
+              <View className="flex-1 bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/70 items-center space-y-0.5 shadow-2xs">
+                <View className="w-6 h-6 rounded-md bg-indigo-100/70 items-center justify-center mb-0.5">
+                  <Zap size={13} color="#6366f1" />
                 </View>
-                <Text variant="display" className="text-xl font-bold text-indigo-600">
+                <Text variant="display" className="text-base font-black text-indigo-600 tracking-tight">
                   {performance?.total_questions_attempted || 0}
                 </Text>
-                <Text variant="caption" className="text-[10px] text-slate-400">
-                  Solved
+                <Text variant="caption" className="text-[9.5px] text-slate-400 font-black uppercase tracking-widest">
+                  MCQs
                 </Text>
               </View>
             </View>
           </View>
 
           {/* =====================================================================
-              4. STUDY LIBRARY
+              4. STUDY LIBRARY (GROUPED NAVIGATION CARD)
              ===================================================================== */}
-          <View className="space-y-2.5">
-            <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-              STUDY LIBRARY
-            </Text>
+          <View className="space-y-2">
+            <SectionHeader title="STUDY LIBRARY" />
 
-            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden shadow-xs">
               {/* Previous Year Papers */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/(tabs)/practice")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-brand-50 items-center justify-center">
-                    <BookOpen size={16} color="#4f46e5" />
+                  <View className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 items-center justify-center">
+                    <BookOpen size={15} color="#2563eb" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       Previous Year Papers
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
-                      Official solved exam shifts
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
+                      Official solved exam papers & shifts
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
 
               {/* Full Mock Tests */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/(tabs)/mock-tests")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-indigo-50 items-center justify-center">
-                    <Layers size={16} color="#6366f1" />
+                  <View className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 items-center justify-center">
+                    <Layers size={15} color="#6366f1" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       CBT Mock Tests Hub
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
                       Full-length simulated test papers
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
 
               {/* Daily Current Affairs */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/(tabs)/current-affairs")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-amber-50 items-center justify-center">
-                    <Zap size={16} color="#d97706" />
+                  <View className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100 items-center justify-center">
+                    <Zap size={15} color="#d97706" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       Daily Current Affairs
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
-                      Editorial capsules & 10-Q drills
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
+                      Editorial capsules & 10-Q daily drills
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
 
               {/* Saved Bookmarks */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/bookmarks")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-emerald-50 items-center justify-center">
-                    <Bookmark size={16} color="#059669" />
+                  <View className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 items-center justify-center">
+                    <Bookmark size={15} color="#059669" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       Saved Bookmarks
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
                       Flagged questions & revision items
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
             </View>
           </View>
 
           {/* =====================================================================
-              5. TOOLS & NOTIFICATIONS
+              5. TOOLS & PREFERENCES
              ===================================================================== */}
-          <View className="space-y-2.5">
-            <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-              TOOLS & PREFERENCES
-            </Text>
+          <View className="space-y-2">
+            <SectionHeader title="TOOLS & PREFERENCES" />
 
-            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
-              {/* Notifications */}
+            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden shadow-xs">
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/settings/notifications")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-slate-100 items-center justify-center">
-                    <Bell size={16} color="#475569" />
+                  <View className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center">
+                    <Bell size={15} color="#475569" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       Notification Preferences
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
                       Deadlines, daily CA, streak nudges
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
 
-              {/* Downloads */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={() => router.push("/settings/downloads")}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-slate-100 items-center justify-center">
-                    <FileDown size={16} color="#475569" />
+                  <View className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center">
+                    <FileDown size={15} color="#475569" />
                   </View>
                   <View>
-                    <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                    <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                       Offline Downloads
                     </Text>
-                    <Text variant="caption" className="text-[11px] text-slate-400">
+                    <Text variant="caption" className="text-[10.5px] text-slate-400 font-medium">
                       Downloaded PYQs and question papers
                     </Text>
                   </View>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
             </View>
           </View>
@@ -418,65 +398,64 @@ export default function ProfileScreen() {
           {/* =====================================================================
               6. ACCOUNT & SUPPORT
              ===================================================================== */}
-          <View className="space-y-2.5">
-            <Text variant="micro" className="text-[11px] font-bold text-slate-400 tracking-wider">
-              ACCOUNT & SUPPORT
-            </Text>
+          <View className="space-y-2">
+            <SectionHeader title="ACCOUNT & SUPPORT" />
 
-            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
-              {/* Help & Support */}
+            <View className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden shadow-xs">
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={handleHelp}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-slate-100 items-center justify-center">
-                    <HelpCircle size={16} color="#475569" />
+                  <View className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center">
+                    <HelpCircle size={15} color="#475569" />
                   </View>
-                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                  <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                     Help & Student Support
                   </Text>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
 
-              {/* About TaiyariBook */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 onPress={handleAbout}
-                className="p-3.5 flex-row items-center justify-between"
+                className="py-2.5 px-3.5 flex-row items-center justify-between"
               >
                 <View className="flex-row items-center space-x-3">
-                  <View className="w-8 h-8 rounded-xl bg-slate-100 items-center justify-center">
-                    <Info size={16} color="#475569" />
+                  <View className="w-8 h-8 rounded-lg bg-slate-100 items-center justify-center">
+                    <Info size={15} color="#475569" />
                   </View>
-                  <Text variant="bodyStrong" className="text-sm text-slate-900 font-semibold">
+                  <Text variant="bodyStrong" className="text-[13px] text-slate-900 font-bold">
                     About TaiyariBook
                   </Text>
                 </View>
-                <ChevronRight size={16} color="#94a3b8" />
+                <ChevronRight size={15} color="#94a3b8" />
               </TouchableOpacity>
             </View>
           </View>
 
           {/* =====================================================================
-              7. SIGN OUT ACTION
+              7. SIGN OUT (SEPARATED DESTRUCTIVE ACTION)
              ===================================================================== */}
           {user && (
-            <View className="pt-2">
-              <Button
-                variant="danger"
-                size="md"
-                title="Sign Out"
-                icon={<LogOut size={16} color="#be123c" />}
+            <View className="pt-1">
+              <TouchableOpacity
+                activeOpacity={0.7}
                 onPress={handleSignOut}
-              />
+                className="p-3 rounded-xl bg-white border border-rose-200/80 flex-row items-center justify-center space-x-2 shadow-2xs"
+              >
+                <LogOut size={15} color="#e11d48" />
+                <Text variant="bodyStrong" className="text-xs text-rose-600 font-black tracking-wide">
+                  Sign Out of TaiyariBook
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
 
-          <Text variant="caption" className="text-center text-[11px] text-slate-400 pt-1">
-            TaiyariBook Mobile v1.0.0 • Clean Architecture
+          <Text variant="caption" className="text-center text-[10.5px] text-slate-400 pt-0.5 font-medium">
+            TaiyariBook Mobile v1.0.0 • Preparation Command Center
           </Text>
         </View>
       </ScrollView>

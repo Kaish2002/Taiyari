@@ -7,13 +7,21 @@ export async function GET(request: NextRequest) {
   const redirectParam = requestUrl.searchParams.get('redirect') || requestUrl.searchParams.get('next');
   
   // Resolve destination origin:
-  // 1. If requested on taiyari.in, ensure it stays on https://taiyari.in (never let Vercel x-forwarded-host rewrite it to vercel.app)
-  // 2. Otherwise preserve requestUrl.origin so local development and preview deployments retain their session cookies
+  // Rules:
+  // - localhost -> use localhost origin
+  // - preview deployments -> use preview origin
+  // - production web -> ALWAYS https://taiyari.in (never derive from x-forwarded-host, requestUrl.origin, or vercel.app)
   const requestHost = request.headers.get('host') || requestUrl.host;
-  let origin = requestUrl.origin;
+  const isLocal = requestHost.includes('localhost') || requestHost.includes('127.0.0.1');
+  const isPreview =
+    process.env.VERCEL_ENV === 'preview' ||
+    (requestHost.endsWith('.vercel.app') &&
+      !requestHost.includes('taiyari-kaish2002s-projects') &&
+      !requestHost.includes('taiyari-production'));
 
-  if (requestHost.includes('taiyari.in')) {
-    origin = 'https://taiyari.in';
+  let origin = 'https://taiyari.in';
+  if (isLocal || isPreview) {
+    origin = requestUrl.origin;
   }
 
   if (code) {

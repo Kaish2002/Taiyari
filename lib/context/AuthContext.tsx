@@ -29,14 +29,49 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Canonical origin helper: always preserves the active browser origin to prevent cross-domain PKCE cookie mismatches
+// Canonical origin helper for deterministic OAuth redirect resolution
+// Rules:
+// 1. Localhost -> use localhost origin
+// 2. Vercel preview deployments -> preserve preview origin for PR testing
+// 3. Production web -> ALWAYS https://taiyari.in
+// (Never derive production redirectTo from window.location.origin, x-forwarded-host, or NEXT_PUBLIC_VERCEL_URL)
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    return window.location.origin;
+    const hostname = window.location.hostname;
+    const isLocal =
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.endsWith('.localhost');
+
+    if (isLocal) {
+      return window.location.origin;
+    }
+
+    const isPreview =
+      process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ||
+      (hostname.endsWith('.vercel.app') &&
+        !hostname.includes('taiyari-kaish2002s-projects') &&
+        !hostname.includes('taiyari-production'));
+
+    if (isPreview) {
+      return window.location.origin;
+    }
+
+    // Production web: ALWAYS https://taiyari.in
+    return 'https://taiyari.in';
   }
-  return (process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes('localhost'))
-    ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
-    : 'https://taiyari.in';
+
+  // SSR / Server fallback
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (siteUrl && (siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1'))) {
+    return siteUrl.replace(/\/$/, '');
+  }
+
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' && process.env.NEXT_PUBLIC_VERCEL_URL) {
+    return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
+  }
+
+  return 'https://taiyari.in';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -264,16 +299,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (redirectPath?: string) => {
     try {
+      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
       const origin = getCanonicalOrigin();
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
       const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(target)}`;
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[OAUTH REDIRECT]', {
+          currentOrigin,
+          redirectTo: callbackUrl,
+          hostname,
+        });
+      }
 
       const res = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: callbackUrl,
           queryParams: {
-            access_type: 'offline',
             prompt: 'select_account',
           },
         },

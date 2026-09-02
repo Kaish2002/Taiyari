@@ -1,5 +1,5 @@
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.js
 .yarn/cache
@@ -23,7 +23,12 @@
 *.pem
 scratch_tmp/
 scratch/
+.expo/
 .agents/
+.claude/
+agent/
+__pycache__/
+*.pyc
 
 # debug
 npm-debug.log*

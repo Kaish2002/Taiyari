@@ -35,13 +35,14 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           elevation: 0,
           shadowOpacity: 0,
-          height: Platform.OS === "ios" ? 84 : 62,
-          paddingBottom: Platform.OS === "ios" ? 26 : 8,
-          paddingTop: 8
+          height: Platform.OS === "ios" ? 82 : 60,
+          paddingBottom: Platform.OS === "ios" ? 24 : 7,
+          paddingTop: 6
         },
         tabBarLabelStyle: {
-          fontSize: 10,
-          fontWeight: "600",
+          fontSize: 10.5,
+          fontWeight: "700",
+          letterSpacing: 0.1,
           marginTop: -2
         }
       }}
