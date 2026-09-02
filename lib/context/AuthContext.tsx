@@ -33,23 +33,49 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Rules:
 // 1. Localhost -> use localhost origin
 // 2. Vercel preview deployments -> preserve preview origin for PR testing
-// 3. Production web -> ALWAYS https://taiyari.in
-// (Never derive production redirectTo from window.location.origin, x-forwarded-host, or NEXT_PUBLIC_VERCEL_URL)
+// 3. Production web -> ALWAYS https://www.taiyaribook.in
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    return window.location.origin;
+    const hostname = window.location.hostname;
+    const isLocal =
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.endsWith('.localhost');
+
+    if (isLocal) {
+      return window.location.origin;
+    }
+
+    const isPreview =
+      process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ||
+      (hostname.endsWith('.vercel.app') &&
+        !hostname.includes('taiyari-kaish2002s-projects') &&
+        !hostname.includes('taiyari-production'));
+
+    if (isPreview) {
+      return window.location.origin;
+    }
+
+    // Production web
+    return 'https://www.taiyaribook.in';
   }
 
   // SSR / Server fallback
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '');
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (siteUrl && (siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1'))) {
+    return siteUrl.replace(/\/$/, '');
   }
 
-  if (process.env.NEXT_PUBLIC_VERCEL_URL) {
+  const isPreview =
+    process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ||
+    process.env.VERCEL_ENV === 'preview';
+
+  if (isPreview && process.env.NEXT_PUBLIC_VERCEL_URL) {
     return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
   }
 
-  return 'https://taiyari-kaish2002s-projects.vercel.app';
+  // Production web
+  return 'https://www.taiyaribook.in';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -285,9 +311,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (process.env.NODE_ENV === 'development') {
         console.log('[OAUTH REDIRECT]', {
-          currentOrigin,
+          platform: 'web',
           redirectTo: callbackUrl,
-          hostname,
         });
       }
 

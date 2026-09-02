@@ -13,7 +13,7 @@ interface AuthContextType {
   signUpWithEmail: (email: string, password: string, name: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (userId?: string) => Promise<UserProfile | null>;
   updateTargetExams: (exams: string[]) => Promise<boolean>;
   touchStreak: () => Promise<void>;
 }
@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = async (userId: string): Promise<UserProfile | null> => {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -35,13 +35,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         console.warn("fetchProfile error:", error.message);
-        return;
+        return null;
       }
       if (data) {
-        setProfile(data as UserProfile);
+        const userProfile = data as UserProfile;
+        setProfile(userProfile);
+        return userProfile;
       }
+      return null;
     } catch (err) {
       console.warn("Error fetching profile:", err);
+      return null;
     }
   };
 
@@ -105,7 +109,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = async () => {
     try {
       const redirectUrl = "taiyaribook://auth/callback";
-      console.log("[TAIYARI OAUTH] USING MOBILE REDIRECT:", redirectUrl);
+
+      if (__DEV__) {
+        console.log("[OAUTH REDIRECT]", {
+          platform: "native",
+          redirectTo: redirectUrl,
+        });
+      }
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -124,7 +134,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const sanitizedUrl = data.url
           .replace(/code_challenge=[^&]+/, "code_challenge=REDACTED")
           .replace(/state=[^&]+/, "state=REDACTED");
-        console.log("[TAIYARI OAUTH] RETURNED SUPABASE URL:", sanitizedUrl);
+        if (__DEV__) {
+          console.log("[TAIYARI OAUTH] RETURNED SUPABASE URL:", sanitizedUrl);
+        }
         await Linking.openURL(data.url);
       }
       return { error: null };
@@ -140,10 +152,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(null);
   };
 
-  const refreshProfile = async () => {
-    if (session?.user) {
-      await fetchProfile(session.user.id);
+  const refreshProfile = async (userId?: string): Promise<UserProfile | null> => {
+    const id = userId || session?.user?.id;
+    if (id) {
+      return await fetchProfile(id);
     }
+    return null;
   };
 
   const updateTargetExams = async (exams: string[]): Promise<boolean> => {
