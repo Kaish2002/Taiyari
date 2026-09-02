@@ -151,13 +151,15 @@ export function HomeClient() {
   const examMocks = (primaryTargetExam && !isCustomExam)
     ? mockTests.filter((m) => m.exam_id === primaryTargetExam.id || (m.exam && m.exam.id === primaryTargetExam.id))
     : [];
-  const displayMocks = examMocks.length > 0 ? examMocks.slice(0, 3) : mockTests.slice(0, 3);
+  const hasTargetMocks = examMocks.length > 0;
+  const displayMocks = hasTargetMocks ? examMocks.slice(0, 3) : mockTests.slice(0, 3);
 
   // 3. Exam-specific PYQs
   const examPYQs = (primaryTargetExam && !isCustomExam)
     ? pyqQuestions.filter((q) => q.exam_id === primaryTargetExam.id || (q.exam && q.exam.id === primaryTargetExam.id))
     : [];
-  const displayPYQs = examPYQs.length > 0 ? examPYQs.slice(0, 4) : pyqQuestions.slice(0, 4);
+  const hasTargetPYQs = examPYQs.length > 0;
+  const displayPYQs = hasTargetPYQs ? examPYQs.slice(0, 4) : pyqQuestions.slice(0, 4);
 
   // 4. Exam-specific Subjects & Topics
   // Derive syllabus sections dynamically from authoritative active exam_sections table
@@ -165,6 +167,7 @@ export function HomeClient() {
   const targetSections = (primaryTargetExam && !isCustomExam)
     ? examSections.filter((sec) => sec.exam_id === primaryTargetExam.id)
     : [];
+  const hasTargetSections = targetSections.length > 0 || (!isCustomExam && Boolean(primaryTargetExam?.syllabus?.sections && primaryTargetExam.syllabus.sections.length > 0));
 
   if (targetSections.length > 0) {
     examSubjects = targetSections.map((sec) => {
@@ -318,16 +321,16 @@ export function HomeClient() {
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-slate-400">
-                    {heroMockCandidate?.exam?.name || targetExamName}
+                    {heroMockCandidate?.exam?.name || (hasTargetMocks ? targetExamName : 'All-India CBT Mock')}
                   </span>
                 </div>
 
                 <div className="space-y-2">
                   <h2 className="text-xl font-bold text-white">
-                    {heroMockCandidate?.title || `${targetExamName} Full Mock Test #1`}
+                    {heroMockCandidate?.title || (hasTargetMocks ? `${targetExamName} Full Mock Test #1` : 'All-India CBT Mock Test #1')}
                   </h2>
                   <p className="text-xs text-slate-400 line-clamp-2">
-                    {heroMockCandidate?.description || `Simulate official ${targetExamName} with sectional timing, instant scoring, and accurate negative marking.`}
+                    {heroMockCandidate?.description || (hasTargetMocks ? `Simulate official ${targetExamName} with sectional timing, instant scoring, and accurate negative marking.` : 'Simulate official CBT examination patterns with sectional timing, instant scoring, and accurate negative marking.')}
                   </p>
                 </div>
 
@@ -400,17 +403,19 @@ export function HomeClient() {
               <span>Authentic Shift Papers</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              {targetExamName} Previous Year Questions
+              {hasTargetPYQs ? `${targetExamName} Previous Year Questions` : 'Previous Year Questions'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Practice verified shift questions with official answer keys, time tracking, and step-by-step solutions.
+              {hasTargetPYQs
+                ? `Practice verified ${targetExamName} shift questions with official answer keys, time tracking, and step-by-step solutions.`
+                : 'Practice verified shift questions across top competitive exams with official answer keys, time tracking, and step-by-step solutions.'}
             </p>
           </div>
           <Link
-            href={isCustomExam ? '/pyqs' : `/pyqs/practice?exam=${targetExamSlug}`}
+            href={hasTargetPYQs ? `/pyqs/practice?exam=${targetExamSlug}` : '/pyqs'}
             className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700 shrink-0"
           >
-            <span>Practice All {targetExamName} PYQs</span>
+            <span>{hasTargetPYQs ? `Practice All ${targetExamName} PYQs` : 'Practice All PYQs'}</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -431,7 +436,7 @@ export function HomeClient() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-brand-800 bg-brand-50 px-2 py-0.5 rounded-md">
-                      {q.subject?.name || 'General Subject'}
+                      {q.exam?.name ? `${q.exam.name} • ${q.subject?.name || 'PYQ'}` : (q.subject?.name || 'General Subject')}
                     </span>
                     <span className="text-[10px] font-bold text-slate-400">
                       {q.year ? `${q.year} ${q.shift || ''}` : 'Official PYQ'}
@@ -471,10 +476,12 @@ export function HomeClient() {
               <span>Full-Length Simulations</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              {targetExamName} Live Mock Tests
+              {hasTargetMocks ? `${targetExamName} Live Mock Tests` : 'All-India Live Mock Tests'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              CBT testing environment with official negative marking and All-India percentile calculations.
+              {hasTargetMocks
+                ? `CBT testing environment for ${targetExamName} with official negative marking and All-India percentile calculations.`
+                : 'CBT testing environment across top competitive exams with official negative marking and All-India percentile calculations.'}
             </p>
           </div>
           <Link
@@ -502,7 +509,7 @@ export function HomeClient() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">
-                      {test.exam?.name || targetExamName}
+                      {test.exam?.name || (hasTargetMocks ? targetExamName : 'All-India CBT Mock')}
                     </span>
                     <span className="text-xs font-bold text-slate-400">{test.duration_minutes} Mins</span>
                   </div>
@@ -539,14 +546,16 @@ export function HomeClient() {
               <span>Granular Mastery</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              {targetExamName} Subject & Topic Tests
+              {hasTargetSections ? `${targetExamName} Subject & Topic Tests` : 'Subject & Topic Practice Drills'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
-              Strengthen weak concepts with high-yield chapter drills and instant feedback.
+              {hasTargetSections
+                ? `Strengthen weak concepts in ${targetExamName} with high-yield chapter drills and instant feedback.`
+                : 'Strengthen core concepts across Quantitative Aptitude, Reasoning, English, and General Awareness with instant feedback.'}
             </p>
           </div>
           <Link
-            href={isCustomExam ? '/pyqs/practice?mode=adaptive' : `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`}
+            href={hasTargetSections ? `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive` : '/pyqs/practice?mode=adaptive'}
             className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-purple-700 hover:text-purple-800 shrink-0"
           >
             <span>Launch Adaptive Feed</span>
@@ -596,13 +605,15 @@ export function HomeClient() {
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold uppercase tracking-wider">
               <GraduationCap className="w-3.5 h-3.5" />
-              <span>Official Syllabus & Cutoffs</span>
+              <span>{!isCustomExam && primaryTargetExam ? 'Official Syllabus & Cutoffs' : 'Competitive Exam Hubs'}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-              {targetExamName} Exam Hub
+              {!isCustomExam && primaryTargetExam ? `${targetExamName} Exam Hub` : 'Competitive Examinations Hub'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Explore the complete examination pattern, official notification details, tier/stage breakdown, previous year cutoffs, and recommended booklist.
+              {!isCustomExam && primaryTargetExam
+                ? `Explore the complete examination pattern, official notification details, tier/stage breakdown, previous year cutoffs, and recommended booklist for ${targetExamName}.`
+                : 'Explore complete examination patterns, official notification details, tier/stage breakdown, previous year cutoffs, and recommended booklists across top competitive exams.'}
             </p>
           </div>
 
