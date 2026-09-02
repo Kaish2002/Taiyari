@@ -31,38 +31,16 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Canonical origin helper for deterministic OAuth redirect resolution
 // Rules:
-// 1. Localhost -> use localhost origin
-// 2. Vercel preview deployments -> preserve preview origin for PR testing
-// 3. Production web -> ALWAYS https://www.taiyaribook.in
+// 1. Browser environments -> use window.location.origin (host-alignment for PKCE code_verifier)
+// 2. SSR / Server environments -> use NEXT_PUBLIC_SITE_URL (canonical production domain: https://www.taiyaribook.in)
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    const isLocal =
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.localhost');
-
-    if (isLocal) {
-      return window.location.origin;
-    }
-
-    const isPreview =
-      process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ||
-      (hostname.endsWith('.vercel.app') &&
-        !hostname.includes('taiyari-kaish2002s-projects') &&
-        !hostname.includes('taiyari-production'));
-
-    if (isPreview) {
-      return window.location.origin;
-    }
-
-    // Production web
-    return 'https://www.taiyaribook.in';
+    return window.location.origin;
   }
 
   // SSR / Server fallback
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (siteUrl && (siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1'))) {
+  if (siteUrl) {
     return siteUrl.replace(/\/$/, '');
   }
 
@@ -74,7 +52,7 @@ export const getCanonicalOrigin = (): string => {
     return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
   }
 
-  // Production web
+  // Production web fallback
   return 'https://www.taiyaribook.in';
 };
 
