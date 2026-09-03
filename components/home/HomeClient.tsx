@@ -44,9 +44,10 @@ import {
 } from '@/lib/utils/personalization';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { SectionComingSoon } from '@/components/home/SectionComingSoon';
+import { HeroCarousel } from '@/components/home/hero/HeroCarousel';
 
 export function HomeClient() {
-  const { profile, user, setIsProfileModalOpen } = useAuth();
+  const { profile, user, setIsProfileModalOpen, isAdmin } = useAuth();
 
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ssc');
@@ -391,184 +392,17 @@ export function HomeClient() {
   return (
     <div className="space-y-12 sm:space-y-16 lg:space-y-20 pb-20">
       
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-slate-900 to-slate-900 text-white pt-10 pb-16 lg:pt-16 lg:pb-20">
-        <div className="absolute inset-0 bg-[radial-gradient(#4f46e5_1px,transparent_1px)] [background-size:24px_24px] opacity-20" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-
-            {/* Left Hero Content */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-
-              {/* Target Exam Badge — rendered ONLY when authenticated AND user has selected a target exam */}
-              {showTargetBadge && (
-                <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-500/15 border border-brand-400/30 text-brand-300 text-xs font-bold tracking-wider backdrop-blur-md">
-                  <Target className="w-4 h-4 text-amber-400" />
-                  <span>TARGET EXAM: <strong className="text-white font-extrabold">{targetExamName}</strong></span>
-                  <button
-                    onClick={() => setIsProfileModalOpen(true)}
-                    className="ml-2 px-2 py-0.5 rounded-full bg-brand-400/20 hover:bg-brand-400/30 text-[10px] font-black text-amber-300 transition-colors cursor-pointer"
-                    title="Change target exam"
-                  >
-                    Change
-                  </button>
-                </div>
-              )}
-
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
-                Your Complete Destination for{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-200 to-amber-300">
-                  {isPersonalizedMode ? targetExamName : 'Competitive Exam'}
-                </span>{' '}
-                Preparation
-              </h1>
-
-              <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                {isPersonalizedMode
-                  ? `Practice verified Previous Year Questions, attempt realistic CBT mock tests, master subject & topic drills, and track your ${targetExamName} accuracy in real time.`
-                  : 'Practice verified Previous Year Questions, attempt realistic CBT mock tests, master subject & topic drills, and track your accuracy in real time.'}
-              </p>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
-                <Link
-                  href={isPersonalizedMode ? `/pyqs/practice?exam=${targetExamSlug}` : '/pyqs'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>{isPersonalizedMode ? `Start ${targetExamName} Practice` : 'Start PYQ Practice'}</span>
-                </Link>
-                <Link
-                  href={isPersonalizedMode ? `/exams/${targetExamSlug}` : '/exams'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 border border-slate-700 font-semibold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
-                >
-                  <GraduationCap className="w-4 h-4 text-brand-300" />
-                  <span>{isPersonalizedMode ? `View ${targetExamName} Hub` : 'Explore Exams Hub'}</span>
-                </Link>
-              </div>
-
-              {/* Trust Indicators */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80 max-w-lg mx-auto lg:mx-0 text-left">
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-white">100%</div>
-                  <div className="text-[11px] sm:text-xs text-slate-400">Verified Shift PYQs</div>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-white">CBT Mode</div>
-                  <div className="text-[11px] sm:text-xs text-slate-400">Official Exam Engine</div>
-                </div>
-                <div>
-                  <div className="text-xl sm:text-2xl font-black text-white">Target-Driven</div>
-                  <div className="text-[11px] sm:text-xs text-slate-400">Adaptive Feed</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Hero Live Interactive CBT Mock Card */}
-            <div className="lg:col-span-5">
-              {isPersonalizedMode && !hasTargetMocks ? (
-                <div className="relative p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-slate-700/80 shadow-2xl backdrop-blur-xl space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <span className="flex h-3 w-3 relative">
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-400"></span>
-                      </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                        CBT Simulation
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold text-slate-400">
-                      {targetExamName}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h2 className="text-xl font-bold text-white">
-                      {targetExamName} CBT Mocks Coming Soon
-                    </h2>
-                    <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
-                      We&apos;re preparing official full-length CBT simulation tests with authentic sectional timers, negative marking schemes, and detailed analytics for {targetExamName}.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 py-3 px-4 rounded-2xl bg-slate-800/60 border border-slate-700/50 text-center text-xs">
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Status</span>
-                      <span className="font-bold text-amber-400">In Prep</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Curriculum</span>
-                      <span className="font-bold text-white">Official</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Interface</span>
-                      <span className="font-bold text-emerald-400">CBT Engine</span>
-                    </div>
-                  </div>
-
-                  <Link
-                    href={`/pyqs/practice?exam=${targetExamSlug}`}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm text-center shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center space-x-2 group"
-                  >
-                    <BookOpen className="w-4 h-4 fill-white group-hover:scale-110 transition-transform" />
-                    <span>Practice {targetExamName} PYQs Instead</span>
-                  </Link>
-                </div>
-              ) : (
-                <div className="relative p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-slate-700/80 shadow-2xl backdrop-blur-xl space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <span className="flex h-3 w-3 relative">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-                      </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                        Live CBT Mock
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold text-slate-400">
-                      {heroMockCandidate?.exam?.name || 'All-India CBT Mock'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h2 className="text-xl font-bold text-white">
-                      {heroMockCandidate?.title || 'All-India CBT Mock Test #1'}
-                    </h2>
-                    <p className="text-xs text-slate-400 line-clamp-2">
-                      {heroMockCandidate?.description || 'Simulate official CBT examination patterns with sectional timing, instant scoring, and accurate negative marking.'}
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 py-3 px-4 rounded-2xl bg-slate-800/60 border border-slate-700/50 text-center text-xs">
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Duration</span>
-                      <span className="font-bold text-white">{heroMockCandidate?.duration_minutes || 60} Mins</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Total Marks</span>
-                      <span className="font-bold text-white">{heroMockCandidate?.total_marks || 200} M</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] uppercase text-slate-400 block font-semibold">Interface</span>
-                      <span className="font-bold text-emerald-400">CBT Simulation</span>
-                    </div>
-                  </div>
-
-                  <Link
-                    href={heroMockCandidate ? `/mock-tests/${heroMockCandidate.id}` : '/mock-tests'}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm text-center shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center space-x-2 group"
-                  >
-                    <Play className="w-4 h-4 fill-white group-hover:scale-110 transition-transform" />
-                    <span>Attempt CBT Mock Test</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO SECTION (FULL HERO CAROUSEL) */}
+      <HeroCarousel
+        showTargetBadge={showTargetBadge}
+        targetExamName={targetExamName}
+        targetExamSlug={targetExamSlug}
+        isPersonalizedMode={isPersonalizedMode}
+        hasTargetMocks={hasTargetMocks}
+        heroMockCandidate={heroMockCandidate}
+        setIsProfileModalOpen={setIsProfileModalOpen}
+        isAdmin={isAdmin}
+      />
 
       {/* 2. EXPLORE NAVIGATION PILLS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
