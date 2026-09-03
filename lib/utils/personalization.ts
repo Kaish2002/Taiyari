@@ -26,7 +26,8 @@ export function calculateAge(dob: string | Date | null | undefined): number | nu
 /**
  * Normalizes an exam identifier or title into comparable alphanumeric tokens.
  */
-function normalizeExamToken(token: string): string {
+export function normalizeExamToken(token: string | null | undefined): string {
+  if (!token) return '';
   return token.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
@@ -224,4 +225,255 @@ export function formatTargetExamsLabel(
     return `${names[0]} & ${names[1]}`;
   }
   return `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
+}
+
+/**
+ * Resolved target exam information including canonical naming and metadata.
+ */
+export interface CanonicalTargetExamInfo {
+  exam: Exam | null;
+  canonicalName: string;
+  canonicalSlug: string;
+  isCustom: boolean;
+}
+
+/**
+ * Resolves the primary canonical target exam for an authenticated user.
+ * Returns null if the user has not selected a target exam.
+ */
+export function resolveCanonicalTargetExam(
+  targetExamIds: string[] | null | undefined,
+  allExams: Exam[]
+): CanonicalTargetExamInfo | null {
+  if (!targetExamIds || targetExamIds.length === 0) {
+    return null;
+  }
+
+  const rawFirstTarget = targetExamIds[0]?.trim();
+  if (!rawFirstTarget) {
+    return null;
+  }
+
+  const resolved = resolveExam(rawFirstTarget, allExams);
+  if (resolved) {
+    return {
+      exam: resolved,
+      canonicalName: resolved.name,
+      canonicalSlug: resolved.slug,
+      isCustom: resolved.category_id === 'custom',
+    };
+  }
+
+  // If not found in database taxonomy, check if it's a known raw name
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawFirstTarget);
+  if (isUuid) {
+    // Unresolved UUID with no matching record in database
+    return null;
+  }
+
+  // Valid custom target exam (e.g. "UPPCS", "GATE", "CAT")
+  const slug = rawFirstTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  return {
+    exam: {
+      id: rawFirstTarget,
+      name: rawFirstTarget,
+      slug,
+      category_id: 'custom',
+      description: `${rawFirstTarget} Examination`,
+      syllabus: {},
+      exam_pattern: {},
+      eligibility: 'As per official notification',
+      selection_process: 'As per official pattern',
+      active: true,
+      icon_url: '/logo.png',
+      created_at: new Date().toISOString(),
+    },
+    canonicalName: rawFirstTarget,
+    canonicalSlug: slug,
+    isCustom: true,
+  };
+}
+
+/**
+ * Checks if an item strictly matches a target exam by ID, slug, exact name, or tags.
+ * Prevents false-positive substring matches (e.g. 'cat' in 'education').
+ */
+export function isContentMatchingExam(
+  targetExam: Exam | null,
+  options: {
+    itemExamId?: string | null;
+    itemExamSlug?: string | null;
+    itemExamName?: string | null;
+    tags?: string[] | null;
+  }
+): boolean {
+  if (!targetExam) return false;
+
+  const { itemExamId, itemExamSlug, itemExamName, tags } = options;
+
+  // 1. Direct ID match
+  if (itemExamId && targetExam.id && itemExamId === targetExam.id) {
+    return true;
+  }
+
+  // 2. Direct slug match
+  if (itemExamSlug && targetExam.slug) {
+    const cleanItemSlug = itemExamSlug.trim().toLowerCase();
+    const cleanTargetSlug = targetExam.slug.trim().toLowerCase();
+    if (cleanItemSlug === cleanTargetSlug) return true;
+  }
+
+  // 3. Normalized exact name match
+  if (itemExamName && targetExam.name) {
+    const normItemName = normalizeExamToken(itemExamName);
+    const normTargetName = normalizeExamToken(targetExam.name);
+    if (normItemName === normTargetName) return true;
+    if (targetExam.short_code && normItemName === normalizeExamToken(targetExam.short_code)) return true;
+  }
+
+  // 4. Tags check (exact token match)
+  if (tags && tags.length > 0) {
+    const targetTokens = new Set([
+      normalizeExamToken(targetExam.name),
+      normalizeExamToken(targetExam.slug),
+      targetExam.short_code ? normalizeExamToken(targetExam.short_code) : '',
+    ].filter(Boolean));
+
+    const matchesTag = tags.some((t) => {
+      const normTag = normalizeExamToken(t);
+      return targetTokens.has(normTag);
+    });
+    if (matchesTag) return true;
+  }
+
+  return false;
+}
+
+export type HomepageSectionType = 'mocks' | 'pyqs' | 'practice' | 'currentAffairs' | 'liveForms';
+
+export interface CatalogContentData {
+  mockTests?: any[];
+  pyqQuestions?: any[];
+  examSections?: any[];
+  currentAffairs?: any[];
+  liveForms?: any[];
+}
+
+/**
+ * Checks if a specific homepage section has suitable content for the given target exam.
+ */
+export function hasSectionContent(
+  targetExam: Exam | null,
+  section: HomepageSectionType,
+  data: CatalogContentData
+): boolean {
+  if (!targetExam) return false;
+
+  switch (section) {
+    case 'mocks': {
+      const mocks = data.mockTests || [];
+      return mocks.some((m) =>
+        isContentMatchingExam(targetExam, {
+          itemExamId: m.exam_id,
+          itemExamSlug: m.exam?.slug,
+          itemExamName: m.exam?.name,
+        })
+      );
+    }
+
+    case 'pyqs': {
+      const questions = data.pyqQuestions || [];
+      return questions.some((q) =>
+        isContentMatchingExam(targetExam, {
+          itemExamId: q.exam_id,
+          itemExamSlug: q.exam?.slug,
+          itemExamName: q.exam?.name,
+        })
+      );
+    }
+
+    case 'practice': {
+      const sections = data.examSections || [];
+      const hasSections = sections.some((sec) =>
+        isContentMatchingExam(targetExam, {
+          itemExamId: sec.exam_id,
+          itemExamSlug: sec.exam?.slug,
+          itemExamName: sec.exam?.name,
+        })
+      );
+      if (hasSections) return true;
+
+      // Also check syllabus sections defined on the exam object itself
+      if (targetExam.syllabus?.sections && targetExam.syllabus.sections.length > 0) {
+        return true;
+      }
+      return false;
+    }
+
+    case 'currentAffairs': {
+      const caItems = data.currentAffairs || [];
+      return caItems.some((ca) => {
+        // Tag check
+        if (
+          isContentMatchingExam(targetExam, {
+            tags: ca.exam_tags || [],
+          })
+        ) {
+          return true;
+        }
+        // Exam relevance check
+        if (ca.exam_relevance) {
+          const normRel = normalizeExamToken(ca.exam_relevance);
+          const normTarget = normalizeExamToken(targetExam.name);
+          const normSlug = normalizeExamToken(targetExam.slug);
+          if (normRel.includes(normTarget) || normRel.includes(normSlug)) {
+            return true;
+          }
+        }
+        return false;
+      });
+    }
+
+    case 'liveForms': {
+      const forms = data.liveForms || [];
+      const normTargetName = normalizeExamToken(targetExam.name);
+      const normTargetSlug = normalizeExamToken(targetExam.slug);
+
+      return forms.some((f) => {
+        const normOrg = normalizeExamToken(f.organization || '');
+        const normTitle = normalizeExamToken(f.title || '');
+        const normCategory = normalizeExamToken(f.category || '');
+
+        return (
+          normOrg.includes(normTargetName) ||
+          normTitle.includes(normTargetName) ||
+          normOrg.includes(normTargetSlug) ||
+          normTitle.includes(normTargetSlug) ||
+          (normCategory && normTargetSlug.includes(normCategory))
+        );
+      });
+    }
+
+    default:
+      return false;
+  }
+}
+
+/**
+ * Checks if the target exam has ANY meaningful content across the entire platform.
+ * Returns true if content exists in at least one section; false if the exam has zero content anywhere.
+ */
+export function hasAnyExamContent(
+  targetExam: Exam | null,
+  data: CatalogContentData
+): boolean {
+  if (!targetExam) return false;
+
+  return (
+    hasSectionContent(targetExam, 'mocks', data) ||
+    hasSectionContent(targetExam, 'pyqs', data) ||
+    hasSectionContent(targetExam, 'practice', data) ||
+    hasSectionContent(targetExam, 'currentAffairs', data) ||
+    hasSectionContent(targetExam, 'liveForms', data)
+  );
 }
