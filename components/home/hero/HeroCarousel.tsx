@@ -150,17 +150,31 @@ export function HeroCarousel({
           hasTargetMocks={hasTargetMocks}
           heroMockCandidate={heroMockCandidate}
           setIsProfileModalOpen={setIsProfileModalOpen}
+          cmsSlide={{
+            title: slide.title,
+            subtitle: slide.subtitle,
+            description: slide.description,
+            badgeText: slide.badge_text,
+            ctaPrimaryLabel: slide.cta_primary_label,
+            ctaPrimaryUrl: slide.cta_primary_url,
+            ctaSecondaryLabel: slide.cta_secondary_label,
+            ctaSecondaryUrl: slide.cta_secondary_url,
+            extraData: slide.extra_data,
+          }}
         />
       );
     }
 
     if (slide.slide_type === 'youtube') {
+      const channelDisplayName = slide.extra_data?.channelName || '@taiyaribook';
       const mergedYouTube = {
         ...defaultYouTubePromo,
         badgeLabel: slide.badge_text || defaultYouTubePromo.badgeLabel,
+        channelName: channelDisplayName,
         headlinePrefix: slide.title || defaultYouTubePromo.headlinePrefix,
         headlineAccent: slide.subtitle || defaultYouTubePromo.headlineAccent,
         description: slide.description || defaultYouTubePromo.description,
+        url: slide.cta_primary_url || defaultYouTubePromo.url,
         primaryCta: slide.cta_primary_label ? {
           label: slide.cta_primary_label,
           href: slide.cta_primary_url || defaultYouTubePromo.primaryCta.href,
@@ -169,7 +183,12 @@ export function HeroCarousel({
           label: slide.cta_secondary_label,
           href: slide.cta_secondary_url || defaultYouTubePromo.secondaryCta.href,
         } : defaultYouTubePromo.secondaryCta,
-        ...(slide.extra_data?.rightCard ? { rightCard: slide.extra_data.rightCard } : {}),
+        rightCard: {
+          ...defaultYouTubePromo.rightCard,
+          ...(slide.extra_data?.rightCard || {}),
+          channelTag: slide.extra_data?.rightCard?.channelTag || channelDisplayName,
+          ctaHref: slide.extra_data?.rightCard?.ctaHref || defaultYouTubePromo.rightCard.ctaHref,
+        },
         ...(slide.extra_data?.stats ? { stats: slide.extra_data.stats } : {}),
       };
       return <HeroSlideYouTube data={mergedYouTube} />;

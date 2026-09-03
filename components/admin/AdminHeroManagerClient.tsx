@@ -94,6 +94,10 @@ export function AdminHeroManagerClient() {
     setTimeout(() => setNotification(null), 3500);
   };
 
+  const triggerRevalidate = () => {
+    fetch('/api/revalidate?path=/').catch(() => {});
+  };
+
   const loadSlides = async () => {
     setLoading(true);
     try {
@@ -196,6 +200,7 @@ export function AdminHeroManagerClient() {
       if (error) throw error;
 
       await logAdminActivity('hero.duplicate', 'home_hero_slides', data.id, { originalTitle: slide.title });
+      triggerRevalidate();
       showNotification(`Duplicated "${slide.title}" as draft.`);
       loadSlides();
     } catch (err: any) {
@@ -214,6 +219,7 @@ export function AdminHeroManagerClient() {
       if (error) throw error;
 
       await logAdminActivity(`hero.${newStatus}`, 'home_hero_slides', slide.id, { title: slide.title });
+      triggerRevalidate();
       setSlides((prev) => prev.map((s) => s.id === slide.id ? { ...s, status: newStatus } : s));
       showNotification(`Slide is now ${newStatus}.`);
     } catch (err: any) {
@@ -228,6 +234,7 @@ export function AdminHeroManagerClient() {
       if (error) throw error;
 
       await logAdminActivity('hero.deleted', 'home_hero_slides', id, { title: slideTitle });
+      triggerRevalidate();
       showNotification('Slide deleted successfully.');
       setSlides((prev) => prev.filter((s) => s.id !== id));
     } catch (err: any) {
@@ -265,6 +272,7 @@ export function AdminHeroManagerClient() {
           .eq('id', u.id);
       }
       await logAdminActivity('hero.reordered', 'home_hero_slides', undefined, { count: updates.length });
+      triggerRevalidate();
     } catch (err) {
       console.error('Failed to save order to database:', err);
       showNotification('Failed to persist order in database', true);
@@ -361,6 +369,7 @@ export function AdminHeroManagerClient() {
         showNotification('New hero slide created successfully!');
       }
 
+      triggerRevalidate();
       setIsModalOpen(false);
       loadSlides();
     } catch (err: any) {
@@ -480,6 +489,16 @@ export function AdminHeroManagerClient() {
                       {slide.badge_text && (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-600">
                           Badge: {slide.badge_text}
+                        </span>
+                      )}
+                      {slide.start_time && new Date(slide.start_time).toISOString() > new Date().toISOString() && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                          Scheduled: Starts {new Date(slide.start_time).toLocaleDateString()}
+                        </span>
+                      )}
+                      {slide.end_time && new Date(slide.end_time).toISOString() < new Date().toISOString() && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                          Expired
                         </span>
                       )}
                     </div>
@@ -854,22 +873,46 @@ export function AdminHeroManagerClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1 font-bold">Start Time (Optional)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-slate-700 font-bold">Start Time (Optional)</label>
+                    {startTime && (
+                      <button
+                        type="button"
+                        onClick={() => setStartTime('')}
+                        className="text-[10px] text-rose-600 hover:underline font-bold"
+                      >
+                        Clear (Show Now)
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="datetime-local"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                   />
+                  <p className="text-[10px] text-slate-400 mt-1">Leave empty to show immediately once published.</p>
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1 font-bold">End Time (Optional)</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-slate-700 font-bold">End Time (Optional)</label>
+                    {endTime && (
+                      <button
+                        type="button"
+                        onClick={() => setEndTime('')}
+                        className="text-[10px] text-rose-600 hover:underline font-bold"
+                      >
+                        Clear (No End)
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="datetime-local"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                   />
+                  <p className="text-[10px] text-slate-400 mt-1">Leave empty to show indefinitely.</p>
                 </div>
               </div>
 

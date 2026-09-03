@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { HomeClient } from '@/components/home/HomeClient';
 import { constructMetadata, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
 
+export const revalidate = 60;
+
 export const metadata: Metadata = constructMetadata({
   title: 'TaiyariBook — Prepare Smart. Practice More. Succeed.',
   description:

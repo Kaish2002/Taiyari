@@ -218,7 +218,7 @@ export function SupportClient() {
               >
                 <div className="flex items-center space-x-2">
                   <Youtube className="w-4 h-4 text-red-500" />
-                  <span>YouTube: @Taiyaribookofficial</span>
+                  <span>YouTube: @taiyaribook</span>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
               </a>

@@ -5,8 +5,8 @@ export const OFFICIAL_YOUTUBE_URL = 'https://www.youtube.com/@Taiyaribookofficia
 export const defaultYouTubePromo: YouTubePromoData = {
   id: 'youtube-promo-1',
   url: OFFICIAL_YOUTUBE_URL,
-  badgeLabel: 'CHANNEL: TAIYARIBOOK TV',
-  channelName: 'TaiyariBook TV',
+  badgeLabel: 'CHANNEL: @taiyaribook',
+  channelName: '@taiyaribook',
   headlinePrefix: 'Latest Exam Preparation',
   headlineAccent: 'Videos & Analysis',
   description:
@@ -35,7 +35,7 @@ export const defaultYouTubePromo: YouTubePromoData = {
   ],
   rightCard: {
     badgeText: 'Watch on YouTube',
-    channelTag: 'TaiyariBook TV',
+    channelTag: '@taiyaribook',
     videoTitle: 'Latest Exam Preparation Updates & PYQ Shift Strategy',
     videoDescription:
       'In-depth breakdown of official question trends, weightage shifts, and scoring benchmarks.',

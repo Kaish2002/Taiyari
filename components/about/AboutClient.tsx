@@ -360,7 +360,7 @@ export function AboutClient() {
               </div>
               <div>
                 <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider">Official YouTube</span>
-                <h3 className="text-lg font-black text-slate-900 group-hover:text-red-600 transition-colors">@Taiyaribookofficial</h3>
+                <h3 className="text-lg font-black text-slate-900 group-hover:text-red-600 transition-colors">@taiyaribook</h3>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Daily current affairs, PYQ solutions, exam strategies, and detailed preparation videos.

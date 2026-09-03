@@ -72,4 +72,16 @@ export interface HeroSlideMockProps {
   heroMockCandidate: any;
   setIsProfileModalOpen: (open: boolean) => void;
   isAdmin?: boolean;
+  cmsSlide?: {
+    title?: string | null;
+    subtitle?: string | null;
+    description?: string | null;
+    badgeText?: string | null;
+    ctaPrimaryLabel?: string | null;
+    ctaPrimaryUrl?: string | null;
+    ctaSecondaryLabel?: string | null;
+    ctaSecondaryUrl?: string | null;
+    extraData?: any;
+  };
 }
+

@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
     },
     {
       name: 'YouTube',
-      handle: '@Taiyaribookofficial',
+      handle: '@taiyaribook',
       url: 'https://www.youtube.com/@Taiyaribookofficial',
       icon: Youtube,
       color: 'hover:text-red-400 hover:border-red-500/40 hover:bg-red-500/10 text-red-500',
