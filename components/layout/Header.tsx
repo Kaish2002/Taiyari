@@ -40,7 +40,6 @@ import {
   Flag
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
-import { SearchModal } from './SearchModal';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ProfileSettingsModal } from '@/components/profile/ProfileSettingsModal';
 
@@ -58,7 +57,6 @@ export const Header: React.FC = () => {
     setIsProfileModalOpen
   } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -691,7 +689,9 @@ export const Header: React.FC = () => {
               
               {/* Compact Search Trigger Button */}
               <button
-                onClick={() => setIsSearchOpen(true)}
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('open-global-command-palette'));
+                }}
                 className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200/80 hover:border-slate-300 flex items-center space-x-1.5 text-xs font-medium shrink-0"
                 title="Search exams, tests, PYQs (⌘K)"
                 aria-label="Search"
@@ -838,7 +838,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => {
                 setIsMobileMenuOpen(false);
-                setIsSearchOpen(true);
+                window.dispatchEvent(new CustomEvent('open-global-command-palette'));
               }}
               className="w-full flex items-center space-x-2.5 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500 text-left"
             >
@@ -1076,9 +1076,6 @@ export const Header: React.FC = () => {
           </div>
         )}
       </header>
-
-      {/* Global Search Modal */}
-      <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
       {/* Global Post-Signup Onboarding Modal */}
       <OnboardingModal

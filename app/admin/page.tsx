@@ -17,12 +17,17 @@ import {
   FolderPlus,
   UploadCloud,
   FileCheck,
-  Plus
+  Plus,
+  CheckSquare,
+  Image as ImageIcon,
+  AlertCircle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/formatters';
+import { useAuth } from '@/lib/context/AuthContext';
 
 export default function AdminOverviewPage() {
+  const { isSuperAdmin, isModerator, isAdmin } = useAuth();
   const [stats, setStats] = useState({
     questionsCount: 0,
     practiceSetsCount: 0,
@@ -34,6 +39,9 @@ export default function AdminOverviewPage() {
     liveFormsCount: 0,
     attemptsCount: 0,
     supportCount: 0,
+    inReviewCount: 0,
+    changesRequestedCount: 0,
+    approvedCount: 0,
   });
 
   const [recentPracticeSets, setRecentPracticeSets] = useState<any[]>([]);
@@ -60,6 +68,9 @@ export default function AdminOverviewPage() {
         supRes,
         recentPRes,
         recentMRes,
+        qInReviewRes,
+        qChangesRes,
+        qApprovedRes,
       ] = await Promise.all([
         supabase.from('questions').select('id', { count: 'exact' }),
         supabase.from('practice_sets').select('id', { count: 'exact' }),
@@ -73,6 +84,9 @@ export default function AdminOverviewPage() {
         supabase.from('support_requests').select('id', { count: 'exact' }).eq('status', 'open'),
         supabase.from('practice_sets').select('*, exam:exams(*), subject:subjects(*)').order('created_at', { ascending: false }).limit(4),
         supabase.from('mock_tests').select('*, exam:exams(*)').order('created_at', { ascending: false }).limit(4),
+        supabase.from('questions').select('id', { count: 'exact' }).eq('status', 'in_review'),
+        supabase.from('questions').select('id', { count: 'exact' }).eq('status', 'changes_requested'),
+        supabase.from('questions').select('id', { count: 'exact' }).eq('status', 'approved'),
       ]);
 
       setStats({
@@ -86,6 +100,9 @@ export default function AdminOverviewPage() {
         liveFormsCount: lfRes.count || 0,
         attemptsCount: attRes.data?.length || 0,
         supportCount: supRes.count || 0,
+        inReviewCount: (qInReviewRes?.count || 0),
+        changesRequestedCount: (qChangesRes?.count || 0),
+        approvedCount: (qApprovedRes?.count || 0),
       });
 
       if (recentPRes.data) setRecentPracticeSets(recentPRes.data);
@@ -111,11 +128,19 @@ export default function AdminOverviewPage() {
         {/* Top Quick Actions */}
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/admin/practice-sets"
-            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-sm flex items-center space-x-1.5 transition-all"
+            href="/admin/content/review"
+            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 transition-all"
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Quick Practice Set</span>
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>Review Queue</span>
+          </Link>
+
+          <Link
+            href="/admin/media"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 transition-all"
+          >
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>Media Library</span>
           </Link>
 
           <Link
@@ -125,6 +150,62 @@ export default function AdminOverviewPage() {
             <UploadCloud className="w-3.5 h-3.5" />
             <span>Bulk Import</span>
           </Link>
+        </div>
+      </div>
+
+      {/* --- CONTENT EDITORIAL PIPELINE BANNER --- */}
+      <div className="bg-gradient-to-r from-purple-900/90 via-slate-900 to-brand-950 p-5 rounded-3xl text-white border border-purple-500/20 shadow-lg space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/30 text-purple-200 border border-purple-400/30">
+                Phase 2 Editorial Workflow
+              </span>
+              <span className="text-xs text-slate-300">
+                Logged in as <strong className="text-white">{isSuperAdmin ? 'Super Admin' : isModerator ? 'Moderator' : 'Admin'}</strong>
+              </span>
+            </div>
+            <h2 className="text-lg font-black tracking-tight text-white flex items-center space-x-2">
+              <CheckSquare className="w-5 h-5 text-purple-400" />
+              <span>Content Review & Publishing Queue</span>
+            </h2>
+          </div>
+
+          <Link
+            href="/admin/content/review"
+            className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-black text-xs shadow-md transition-all self-start sm:self-auto flex items-center space-x-1.5"
+          >
+            <span>Open Review Queue</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-0.5">
+            <div className="text-[10px] uppercase font-bold text-purple-200">Pending Review</div>
+            <div className="text-2xl font-black text-amber-400">{stats.inReviewCount}</div>
+            <div className="text-[10px] text-slate-400">Awaiting editor approval</div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-0.5">
+            <div className="text-[10px] uppercase font-bold text-purple-200">Changes Requested</div>
+            <div className="text-2xl font-black text-rose-400">{stats.changesRequestedCount}</div>
+            <div className="text-[10px] text-slate-400">Feedback sent to creator</div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-0.5">
+            <div className="text-[10px] uppercase font-bold text-purple-200">Approved & Ready</div>
+            <div className="text-2xl font-black text-blue-400">{stats.approvedCount}</div>
+            <div className="text-[10px] text-slate-400">Ready to publish live</div>
+          </div>
+
+          <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-0.5">
+            <div className="text-[10px] uppercase font-bold text-purple-200">Total Live Content</div>
+            <div className="text-2xl font-black text-emerald-400">
+              {stats.questionsCount + stats.practiceSetsCount + stats.mockTestsCount + stats.materialsCount}
+            </div>
+            <div className="text-[10px] text-slate-400">Published to students</div>
+          </div>
         </div>
       </div>
 

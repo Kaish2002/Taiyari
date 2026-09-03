@@ -5,6 +5,7 @@ import { AuthProvider } from '@/lib/context/AuthContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
+import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -115,6 +116,7 @@ export default function RootLayout({
           </main>
           <Footer />
           <MobileNav />
+          <GlobalCommandPalette />
           <Analytics />
         </AuthProvider>
       </body>

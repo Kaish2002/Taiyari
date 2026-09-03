@@ -34,6 +34,9 @@ import { formatDate } from '@/lib/utils/formatters';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { Exam } from '@/lib/types';
 import { resolveTargetExams, getPrimaryTargetExam, formatTargetExamsLabel } from '@/lib/utils/personalization';
+import { TodaysTargetCard } from '@/components/dashboard/TodaysTargetCard';
+import { generateDailyStudyPlan, getEffectivePlanDate, DailyStudyPlan } from '@/lib/utils/dailyStudyPlan';
+import { fetchRevisionStats, RevisionStats } from '@/lib/utils/spacedRevision';
 
 interface SubjectStat {
   subject_name: string;
@@ -61,6 +64,8 @@ export default function StudentDashboardPage() {
   const [questionAttempts, setQuestionAttempts] = useState<any[]>([]);
   const [incorrectAnswers, setIncorrectAnswers] = useState<any[]>([]);
   const [bookmarks, setBookmarks] = useState<any[]>([]);
+  const [dailyStudyPlan, setDailyStudyPlan] = useState<DailyStudyPlan | null>(null);
+  const [revisionStats, setRevisionStats] = useState<RevisionStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -111,8 +116,12 @@ export default function StudentDashboardPage() {
 
       const allUserAttempts = attemptsData || [];
       
-      // Separate in-progress and submitted test attempts
-      const inProgress = allUserAttempts.find((a) => a.status === 'in_progress');
+      // Separate in-progress and submitted test attempts (excluding expired in-progress)
+      const inProgress = allUserAttempts.find((a) => {
+        if (a.status !== 'in_progress') return false;
+        if (a.deadline_at && new Date(a.deadline_at).getTime() <= Date.now()) return false;
+        return true;
+      });
       setActiveAttempt(inProgress || null);
 
       const submittedAttempts = allUserAttempts.filter(
@@ -120,68 +129,126 @@ export default function StudentDashboardPage() {
       );
       setCompletedAttempts(submittedAttempts);
 
-      // 2. Fetch Granular Question Attempts for current authenticated user
-      const { data: qAttemptsData, error: qAttemptsErr } = await supabase
-        .from('question_attempts')
-        .select('*, question:questions(*, subject:subjects(*), topic:topics(*), exam:exams(*))')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
+      const planDate = getEffectivePlanDate();
+      const startOfTodayIST = `${planDate}T00:00:00+05:30`;
 
-      if (qAttemptsErr) throw new Error(qAttemptsErr.message);
+      // 2. Fetch User Performance Summary, Topic Mastery, Mistakes, Bookmarks, and Daily Plan inputs in parallel
+      const [summaryRes, masteryRes, mistakesRes, bmsRes, caRes, persistedTasksRes, todayQuizRes, revStats] = await Promise.all([
+        supabase.from('user_performance_summary').select('*').eq('user_id', userId).maybeSingle(),
+        supabase.from('user_topic_mastery').select('*, topic:topics(id, name), subject:subjects(name)').eq('user_id', userId),
+        supabase.from('question_attempts')
+          .select('*, question:questions(*, subject:subjects(*), topic:topics(*), exam:exams(*))')
+          .eq('user_id', userId)
+          .eq('is_correct', false)
+          .order('created_at', { ascending: false })
+          .limit(10),
+        supabase.from('bookmarks')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(8),
+        supabase.from('current_affairs')
+          .select('id, title, slug, published_date')
+          .eq('status', 'published')
+          .order('published_date', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase.from('daily_study_plan_tasks')
+          .select('task_key, completed')
+          .eq('user_id', userId)
+          .eq('plan_date', planDate),
+        supabase.from('question_attempts')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', userId)
+          .eq('source', 'quiz')
+          .gte('created_at', startOfTodayIST),
+        fetchRevisionStats(userId),
+      ]);
 
-      const userQAttempts = qAttemptsData || [];
-      setQuestionAttempts(userQAttempts);
+      setRevisionStats(revStats);
 
-      // 3. Compute Real Metrics strictly from database records
-      let totalQ = userQAttempts.length;
-      let totalCorrect = 0;
-      let pyqCount = 0;
-      let qTimeSpent = 0;
+      const summaryData = summaryRes.data;
+      const masteryList = masteryRes.data || [];
+      const wrongAnswers = mistakesRes.data || [];
+      const bmsList = bmsRes.data || [];
 
+      setIncorrectAnswers(wrongAnswers);
+      setBookmarks(bmsList);
+
+      const persistedCompletedKeys = new Set<string>();
+      (persistedTasksRes.data || []).forEach((t: any) => {
+        if (t.completed) persistedCompletedKeys.add(t.task_key);
+      });
+
+      const hasCompletedQuizToday = (todayQuizRes.count || 0) > 0;
+
+      // 3. Compute Metrics from authoritative performance summary and topic mastery
+      if (summaryData) {
+        setTotalQuestionsAttempted(summaryData.total_questions_attempted || 0);
+        setOverallAccuracy(Math.round(summaryData.overall_accuracy || 0));
+        setAverageScore(Math.round(summaryData.average_score || 0));
+        setBestScore(Math.round(summaryData.highest_score || 0));
+      } else {
+        setTotalQuestionsAttempted(0);
+        setOverallAccuracy(0);
+        setAverageScore(0);
+        setBestScore(0);
+      }
+
+      // Subject stats & Topic diagnostics derived from user_topic_mastery
       const subjectMap: Record<string, { name: string; total: number; correct: number }> = {};
-      const topicMap: Record<string, { id?: string; name: string; subject: string; total: number; correct: number; incorrect: number }> = {};
+      const computedWeakTopics: TopicStat[] = [];
+      const computedStrongTopics: TopicStat[] = [];
 
-      userQAttempts.forEach((qa) => {
-        if (qa.is_correct) totalCorrect++;
-        if (qa.source === 'pyq' || qa.question?.is_pyq) pyqCount++;
-        qTimeSpent += qa.time_spent_seconds || 0;
-
-        const subjName = qa.question?.subject?.name || 'General Studies';
-        if (!subjectMap[subjName]) {
-          subjectMap[subjName] = { name: subjName, total: 0, correct: 0 };
+      masteryList.forEach((m: any) => {
+        const sName = m.subject?.name || 'General';
+        if (!subjectMap[sName]) {
+          subjectMap[sName] = { name: sName, total: 0, correct: 0 };
         }
-        subjectMap[subjName].total++;
-        if (qa.is_correct) subjectMap[subjName].correct++;
+        subjectMap[sName].total += m.total_attempts || 0;
+        subjectMap[sName].correct += m.correct_attempts || 0;
 
-        if (qa.question?.topic?.name) {
-          const topName = qa.question.topic.name;
-          const topId = qa.question.topic.id || qa.question.topic_id;
-          if (!topicMap[topName]) {
-            topicMap[topName] = { id: topId, name: topName, subject: subjName, total: 0, correct: 0, incorrect: 0 };
-          }
-          topicMap[topName].total++;
-          if (qa.is_correct) topicMap[topName].correct++;
-          else topicMap[topName].incorrect++;
+        const tAcc = Number(m.accuracy || 0);
+        const tObj: TopicStat = {
+          topic_id: m.topic?.id || m.topic_id,
+          topic_name: m.topic?.name || 'General Topic',
+          subject_name: sName,
+          incorrect_count: m.incorrect_attempts || 0,
+          accuracy: tAcc,
+        };
+
+        if (tAcc < 65 && (m.incorrect_attempts || 0) > 0) {
+          computedWeakTopics.push(tObj);
+        } else if (tAcc >= 75 && (m.total_attempts || 0) > 0) {
+          computedStrongTopics.push(tObj);
         }
       });
 
-      // Also incorporate test attempts time
-      const testAttemptsTime = submittedAttempts.reduce(
-        (acc, curr) => acc + (curr.time_taken_seconds || 0),
-        0
-      );
-      const totalCombinedTime = testAttemptsTime + qTimeSpent;
+      computedWeakTopics.sort((a, b) => b.incorrect_count - a.incorrect_count);
+      computedStrongTopics.sort((a, b) => b.accuracy - a.accuracy);
 
-      // Extract real mistakes for Revision Vault
-      const wrongAnswers = userQAttempts
-        .filter((qa) => !qa.is_correct && qa.question)
-        .slice(0, 10);
-      setIncorrectAnswers(wrongAnswers);
+      setWeakTopics(computedWeakTopics.slice(0, 5));
+      setStrongTopics(computedStrongTopics.slice(0, 5));
 
-      // Compute Subject-Wise Accuracies (Empty if user hasn't attempted any questions)
+      // 4. Construct Deterministic Personalized Daily Study Plan ("Today's Target")
+      const plan = generateDailyStudyPlan({
+        profile,
+        allExams: examsData || allExams,
+        activeAttempt: inProgress || null,
+        weakTopics: computedWeakTopics,
+        recentMistakesCount: wrongAnswers.length,
+        dueRevisionQuestionsCount: revStats.dueTodayCount,
+        repeatedMistakesCount: revStats.repeatedMistakesCount,
+        latestCurrentAffairs: caRes.data || null,
+        todayQuizAvailable: true,
+        persistedCompletedTaskKeys: persistedCompletedKeys,
+        hasCompletedQuizToday,
+      });
+      setDailyStudyPlan(plan);
+
       if (Object.keys(subjectMap).length > 0) {
         const computedSubjs: SubjectStat[] = Object.values(subjectMap).map((s) => {
-          const acc = Math.round((s.correct / s.total) * 100);
+          const acc = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
           return {
             subject_name: s.name,
             total_attempted: s.total,
@@ -195,60 +262,11 @@ export default function StudentDashboardPage() {
         setSubjectStats([]);
       }
 
-      // Compute Weak Topics (<65% accuracy, min 1 incorrect)
-      const computedWeakTopics: TopicStat[] = Object.values(topicMap)
-        .filter((t) => t.incorrect > 0 && Math.round((t.correct / t.total) * 100) < 65)
-        .map((t) => ({
-          topic_id: t.id,
-          topic_name: t.name,
-          subject_name: t.subject,
-          incorrect_count: t.incorrect,
-          accuracy: Math.round((t.correct / t.total) * 100),
-        }))
-        .sort((a, b) => b.incorrect_count - a.incorrect_count)
-        .slice(0, 5);
-      setWeakTopics(computedWeakTopics);
-
-      // Compute Strong Topics (>=75% accuracy, min 1 attempt)
-      const computedStrongTopics: TopicStat[] = Object.values(topicMap)
-        .filter((t) => Math.round((t.correct / t.total) * 100) >= 75)
-        .map((t) => ({
-          topic_name: t.name,
-          subject_name: t.subject,
-          incorrect_count: t.incorrect,
-          accuracy: Math.round((t.correct / t.total) * 100),
-        }))
-        .sort((a, b) => b.accuracy - a.accuracy)
-        .slice(0, 5);
-      setStrongTopics(computedStrongTopics);
-
-      // Set headline metrics strictly from real values
-      setTotalQuestionsAttempted(totalQ);
-      setPyqsCompletedCount(pyqCount);
-      setOverallAccuracy(totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0);
-      
-      const avgScore = submittedAttempts.length > 0
-        ? Math.round(submittedAttempts.reduce((acc, c) => acc + (c.score || 0), 0) / submittedAttempts.length)
-        : 0;
-      setAverageScore(avgScore);
-
-      const maxScore = submittedAttempts.length > 0
-        ? Math.max(...submittedAttempts.map((a) => a.score || 0))
-        : 0;
-      setBestScore(maxScore);
+      const totalCombinedTime = submittedAttempts.reduce(
+        (acc, curr) => acc + (curr.time_taken_seconds || 0),
+        0
+      );
       setTotalTimeSpentSeconds(totalCombinedTime);
-
-      // 4. Fetch User Bookmarks
-      const { data: bms, error: bmsErr } = await supabase
-        .from('bookmarks')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(8);
-      
-      if (!bmsErr && bms) {
-        setBookmarks(bms);
-      }
 
     } catch (err: any) {
       console.error('Dashboard data load error:', err);
@@ -411,6 +429,59 @@ export default function StudentDashboardPage() {
       {/* 2. MAIN DASHBOARD CONTENT */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         
+        {/* 1. TODAY'S TARGET — PERSONALIZED DAILY STUDY PLAN */}
+        {dailyStudyPlan && (
+          <TodaysTargetCard
+            plan={dailyStudyPlan}
+            userId={profile?.id}
+          />
+        )}
+
+        {/* 2. SPACED REVISION SUMMARY WIDGET */}
+        {revisionStats && (
+          <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center space-x-3.5">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black text-lg shrink-0">
+                🧠
+              </div>
+              <div className="space-y-0.5">
+                <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {revisionStats.dueTodayCount > 0
+                      ? `${revisionStats.dueTodayCount} Questions Due for Revision`
+                      : "You're caught up on revision"}
+                  </h3>
+                  {revisionStats.dueTodayCount > 0 && (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                      Active Recall
+                    </span>
+                  )}
+                  {revisionStats.repeatedMistakesCount > 0 && (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                      {revisionStats.repeatedMistakesCount} repeated mistakes
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">
+                  {revisionStats.dueTodayCount > 0
+                    ? 'Strengthen memory pathways before they decay using spaced intervals (1d → 3d → 7d → 14d → 30d).'
+                    : revisionStats.nextDueAt
+                    ? `Next spaced revision scheduled for ${new Date(revisionStats.nextDueAt).toLocaleDateString()}.`
+                    : 'Take tests and drills to automatically track mistake items in your spaced revision cycle.'}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/revision"
+              className="inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-sm transition-all shrink-0"
+            >
+              <span>{revisionStats.dueTodayCount > 0 ? 'Start Revision' : 'Open Revision Center'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
         {/* Active In-Progress Banner */}
         {activeAttempt && (
           <div className="p-6 rounded-3xl bg-brand-50 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -729,11 +800,18 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* 6. "MY MISTAKES" & BOOKMARKS REVIEW SECTION */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-2xs space-y-5">
+        <div id="vault" className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-2xs space-y-5 scroll-mt-6">
           
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">My Mistakes & Revision Vault</h3>
+              <div className="flex items-center space-x-2">
+                <h3 className="text-lg font-bold text-slate-900">My Mistakes & Revision Vault</h3>
+                {revisionStats && revisionStats.dueTodayCount > 0 && (
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    🔴 {revisionStats.dueTodayCount} Due Today
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-slate-500">Review questions you got wrong and revisit step-by-step solutions</p>
             </div>
 
@@ -781,16 +859,25 @@ export default function StudentDashboardPage() {
                       <MathRenderer text={ans.question?.question_text || 'Question Statement'} />
                     </div>
 
-                    <div className="pt-1 flex items-center justify-between text-[11px]">
+                    <div className="pt-1 flex items-center justify-between text-[11px] gap-2">
                       <span className="text-slate-500 line-clamp-1 max-w-lg">
                         <strong>Solution:</strong> {ans.question?.explanation || 'See full formula breakdown.'}
                       </span>
-                      <Link
-                        href={`/pyqs/practice?qid=${ans.question?.id}`}
-                        className="font-bold text-brand-600 hover:underline shrink-0 ml-2"
-                      >
-                        Re-attempt Drill →
-                      </Link>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <Link
+                          href="/revision"
+                          className="font-bold text-indigo-600 hover:underline"
+                        >
+                          Revise in Center →
+                        </Link>
+                        <span className="text-slate-300">|</span>
+                        <Link
+                          href={`/pyqs/practice?qid=${ans.question?.id}`}
+                          className="font-bold text-brand-600 hover:underline"
+                        >
+                          Re-attempt Drill →
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ))

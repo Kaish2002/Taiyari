@@ -2,13 +2,19 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, AdminUser, AdminPermissionId } from '@/lib/types';
+import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
 
 interface AuthContextType {
   user: any | null;
   profile: UserProfile | null;
+  adminUser: AdminUser | null;
+  adminPermissions: AdminPermissionId[];
   loading: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
+  isModerator: boolean;
+  can: (permission: AdminPermissionId) => boolean;
   isOnboardingModalOpen: boolean;
   setIsOnboardingModalOpen: (open: boolean) => void;
   isProfileModalOpen: boolean;
@@ -59,6 +65,11 @@ export const getCanonicalOrigin = (): string => {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
+  const [adminPermissions, setAdminPermissions] = useState<AdminPermissionId[]>([]);
+  const [isSuperAdminState, setIsSuperAdminState] = useState(false);
+  const [isAdminState, setIsAdminState] = useState(false);
+  const [isModeratorState, setIsModeratorState] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -98,16 +109,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const resolveAdminData = async (userId: string, email?: string | null) => {
+    try {
+      const adminInfo = await getAdminAccess(userId, email);
+      setAdminUser(adminInfo.adminUser);
+      setAdminPermissions(adminInfo.permissions);
+      setIsSuperAdminState(adminInfo.isSuperAdmin);
+      setIsAdminState(adminInfo.isAdmin);
+      setIsModeratorState(adminInfo.isModerator);
+    } catch (err) {
+      console.error('Error resolving admin data:', err);
+      setAdminUser(null);
+      setAdminPermissions([]);
+      setIsSuperAdminState(false);
+      setIsAdminState(false);
+      setIsModeratorState(false);
+    }
+  };
+
+  const clearAdminData = () => {
+    setAdminUser(null);
+    setAdminPermissions([]);
+    setIsSuperAdminState(false);
+    setIsAdminState(false);
+    setIsModeratorState(false);
+  };
+
   const refreshSession = async () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         const p = await fetchProfile(session.user.id, session.user.email);
+        await resolveAdminData(session.user.id, session.user.email);
         setUser(session.user);
         setProfile(p);
       } else {
         setUser(null);
         setProfile(null);
+        clearAdminData();
       }
     } catch (err) {
       console.error('Error refreshing session:', err);
@@ -125,6 +164,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.user) {
           const p = await fetchProfile(session.user.id, session.user.email);
+          await resolveAdminData(session.user.id, session.user.email);
           if (isMounted) {
             setUser(session.user);
             setProfile(p);
@@ -133,6 +173,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (isMounted) {
             setUser(null);
             setProfile(null);
+            clearAdminData();
           }
         }
       } catch (err) {
@@ -154,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isMounted) {
           setUser(null);
           setProfile(null);
+          clearAdminData();
           setLoading(false);
         }
         return;
@@ -161,6 +203,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (session?.user) {
         const p = await fetchProfile(session.user.id, session.user.email);
+        await resolveAdminData(session.user.id, session.user.email);
         if (isMounted) {
           setUser(session.user);
           setProfile(p);
@@ -170,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isMounted) {
           setUser(null);
           setProfile(null);
+          clearAdminData();
           setLoading(false);
         }
       }
@@ -331,6 +375,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setUser(null);
       setProfile(null);
+      clearAdminData();
       setIsOnboardingModalOpen(false);
       setIsProfileModalOpen(false);
       if (typeof window !== 'undefined') {
@@ -398,15 +443,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = isSuperAdminState || isAdminState || isModeratorState || profile?.role === 'admin';
+
+  const can = (permission: AdminPermissionId): boolean => {
+    return hasPermission(adminPermissions, permission, isSuperAdminState);
+  };
 
   return (
     <AuthContext.Provider
       value={{
         user,
         profile,
+        adminUser,
+        adminPermissions,
         loading,
         isAdmin,
+        isSuperAdmin: isSuperAdminState,
+        isModerator: isModeratorState,
+        can,
         isOnboardingModalOpen,
         setIsOnboardingModalOpen,
         isProfileModalOpen,

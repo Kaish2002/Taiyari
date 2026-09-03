@@ -18,15 +18,32 @@ import {
   FileCheck,
   LogOut,
   Globe,
-  ExternalLink
+  ExternalLink,
+  Users,
+  Shield,
+  Sliders,
+  History,
+  LayoutTemplate,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+  Crown,
+  Lock,
+  CheckSquare,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
+import { AdminPermissionId } from '@/lib/types';
 
 interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
+  requiredPermission?: AdminPermissionId;
+  superAdminOnly?: boolean;
 }
 
 interface NavGroup {
@@ -37,42 +54,93 @@ interface NavGroup {
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, user, isAdmin, loading, logout } = useAuth();
+  const { profile, user, adminUser, isSuperAdmin, isModerator, isAdmin, can, loading, logout } = useAuth();
   const [devBypass, setDevBypass] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const navGroups: NavGroup[] = [
     {
-      label: 'Platform Core',
+      label: 'Dashboard',
       items: [
         { name: 'Overview & KPIs', href: '/admin', icon: BarChart3 },
-        { name: 'Exams & Categories', href: '/admin/exams', icon: Layers },
-      ]
+      ],
     },
     {
       label: 'Content Management',
       items: [
-        { name: 'Practice Sets', href: '/admin/practice-sets', icon: FolderPlus, badge: 'New' },
-        { name: 'Mock Tests', href: '/admin/mock-tests', icon: Clock },
-        { name: 'Question Bank', href: '/admin/questions', icon: FileQuestion },
-        { name: 'PYQ AI Processing', href: '/admin/pyqs', icon: Sparkles, badge: 'AI' },
-        { name: 'Bulk Import Wizard', href: '/admin/questions/import', icon: UploadCloud },
-      ]
+        { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, badge: 'Queue', requiredPermission: 'manage_content' },
+        { name: 'Question Bank', href: '/admin/questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
+        { name: 'Bulk Import Wizard', href: '/admin/questions/import', icon: UploadCloud, badge: 'Wizard', requiredPermission: 'manage_questions' },
+        { name: 'Practice Sets', href: '/admin/practice-sets', icon: FolderPlus, requiredPermission: 'manage_content' },
+        { name: 'Mock Tests', href: '/admin/mock-tests', icon: Clock, requiredPermission: 'manage_content' },
+        { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
+        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
+        { name: 'Current Affairs & Quizzes', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
+      ],
     },
     {
-      label: 'Resources & Services',
+      label: 'Exam & Recruitment',
       items: [
-        { name: 'Live Government Forms', href: '/admin/live-forms', icon: FileCheck },
-        { name: 'Current Affairs & Videos', href: '/admin/current-affairs', icon: Sparkles },
-        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen },
-        { name: 'Support & Question Reports', href: '/admin/support', icon: HelpCircle },
-      ]
-    }
+        { name: 'Exams & Taxonomy', href: '/admin/exams', icon: Layers, requiredPermission: 'manage_exams' },
+        { name: 'Live Govt Forms', href: '/admin/live-forms', icon: FileCheck, badge: 'Live', requiredPermission: 'manage_recruitments' },
+      ],
+    },
+    {
+      label: 'Website & Home CMS',
+      items: [
+        { name: 'Hero Section CMS', href: '/admin/website/hero', icon: LayoutTemplate, badge: 'CMS', requiredPermission: 'manage_hero' },
+        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, badge: 'Media', requiredPermission: 'manage_hero' },
+        { name: 'Site Customization', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
+      ],
+    },
+    {
+      label: 'User Management',
+      items: [
+        { name: 'Student Accounts', href: '/admin/users', icon: Users, requiredPermission: 'manage_users' },
+      ],
+    },
+    {
+      label: 'Access Control (RBAC)',
+      items: [
+        { name: 'Admins & Moderators', href: '/admin/access/admins', icon: Shield, superAdminOnly: true },
+        { name: 'Roles & Permissions', href: '/admin/access/roles', icon: Lock, superAdminOnly: true },
+      ],
+    },
+    {
+      label: 'Operations & Inquiries',
+      items: [
+        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
+        { name: 'Support & Question Reports', href: '/admin/support', icon: HelpCircle, requiredPermission: 'manage_support' },
+      ],
+    },
   ];
 
   const handleLogout = async () => {
     await logout();
     router.push('/auth/login');
   };
+
+  // Open Command + K search from header
+  const handleOpenSearch = () => {
+    window.dispatchEvent(new CustomEvent('open-global-command-palette'));
+  };
+
+  // Filter navigation items by role and permissions
+  const filteredNavGroups = navGroups.map((group) => {
+    const visibleItems = group.items.filter((item) => {
+      if (isSuperAdmin) return true;
+      if (item.superAdminOnly) return false;
+      if (item.requiredPermission) {
+        return can(item.requiredPermission);
+      }
+      return true;
+    });
+    return {
+      ...group,
+      items: visibleItems,
+    };
+  }).filter((group) => group.items.length > 0);
 
   if (loading) {
     return (
@@ -134,82 +202,165 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Determine current role badge text and color
+  const roleLabel = isSuperAdmin ? 'Super Admin' : isModerator ? 'Moderator' : 'Admin';
+  const roleBadgeStyle = isSuperAdmin
+    ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+    : isModerator
+    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+    : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+
+  // Compute breadcrumbs from pathname
+  const pathSegments = pathname.split('/').filter(Boolean);
+  const breadcrumbs = pathSegments.map((segment, idx) => {
+    const href = '/' + pathSegments.slice(0, idx + 1).join('/');
+    const title = segment.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+    return { title, href };
+  });
+
   return (
-    <div className="min-h-screen bg-slate-100/70 flex flex-col">
+    <div className="min-h-screen bg-slate-100/80 flex flex-col font-sans antialiased text-slate-800">
       
-      {/* Top Admin Bar */}
-      <header className="bg-slate-900 text-white px-6 h-16 flex items-center justify-between border-b border-slate-800 shrink-0 sticky top-0 z-30">
-        <div className="flex items-center space-x-4">
+      {/* Top Admin Header */}
+      <header className="bg-slate-900 text-white px-4 sm:px-6 h-16 flex items-center justify-between border-b border-slate-800 shrink-0 sticky top-0 z-40 shadow-sm">
+        <div className="flex items-center space-x-3">
+          {/* Mobile Menu Toggle Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+            className="md:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label="Toggle Navigation Menu"
+          >
+            {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
           <Link href="/" className="flex items-center space-x-2 text-xs font-bold text-slate-400 hover:text-white transition-colors">
             <ArrowLeft className="w-4 h-4" />
-            <span>Exit to Site</span>
+            <span className="hidden sm:inline">Exit to Site</span>
           </Link>
-          <span className="text-slate-600">|</span>
+          <span className="text-slate-700 hidden sm:inline">|</span>
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-700 bg-white flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full overflow-hidden border border-slate-700 bg-white flex items-center justify-center shrink-0">
               <img src="/logo.png" alt="TaiyariBook Logo" className="w-full h-full object-cover" />
             </div>
-            <span className="text-sm font-black tracking-tight">TaiyariBook Content Administration</span>
+            <span className="text-sm font-black tracking-tight hidden lg:inline">TaiyariBook Admin Suite</span>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3 text-xs">
+        {/* Global Search & Actions in Header */}
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          {/* Command + K Search Trigger */}
+          <button
+            type="button"
+            onClick={handleOpenSearch}
+            className="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs font-medium flex items-center space-x-2 transition-all shadow-2xs"
+            title="Global Quick Search (⌘K / Ctrl+K)"
+          >
+            <Search className="w-3.5 h-3.5 text-slate-400" />
+            <span className="hidden sm:inline">Search...</span>
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-slate-700 text-slate-300 rounded border border-slate-600">
+              ⌘K
+            </kbd>
+          </button>
+
+          {/* Web Live Preview Link */}
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white border border-purple-500/40 text-xs font-bold flex items-center space-x-1.5 transition-all shadow-xs"
-            title="Open Live Web in New Tab"
+            className="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-600 text-purple-200 hover:text-white border border-purple-500/40 text-xs font-bold hidden sm:flex items-center space-x-1.5 transition-all shadow-2xs"
+            title="Preview Live Site"
           >
             <Globe className="w-3.5 h-3.5 text-purple-300" />
-            <span>Preview Web</span>
+            <span>Preview Site</span>
             <ExternalLink className="w-3 h-3 opacity-70" />
           </a>
-          <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold hidden sm:inline-flex">
-            Live DB Connected
+
+          {/* Role Indicator Pill */}
+          <span className={`px-2.5 py-1 rounded-full text-[11px] font-black border flex items-center space-x-1 ${roleBadgeStyle}`}>
+            {isSuperAdmin && <Crown className="w-3 h-3 text-purple-300" />}
+            <span>{roleLabel}</span>
           </span>
-          <span className="text-slate-400 font-medium hidden md:inline">{profile?.email || user?.email}</span>
+
+          <span className="text-slate-400 font-medium text-xs hidden md:inline truncate max-w-[140px]" title={user?.email || ''}>
+            {user?.email}
+          </span>
+
+          {/* Sign Out Button */}
           <button
             type="button"
             onClick={handleLogout}
-            title="Sign Out"
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-200 transition-colors flex items-center space-x-1"
+            title="Sign Out of Admin Console"
+            className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-200 transition-colors flex items-center space-x-1 border border-slate-700"
           >
             <LogOut className="w-4 h-4" />
-            <span className="hidden lg:inline text-[11px] font-bold">Sign Out</span>
+            <span className="hidden xl:inline text-[11px] font-bold">Sign Out</span>
           </button>
         </div>
       </header>
 
-      {/* Main 2-Column Admin Shell */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row gap-8">
+      {/* Main Admin Body */}
+      <div className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
         
-        {/* Sidebar Nav */}
-        <aside className="w-full md:w-64 shrink-0 space-y-4">
-          <div className="bg-white p-3.5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-            {navGroups.map((group, gIdx) => (
+        {/* SIDEBAR NAVIGATION (Desktop + Mobile Drawer) */}
+        <aside
+          className={`
+            fixed md:static inset-y-0 left-0 z-30
+            ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+            transition-transform duration-300 ease-in-out
+            w-72 ${isCollapsed ? 'md:w-20' : 'md:w-72'} shrink-0
+            bg-slate-900 md:bg-transparent
+            p-4 md:p-0 overflow-y-auto md:overflow-visible
+          `}
+        >
+          {/* Mobile backdrop */}
+          {isMobileOpen && (
+            <div
+              onClick={() => setIsMobileOpen(false)}
+              className="fixed inset-0 bg-black/50 md:hidden -z-10"
+            />
+          )}
+
+          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 relative">
+            
+            {/* Collapse/Expand Toggle on Desktop */}
+            <button
+              type="button"
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="hidden md:flex absolute -right-3 top-6 w-6 h-6 rounded-full bg-white border border-slate-300 text-slate-600 hover:text-brand-600 items-center justify-center shadow-xs transition-transform hover:scale-110"
+              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            >
+              {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+            </button>
+
+            {/* Nav Groups */}
+            {filteredNavGroups.map((group, gIdx) => (
               <div key={group.label} className="space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  {group.label}
-                </div>
+                {!isCollapsed && (
+                  <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    {group.label}
+                  </div>
+                )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = pathname === item.href;
+                  const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
                   return (
                     <Link
                       key={item.name}
                       href={item.href}
+                      onClick={() => setIsMobileOpen(false)}
+                      title={isCollapsed ? item.name : undefined}
                       className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all ${
                         isActive
                           ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/20'
                           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
+                      } ${isCollapsed ? 'justify-center px-2' : ''}`}
                     >
                       <div className="flex items-center space-x-2.5 min-w-0">
                         <Icon className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{item.name}</span>
+                        {!isCollapsed && <span className="truncate">{item.name}</span>}
                       </div>
-                      {item.badge && (
+                      {!isCollapsed && item.badge && (
                         <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-extrabold ${
                           isActive ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-600'
                         }`}>
@@ -219,59 +370,73 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
                     </Link>
                   );
                 })}
-                {gIdx < navGroups.length - 1 && <div className="border-t border-slate-100 my-2 pt-1" />}
+                {gIdx < filteredNavGroups.length - 1 && <div className="border-t border-slate-100 my-2 pt-1" />}
               </div>
             ))}
 
-            <div className="pt-2 border-t border-slate-100 space-y-1.5">
-              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Live Web Preview
+            {/* Quick Live Preview Box */}
+            {!isCollapsed && (
+              <div className="pt-2 border-t border-slate-100 space-y-1 text-xs">
+                <div className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  Quick Live Links
+                </div>
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-colors"
+                >
+                  <div className="flex items-center space-x-2">
+                    <Globe className="w-3.5 h-3.5 text-purple-500" />
+                    <span>Home Page</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
+                <a
+                  href="/live-forms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                >
+                  <div className="flex items-center space-x-2">
+                    <FileCheck className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Live Forms Portal</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-slate-400" />
+                </a>
               </div>
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <Globe className="w-4 h-4 text-purple-500" />
-                  <span>Homepage</span>
-                </div>
-                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
-              </a>
-              <a
-                href="/current-affairs"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <Sparkles className="w-4 h-4 text-purple-500" />
-                  <span>Current Affairs</span>
-                </div>
-                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
-              </a>
-              <a
-                href="/mock-tests"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-all group"
-              >
-                <div className="flex items-center space-x-2.5">
-                  <Clock className="w-4 h-4 text-purple-500" />
-                  <span>Mock Tests</span>
-                </div>
-                <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-purple-600" />
-              </a>
-            </div>
+            )}
 
           </div>
         </aside>
 
-        {/* Dynamic Admin Workspace */}
-        <main className="flex-1 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm min-h-[600px]">
-          {children}
-        </main>
+        {/* WORKSPACE AREA WITH BREADCRUMBS */}
+        <div className="flex-1 flex flex-col min-w-0 space-y-4">
+          
+          {/* Breadcrumb Navigation Bar */}
+          <div className="flex items-center justify-between px-1 text-xs text-slate-500">
+            <div className="flex items-center space-x-1.5 overflow-x-auto py-1">
+              <Link href="/admin" className="hover:text-brand-600 font-bold">Admin</Link>
+              {breadcrumbs.slice(1).map((b, idx) => (
+                <React.Fragment key={b.href}>
+                  <span className="text-slate-300">/</span>
+                  {idx === breadcrumbs.length - 2 ? (
+                    <span className="font-extrabold text-slate-900">{b.title}</span>
+                  ) : (
+                    <Link href={b.href} className="hover:text-brand-600 font-medium">
+                      {b.title}
+                    </Link>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+
+          {/* Dynamic Admin View Container */}
+          <main className="flex-1 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs min-h-[650px]">
+            {children}
+          </main>
+        </div>
 
       </div>
 

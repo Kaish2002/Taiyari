@@ -612,3 +612,131 @@ export interface QuestionAttempt {
   created_at: string;
   question?: Question & { subject?: Subject; topic?: Topic; exam?: Exam };
 }
+
+// ==============================================================================
+// RBAC & Administrative Types
+// ==============================================================================
+
+export type AdminRoleId = 'super_admin' | 'admin' | 'moderator' | string;
+
+export type AdminPermissionId =
+  | 'manage_hero'
+  | 'manage_settings'
+  | 'manage_content'
+  | 'manage_questions'
+  | 'manage_exams'
+  | 'manage_recruitments'
+  | 'manage_users'
+  | 'manage_admins'
+  | 'manage_roles'
+  | 'view_analytics'
+  | 'manage_support'
+  | 'submit_content'
+  | 'review_content'
+  | 'approve_content'
+  | 'publish_content'
+  | 'archive_content'
+  | string;
+
+export interface AdminRole {
+  id: AdminRoleId;
+  name: string;
+  description: string | null;
+  is_system: boolean;
+  created_at: string;
+  permissions?: AdminPermission[];
+}
+
+export interface AdminPermission {
+  id: AdminPermissionId;
+  module: string;
+  name: string;
+  description: string | null;
+  created_at: string;
+}
+
+export interface AdminUser {
+  id: string;
+  user_id: string;
+  email: string;
+  role_id: AdminRoleId;
+  status: 'active' | 'suspended' | 'invited';
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+  role?: AdminRole;
+  profile?: UserProfile;
+}
+
+export interface AdminActivityLog {
+  id: string;
+  actor_id?: string | null;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_id?: string | null;
+  metadata?: Record<string, any>;
+  created_at: string;
+}
+
+export type HeroSlideType = 'mock_test' | 'youtube' | 'live_promo' | 'custom' | 'banner';
+export type HeroSlideStatus = 'draft' | 'published' | 'scheduled' | 'archived';
+
+export interface HomeHeroSlide {
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  description?: string | null;
+  slide_type: HeroSlideType;
+  badge_text?: string | null;
+  image_url?: string | null;
+  mobile_image_url?: string | null;
+  bg_gradient?: string | null;
+  cta_primary_label?: string | null;
+  cta_primary_url?: string | null;
+  cta_primary_target: '_self' | '_blank';
+  cta_secondary_label?: string | null;
+  cta_secondary_url?: string | null;
+  cta_secondary_target: '_self' | '_blank';
+  video_url?: string | null;
+  extra_data?: Record<string, any>;
+  display_order: number;
+  status: HeroSlideStatus;
+  start_time?: string | null;
+  end_time?: string | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WebsiteSettings {
+  key: string;
+  value: Record<string, any>;
+  updated_by?: string | null;
+  updated_at: string;
+}
+
+export type ContentStatus = 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'published' | 'archived';
+
+export interface ContentReview {
+  id: string;
+  content_type: 'current_affairs' | 'questions' | 'study_materials' | 'mock_tests' | 'practice_sets' | 'live_forms' | string;
+  content_id: string;
+  reviewer_id?: string | null;
+  reviewer_email: string;
+  action: 'submitted' | 'in_review' | 'changes_requested' | 'approved' | 'published' | 'archived' | string;
+  comment?: string | null;
+  created_at: string;
+}
+
+export interface MediaAsset {
+  name: string;
+  id?: string | null;
+  updated_at?: string | null;
+  created_at?: string | null;
+  last_accessed_at?: string | null;
+  metadata?: Record<string, any> | null;
+  publicUrl: string;
+}
+
+

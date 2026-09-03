@@ -20,10 +20,13 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
   // Keyboard shortcut Cmd/Ctrl + K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        if (isOpen) onClose();
-        else onClose(); // parent handles toggle
+        if (isOpen) {
+          onClose();
+        } else {
+          window.dispatchEvent(new CustomEvent('open-global-command-palette'));
+        }
       }
       if (e.key === 'Escape' && isOpen) {
         onClose();

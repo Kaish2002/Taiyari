@@ -159,11 +159,17 @@ function MockTestAttemptInner() {
           };
         });
 
-        // Calculate remaining seconds from deadline or local storage
+        // Calculate remaining seconds strictly from authoritative server deadline
         let initialSeconds = testData.duration_minutes * 60;
+        let isAlreadyExpired = false;
         if (serverDeadline) {
-          const diffSec = Math.max(10, Math.floor((new Date(serverDeadline).getTime() - Date.now()) / 1000));
-          initialSeconds = Math.min(diffSec, testData.duration_minutes * 60);
+          const diffSec = Math.floor((new Date(serverDeadline).getTime() - Date.now()) / 1000);
+          if (diffSec <= 0) {
+            initialSeconds = 0;
+            isAlreadyExpired = true;
+          } else {
+            initialSeconds = Math.min(diffSec, testData.duration_minutes * 60);
+          }
         }
 
         // Check local storage for test resumption
@@ -200,6 +206,11 @@ function MockTestAttemptInner() {
   // 2. Countdown Timer
   useEffect(() => {
     if (loading || !test) return;
+
+    if (remainingSeconds <= 0) {
+      handleAutoSubmit();
+      return;
+    }
 
     timerRef.current = setInterval(() => {
       setRemainingSeconds((prev) => {

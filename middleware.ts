@@ -56,17 +56,29 @@ export async function middleware(request: NextRequest) {
   // Refresh auth session
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Fetch user profile if logged in
+  // Fetch user profile and admin user record if logged in
   let profile: any = null;
+  let adminRecord: any = null;
   if (user) {
-    const { data: pData } = await supabase
-      .from('profiles')
-      .select('role, onboarding_completed')
-      .eq('id', user.id)
-      .maybeSingle();
+    const [{ data: pData }, { data: aData }] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('role, onboarding_completed')
+        .eq('id', user.id)
+        .maybeSingle(),
+      supabase
+        .from('admin_users')
+        .select('role_id, status')
+        .eq('user_id', user.id)
+        .maybeSingle(),
+    ]);
     profile = pData;
+    adminRecord = aData;
   }
 
+  const isSuperAdminEmail = user?.email?.toLowerCase() === 'kaishmd2002@gmail.com';
+  const isAdmin = isSuperAdminEmail || profile?.role === 'admin' || (adminRecord && adminRecord.status === 'active');
+  const isSuperAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && adminRecord.role_id === 'super_admin');
   const isOnboarded = profile?.onboarding_completed === true;
 
   // 1. Guard /onboarding route
@@ -93,7 +105,6 @@ export async function middleware(request: NextRequest) {
         return createRedirect(new URL(redirect, request.url), response);
       }
 
-      const isAdmin = profile?.role === 'admin';
       return createRedirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url), response);
     }
   }
@@ -110,11 +121,17 @@ export async function middleware(request: NextRequest) {
       return createRedirect(loginUrl, response);
     }
 
-    const isAdmin = profile?.role === 'admin';
     if (!isAdmin) {
       const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');
       return createRedirect(dashUrl, response);
+    }
+
+    // Access control routes (/admin/access) restricted to super_admin only
+    if (path.startsWith('/admin/access') && !isSuperAdmin) {
+      const adminHome = new URL('/admin', request.url);
+      adminHome.searchParams.set('error', 'super_admin_required');
+      return createRedirect(adminHome, response);
     }
   }
 
