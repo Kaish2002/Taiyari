@@ -382,8 +382,8 @@ VALUES
     }'::jsonb
   ),
   (
-    'Latest Exam Preparation Videos & Analysis',
-    'Channel: TaiyariBook TV',
+    'Latest Exam Preparation',
+    'Videos & Analysis',
     'Watch exam strategy, PYQ analysis, current affairs, preparation guidance and other useful content from TaiyariBook.',
     'youtube',
     'CHANNEL: TAIYARIBOOK TV',

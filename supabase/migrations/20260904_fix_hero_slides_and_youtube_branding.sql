@@ -10,7 +10,8 @@ WHERE status = 'published';
 
 UPDATE public.home_hero_slides
 SET
-  subtitle = 'Channel: @taiyaribook',
+  title = 'Latest Exam Preparation',
+  subtitle = 'Videos & Analysis',
   badge_text = 'CHANNEL: @taiyaribook',
   extra_data = jsonb_set(
     jsonb_set(

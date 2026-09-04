@@ -167,12 +167,27 @@ export function HeroCarousel({
 
     if (slide.slide_type === 'youtube') {
       const channelDisplayName = slide.extra_data?.channelName || '@taiyaribook';
+      const accent = (slide.subtitle && slide.subtitle.trim() !== '')
+        ? slide.subtitle.trim()
+        : defaultYouTubePromo.headlineAccent;
+
+      let prefix = (slide.title && slide.title.trim() !== '')
+        ? slide.title.trim()
+        : defaultYouTubePromo.headlinePrefix;
+
+      if (accent && prefix.toLowerCase().endsWith(accent.toLowerCase())) {
+        prefix = prefix.slice(0, prefix.length - accent.length).trim();
+      }
+      if (!prefix) {
+        prefix = defaultYouTubePromo.headlinePrefix;
+      }
+
       const mergedYouTube = {
         ...defaultYouTubePromo,
         badgeLabel: slide.badge_text || defaultYouTubePromo.badgeLabel,
         channelName: channelDisplayName,
-        headlinePrefix: slide.title || defaultYouTubePromo.headlinePrefix,
-        headlineAccent: slide.subtitle || defaultYouTubePromo.headlineAccent,
+        headlinePrefix: prefix,
+        headlineAccent: accent,
         description: slide.description || defaultYouTubePromo.description,
         url: slide.cta_primary_url || defaultYouTubePromo.url,
         primaryCta: slide.cta_primary_label ? {

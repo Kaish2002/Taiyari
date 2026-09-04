@@ -11,6 +11,12 @@ interface HeroSlideYouTubeProps {
 
 export function HeroSlideYouTube({ data }: HeroSlideYouTubeProps) {
   const youtubeUrl = data.url || data.primaryCta.href;
+  const prefix = data.headlinePrefix?.trim() || '';
+  const accent = data.headlineAccent?.trim() || '';
+  const cleanPrefix =
+    accent && prefix.toLowerCase().endsWith(accent.toLowerCase())
+      ? prefix.slice(0, prefix.length - accent.length).trim()
+      : prefix;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center min-h-[520px]">
@@ -35,9 +41,9 @@ export function HeroSlideYouTube({ data }: HeroSlideYouTubeProps) {
         </a>
 
         <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
-          {data.headlinePrefix}{' '}
+          {cleanPrefix || prefix}{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-indigo-200 to-amber-300">
-            {data.headlineAccent}
+            {accent}
           </span>
         </h1>
 
