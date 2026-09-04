@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import AdminMockTestsClient from '@/components/admin/AdminMockTestsClient';
 
@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminMockTestsPage() {
-  return <AdminMockTestsClient />;
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-slate-400 text-xs">Loading Mock Tests...</div>}>
+      <AdminMockTestsClient />
+    </Suspense>
+  );
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import AdminQuestionsClient from '@/components/admin/AdminQuestionsClient';
 
@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminQuestionsPage() {
-  return <AdminQuestionsClient />;
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-slate-400 text-xs">Loading Question Bank...</div>}>
+      <AdminQuestionsClient />
+    </Suspense>
+  );
 }

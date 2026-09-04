@@ -23,7 +23,7 @@ import {
   FolderPlus,
   Clock
 } from 'lucide-react';
-import { Subject, Topic, Exam } from '@/lib/types';
+import { Subject, Topic, Exam, ExamSection, ExamTopic } from '@/lib/types';
 import { 
   ImportTarget,
   DuplicateStrategy,
@@ -42,6 +42,7 @@ import { ColumnMapper } from './ColumnMapper';
 import { ImportValidationPanel, FilterTab } from './ImportValidationPanel';
 import { QuestionPreviewTable } from './QuestionPreviewTable';
 import { DuplicateReview } from './DuplicateReview';
+import { TaxonomyStepSelector } from '@/components/admin/taxonomy/TaxonomyStepSelector';
 
 interface UniversalQuestionImporterProps {
   isOpen: boolean;
@@ -58,6 +59,9 @@ interface UniversalQuestionImporterProps {
   defaultExamId?: string;
   defaultSubjectId?: string;
   defaultTopicId?: string;
+  contextExam?: Exam | null;
+  contextSection?: ExamSection | null;
+  contextTopic?: ExamTopic | null;
 }
 
 type WizardStep = 'upload' | 'mapping' | 'preview';
@@ -77,6 +81,9 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   defaultExamId,
   defaultSubjectId,
   defaultTopicId,
+  contextExam,
+  contextSection,
+  contextTopic,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -97,10 +104,15 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const [practiceSetName, setPracticeSetName] = useState(targetPracticeSetTitle || 'New Practice Set #01');
   const [mockTestName, setMockTestName] = useState(targetMockTestTitle || 'New Full Mock Examination');
 
-  // Fallbacks & Duplicate Strategy
-  const [fallbackExamId, setFallbackExamId] = useState(defaultExamId || exams[0]?.id || '');
-  const [fallbackSubjectId, setFallbackSubjectId] = useState(defaultSubjectId || subjects[0]?.id || '');
-  const [fallbackTopicId, setFallbackTopicId] = useState(defaultTopicId || '');
+  // Established Taxonomy Context
+  const [selectedExam, setSelectedExam] = useState<Exam | null>(
+    contextExam || (defaultExamId ? exams.find((e) => e.id === defaultExamId) || null : null)
+  );
+  const [selectedSection, setSelectedSection] = useState<ExamSection | null>(contextSection || null);
+  const [selectedTopic, setSelectedTopic] = useState<ExamTopic | null>(contextTopic || null);
+  const [isChangingTaxonomy, setIsChangingTaxonomy] = useState(false);
+
+  // Settings & Duplicate Strategy
   const [fallbackYear, setFallbackYear] = useState<number>(2024);
   const [fallbackShift, setFallbackShift] = useState('Shift 1');
   const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
@@ -126,11 +138,15 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   } | null>(null);
 
   useEffect(() => {
-    if (defaultExamId) setFallbackExamId(defaultExamId);
-    if (defaultSubjectId) setFallbackSubjectId(defaultSubjectId);
-    if (defaultTopicId) setFallbackTopicId(defaultTopicId);
+    if (contextExam) setSelectedExam(contextExam);
+    else if (defaultExamId) {
+      const e = exams.find((ex) => ex.id === defaultExamId);
+      if (e) setSelectedExam(e);
+    }
+    if (contextSection) setSelectedSection(contextSection);
+    if (contextTopic !== undefined) setSelectedTopic(contextTopic);
     if (defaultTarget) setTargetType(defaultTarget);
-  }, [defaultExamId, defaultSubjectId, defaultTopicId, defaultTarget]);
+  }, [contextExam, contextSection, contextTopic, defaultExamId, defaultTarget, exams]);
 
   if (!isOpen) return null;
 
@@ -152,17 +168,44 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     reader.readAsText(file);
   };
 
+  const getActiveTaxonomyDefaults = () => {
+    const matchSub = selectedSection
+      ? subjects.find(
+          (s) =>
+            s.slug.toLowerCase() === selectedSection.slug.toLowerCase() ||
+            s.name.toLowerCase() === selectedSection.name.toLowerCase()
+        )
+      : null;
+
+    const matchTop = selectedTopic
+      ? topics.find(
+          (t) =>
+            t.slug.toLowerCase() === selectedTopic.slug.toLowerCase() ||
+            t.name.toLowerCase() === selectedTopic.name.toLowerCase()
+        )
+      : null;
+
+    return {
+      exam_id: selectedExam?.id || undefined,
+      section_id: selectedSection?.id || undefined,
+      exam_topic_id: selectedTopic?.id || undefined,
+      subject_id: matchSub?.id || defaultSubjectId || undefined,
+      topic_id: matchTop?.id || defaultTopicId || undefined,
+      year: fallbackYear,
+      shift: fallbackShift,
+      difficulty: fallbackDifficulty,
+    };
+  };
+
   // Initial Parse & Column Detection
   const initiateParse = (content: string, isJson: boolean) => {
     try {
-      const { rows, headers } = parseRawInputWithMapping(content, isJson, undefined, {
-        exam_id: fallbackExamId,
-        subject_id: fallbackSubjectId,
-        topic_id: fallbackTopicId,
-        year: fallbackYear,
-        shift: fallbackShift,
-        difficulty: fallbackDifficulty,
-      });
+      const { rows, headers } = parseRawInputWithMapping(
+        content,
+        isJson,
+        undefined,
+        getActiveTaxonomyDefaults()
+      );
 
       setDetectedHeaders(headers);
       const autoMapping = detectColumnMappings(headers);
@@ -259,18 +302,21 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     });
 
     try {
+      const taxDefaults = getActiveTaxonomyDefaults();
       const result = await executeUniversalBatchImport(
         rowsToImport,
         targetType,
         {
           practice_set_id: targetPracticeSetId,
           practice_set_title: practiceSetName,
-          practice_set_exam_id: fallbackExamId,
-          practice_set_subject_id: fallbackSubjectId,
-          practice_set_topic_id: fallbackTopicId,
+          practice_set_exam_id: taxDefaults.exam_id,
+          practice_set_section_id: taxDefaults.section_id,
+          practice_set_exam_topic_id: taxDefaults.exam_topic_id,
+          practice_set_subject_id: taxDefaults.subject_id,
+          practice_set_topic_id: taxDefaults.topic_id,
           mock_test_id: targetMockTestId,
           mock_test_title: mockTestName,
-          mock_test_exam_id: fallbackExamId,
+          mock_test_exam_id: taxDefaults.exam_id,
           duplicate_strategy: duplicateStrategy,
         },
         (prog: BulkImportProgress) => setImportProgress(prog)
@@ -350,223 +396,242 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           {/* --- STEP 1: UPLOAD & DESTINATION CONFIG --- */}
           {currentStep === 'upload' && (
             <div className="space-y-6">
-              
               {/* Destination Target Selector */}
-              <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                <label className="font-extrabold text-slate-900 text-xs uppercase block">
-                  Select Import Destination Target:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div
-                    onClick={() => setTargetType('bank')}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                      targetType === 'bank'
-                        ? 'border-brand-600 bg-brand-50/50 shadow-sm'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-bold text-slate-900">
-                      <span>General Question Bank</span>
-                      <Layers className="w-4 h-4 text-brand-600" />
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Import questions directly into master pool with exam/subject tags.
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setTargetType('practice_set')}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                      targetType === 'practice_set'
-                        ? 'border-brand-600 bg-brand-50/50 shadow-sm'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-bold text-slate-900">
-                      <span>Practice Set</span>
-                      <FolderPlus className="w-4 h-4 text-brand-600" />
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Package questions into a 10-Q subject-wise practice drill.
-                    </p>
-                  </div>
-
-                  <div
-                    onClick={() => setTargetType('mock_test')}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                      targetType === 'mock_test'
-                        ? 'border-amber-500 bg-amber-50/50 shadow-sm'
-                        : 'border-slate-200 bg-slate-50 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-bold text-slate-900">
-                      <span>Complete Mock Test</span>
-                      <Clock className="w-4 h-4 text-amber-600" />
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Auto-creates sections based on 'section' column and attaches questions.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Practice Set / Mock Test Title Name Input */}
-                {targetType === 'practice_set' && !targetPracticeSetId && (
-                  <div className="pt-2">
-                    <label className="font-bold text-slate-700 text-xs block mb-1">
-                      Practice Set Title:
-                    </label>
-                    <input
-                      type="text"
-                      value={practiceSetName}
-                      onChange={(e) => setPracticeSetName(e.target.value)}
-                      placeholder="e.g. Biology Genetics Practice Set #01"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
-                    />
-                  </div>
-                )}
-
-                {targetType === 'mock_test' && !targetMockTestId && (
-                  <div className="pt-2">
-                    <label className="font-bold text-slate-700 text-xs block mb-1">
-                      Mock Test Title:
-                    </label>
-                    <input
-                      type="text"
-                      value={mockTestName}
-                      onChange={(e) => setMockTestName(e.target.value)}
-                      placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Upload Dropzone & Defaults Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b pb-3 text-xs">
-                    <div className="flex items-center space-x-2 font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setActiveInputMode('upload')}
-                        className={`px-3 py-1.5 rounded-xl transition-all ${
-                          activeInputMode === 'upload' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        Upload CSV / JSON
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInputMode('paste')}
-                        className={`px-3 py-1.5 rounded-xl transition-all ${
-                          activeInputMode === 'paste' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        Paste Structured Text
-                      </button>
-                    </div>
-                  </div>
-
-                  {activeInputMode === 'upload' ? (
+              {!contextSection && (
+                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                  <label className="font-extrabold text-slate-900 text-xs uppercase block">
+                    Select Import Destination Target:
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className="p-10 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-3"
+                      onClick={() => setTargetType('bank')}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                        targetType === 'bank'
+                          ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                          : 'border-slate-200 bg-slate-50 hover:bg-white'
+                      }`}
                     >
-                      <div className="w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
-                        <Upload className="w-6 h-6" />
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span>General Question Bank</span>
+                        <Layers className="w-4 h-4 text-brand-600" />
                       </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-bold text-slate-800">
-                          {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV / JSON File Here'}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          Supports large files with thousands of questions. Automatic chunking handles high volume.
-                        </p>
+                      <p className="text-[11px] text-slate-500">
+                        Import questions directly into master pool with exam/subject tags.
+                      </p>
+                    </div>
+
+                    <div
+                      onClick={() => setTargetType('practice_set')}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                        targetType === 'practice_set'
+                          ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                          : 'border-slate-200 bg-slate-50 hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span>Practice Set</span>
+                        <FolderPlus className="w-4 h-4 text-brand-600" />
                       </div>
+                      <p className="text-[11px] text-slate-500">
+                        Package questions into a 10-Q subject-wise practice drill.
+                      </p>
+                    </div>
+
+                    <div
+                      onClick={() => setTargetType('mock_test')}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                        targetType === 'mock_test'
+                          ? 'border-amber-500 bg-amber-50/50 shadow-sm'
+                          : 'border-slate-200 bg-slate-50 hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span>Complete Mock Test</span>
+                        <Clock className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Auto-creates sections based on 'section' column and attaches questions.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Practice Set / Mock Test Title Name Input */}
+                  {targetType === 'practice_set' && !targetPracticeSetId && (
+                    <div className="pt-2">
+                      <label className="font-bold text-slate-700 text-xs block mb-1">
+                        Practice Set Title:
+                      </label>
                       <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".csv,.json,.txt"
-                        onChange={handleFileChange}
-                        className="hidden"
+                        type="text"
+                        value={practiceSetName}
+                        onChange={(e) => setPracticeSetName(e.target.value)}
+                        placeholder="e.g. Biology Genetics Practice Set #01"
+                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                       />
                     </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <textarea
-                        rows={8}
-                        value={rawText}
-                        onChange={(e) => setRawText(e.target.value)}
-                        placeholder="Paste CSV text with headers or JSON array of questions..."
-                        className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 font-mono text-xs focus:bg-white focus:ring-2 focus:ring-brand-500"
+                  )}
+
+                  {targetType === 'mock_test' && !targetMockTestId && (
+                    <div className="pt-2">
+                      <label className="font-bold text-slate-700 text-xs block mb-1">
+                        Mock Test Title:
+                      </label>
+                      <input
+                        type="text"
+                        value={mockTestName}
+                        onChange={(e) => setMockTestName(e.target.value)}
+                        placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
+                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                       />
-                      <button
-                        type="button"
-                        onClick={() => initiateParse(rawText, rawText.trim().startsWith('[') || rawText.trim().startsWith('{'))}
-                        className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 ml-auto"
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        <span>Parse & Proceed to Mapping</span>
-                      </button>
                     </div>
                   )}
                 </div>
+              )}
 
-                {/* Default Fallback Settings */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3.5 text-xs">
-                  <div className="flex items-center space-x-2 text-slate-900 font-extrabold border-b pb-3">
-                    <Settings2 className="w-4 h-4 text-brand-600" />
-                    <span>Fallback Taxonomy Defaults</span>
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Target Exam (Fallback)</label>
-                    <select
-                      value={fallbackExamId}
-                      onChange={(e) => setFallbackExamId(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                    >
-                      {exams.map((e) => (
-                        <option key={e.id} value={e.id}>{e.name}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Subject (Fallback)</label>
-                    <select
-                      value={fallbackSubjectId}
-                      onChange={(e) => setFallbackSubjectId(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                    >
-                      {subjects.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">PYQ Year</label>
-                      <input
-                        type="number"
-                        value={fallbackYear}
-                        onChange={(e) => setFallbackYear(parseInt(e.target.value, 10))}
-                        className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                      />
+              {/* Establish Taxonomy Context if not selected or changing */}
+              {(!selectedExam || !selectedSection || isChangingTaxonomy) ? (
+                <div className="space-y-3">
+                  {selectedExam && selectedSection && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setIsChangingTaxonomy(false)}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
+                      >
+                        ✕ Keep Current Context
+                      </button>
                     </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Shift</label>
-                      <input
-                        type="text"
-                        value={fallbackShift}
-                        onChange={(e) => setFallbackShift(e.target.value)}
-                        className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                      />
+                  )}
+                  <TaxonomyStepSelector
+                    exams={exams}
+                    selectedExamId={selectedExam?.id}
+                    selectedSectionId={selectedSection?.id}
+                    selectedTopicId={selectedTopic?.id}
+                    title="Establish Content Context for Import"
+                    subtitle="Select the target examination, subject, and topic for imported questions."
+                    onSelect={({ exam, section, topic }) => {
+                      setSelectedExam(exam);
+                      setSelectedSection(section);
+                      setSelectedTopic(topic);
+                      setIsChangingTaxonomy(false);
+                    }}
+                  />
+                </div>
+              ) : (
+                /* Upload Dropzone & Established Context Grid */
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between border-b pb-3 text-xs">
+                      <div className="flex items-center space-x-2 font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setActiveInputMode('upload')}
+                          className={`px-3 py-1.5 rounded-xl transition-all ${
+                            activeInputMode === 'upload' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          Upload CSV / JSON
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveInputMode('paste')}
+                          className={`px-3 py-1.5 rounded-xl transition-all ${
+                            activeInputMode === 'paste' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          Paste Structured Text
+                        </button>
+                      </div>
+                    </div>
+
+                    {activeInputMode === 'upload' ? (
+                      <div
+                        onClick={() => fileInputRef.current?.click()}
+                        className="p-10 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-3"
+                      >
+                        <div className="w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
+                          <Upload className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-slate-800">
+                            {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV / JSON File Here'}
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            Supports large files with thousands of questions. Automatic chunking handles high volume.
+                          </p>
+                        </div>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".csv,.json,.txt"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <textarea
+                          rows={8}
+                          value={rawText}
+                          onChange={(e) => setRawText(e.target.value)}
+                          placeholder="Paste CSV text with headers or JSON array of questions..."
+                          className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 font-mono text-xs focus:bg-white focus:ring-2 focus:ring-brand-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => initiateParse(rawText, rawText.trim().startsWith('[') || rawText.trim().startsWith('{'))}
+                          className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 ml-auto"
+                        >
+                          <Sparkles className="w-4 h-4" />
+                          <span>Parse & Proceed to Mapping</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Established Target Taxonomy Context Card */}
+                  <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4 text-xs">
+                    <div className="flex items-center justify-between border-b pb-3">
+                      <div className="flex items-center space-x-2 text-slate-900 font-extrabold">
+                        <Layers className="w-4 h-4 text-brand-600" />
+                        <span>Target Taxonomy Context</span>
+                      </div>
+                      {!contextSection && (
+                        <button
+                          type="button"
+                          onClick={() => setIsChangingTaxonomy(true)}
+                          className="text-[11px] font-bold text-brand-600 hover:text-brand-800 underline"
+                        >
+                          Change
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div className="p-3 rounded-2xl bg-brand-50/60 border border-brand-200/80 space-y-0.5">
+                        <span className="text-[10px] font-black uppercase text-brand-700 block">Examination</span>
+                        <div className="font-extrabold text-slate-900">{selectedExam.name}</div>
+                      </div>
+
+                      <div className="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-0.5">
+                        <span className="text-[10px] font-black uppercase text-indigo-700 block">Subject / Section</span>
+                        <div className="font-extrabold text-slate-900">{selectedSection.name}</div>
+                      </div>
+
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-0.5">
+                        <span className="text-[10px] font-black uppercase text-slate-600 block">Topic / Chapter</span>
+                        <div className="font-extrabold text-slate-900">
+                          {selectedTopic ? selectedTopic.name : 'All Topics in Subject'}
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] text-slate-400 italic pt-1">
+                        Imported questions will automatically inherit this taxonomy context.
+                      </p>
                     </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -593,14 +658,12 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 <button
                   type="button"
                   onClick={() => {
-                    const { rows } = parseRawInputWithMapping(rawText, fileType === 'json', columnMapping, {
-                      exam_id: fallbackExamId,
-                      subject_id: fallbackSubjectId,
-                      topic_id: fallbackTopicId,
-                      year: fallbackYear,
-                      shift: fallbackShift,
-                      difficulty: fallbackDifficulty,
-                    });
+                    const { rows } = parseRawInputWithMapping(
+                      rawText,
+                      fileType === 'json',
+                      columnMapping,
+                      getActiveTaxonomyDefaults()
+                    );
                     runValidation(rows);
                   }}
                   className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5"
@@ -616,6 +679,44 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           {currentStep === 'preview' && validationSummary && (
             <div className="space-y-6">
               
+              {/* Contextual Smart Preview Header */}
+              <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase text-brand-700">IMPORT PREVIEW</div>
+                  <div className="text-base font-black text-slate-900">
+                    {selectedExam?.name} → {selectedSection?.name}
+                    {selectedTopic ? ` → ${selectedTopic.name}` : ''}
+                  </div>
+                  <div className="flex items-center space-x-3 mt-1 text-xs font-bold">
+                    <span className="text-slate-600">Questions detected: {validationSummary.total_count}</span>
+                    <span className="text-emerald-700">✓ {validationSummary.valid_count} valid</span>
+                    {validationSummary.error_count > 0 && (
+                      <span className="text-rose-700">⚠ {validationSummary.error_count} require attention</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2 shrink-0">
+                  {validationSummary.error_count > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveFilterTab('errors')}
+                      className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-xs"
+                    >
+                      Review Errors ({validationSummary.error_count})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmModalOpen(true)}
+                    disabled={validationSummary.valid_count === 0}
+                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md shadow-brand-500/20 disabled:opacity-50"
+                  >
+                    Import Valid Questions ({validationSummary.valid_count})
+                  </button>
+                </div>
+              </div>
+
               {/* Validation Summary Ribbon */}
               <ImportValidationPanel
                 summary={validationSummary}

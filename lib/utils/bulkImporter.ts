@@ -21,6 +21,8 @@ export interface ImportQuestionRow {
   subject_id?: string | null;
   topic_id?: string | null;
   exam_id?: string | null;
+  section_id?: string | null;
+  exam_topic_id?: string | null;
   section_name?: string;
   difficulty: 'easy' | 'medium' | 'hard';
   year: number;
@@ -301,6 +303,8 @@ export function parseRawInputWithMapping(
   columnMapping?: ColumnMappingConfig,
   defaults: {
     exam_id?: string;
+    section_id?: string;
+    exam_topic_id?: string;
     subject_id?: string;
     topic_id?: string;
     section_name?: string;
@@ -382,6 +386,8 @@ function normalizeRowObject(
   rowNum: number,
   defaults: {
     exam_id?: string;
+    section_id?: string;
+    exam_topic_id?: string;
     subject_id?: string;
     topic_id?: string;
     section_name?: string;
@@ -442,6 +448,8 @@ function normalizeRowObject(
     subject_id: item.subject_id || defaults.subject_id || null,
     topic_id: item.topic_id || defaults.topic_id || null,
     exam_id: item.exam_id || defaults.exam_id || null,
+    section_id: item.section_id || defaults.section_id || null,
+    exam_topic_id: item.exam_topic_id || defaults.exam_topic_id || null,
     section_name: sectionName,
     difficulty,
     year,
@@ -607,6 +615,8 @@ export async function executeUniversalBatchImport(
     practice_set_id?: string;
     practice_set_title?: string;
     practice_set_exam_id?: string;
+    practice_set_section_id?: string;
+    practice_set_exam_topic_id?: string;
     practice_set_subject_id?: string;
     practice_set_topic_id?: string;
     mock_test_id?: string;
@@ -645,6 +655,8 @@ export async function executeUniversalBatchImport(
         title: targetConfig.practice_set_title,
         slug,
         exam_id: targetConfig.practice_set_exam_id || null,
+        section_id: targetConfig.practice_set_section_id || null,
+        exam_topic_id: targetConfig.practice_set_exam_topic_id || null,
         subject_id: targetConfig.practice_set_subject_id || null,
         topic_id: targetConfig.practice_set_topic_id || null,
         total_questions: totalRows,
@@ -760,6 +772,8 @@ export async function executeUniversalBatchImport(
               subject_id: row.subject_id,
               topic_id: row.topic_id,
               exam_id: row.exam_id,
+              section_id: row.section_id || null,
+              exam_topic_id: row.exam_topic_id || null,
               updated_at: new Date().toISOString(),
             }).eq('id', row.duplicate_existing_id);
 
@@ -794,6 +808,8 @@ export async function executeUniversalBatchImport(
           subject_id: r.subject_id || null,
           topic_id: r.topic_id || null,
           exam_id: r.exam_id || null,
+          section_id: r.section_id || null,
+          exam_topic_id: r.exam_topic_id || null,
           year: r.year || 2024,
           shift: r.shift || 'Shift 1',
           marks: r.marks || 2.0,

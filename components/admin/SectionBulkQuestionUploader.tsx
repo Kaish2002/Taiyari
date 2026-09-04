@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Upload, 
   FileSpreadsheet, 
@@ -41,6 +41,8 @@ interface SectionBulkQuestionUploaderProps {
   mockTestId?: string;
   examId?: string;
   defaultSubjectId?: string;
+  defaultSectionId?: string;
+  defaultExamTopicId?: string;
   defaultMarks?: number;
   defaultNegativeMarks?: number;
   existingSectionQuestionsCount: number;
@@ -64,6 +66,8 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
   mockTestId,
   examId,
   defaultSubjectId,
+  defaultSectionId,
+  defaultExamTopicId,
   defaultMarks = 2.0,
   defaultNegativeMarks = 0.5,
   existingSectionQuestionsCount,
@@ -99,6 +103,18 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
 
   // Math Preview Modal
   const [previewFormula, setPreviewFormula] = useState<string | null>(null);
+
+  // Missing Topics Resolution List
+  const missingTopicNames = useMemo(() => {
+    return Array.from(
+      new Set(
+        parsedRows
+          .filter((r) => r.topic_slug && !r.topic_id && !r.exam_topic_id)
+          .map((r) => r.topic_slug?.trim())
+          .filter(Boolean) as string[]
+      )
+    );
+  }, [parsedRows]);
 
   useEffect(() => {
     if (isOpen) {
@@ -151,6 +167,8 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
     try {
       const { rows, headers } = parseRawInputWithMapping(content, isJson, undefined, {
         exam_id: examId,
+        section_id: defaultSectionId,
+        exam_topic_id: defaultExamTopicId,
         subject_id: defaultSubjectId,
         marks: defaultMarks,
         negative_marks: defaultNegativeMarks,
@@ -165,6 +183,72 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
     } finally {
       setIsValidating(false);
     }
+  };
+
+  // Missing Topics Resolution Handlers
+  const handleCreateMissingTopic = async (topicName: string) => {
+    try {
+      const slug =
+        topicName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now();
+      let newTopicId: string | null = null;
+      if (defaultSectionId) {
+        const { data: newET } = await supabase
+          .from('exam_topics')
+          .insert({
+            section_id: defaultSectionId,
+            name: topicName,
+            slug,
+            is_active: true,
+          })
+          .select()
+          .single();
+        if (newET) newTopicId = newET.id;
+      }
+      const { data: newT } = await supabase
+        .from('topics')
+        .insert({
+          name: topicName,
+          slug,
+          subject_id: defaultSubjectId || null,
+        })
+        .select()
+        .single();
+      if (!newTopicId && newT) newTopicId = newT.id;
+
+      const updated = parsedRows.map((r) => {
+        if (r.topic_slug?.trim().toLowerCase() === topicName.toLowerCase()) {
+          const newErrors = r.errors.filter((e) => !e.toLowerCase().includes('topic'));
+          return {
+            ...r,
+            exam_topic_id: newTopicId || r.exam_topic_id,
+            topic_id: newT?.id || r.topic_id,
+            errors: newErrors,
+            is_valid: newErrors.length === 0,
+          };
+        }
+        return r;
+      });
+      setParsedRows(updated);
+    } catch (err: any) {
+      alert(`Failed to create topic: ${err.message}`);
+    }
+  };
+
+  const handleIgnoreMissingTopic = (topicName: string) => {
+    const updated = parsedRows.map((r) => {
+      if (r.topic_slug?.trim().toLowerCase() === topicName.toLowerCase()) {
+        const newErrors = r.errors.filter((e) => !e.toLowerCase().includes('topic'));
+        return {
+          ...r,
+          exam_topic_id: null,
+          topic_id: null,
+          errors: newErrors,
+          is_valid: newErrors.length === 0,
+        };
+      }
+      return r;
+    });
+    setParsedRows(updated);
   };
 
   // Edit inline row
@@ -252,6 +336,8 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
               .from('questions')
               .insert({
                 exam_id: row.exam_id || examId || null,
+                section_id: row.section_id || defaultSectionId || null,
+                exam_topic_id: row.exam_topic_id || defaultExamTopicId || null,
                 subject_id: row.subject_id || defaultSubjectId || null,
                 topic_id: row.topic_id || null,
                 question_text: row.question_text,
@@ -583,6 +669,45 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                   Clear / Re-upload
                 </button>
               </div>
+
+              {/* Missing Topic Resolution Banner */}
+              {missingTopicNames.length > 0 && (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+                  <div className="flex items-center space-x-2 text-amber-900 font-bold text-xs">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <span>Unrecognized Topic(s) Detected in Questions:</span>
+                  </div>
+                  <p className="text-[11px] text-amber-800">
+                    The following topic name(s) were specified in the upload but do not exist under this subject. You can create them or assign questions to the subject level:
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {missingTopicNames.map((topicName) => (
+                      <div
+                        key={topicName}
+                        className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-xs text-xs font-semibold text-slate-800"
+                      >
+                        <span>"{topicName}"</span>
+                        <div className="flex items-center space-x-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCreateMissingTopic(topicName)}
+                            className="px-2 py-0.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white font-bold text-[10px]"
+                          >
+                            + Create Topic
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleIgnoreMissingTopic(topicName)}
+                            className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px]"
+                          >
+                            Assign to Subject
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Duplicate Strategy Option Banner */}
               {duplicateCount > 0 && (

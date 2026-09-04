@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Metadata } from 'next';
 import AdminPracticeSetsClient from '@/components/admin/AdminPracticeSetsClient';
 
@@ -8,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPracticeSetsPage() {
-  return <AdminPracticeSetsClient />;
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-slate-400 text-xs">Loading Practice Sets...</div>}>
+      <AdminPracticeSetsClient />
+    </Suspense>
+  );
 }

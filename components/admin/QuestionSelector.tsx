@@ -29,6 +29,10 @@ interface QuestionSelectorProps {
   defaultSubjectId?: string;
   defaultTopicId?: string;
   defaultExamId?: string;
+  defaultSectionId?: string | null;
+  defaultExamTopicId?: string | null;
+  sectionId?: string | null;
+  examTopicId?: string | null;
   title?: string;
   subtitle?: string;
   targetCount?: number;
@@ -47,15 +51,22 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
   defaultSubjectId,
   defaultTopicId,
   defaultExamId,
+  defaultSectionId,
+  defaultExamTopicId,
+  sectionId: propSectionId,
+  examTopicId: propExamTopicId,
   title = 'Pick Questions from Bank',
   subtitle = 'Select individual questions or use Auto-Select to quickly populate your test.',
   targetCount,
 }) => {
+  const sectionId = defaultSectionId || propSectionId;
+  const examTopicId = defaultExamTopicId || propExamTopicId;
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSubject, setFilterSubject] = useState(defaultSubjectId || 'all');
   const [filterTopic, setFilterTopic] = useState(defaultTopicId || 'all');
   const [filterExam, setFilterExam] = useState(defaultExamId || 'all');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
+  const [filterPyq, setFilterPyq] = useState<'all' | 'pyq' | 'practice'>('all');
 
   // Auto-Select Form State
   const [autoSelectCount, setAutoSelectCount] = useState(targetCount || 10);
@@ -63,37 +74,63 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
 
   const selectedSet = useMemo(() => new Set(selectedQuestionIds), [selectedQuestionIds]);
 
-  const filteredTopics = useMemo(() => {
-    if (filterSubject === 'all') return topics;
-    return topics.filter((t) => t.subject_id === filterSubject);
-  }, [topics, filterSubject]);
-
   const filteredQuestions = useMemo(() => {
     return allQuestions.filter((q) => {
-      const matchSubject = filterSubject === 'all' || q.subject_id === filterSubject;
-      const matchTopic = filterTopic === 'all' || q.topic_id === filterTopic;
-      const matchExam = filterExam === 'all' || q.exam_id === filterExam;
+      // Scoped Exam check
+      const matchExam = 
+        defaultExamId ? (q.exam_id === defaultExamId) :
+        filterExam === 'all' || q.exam_id === filterExam;
+
+      // Scoped Subject / Section check
+      const matchSubject = 
+        sectionId ? (q.section_id === sectionId || (defaultSubjectId && q.subject_id === defaultSubjectId)) :
+        filterSubject === 'all' || q.subject_id === filterSubject || q.section_id === filterSubject;
+
+      // Scoped Topic check
+      const matchTopic = 
+        examTopicId ? (q.exam_topic_id === examTopicId || (defaultTopicId && q.topic_id === defaultTopicId)) :
+        filterTopic === 'all' || q.topic_id === filterTopic || q.exam_topic_id === filterTopic;
+
       const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
+      
+      const matchPyq = 
+        filterPyq === 'all' ? true :
+        filterPyq === 'pyq' ? q.is_pyq === true : q.is_pyq === false;
+
       const matchSearch = searchQuery === '' || 
         q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         q.explanation?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchSubject && matchTopic && matchExam && matchDiff && matchSearch;
+
+      return matchExam && matchSubject && matchTopic && matchDiff && matchPyq && matchSearch;
     });
-  }, [allQuestions, filterSubject, filterTopic, filterExam, filterDifficulty, searchQuery]);
+  }, [allQuestions, defaultExamId, sectionId, examTopicId, defaultSubjectId, defaultTopicId, filterExam, filterSubject, filterTopic, filterDifficulty, filterPyq, searchQuery]);
 
-  // Auto Select Logic
-  const handleAutoSelect = () => {
+  // Quick Selection Helpers
+  const handleSelectRandom = (count: number) => {
     setIsAutoSelecting(true);
-    // Find unselected candidates from currently filtered pool
     const candidates = filteredQuestions.filter((q) => !selectedSet.has(q.id));
-    // Shuffle or pick top N candidates
-    const countNeeded = Math.min(autoSelectCount, candidates.length);
-    const chosen = candidates.slice(0, countNeeded);
-
+    // Fisher-Yates shuffle
+    const shuffled = [...candidates];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const chosen = shuffled.slice(0, Math.min(count, shuffled.length));
     if (chosen.length > 0) {
       onBulkAddQuestions(chosen);
     }
     setIsAutoSelecting(false);
+  };
+
+  const handleSelectAll = () => {
+    const candidates = filteredQuestions.filter((q) => !selectedSet.has(q.id));
+    if (candidates.length > 0) {
+      onBulkAddQuestions(candidates);
+    }
+  };
+
+  const handleAutoSelect = () => {
+    handleSelectRandom(autoSelectCount);
   };
 
   if (!isOpen) return null;
@@ -110,6 +147,9 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
               <span className="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-black">
                 {selectedQuestionIds.length} Selected {targetCount ? `/ ${targetCount}` : ''}
               </span>
+              <span className="text-xs font-semibold text-slate-400">
+                ({filteredQuestions.length} matching in context)
+              </span>
             </h3>
             <p className="text-xs text-slate-500">{subtitle}</p>
           </div>
@@ -119,81 +159,78 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
           </button>
         </div>
 
-        {/* Auto Select Tool Ribbon */}
-        <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 text-xs">
+        {/* Quick Sourcing Ribbon */}
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 text-xs">
           <div className="flex items-center space-x-2">
             <Zap className="w-4 h-4 text-amber-600 shrink-0" />
             <div>
-              <span className="font-extrabold text-amber-950">Smart Auto-Select:</span>
+              <span className="font-extrabold text-amber-950">Quick Selection:</span>
               <p className="text-amber-800 text-[11px]">
-                Automatically pulls matching questions from the filtered pool without manual clicking.
+                One-click shortcuts to populate questions from the currently filtered pool.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={autoSelectCount}
-              onChange={(e) => setAutoSelectCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              className="w-16 p-1.5 rounded-xl border border-amber-300 bg-white font-black text-center text-xs"
-            />
+          <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
-              onClick={handleAutoSelect}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-sm flex items-center space-x-1.5 transition-all"
+              onClick={handleSelectAll}
+              disabled={filteredQuestions.length === 0}
+              className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-extrabold text-xs shadow-sm transition-all disabled:opacity-50"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Auto Select ({autoSelectCount})</span>
+              Select All ({filteredQuestions.length})
             </button>
+            <button
+              type="button"
+              onClick={() => handleSelectRandom(10)}
+              disabled={filteredQuestions.length === 0}
+              className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-extrabold text-xs shadow-sm transition-all disabled:opacity-50"
+            >
+              Select 10 Random
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectRandom(20)}
+              disabled={filteredQuestions.length === 0}
+              className="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-extrabold text-xs shadow-sm transition-all disabled:opacity-50"
+            >
+              Select 20 Random
+            </button>
+
+            <div className="flex items-center space-x-1 pl-2 border-l border-amber-200">
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={autoSelectCount}
+                onChange={(e) => setAutoSelectCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-14 p-1 rounded-xl border border-amber-300 bg-white font-black text-center text-xs"
+              />
+              <button
+                type="button"
+                onClick={handleAutoSelect}
+                disabled={filteredQuestions.length === 0}
+                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-sm flex items-center space-x-1 transition-all disabled:opacity-50"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>Auto ({autoSelectCount})</span>
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Filter Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 shrink-0 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 shrink-0 text-xs">
           {/* Search */}
           <div className="sm:col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search question statement..."
+              placeholder="Search in matching questions..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-medium"
             />
-          </div>
-
-          {/* Subject */}
-          <div>
-            <select
-              value={filterSubject}
-              onChange={(e) => {
-                setFilterSubject(e.target.value);
-                setFilterTopic('all');
-              }}
-              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
-            >
-              <option value="all">All Subjects</option>
-              {subjects.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Topic */}
-          <div>
-            <select
-              value={filterTopic}
-              onChange={(e) => setFilterTopic(e.target.value)}
-              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
-            >
-              <option value="all">All Topics</option>
-              {filteredTopics.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
           </div>
 
           {/* Difficulty */}
@@ -203,10 +240,23 @@ export const QuestionSelector: React.FC<QuestionSelectorProps> = ({
               onChange={(e) => setFilterDifficulty(e.target.value)}
               className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
             >
-              <option value="all">All Levels</option>
+              <option value="all">All Difficulties</option>
               <option value="easy">Easy</option>
               <option value="medium">Medium</option>
               <option value="hard">Hard</option>
+            </select>
+          </div>
+
+          {/* PYQ / Practice */}
+          <div>
+            <select
+              value={filterPyq}
+              onChange={(e) => setFilterPyq(e.target.value as any)}
+              className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
+            >
+              <option value="all">All Types (PYQ & Practice)</option>
+              <option value="pyq">Only PYQs</option>
+              <option value="practice">Only Practice</option>
             </select>
           </div>
         </div>

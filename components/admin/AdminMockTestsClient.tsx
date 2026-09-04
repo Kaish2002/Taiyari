@@ -30,7 +30,8 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion } from '@/lib/types';
+import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion, ExamSection } from '@/lib/types';
+import { getExamSections } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { SectionBulkQuestionUploader } from '@/components/admin/SectionBulkQuestionUploader';
@@ -42,6 +43,7 @@ interface SectionFormConfig {
   name: string;
   marks: number;
   questions_count: number;
+  section_id?: string;
   subject_id?: string;
   topic_id?: string;
 }
@@ -110,20 +112,26 @@ export default function AdminMockTestsClient() {
   );
 
   // Dynamic Sections & Questions Allocation
-  const [sectionsList, setSectionsList] = useState<SectionFormConfig[]>([
-    { name: 'General Intelligence & Reasoning', marks: 50, questions_count: 25 },
-    { name: 'General Awareness', marks: 50, questions_count: 25 },
-    { name: 'Quantitative Aptitude', marks: 50, questions_count: 25 },
-    { name: 'English Comprehension', marks: 50, questions_count: 25 },
-  ]);
+  const [sectionsList, setSectionsList] = useState<SectionFormConfig[]>([]);
 
   const [selectedEntries, setSelectedEntries] = useState<SelectedQuestionEntry[]>([]);
-  const [activeSectionTab, setActiveSectionTab] = useState<string>('General Intelligence & Reasoning');
+  const [activeSectionTab, setActiveSectionTab] = useState<string>('');
+  const [availableExamSections, setAvailableExamSections] = useState<ExamSection[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadAllData();
   }, []);
+
+  useEffect(() => {
+    if (formExamId) {
+      getExamSections(formExamId).then((secs) => {
+        setAvailableExamSections(secs);
+      });
+    } else {
+      setAvailableExamSections([]);
+    }
+  }, [formExamId]);
 
   const showNotification = (msg: string, isError = false) => {
     if (isError) {
@@ -227,13 +235,8 @@ export default function AdminMockTestsClient() {
       setFormInstructions(
         '1. Each correct answer carries +2.0 marks.\n2. Negative marking of -0.50 marks applies for each wrong response.\n3. Timer will automatically submit test when time expires.\n4. You can navigate between sections freely.'
       );
-      setSectionsList([
-        { name: 'General Intelligence & Reasoning', marks: 50, questions_count: 25 },
-        { name: 'General Awareness', marks: 50, questions_count: 25 },
-        { name: 'Quantitative Aptitude', marks: 50, questions_count: 25 },
-        { name: 'English Comprehension', marks: 50, questions_count: 25 },
-      ]);
-      setActiveSectionTab('General Intelligence & Reasoning');
+      setSectionsList([]);
+      setActiveSectionTab('');
       setSelectedEntries([]);
     }
     setIsTestModalOpen(true);
@@ -271,8 +274,15 @@ export default function AdminMockTestsClient() {
     const currentSectionQuestions = selectedEntries.filter((e) => e.section_name === sectionName);
     const existingIds = new Set(selectedEntries.map((e) => e.question_id));
     
-    // Find unassigned matching questions from bank
-    const available = allQuestions.filter((q) => !existingIds.has(q.id));
+    // Find unassigned matching questions from bank scoped to exam and section
+    const currentSectionConfig = sectionsList.find((s) => s.name === sectionName);
+    const available = allQuestions.filter((q) => {
+      if (existingIds.has(q.id)) return false;
+      if (formExamId && q.exam_id && q.exam_id !== formExamId) return false;
+      if (currentSectionConfig?.section_id && q.section_id && q.section_id !== currentSectionConfig.section_id) return false;
+      if (currentSectionConfig?.subject_id && q.subject_id && q.subject_id !== currentSectionConfig.subject_id) return false;
+      return true;
+    });
     const countNeeded = Math.max(1, count - currentSectionQuestions.length);
     const chosen = available.slice(0, countNeeded);
 
@@ -999,55 +1009,142 @@ export default function AdminMockTestsClient() {
                 </div>
 
                 {/* Section Tabs */}
-                <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
-                  {sectionsList.map((sec) => {
-                    const secCount = selectedEntries.filter((e) => e.section_name === sec.name).length;
-                    const isActive = activeSectionTab === sec.name;
-                    return (
-                      <button
-                        type="button"
-                        key={sec.name}
-                        onClick={() => {
-                          setActiveSectionTab(sec.name);
-                          setSelectedSectionQuestionIds(new Set());
-                        }}
-                        className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center space-x-1.5 ${
-                          isActive
-                            ? 'bg-white shadow-sm text-slate-900'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <span>{sec.name}</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                          isActive ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'
-                        }`}>
-                          {secCount} / {sec.questions_count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {sectionsList.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+                    {sectionsList.map((sec) => {
+                      const secCount = selectedEntries.filter((e) => e.section_name === sec.name).length;
+                      const isActive = activeSectionTab === sec.name;
+                      return (
+                        <button
+                          type="button"
+                          key={sec.name}
+                          onClick={() => {
+                            setActiveSectionTab(sec.name);
+                            setSelectedSectionQuestionIds(new Set());
+                          }}
+                          className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center space-x-1.5 ${
+                            isActive
+                              ? 'bg-white shadow-sm text-slate-900'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>{sec.name}</span>
+                          <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                            isActive ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'
+                          }`}>
+                            {secCount} / {sec.questions_count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-8 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex flex-col items-center justify-center text-center space-y-3">
+                    <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
+                      <Layers className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-700 text-sm">No sections configured yet</p>
+                      <p className="text-xs text-slate-500 max-w-sm mt-1">
+                        Add sections to structure your mock test. Each section can map to a specific subject.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddSection}
+                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 transition-all shadow-sm shadow-brand-500/20"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Section</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Active Section Question Box */}
                 {activeSectionTab && (
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                       
-                      {/* Section Name Editor */}
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="text"
-                          value={activeSectionTab}
-                          onChange={(e) => handleUpdateSectionName(activeSectionTab, e.target.value)}
-                          className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSection(activeSectionTab)}
-                          className="text-rose-600 hover:text-rose-800 text-[11px] font-bold"
-                        >
-                          Remove Section
-                        </button>
+                      {/* Section Name, Subject Mapper & Context */}
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <div>
+                            <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-0.5">Section Name:</label>
+                            <input
+                              type="text"
+                              value={activeSectionTab}
+                              onChange={(e) => handleUpdateSectionName(activeSectionTab, e.target.value)}
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs"
+                            />
+                          </div>
+
+                          {availableExamSections.length > 0 && (
+                            <div>
+                              <label className="text-[10px] font-extrabold text-slate-500 uppercase block mb-0.5">Subject for Section:</label>
+                              <select
+                                value={sectionsList.find((s) => s.name === activeSectionTab)?.section_id || ''}
+                                onChange={(e) => {
+                                  const newSecId = e.target.value;
+                                  const selectedSubj = availableExamSections.find(sec => sec.id === newSecId);
+                                  
+                                  setSectionsList((prev) =>
+                                    prev.map((s) =>
+                                      s.name === activeSectionTab
+                                        ? { ...s, section_id: newSecId || undefined }
+                                        : s
+                                    )
+                                  );
+                                  
+                                  if (selectedSubj) {
+                                    let finalName = selectedSubj.name;
+                                    let counter = 1;
+                                    while (sectionsList.some(s => s.name === finalName && s.name !== activeSectionTab)) {
+                                      counter++;
+                                      finalName = `${selectedSubj.name} (${counter})`;
+                                    }
+                                    handleUpdateSectionName(activeSectionTab, finalName);
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-xs"
+                              >
+                                <option value="">— Link to Exam Subject —</option>
+                                {availableExamSections.map((sec) => (
+                                  <option key={sec.id} value={sec.id}>
+                                    {sec.stage ? `${sec.stage.name} • ${sec.name}` : sec.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSection(activeSectionTab)}
+                            className="text-rose-600 hover:text-rose-800 text-[11px] font-bold self-end mb-1.5"
+                          >
+                            Remove Section
+                          </button>
+                        </div>
+
+                        {/* Active Context Badge */}
+                        {(() => {
+                          const activeExamObj = exams.find(e => e.id === formExamId);
+                          const activeSubjObj = availableExamSections.find(s => s.id === sectionsList.find(sl => sl.name === activeSectionTab)?.section_id);
+                          if (!activeExamObj) return null;
+                          return (
+                            <div className="flex items-center space-x-1.5 text-[10px] font-bold text-slate-500 bg-slate-200/50 px-2.5 py-1 rounded-md w-max border border-slate-200">
+                              <Layers className="w-3 h-3 text-brand-600" />
+                              <span>Context:</span>
+                              <span className="text-slate-800">{activeExamObj.name}</span>
+                              {activeSubjObj && (
+                                <>
+                                  <span className="text-slate-400">→</span>
+                                  <span className="text-slate-800">{activeSubjObj.name}</span>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       {/* Action Buttons: Bulk Upload, Auto Select, Manual Pick */}
@@ -1259,6 +1356,8 @@ export default function AdminMockTestsClient() {
           sectionName={targetSectionForBulkUpload}
           mockTestId={editingTest?.id}
           examId={formExamId || undefined}
+          defaultSectionId={sectionsList.find((s) => s.name === targetSectionForBulkUpload)?.section_id}
+          defaultSubjectId={sectionsList.find((s) => s.name === targetSectionForBulkUpload)?.subject_id}
           defaultMarks={formPositiveMarks}
           defaultNegativeMarks={formNegativeMarks}
           existingSectionQuestionsCount={selectedEntries.filter((e) => e.section_name === targetSectionForBulkUpload).length}
@@ -1284,6 +1383,8 @@ export default function AdminMockTestsClient() {
           topics={topics}
           exams={exams}
           defaultExamId={formExamId || undefined}
+          defaultSectionId={sectionsList.find((s) => s.name === targetSectionForPicker)?.section_id}
+          defaultSubjectId={sectionsList.find((s) => s.name === targetSectionForPicker)?.subject_id}
           title={`Pick Questions for "${targetSectionForPicker}"`}
           targetCount={sectionsList.find((s) => s.name === targetSectionForPicker)?.questions_count}
         />
