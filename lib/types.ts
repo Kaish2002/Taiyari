@@ -492,6 +492,69 @@ export type LiveFormCategory =
 
 export type LiveFormCalculatedStatus = 'Applications Open' | 'Closing Soon' | 'Upcoming' | 'Closed';
 
+export type LiveFormDocumentType =
+  | 'Official Notification'
+  | 'Syllabus'
+  | 'Exam Notice'
+  | 'Corrigendum'
+  | 'Information Brochure'
+  | 'Admit Card Notice'
+  | 'Answer Key Notice'
+  | 'Result Notice'
+  | 'Cut Off Notice'
+  | 'Sample Paper'
+  | 'Other';
+
+export interface LiveFormDocument {
+  id?: string;
+  title: string;
+  description?: string | null;
+  type: LiveFormDocumentType | string;
+  url: string;
+  download_url?: string | null;
+  file_size?: string | null;
+  updated_date?: string | null;
+  is_verified?: boolean;
+}
+
+export type LiveFormStageType =
+  | 'Application Form'
+  | 'Application Correction'
+  | 'Exam Date'
+  | 'Admit Card'
+  | 'Answer Key'
+  | 'Result'
+  | 'Cut Off'
+  | 'Merit List'
+  | 'Document Verification'
+  | 'Final Result';
+
+export type LiveFormUpdateStatus = 'Upcoming' | 'Not Released' | 'Released' | 'Closed';
+
+export interface LiveFormUpdateItem {
+  id?: string;
+  stage: LiveFormStageType | string;
+  status: LiveFormUpdateStatus;
+  date_text?: string | null;
+  link_url?: string | null;
+  download_url?: string | null;
+  action_label?: string | null;
+  notes?: string | null;
+}
+
+export interface LiveFormQuizConfig {
+  enabled: boolean;
+  title?: string;
+  subtitle?: string;
+  questions_count?: number;
+  duration_minutes?: number;
+  quiz_type?: 'recruitment' | 'practice_drill' | 'mock_test' | 'topic_practice';
+  target_url?: string;
+  practice_set_id?: string;
+  exam_id?: string;
+  exam_slug?: string;
+}
+
 export interface LiveForm {
   id: string;
   title: string;
@@ -521,6 +584,9 @@ export interface LiveForm {
   selection_process?: string | null;
   exam_pattern?: string | null;
   required_documents?: string[];
+  documents?: LiveFormDocument[];
+  updates?: LiveFormUpdateItem[];
+  quiz?: LiveFormQuizConfig | null;
   notification_file?: string | null;
   notification_url?: string | null;
   official_website?: string | null;

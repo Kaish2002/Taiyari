@@ -20,6 +20,9 @@ import {
   Globe, 
   ChevronRight 
 } from 'lucide-react';
+import { DocumentsSection } from './DocumentsSection';
+import { ResultsUpdatesSection } from './ResultsUpdatesSection';
+import { ApplicationQuizSection } from './ApplicationQuizSection';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
@@ -405,7 +408,16 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
           </div>
         )}
 
-        {/* H. IMPORTANT OFFICIAL LINKS */}
+        {/* 6. OFFICIAL DOCUMENTS & DOWNLOADS */}
+        <DocumentsSection form={form} />
+
+        {/* 7. RESULTS & EXAM UPDATES */}
+        <ResultsUpdatesSection form={form} />
+
+        {/* 8. TEST YOUR PREPARATION */}
+        <ApplicationQuizSection form={form} />
+
+        {/* 9. IMPORTANT OFFICIAL LINKS & DOWNLOADS */}
         <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
             <Globe className="w-5 h-5 text-brand-600" />
