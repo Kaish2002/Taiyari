@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Layers, Clock, Sparkles, User } from 'lucide-react';
+import { Home, CheckCircle2, BookOpen, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 
 export const MobileNav: React.FC = () => {
@@ -17,10 +17,10 @@ export const MobileNav: React.FC = () => {
 
   const navItems = [
     { name: 'Home', href: '/', icon: Home },
-    { name: 'Exams', href: '/exams', icon: Layers },
-    { name: 'Tests', href: '/mock-tests', icon: Clock },
+    { name: 'Practice', href: '/pyqs/practice', icon: CheckCircle2 },
+    { name: 'PYQs', href: '/pyqs', icon: BookOpen },
     { name: 'Current', href: '/current-affairs', icon: Sparkles },
-    { name: 'Dashboard', href: profile ? '/dashboard' : '/auth/login', icon: User },
+    { name: 'Profile', href: profile ? '/dashboard' : '/auth/login', icon: User },
   ];
 
   return (

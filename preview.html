@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaiyariBook - Redesigned Home Experience Preview</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <!-- Top Control Bar -->
+  <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white text-sm shadow-md">
+          TB
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-white flex items-center gap-2">
+            TaiyariBook Design Preview
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              Live Dev Server Active
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">Competitive Exam Preparation Launcher</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2">
+        <a 
+          href="http://localhost:3000" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold text-xs transition shadow-lg shadow-indigo-500/20 flex items-center gap-2"
+        >
+          <span>🚀 Open Live App (localhost:3000)</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </a>
+
+        <!-- View Switcher -->
+        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs">
+          <button onclick="switchTab('mockups')" id="tab-mockups" class="px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white transition">
+            🖼️ Mockup Gallery
+          </button>
+          <button onclick="switchTab('mobile-frame')" id="tab-mobile-frame" class="px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">
+            📱 Mobile Simulator
+          </button>
+          <button onclick="switchTab('desktop-frame')" id="tab-desktop-frame" class="px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">
+            💻 Desktop View
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- 1. MOCKUP GALLERY VIEW -->
+    <div id="view-mockups" class="space-y-8">
+      <div class="text-center max-w-2xl mx-auto mb-6">
+        <h2 class="text-2xl sm:text-3xl font-black text-white">Full-Resolution Visual Mockup Suite</h2>
+        <p class="text-sm text-slate-400 mt-1">High-fidelity concepts designed with realistic SSC CGL curriculum and authentic examination structures.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Mockup 1: Mobile Home -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-indigo-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400">1. Mobile Home Launcher</span>
+            <h3 class="text-sm font-bold text-white">390 × 844 Preparation Launcher</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">2-column tactile action tiles, session resume card, 4-tile learn row, and readiness cockpit.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[9/16] relative flex items-center justify-center">
+            <img src="/mockups/mobile_home_concept_a_1788815837613.jpg" alt="Mobile Home Launcher" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/mobile_home_concept_a_1788815837613.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+
+        <!-- Mockup 2: Mobile Practice Hub -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-indigo-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400">2. Mobile Practice Hub</span>
+            <h3 class="text-sm font-bold text-white">Subject & Topic Drill Center</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">Granular chapter selector, high-yield badges, difficulty filters, and adaptive practice queue.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[9/16] relative flex items-center justify-center">
+            <img src="/mockups/mobile_practice_hub_1788815896227.jpg" alt="Practice Hub" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/mobile_practice_hub_1788815896227.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+
+        <!-- Mockup 3: PYQ Experience -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-blue-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-400">3. Mobile PYQ Experience</span>
+            <h3 class="text-sm font-bold text-white">Authentic Shift Practice</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">Verified answer keys, LaTeX math formatting, clear touch option buttons, and solution drawer.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[9/16] relative flex items-center justify-center">
+            <img src="/mockups/mobile_pyq_experience_1788815910331.jpg" alt="PYQ Experience" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/mobile_pyq_experience_1788815910331.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+
+        <!-- Mockup 4: CBT Mock Test -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-amber-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400">4. Mobile Mock Test</span>
+            <h3 class="text-sm font-bold text-white">Full-Length CBT Simulation</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">Section tabs, countdown timers, negative marking scheme, question palette status, and CBT controls.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[9/16] relative flex items-center justify-center">
+            <img src="/mockups/mobile_mock_test_1788815927026.jpg" alt="Mock Test" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/mobile_mock_test_1788815927026.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+
+        <!-- Mockup 5: Performance Cockpit -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-emerald-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">5. Preparation Analytics</span>
+            <h3 class="text-sm font-bold text-white">Aspirant Readiness Cockpit</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">Accuracy rate, percentile ranking, active study streak, subject mastery bars, and weak topic alerts.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[9/16] relative flex items-center justify-center">
+            <img src="/mockups/performance_dashboard_1788815942315.jpg" alt="Performance Dashboard" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/performance_dashboard_1788815942315.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+
+        <!-- Mockup 6: Desktop Dashboard -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between group hover:border-indigo-500/50 transition">
+          <div class="space-y-2 mb-3">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400">6. Desktop 1440px Workspace</span>
+            <h3 class="text-sm font-bold text-white">12-Column Preparation Workspace</h3>
+            <p class="text-xs text-slate-400 line-clamp-2">Complete dashboard pairing the active practice launcher with the Performance Cockpit and SSC CGL vacancy alert.</p>
+          </div>
+          <div class="rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 mb-3 aspect-[16/9] relative flex items-center justify-center">
+            <img src="/mockups/desktop_home_concept_1788815881461.jpg" alt="Desktop Dashboard" class="w-full h-full object-contain">
+          </div>
+          <a href="/mockups/desktop_home_concept_1788815881461.jpg" target="_blank" class="w-full text-center py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">
+            🔍 View Full Res Image
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. MOBILE SIMULATOR VIEW (IFRAME) -->
+    <div id="view-mobile-frame" class="hidden flex flex-col items-center">
+      <div class="mb-4 text-center">
+        <span class="text-xs text-slate-400">Simulating iPhone 15 Pro / 390 × 844 px frame</span>
+      </div>
+      <div class="w-[390px] h-[844px] rounded-[48px] p-3 bg-slate-800 border-4 border-slate-700 shadow-2xl overflow-hidden relative">
+        <iframe src="http://localhost:3000" class="w-full h-full rounded-[38px] bg-white border-0"></iframe>
+      </div>
+    </div>
+
+    <!-- 3. DESKTOP SIMULATOR VIEW (IFRAME) -->
+    <div id="view-desktop-frame" class="hidden">
+      <div class="w-full h-[850px] rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden">
+        <iframe src="http://localhost:3000" class="w-full h-full bg-white border-0"></iframe>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function switchTab(tab) {
+      document.getElementById('view-mockups').classList.add('hidden');
+      document.getElementById('view-mobile-frame').classList.add('hidden');
+      document.getElementById('view-desktop-frame').classList.add('hidden');
+
+      document.getElementById('tab-mockups').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition';
+      document.getElementById('tab-mobile-frame').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition';
+      document.getElementById('tab-desktop-frame').className = 'px-3 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition';
+
+      if (tab === 'mockups') {
+        document.getElementById('view-mockups').classList.remove('hidden');
+        document.getElementById('tab-mockups').className = 'px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white transition';
+      } else if (tab === 'mobile-frame') {
+        document.getElementById('view-mobile-frame').classList.remove('hidden');
+        document.getElementById('tab-mobile-frame').className = 'px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white transition';
+      } else if (tab === 'desktop-frame') {
+        document.getElementById('view-desktop-frame').classList.remove('hidden');
+        document.getElementById('tab-desktop-frame').className = 'px-3 py-1.5 rounded-lg font-bold bg-indigo-600 text-white transition';
+      }
+    }
+  </script>
+</body>
+</html>

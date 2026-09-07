@@ -805,4 +805,6 @@ export interface MediaAsset {
   publicUrl: string;
 }
 
+export type { ExamResultItem } from './data/resultsData';
+
 
