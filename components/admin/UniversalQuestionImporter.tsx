@@ -31,6 +31,7 @@ import {
   BulkValidationResult, 
   BulkImportProgress,
   ColumnMappingConfig,
+  ImportErrorDetail,
   parseRawInputWithMapping,
   validateImportRows, 
   executeUniversalBatchImport, 
@@ -134,6 +135,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     skipped: number;
     replaced: number;
     errors: string[];
+    detailedErrors?: ImportErrorDetail[];
     targetId?: string;
   } | null>(null);
 
@@ -168,33 +170,58 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     reader.readAsText(file);
   };
 
-  const getActiveTaxonomyDefaults = () => {
-    const matchSub = selectedSection
+  const computeTaxonomyDefaults = (
+    exam: Exam | null,
+    section: ExamSection | null,
+    topic: ExamTopic | null
+  ) => {
+    const norm = (s?: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const matchSub = section
       ? subjects.find(
           (s) =>
-            s.slug.toLowerCase() === selectedSection.slug.toLowerCase() ||
-            s.name.toLowerCase() === selectedSection.name.toLowerCase()
+            norm(s.slug) === norm(section.slug) ||
+            norm(s.name) === norm(section.name) ||
+            norm(s.name).includes(norm(section.name)) ||
+            norm(section.name).includes(norm(s.name))
         )
       : null;
 
-    const matchTop = selectedTopic
-      ? topics.find(
+    const subId = matchSub?.id || defaultSubjectId;
+    const candidateTopics = subId ? topics.filter((t) => t.subject_id === subId) : topics;
+
+    const matchTop = topic
+      ? candidateTopics.find(
           (t) =>
-            t.slug.toLowerCase() === selectedTopic.slug.toLowerCase() ||
-            t.name.toLowerCase() === selectedTopic.name.toLowerCase()
+            norm(t.slug) === norm(topic.slug) ||
+            norm(t.name) === norm(topic.name) ||
+            norm(t.name).includes(norm(topic.name)) ||
+            norm(topic.name).includes(norm(t.name)) ||
+            t.name.toLowerCase().split(/\W+/).filter((w) => w.length > 3).some((w) => topic.name.toLowerCase().includes(w))
+        ) ||
+        topics.find(
+          (t) =>
+            norm(t.slug) === norm(topic.slug) ||
+            norm(t.name) === norm(topic.name) ||
+            norm(t.name).includes(norm(topic.name)) ||
+            norm(topic.name).includes(norm(t.name))
         )
       : null;
 
     return {
-      exam_id: selectedExam?.id || undefined,
-      section_id: selectedSection?.id || undefined,
-      exam_topic_id: selectedTopic?.id || undefined,
-      subject_id: matchSub?.id || defaultSubjectId || undefined,
+      exam_id: exam?.id || defaultExamId || undefined,
+      section_id: section?.id || undefined,
+      exam_topic_id: topic?.id || undefined,
+      subject_id: subId || undefined,
       topic_id: matchTop?.id || defaultTopicId || undefined,
       year: fallbackYear,
       shift: fallbackShift,
       difficulty: fallbackDifficulty,
     };
+  };
+
+  const getActiveTaxonomyDefaults = () => {
+    return computeTaxonomyDefaults(selectedExam, selectedSection, selectedTopic);
   };
 
   // Initial Parse & Column Detection
@@ -225,10 +252,14 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   };
 
   // Run Preflight Validation
-  const runValidation = async (rows: ImportQuestionRow[]) => {
+  const runValidation = async (
+    rows: ImportQuestionRow[],
+    overrideDefaults?: ReturnType<typeof getActiveTaxonomyDefaults>
+  ) => {
     setIsValidating(true);
     try {
-      const validated = await validateImportRows(rows, { subjects, topics, exams });
+      const taxDefaults = overrideDefaults || getActiveTaxonomyDefaults();
+      const validated = await validateImportRows(rows, { subjects, topics, exams }, taxDefaults);
       setParsedRows(validated.rows);
       setValidationSummary(validated);
 
@@ -318,6 +349,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           mock_test_title: mockTestName,
           mock_test_exam_id: taxDefaults.exam_id,
           duplicate_strategy: duplicateStrategy,
+          taxonomy_defaults: taxDefaults,
         },
         (prog: BulkImportProgress) => setImportProgress(prog)
       );
@@ -328,6 +360,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
         skipped: result.skippedCount,
         replaced: result.replacedCount,
         errors: result.errors,
+        detailedErrors: result.detailedErrors,
         targetId: result.createdTargetId,
       });
 
@@ -514,6 +547,19 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                       setSelectedSection(section);
                       setSelectedTopic(topic);
                       setIsChangingTaxonomy(false);
+
+                      if (parsedRows.length > 0) {
+                        const newDefaults = computeTaxonomyDefaults(exam, section, topic);
+                        const updated = parsedRows.map((r) => ({
+                          ...r,
+                          exam_id: r.exam_id || exam?.id || null,
+                          section_id: r.section_id || section?.id || null,
+                          exam_topic_id: r.exam_topic_id || topic?.id || null,
+                          subject_id: r.subject_id || newDefaults.subject_id || null,
+                          topic_id: r.topic_id || newDefaults.topic_id || null,
+                        }));
+                        runValidation(updated, newDefaults);
+                      }
                     }}
                   />
                 </div>
@@ -816,7 +862,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       {/* Live Ingestion Progress & Success Modal */}
       {importProgress && (
         <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6 text-center">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 text-center">
             {importProgress.status === 'saving' ? (
               <div className="space-y-4">
                 <div className="w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto animate-spin">
@@ -864,6 +910,34 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                     <strong className="text-rose-700 font-bold">{completedResult?.failed || 0}</strong>
                   </div>
                 </div>
+
+                {completedResult && completedResult.detailedErrors && completedResult.detailedErrors.length > 0 && (
+                  <div className="text-left space-y-2 max-h-52 overflow-y-auto p-3 rounded-2xl bg-rose-50/70 border border-rose-200">
+                    <div className="flex items-center space-x-1.5 text-xs font-bold text-rose-800">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                      <span>Failure Breakdown ({completedResult.detailedErrors.length} questions):</span>
+                    </div>
+                    <div className="space-y-2 text-[11px]">
+                      {completedResult.detailedErrors.map((err, i) => (
+                        <div key={i} className="bg-white p-2.5 rounded-xl border border-rose-100 shadow-2xs space-y-1">
+                          <div className="flex items-center justify-between font-bold text-slate-800">
+                            <span>Row #{err.row_number}</span>
+                            {err.field && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-mono">
+                                Field: {err.field}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-slate-600 truncate">{err.question_text}</p>
+                          <p className="text-rose-600 font-semibold">
+                            {err.error_message} {err.error_code ? `[DB Code: ${err.error_code}]` : ''}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {

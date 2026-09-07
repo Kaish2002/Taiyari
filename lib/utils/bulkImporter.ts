@@ -1,8 +1,40 @@
 import { supabase } from '@/lib/supabase/client';
-import { Subject, Topic, Exam, Question } from '@/lib/types';
+import { Subject, Topic, Exam, Question, ExamSection, ExamTopic } from '@/lib/types';
 
 export type ImportTarget = 'bank' | 'practice_set' | 'mock_test';
 export type DuplicateStrategy = 'skip' | 'replace' | 'import_anyway';
+
+export interface ImportErrorDetail {
+  row_number: number;
+  question_text: string;
+  error_message: string;
+  error_code?: string;
+  error_details?: string;
+  field?: string;
+}
+
+export function isValidUuid(val?: string | null): boolean {
+  if (!val || typeof val !== 'string') return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+}
+
+export function extractFieldFromDbError(err: any): string | undefined {
+  if (!err) return undefined;
+  const msg = `${err.message || ''} ${err.details || ''} ${err.hint || ''}`.toLowerCase();
+  if (msg.includes('questions_subject_id_fkey') || msg.includes('subject_id')) return 'subject_id';
+  if (msg.includes('questions_topic_id_fkey') || msg.includes('topic_id')) return 'topic_id';
+  if (msg.includes('questions_exam_id_fkey') || msg.includes('exam_id')) return 'exam_id';
+  if (msg.includes('questions_section_id_fkey') || msg.includes('section_id')) return 'section_id';
+  if (msg.includes('questions_exam_topic_id_fkey') || msg.includes('exam_topic_id')) return 'exam_topic_id';
+  if (msg.includes('correct_option')) return 'correct_option';
+  if (msg.includes('option_key')) return 'option_key';
+  if (msg.includes('question_text')) return 'question_text';
+  if (msg.includes('explanation')) return 'explanation';
+  if (msg.includes('difficulty')) return 'difficulty';
+  if (msg.includes('year')) return 'year';
+  if (msg.includes('shift')) return 'shift';
+  return undefined;
+}
 
 export interface ImportQuestionRow {
   id?: string;
@@ -413,24 +445,41 @@ function normalizeRowObject(
   const explanation = (item.solution || item.explanation || item.exp || '').trim();
 
   let difficulty: 'easy' | 'medium' | 'hard' = defaults.difficulty || 'medium';
-  if (item.difficulty && ['easy', 'medium', 'hard', 'moderate'].includes(item.difficulty.toLowerCase())) {
-    const d = item.difficulty.toLowerCase();
-    difficulty = d === 'easy' ? 'easy' : d === 'hard' ? 'hard' : 'medium';
+  if (item.difficulty && typeof item.difficulty === 'string') {
+    const d = item.difficulty.trim().toLowerCase();
+    if (d === 'easy') difficulty = 'easy';
+    else if (d === 'hard') difficulty = 'hard';
+    else if (d === 'medium' || d === 'moderate') difficulty = 'medium';
   }
 
   let year = defaults.year || 2024;
-  if (item.year) {
-    const parsedYear = parseInt(item.year, 10);
+  if (item.year !== undefined && item.year !== null && item.year !== '') {
+    const parsedYear = parseInt(String(item.year).trim(), 10);
     if (!isNaN(parsedYear) && parsedYear > 1990 && parsedYear < 2050) {
       year = parsedYear;
     }
   }
 
-  const shift = (item.shift || defaults.shift || 'Shift 1').trim();
-  const marks = typeof item.marks === 'number' ? item.marks : parseFloat(item.marks) || defaults.marks || 2.0;
-  const negMarks = typeof item.negative_marks === 'number' ? item.negative_marks : parseFloat(item.negative_marks) || defaults.negative_marks || 0.5;
+  const shift = (item.shift ? String(item.shift) : (defaults.shift || 'Shift 1')).trim() || 'Shift 1';
+  const marks = (item.marks !== undefined && item.marks !== null && item.marks !== '')
+    ? (typeof item.marks === 'number' ? item.marks : parseFloat(item.marks) || defaults.marks || 2.0)
+    : (defaults.marks || 2.0);
+  const negMarks = (item.negative_marks !== undefined && item.negative_marks !== null && item.negative_marks !== '')
+    ? (typeof item.negative_marks === 'number' ? item.negative_marks : parseFloat(item.negative_marks) || defaults.negative_marks || 0.5)
+    : (defaults.negative_marks || 0.5);
   const isPyq = item.is_pyq !== undefined ? String(item.is_pyq).toLowerCase() === 'true' || item.is_pyq === 1 || item.is_pyq === true : true;
   const sectionName = (item.section || item.section_name || defaults.section_name || 'General Section').trim();
+
+  // If IDs provided are non-UUID strings (e.g. display names), route them to slug for lookup
+  const subjectSlug = (item.subject || item.subject_slug || (!isValidUuid(item.subject_id) ? item.subject_id : undefined) || '').trim() || undefined;
+  const topicSlug = (item.topic || item.topic_slug || (!isValidUuid(item.topic_id) ? item.topic_id : undefined) || '').trim() || undefined;
+  const examSlug = (item.exam || item.exam_slug || (!isValidUuid(item.exam_id) ? item.exam_id : undefined) || '').trim() || undefined;
+
+  const subjectId = isValidUuid(item.subject_id) ? item.subject_id : null;
+  const topicId = isValidUuid(item.topic_id) ? item.topic_id : null;
+  const examId = isValidUuid(item.exam_id) ? item.exam_id : null;
+  const sectionId = isValidUuid(item.section_id) ? item.section_id : null;
+  const examTopicId = isValidUuid(item.exam_topic_id) ? item.exam_topic_id : null;
 
   return {
     row_number: rowNum,
@@ -442,14 +491,14 @@ function normalizeRowObject(
     option_e: optE || undefined,
     correct_option: (['A', 'B', 'C', 'D', 'E'].includes(correct) ? (correct as 'A' | 'B' | 'C' | 'D' | 'E') : 'A'),
     explanation,
-    subject_slug: item.subject || item.subject_slug,
-    topic_slug: item.topic || item.topic_slug,
-    exam_slug: item.exam || item.exam_slug,
-    subject_id: item.subject_id || defaults.subject_id || null,
-    topic_id: item.topic_id || defaults.topic_id || null,
-    exam_id: item.exam_id || defaults.exam_id || null,
-    section_id: item.section_id || defaults.section_id || null,
-    exam_topic_id: item.exam_topic_id || defaults.exam_topic_id || null,
+    subject_slug: subjectSlug,
+    topic_slug: topicSlug,
+    exam_slug: examSlug,
+    subject_id: subjectId,
+    topic_id: topicId,
+    exam_id: examId,
+    section_id: sectionId,
+    exam_topic_id: examTopicId,
     section_name: sectionName,
     difficulty,
     year,
@@ -475,15 +524,45 @@ export async function validateImportRows(
     subjects: Subject[];
     topics: Topic[];
     exams: Exam[];
+    exam_sections?: ExamSection[];
+    exam_topics?: ExamTopic[];
+  },
+  contextDefaults?: {
+    exam_id?: string;
+    section_id?: string;
+    exam_topic_id?: string;
+    subject_id?: string;
+    topic_id?: string;
   }
 ): Promise<BulkValidationResult> {
   const seenTexts = new Map<string, number>(); // Normalized text -> first row number
   const questionTextsToCheck: string[] = [];
+  const norm = (s?: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // 1. Initial field and answer key validation
   for (const row of rows) {
     row.errors = [];
     row.warnings = [];
+
+    // Sanitize any non-UUID values in ID fields
+    if (row.subject_id && !isValidUuid(row.subject_id)) {
+      if (!row.subject_slug) row.subject_slug = row.subject_id;
+      row.subject_id = null;
+    }
+    if (row.exam_id && !isValidUuid(row.exam_id)) {
+      if (!row.exam_slug) row.exam_slug = row.exam_id;
+      row.exam_id = null;
+    }
+    if (row.topic_id && !isValidUuid(row.topic_id)) {
+      if (!row.topic_slug) row.topic_slug = row.topic_id;
+      row.topic_id = null;
+    }
+    if (row.section_id && !isValidUuid(row.section_id)) {
+      row.section_id = null;
+    }
+    if (row.exam_topic_id && !isValidUuid(row.exam_topic_id)) {
+      row.exam_topic_id = null;
+    }
 
     // Required question text
     if (!row.question_text) {
@@ -530,33 +609,89 @@ export async function validateImportRows(
       }
     }
 
-    // Taxonomy Resolution (Subject, Topic, Exam)
-    if (!row.subject_id && row.subject_slug) {
-      const s = taxonomy.subjects.find(
-        (sub) => sub.slug.toLowerCase() === row.subject_slug?.toLowerCase() ||
-                 sub.name.toLowerCase() === row.subject_slug?.toLowerCase()
-      );
-      if (s) row.subject_id = s.id;
-      else row.warnings.push(`Subject '${row.subject_slug}' not found; using fallback.`);
-    }
-
+    // 1. Resolve Exam
     if (!row.exam_id && row.exam_slug) {
-      const e = taxonomy.exams.find(
-        (ex) => ex.slug.toLowerCase() === row.exam_slug?.toLowerCase() ||
-                ex.name.toLowerCase() === row.exam_slug?.toLowerCase() ||
-                ex.short_code?.toLowerCase() === row.exam_slug?.toLowerCase()
-      );
+      const target = norm(row.exam_slug);
+      const e =
+        taxonomy.exams.find((ex) => norm(ex.slug) === target || norm(ex.name) === target || norm(ex.short_code) === target) ||
+        taxonomy.exams.find((ex) => norm(ex.name).includes(target) || target.includes(norm(ex.name)));
       if (e) row.exam_id = e.id;
-      else row.warnings.push(`Exam '${row.exam_slug}' not found; using fallback.`);
+    }
+    if (!row.exam_id && contextDefaults?.exam_id) {
+      row.exam_id = contextDefaults.exam_id;
     }
 
+    // 2. Resolve Subject
+    if (!row.subject_id && row.subject_slug) {
+      const target = norm(row.subject_slug);
+      const s =
+        taxonomy.subjects.find((sub) => norm(sub.slug) === target || norm(sub.name) === target) ||
+        taxonomy.subjects.find((sub) => norm(sub.name).includes(target) || target.includes(norm(sub.name)));
+      if (s) row.subject_id = s.id;
+    }
+    if (!row.subject_id && contextDefaults?.subject_id) {
+      row.subject_id = contextDefaults.subject_id;
+    }
+
+    // 3. Resolve Topic
     if (!row.topic_id && row.topic_slug) {
-      const t = taxonomy.topics.find(
-        (top) => top.slug.toLowerCase() === row.topic_slug?.toLowerCase() ||
-                 top.name.toLowerCase() === row.topic_slug?.toLowerCase()
-      );
+      const target = norm(row.topic_slug);
+      const candidateTopics = row.subject_id
+        ? taxonomy.topics.filter((t) => t.subject_id === row.subject_id)
+        : taxonomy.topics;
+
+      const t =
+        // 1. Exact match in subject's topics
+        candidateTopics.find((top) => norm(top.slug) === target || norm(top.name) === target) ||
+        // 2. Exact match in all topics
+        taxonomy.topics.find((top) => norm(top.slug) === target || norm(top.name) === target) ||
+        // 3. Substring match in subject's topics
+        candidateTopics.find((top) => norm(top.name).includes(target) || target.includes(norm(top.name))) ||
+        // 4. Word overlap in subject's topics
+        candidateTopics.find((top) => top.name.toLowerCase().split(/\W+/).filter((w) => w.length > 3).some((w) => row.topic_slug!.toLowerCase().includes(w))) ||
+        // 5. Substring match in all topics
+        taxonomy.topics.find((top) => norm(top.name).includes(target) || target.includes(norm(top.name)));
+
       if (t) row.topic_id = t.id;
-      else row.warnings.push(`Topic '${row.topic_slug}' not found.`);
+    }
+    if (!row.topic_id && contextDefaults?.topic_id) {
+      row.topic_id = contextDefaults.topic_id;
+    }
+
+    // 4. Inherit / Resolve Section & Exam Topic
+    if (!row.section_id && row.subject_slug && taxonomy.exam_sections) {
+      const target = norm(row.subject_slug);
+      const sec =
+        taxonomy.exam_sections.find((s) => (!row.exam_id || s.exam_id === row.exam_id) && (norm(s.slug) === target || norm(s.name) === target)) ||
+        taxonomy.exam_sections.find((s) => (!row.exam_id || s.exam_id === row.exam_id) && (norm(s.name).includes(target) || target.includes(norm(s.name))));
+      if (sec) row.section_id = sec.id;
+    }
+    if (!row.section_id && contextDefaults?.section_id) {
+      row.section_id = contextDefaults.section_id;
+    }
+
+    if (!row.exam_topic_id && row.topic_slug && taxonomy.exam_topics) {
+      const target = norm(row.topic_slug);
+      const candidateExamTopics = row.section_id
+        ? taxonomy.exam_topics.filter((t) => t.section_id === row.section_id)
+        : taxonomy.exam_topics;
+
+      const et =
+        // 1. Exact match in section's exam topics
+        candidateExamTopics.find((t) => norm(t.slug) === target || norm(t.name) === target) ||
+        // 2. Exact match in all exam topics
+        taxonomy.exam_topics.find((t) => norm(t.slug) === target || norm(t.name) === target) ||
+        // 3. Substring match in section's exam topics
+        candidateExamTopics.find((t) => norm(t.name).includes(target) || target.includes(norm(t.name))) ||
+        // 4. Word overlap in section's exam topics
+        candidateExamTopics.find((t) => t.name.toLowerCase().split(/\W+/).filter((w) => w.length > 3).some((w) => row.topic_slug!.toLowerCase().includes(w))) ||
+        // 5. Substring match in all exam topics
+        taxonomy.exam_topics.find((t) => norm(t.name).includes(target) || target.includes(norm(t.name)));
+
+      if (et) row.exam_topic_id = et.id;
+    }
+    if (!row.exam_topic_id && contextDefaults?.exam_topic_id) {
+      row.exam_topic_id = contextDefaults.exam_topic_id;
     }
 
     row.is_valid = row.errors.length === 0;
@@ -607,6 +742,60 @@ export async function validateImportRows(
   };
 }
 
+export function buildQuestionDbPayload(
+  r: ImportQuestionRow,
+  taxDefaults?: {
+    exam_id?: string;
+    section_id?: string;
+    exam_topic_id?: string;
+    subject_id?: string;
+    topic_id?: string;
+  }
+) {
+  const examId = isValidUuid(r.exam_id) ? r.exam_id : (isValidUuid(taxDefaults?.exam_id) ? taxDefaults!.exam_id : null);
+  const sectionId = isValidUuid(r.section_id) ? r.section_id : (isValidUuid(taxDefaults?.section_id) ? taxDefaults!.section_id : null);
+  const examTopicId = isValidUuid(r.exam_topic_id) ? r.exam_topic_id : (isValidUuid(taxDefaults?.exam_topic_id) ? taxDefaults!.exam_topic_id : null);
+  const subjectId = isValidUuid(r.subject_id) ? r.subject_id : (isValidUuid(taxDefaults?.subject_id) ? taxDefaults!.subject_id : null);
+  const topicId = isValidUuid(r.topic_id) ? r.topic_id : (isValidUuid(taxDefaults?.topic_id) ? taxDefaults!.topic_id : null);
+
+  return {
+    question_text: r.question_text,
+    question_image: r.question_image || null,
+    explanation: r.explanation || 'Official step-by-step verified solution.',
+    explanation_image_path: r.explanation_image || null,
+    correct_option: r.correct_option,
+    difficulty: r.difficulty || 'medium',
+    subject_id: subjectId,
+    topic_id: topicId,
+    exam_id: examId,
+    section_id: sectionId,
+    exam_topic_id: examTopicId,
+    year: r.year || 2024,
+    shift: r.shift || 'Shift 1',
+    marks: r.marks || 2.0,
+    negative_marks: r.negative_marks || 0.5,
+    is_pyq: r.is_pyq !== false,
+    source: r.source || null,
+    question_type: 'single_choice' as const,
+    status: 'published' as const,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
+  const opts = [
+    { question_id: qId, option_key: 'A', option_text: r.option_a, is_correct: r.correct_option === 'A' },
+    { question_id: qId, option_key: 'B', option_text: r.option_b, is_correct: r.correct_option === 'B' },
+    { question_id: qId, option_key: 'C', option_text: r.option_c, is_correct: r.correct_option === 'C' },
+    { question_id: qId, option_key: 'D', option_text: r.option_d, is_correct: r.correct_option === 'D' },
+  ];
+  if (r.option_e) {
+    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, is_correct: r.correct_option === 'E' });
+  }
+  return opts;
+}
+
 // Transaction-safe Chunked Batch Importer
 export async function executeUniversalBatchImport(
   validRows: ImportQuestionRow[],
@@ -623,6 +812,13 @@ export async function executeUniversalBatchImport(
     mock_test_title?: string;
     mock_test_exam_id?: string;
     duplicate_strategy?: DuplicateStrategy;
+    taxonomy_defaults?: {
+      exam_id?: string;
+      section_id?: string;
+      exam_topic_id?: string;
+      subject_id?: string;
+      topic_id?: string;
+    };
   } = {},
   onProgress?: (progress: BulkImportProgress) => void
 ): Promise<{
@@ -633,6 +829,7 @@ export async function executeUniversalBatchImport(
   createdTargetId?: string;
   createdQuestionIds: string[];
   errors: string[];
+  detailedErrors: ImportErrorDetail[];
 }> {
   const BATCH_SIZE = 50;
   const totalRows = validRows.length;
@@ -643,7 +840,15 @@ export async function executeUniversalBatchImport(
   let replacedCount = 0;
   const createdQuestionIds: string[] = [];
   const errorLogs: string[] = [];
+  const detailedErrorList: ImportErrorDetail[] = [];
   const strategy = targetConfig.duplicate_strategy || 'skip';
+  const taxDefaults = targetConfig.taxonomy_defaults || {
+    exam_id: targetConfig.practice_set_exam_id || targetConfig.mock_test_exam_id,
+    section_id: targetConfig.practice_set_section_id,
+    exam_topic_id: targetConfig.practice_set_exam_topic_id,
+    subject_id: targetConfig.practice_set_subject_id,
+    topic_id: targetConfig.practice_set_topic_id,
+  };
 
   // If Target is Practice Set and no existing ID provided, create Practice Set record first
   let resolvedPracticeSetId = targetConfig.practice_set_id;
@@ -654,11 +859,11 @@ export async function executeUniversalBatchImport(
       .insert({
         title: targetConfig.practice_set_title,
         slug,
-        exam_id: targetConfig.practice_set_exam_id || null,
-        section_id: targetConfig.practice_set_section_id || null,
-        exam_topic_id: targetConfig.practice_set_exam_topic_id || null,
-        subject_id: targetConfig.practice_set_subject_id || null,
-        topic_id: targetConfig.practice_set_topic_id || null,
+        exam_id: taxDefaults.exam_id || null,
+        section_id: taxDefaults.section_id || null,
+        exam_topic_id: taxDefaults.exam_topic_id || null,
+        subject_id: taxDefaults.subject_id || null,
+        topic_id: taxDefaults.topic_id || null,
         total_questions: totalRows,
         duration_minutes: Math.max(10, Math.round(totalRows * 1.5)),
         total_marks: totalRows * 2.0,
@@ -692,7 +897,7 @@ export async function executeUniversalBatchImport(
       .insert({
         title: targetConfig.mock_test_title,
         slug,
-        exam_id: targetConfig.mock_test_exam_id || null,
+        exam_id: taxDefaults.exam_id || null,
         duration_minutes: Math.max(30, totalRows * 1.2),
         total_marks: totalRows * 2.0,
         default_positive_marks: 2.0,
@@ -730,14 +935,14 @@ export async function executeUniversalBatchImport(
       });
     }
 
-    try {
-      const rowsToInsert: ImportQuestionRow[] = [];
+    const rowsToInsert: ImportQuestionRow[] = [];
 
-      for (const row of chunk) {
-        if (row.is_duplicate && row.duplicate_existing_id) {
-          if (strategy === 'skip') {
-            skippedCount++;
-            // If attaching to Practice Set / Mock Test, link the existing question
+    for (const row of chunk) {
+      if (row.is_duplicate) {
+        if (strategy === 'skip') {
+          skippedCount++;
+          // If attaching to Practice Set / Mock Test, link the existing question
+          if (row.duplicate_existing_id) {
             if (target === 'practice_set' && resolvedPracticeSetId) {
               await supabase.from('practice_set_questions').upsert([
                 {
@@ -761,66 +966,55 @@ export async function executeUniversalBatchImport(
               ]);
             }
             createdQuestionIds.push(row.duplicate_existing_id);
-            continue;
-          } else if (strategy === 'replace') {
+          }
+          continue;
+        } else if (strategy === 'replace' && row.duplicate_existing_id) {
+          try {
             // Update existing question in DB
-            await supabase.from('questions').update({
-              question_text: row.question_text,
-              explanation: row.explanation,
-              correct_option: row.correct_option,
-              difficulty: row.difficulty,
-              subject_id: row.subject_id,
-              topic_id: row.topic_id,
-              exam_id: row.exam_id,
-              section_id: row.section_id || null,
-              exam_topic_id: row.exam_topic_id || null,
-              updated_at: new Date().toISOString(),
-            }).eq('id', row.duplicate_existing_id);
+            const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
+            delete updatePayload.created_at;
+
+            const { error: updErr } = await supabase
+              .from('questions')
+              .update(updatePayload)
+              .eq('id', row.duplicate_existing_id);
+
+            if (updErr) throw updErr;
 
             // Re-insert options
             await supabase.from('question_options').delete().eq('question_id', row.duplicate_existing_id);
-            const opts = [
-              { question_id: row.duplicate_existing_id, option_key: 'A', option_text: row.option_a },
-              { question_id: row.duplicate_existing_id, option_key: 'B', option_text: row.option_b },
-              { question_id: row.duplicate_existing_id, option_key: 'C', option_text: row.option_c },
-              { question_id: row.duplicate_existing_id, option_key: 'D', option_text: row.option_d },
-            ];
-            if (row.option_e) opts.push({ question_id: row.duplicate_existing_id, option_key: 'E', option_text: row.option_e });
-            await supabase.from('question_options').insert(opts);
+            const opts = buildOptionsDbPayload(row.duplicate_existing_id, row);
+            const { error: optErr } = await supabase.from('question_options').insert(opts);
+            if (optErr) throw optErr;
 
             replacedCount++;
             createdQuestionIds.push(row.duplicate_existing_id);
             continue;
+          } catch (updFail: any) {
+            console.error(`Failed to replace duplicate row #${row.row_number}:`, updFail);
+            failedCount++;
+            const field = extractFieldFromDbError(updFail);
+            detailedErrorList.push({
+              row_number: row.row_number,
+              question_text: row.question_text.slice(0, 100),
+              error_message: updFail.message || 'Failed to replace duplicate question',
+              error_code: updFail.code,
+              error_details: updFail.details,
+              field,
+            });
+            errorLogs.push(`Row #${row.row_number} (Replace Error): ${updFail.message || 'Database error'}`);
+            continue;
           }
         }
-        rowsToInsert.push(row);
       }
+      rowsToInsert.push(row);
+    }
 
-      if (rowsToInsert.length > 0) {
-        // 1. Insert Questions
-        const questionPayloads = rowsToInsert.map((r) => ({
-          question_text: r.question_text,
-          question_image: r.question_image || null,
-          explanation: r.explanation || 'Official step-by-step verified solution.',
-          explanation_image_path: r.explanation_image || null,
-          correct_option: r.correct_option,
-          difficulty: r.difficulty || 'medium',
-          subject_id: r.subject_id || null,
-          topic_id: r.topic_id || null,
-          exam_id: r.exam_id || null,
-          section_id: r.section_id || null,
-          exam_topic_id: r.exam_topic_id || null,
-          year: r.year || 2024,
-          shift: r.shift || 'Shift 1',
-          marks: r.marks || 2.0,
-          negative_marks: r.negative_marks || 0.5,
-          is_pyq: r.is_pyq !== false,
-          source: r.source || null,
-          status: 'published',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }));
+    if (rowsToInsert.length > 0) {
+      const questionPayloads = rowsToInsert.map((r) => buildQuestionDbPayload(r, taxDefaults));
 
+      try {
+        // Fast path: bulk batch insert
         const { data: createdQuestions, error: qErr } = await supabase
           .from('questions')
           .insert(questionPayloads)
@@ -829,30 +1023,21 @@ export async function executeUniversalBatchImport(
         if (qErr) throw qErr;
 
         if (createdQuestions && createdQuestions.length > 0) {
-          // 2. Insert Options
           const allOptionsToInsert: any[] = [];
           for (let i = 0; i < createdQuestions.length; i++) {
             const qId = createdQuestions[i].id;
             const originalRow = rowsToInsert[i];
-
-            allOptionsToInsert.push({ question_id: qId, option_key: 'A', option_text: originalRow.option_a });
-            allOptionsToInsert.push({ question_id: qId, option_key: 'B', option_text: originalRow.option_b });
-            allOptionsToInsert.push({ question_id: qId, option_key: 'C', option_text: originalRow.option_c });
-            allOptionsToInsert.push({ question_id: qId, option_key: 'D', option_text: originalRow.option_d });
-
-            if (originalRow.option_e) {
-              allOptionsToInsert.push({ question_id: qId, option_key: 'E', option_text: originalRow.option_e });
-            }
-
+            allOptionsToInsert.push(...buildOptionsDbPayload(qId, originalRow));
             createdQuestionIds.push(qId);
           }
 
           const { error: optErr } = await supabase.from('question_options').insert(allOptionsToInsert);
           if (optErr) {
             console.error('Error inserting options batch:', optErr);
+            throw optErr;
           }
 
-          // 3. Link to Practice Set if applicable
+          // Link to Practice Set if applicable
           if (target === 'practice_set' && resolvedPracticeSetId) {
             const setLinkages = createdQuestions.map((cq, idx) => ({
               practice_set_id: resolvedPracticeSetId,
@@ -864,7 +1049,7 @@ export async function executeUniversalBatchImport(
             await supabase.from('practice_set_questions').insert(setLinkages);
           }
 
-          // 4. Link to Mock Test if applicable
+          // Link to Mock Test if applicable
           if (target === 'mock_test' && resolvedMockTestId) {
             const testLinkages = createdQuestions.map((cq, idx) => {
               const orig = rowsToInsert[idx];
@@ -882,11 +1067,63 @@ export async function executeUniversalBatchImport(
 
           successfulCount += createdQuestions.length;
         }
+      } catch (batchErr: any) {
+        console.warn(`Batch #${b + 1} insert encountered an issue, falling back to per-row execution for resilience:`, batchErr);
+
+        // Resilient path: Row-by-row fallback so valid questions succeed and only invalid ones fail
+        for (let i = 0; i < rowsToInsert.length; i++) {
+          const singleRow = rowsToInsert[i];
+          const singlePayload = questionPayloads[i];
+
+          try {
+            const { data: createdQ, error: singleQErr } = await supabase
+              .from('questions')
+              .insert([singlePayload])
+              .select('id, question_text')
+              .single();
+
+            if (singleQErr) throw singleQErr;
+
+            const singleOpts = buildOptionsDbPayload(createdQ.id, singleRow);
+            const { error: singleOptErr } = await supabase.from('question_options').insert(singleOpts);
+            if (singleOptErr) throw singleOptErr;
+
+            if (target === 'practice_set' && resolvedPracticeSetId) {
+              await supabase.from('practice_set_questions').insert([{
+                practice_set_id: resolvedPracticeSetId,
+                question_id: createdQ.id,
+                question_order: createdQuestionIds.length + 1,
+                marks: singleRow.marks || 2.0,
+                negative_marks: singleRow.negative_marks || 0.5,
+              }]);
+            } else if (target === 'mock_test' && resolvedMockTestId) {
+              await supabase.from('mock_test_questions').insert([{
+                test_id: resolvedMockTestId,
+                question_id: createdQ.id,
+                section_name: singleRow.section_name || 'General Section',
+                question_order: createdQuestionIds.length + 1,
+                marks: singleRow.marks || 2.0,
+                negative_marks: singleRow.negative_marks || 0.5,
+              }]);
+            }
+
+            createdQuestionIds.push(createdQ.id);
+            successfulCount++;
+          } catch (rowErr: any) {
+            failedCount++;
+            const field = extractFieldFromDbError(rowErr);
+            detailedErrorList.push({
+              row_number: singleRow.row_number,
+              question_text: singleRow.question_text.slice(0, 100) + (singleRow.question_text.length > 100 ? '...' : ''),
+              error_message: rowErr.message || 'Database error',
+              error_code: rowErr.code,
+              error_details: rowErr.details,
+              field,
+            });
+            errorLogs.push(`Row #${singleRow.row_number}: ${rowErr.message || 'Database error'}${field ? ` (Field: ${field})` : ''}`);
+          }
+        }
       }
-    } catch (err: any) {
-      console.error(`Batch #${b + 1} failure:`, err);
-      failedCount += chunk.length;
-      errorLogs.push(`Batch #${b + 1} (Rows ${b * BATCH_SIZE + 1}–${Math.min((b + 1) * BATCH_SIZE, totalRows)}): ${err.message || 'Database error'}`);
     }
   }
 
@@ -913,6 +1150,7 @@ export async function executeUniversalBatchImport(
     createdTargetId: resolvedPracticeSetId || resolvedMockTestId,
     createdQuestionIds,
     errors: errorLogs,
+    detailedErrors: detailedErrorList,
   };
 }
 
