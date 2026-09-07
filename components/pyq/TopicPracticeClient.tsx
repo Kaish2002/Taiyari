@@ -24,11 +24,18 @@ import {
   Building2, 
   GraduationCap, 
   Play,
-  AlertCircle
+  AlertCircle,
+  BarChart2,
+  Filter,
+  CheckCircle,
+  TrendingUp,
+  BookOpen
 } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, ExamStage, ExamSection, ExamTopic, Question, QuestionOption } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { formatTimeFriendly } from '@/lib/utils/formatters';
 import { useAuth } from '@/lib/context/AuthContext';
 import {
   getExamStages,
@@ -79,6 +86,8 @@ function TopicPracticeContent() {
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
   const [isSessionSubmitted, setIsSessionSubmitted] = useState<boolean>(false);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'incorrect' | 'correct' | 'unattempted'>('all');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasAutoStarted, setHasAutoStarted] = useState<boolean>(false);
 
@@ -431,33 +440,33 @@ function TopicPracticeContent() {
     }
   };
 
-  const toggleBookmark = async () => {
-    if (!currentQuestion) return;
-    const isBookmarked = bookmarkedIds.has(currentQuestion.id);
+  const toggleQuestionBookmark = async (q: Question) => {
+    if (!q) return;
+    const isBookmarked = bookmarkedIds.has(q.id);
     const updated = new Set(bookmarkedIds);
 
     if (isBookmarked) {
-      updated.delete(currentQuestion.id);
+      updated.delete(q.id);
       setBookmarkedIds(updated);
       if (profile?.id) {
         await supabase
           .from('bookmarks')
           .delete()
           .eq('user_id', profile.id)
-          .eq('content_id', currentQuestion.id);
+          .eq('content_id', q.id);
       }
     } else {
-      updated.add(currentQuestion.id);
+      updated.add(q.id);
       setBookmarkedIds(updated);
       if (profile?.id) {
         await supabase.from('bookmarks').insert({
           user_id: profile.id,
           content_type: 'question',
-          content_id: currentQuestion.id,
+          content_id: q.id,
           metadata: {
-            title: currentQuestion.question_text.slice(0, 80),
-            subject: currentQuestion.subject?.name,
-            exam: currentQuestion.exam?.name,
+            title: q.question_text?.slice(0, 80),
+            subject: q.subject?.name || (q as any)?.section?.name,
+            exam: q.exam?.name,
           },
         });
       }
@@ -465,42 +474,163 @@ function TopicPracticeContent() {
   };
 
   const handleFinalSubmit = async () => {
-    setIsSessionSubmitted(true);
-    setIsSubmitModalOpen(false);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
-    if (profile?.id && practiceMode === 'timed') {
-      const attemptsToInsert: any[] = [];
-      questions.forEach((q, idx) => {
-        const ans = userAnswers[idx];
-        if (ans?.selectedOption) {
-          attemptsToInsert.push({
-            user_id: profile.id,
-            question_id: q.id,
-            selected_option: ans.selectedOption,
-            is_correct: ans.selectedOption === q.correct_option,
-            time_spent_seconds: ans.timeSpentSeconds || 0,
-            source: q.is_pyq ? 'pyq' : 'drill',
-            subject_id: q.subject_id || null,
-            topic_id: q.topic_id || null,
-            exam_id: q.exam_id || null,
-          });
+    try {
+      if (profile?.id) {
+        const attemptsToInsert: any[] = [];
+        questions.forEach((q, idx) => {
+          const ans = userAnswers[idx];
+          // Only insert answered questions that have not yet been logged
+          if (ans?.selectedOption && !ans.isSubmitted) {
+            attemptsToInsert.push({
+              user_id: profile.id,
+              question_id: q.id,
+              selected_option: ans.selectedOption,
+              is_correct: ans.selectedOption === q.correct_option,
+              time_spent_seconds: ans.timeSpentSeconds || 1,
+              source: q.is_pyq ? 'pyq' : 'drill',
+              subject_id: q.subject_id || null,
+              topic_id: q.topic_id || null,
+              exam_id: q.exam_id || null,
+            });
+          }
+        });
+
+        if (attemptsToInsert.length > 0) {
+          try {
+            const { error: insertErr } = await supabase.from('question_attempts').insert(attemptsToInsert);
+            if (insertErr) {
+              console.error('Error logging drill attempts to question_attempts:', insertErr);
+            }
+          } catch (e) {
+            console.error('Exception inserting drill attempts:', e);
+          }
         }
-      });
 
-      if (attemptsToInsert.length > 0) {
         try {
-          await supabase.from('question_attempts').insert(attemptsToInsert);
-          incrementStreak();
-        } catch (e) {
-          console.error('Error logging timed drill answers:', e);
+          await incrementStreak();
+        } catch (streakErr) {
+          console.error('Error updating streak:', streakErr);
         }
       }
+
+      // Mark all answers as submitted in local state so solutions are unlocked
+      setUserAnswers(prev => {
+        const updated = { ...prev };
+        Object.keys(updated).forEach(key => {
+          const idx = Number(key);
+          updated[idx] = {
+            ...updated[idx],
+            isSubmitted: true,
+          };
+        });
+        return updated;
+      });
+
+      // Calculate correct answers for celebration
+      const correctAnswersCount = questions.filter(
+        (q, idx) => userAnswers[idx]?.selectedOption === q.correct_option
+      ).length;
+
+      if (correctAnswersCount > 0 && typeof window !== 'undefined') {
+        try {
+          confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
+        } catch {}
+      }
+
+      setIsSessionSubmitted(true);
+      setIsSubmitModalOpen(false);
+    } catch (err) {
+      console.error('Failed to finalize drill submission:', err);
+      setIsSessionSubmitted(true);
+      setIsSubmitModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+
+  const handleRetakeDrill = () => {
+    const initialAnswers: Record<number, UserAnswerState> = {};
+    questions.forEach((_, idx) => {
+      initialAnswers[idx] = {
+        selectedOption: null,
+        isSubmitted: false,
+        isMarked: false,
+        timeSpentSeconds: 0,
+      };
+    });
+    setUserAnswers(initialAnswers);
+    setCurrentIndex(0);
+    setIsSessionSubmitted(false);
+    setIsSubmitModalOpen(false);
+    setReviewFilter('all');
+  };
+
+  const handleConfigureNewDrill = () => {
+    setIsDrillActive(false);
+    setIsSessionSubmitted(false);
+    setIsSubmitModalOpen(false);
+    setQuestions([]);
+    setUserAnswers({});
+    setCurrentIndex(0);
+    setReviewFilter('all');
   };
 
   const answeredCount = Object.values(userAnswers).filter(a => a.selectedOption !== null).length;
   const isBookmarked = currentQuestion ? bookmarkedIds.has(currentQuestion.id) : false;
   const showExplanation = (practiceMode === 'instant' && currentAnswer.isSubmitted) || isSessionSubmitted;
+
+  const drillMetrics = useMemo(() => {
+    let correct = 0;
+    let incorrect = 0;
+    let attempted = 0;
+    let totalTime = 0;
+
+    questions.forEach((q, idx) => {
+      const ans = userAnswers[idx];
+      const time = ans?.timeSpentSeconds || 0;
+      totalTime += time;
+
+      if (ans?.selectedOption) {
+        attempted++;
+        if (ans.selectedOption === q.correct_option) {
+          correct++;
+        } else {
+          incorrect++;
+        }
+      }
+    });
+
+    const total = questions.length;
+    const unanswered = total - attempted;
+    const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+    const avgTimePerQuestion = attempted > 0 ? Math.round(totalTime / attempted) : 0;
+
+    return {
+      total,
+      attempted,
+      correct,
+      incorrect,
+      unanswered,
+      accuracy,
+      totalTime,
+      avgTimePerQuestion,
+    };
+  }, [questions, userAnswers]);
+
+  const filteredQuestions = useMemo(() => {
+    return questions
+      .map((q, idx) => ({ q, idx, ans: userAnswers[idx] }))
+      .filter(({ q, ans }) => {
+        if (reviewFilter === 'all') return true;
+        if (reviewFilter === 'correct') return ans?.selectedOption === q.correct_option;
+        if (reviewFilter === 'incorrect') return ans?.selectedOption && ans.selectedOption !== q.correct_option;
+        if (reviewFilter === 'unattempted') return !ans?.selectedOption;
+        return true;
+      });
+  }, [questions, userAnswers, reviewFilter]);
 
   const currentExam = exams.find((e) => e.id === selectedExamId);
   const currentStage = stages.find((s) => s.id === selectedStageId);
@@ -525,22 +655,37 @@ function TopicPracticeContent() {
 
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider">
-                <Target className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Granular Topic Mastery</span>
+              <div className={`inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                isSessionSubmitted 
+                  ? 'bg-purple-50 border border-purple-200 text-purple-800' 
+                  : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+              }`}>
+                {isSessionSubmitted ? (
+                  <>
+                    <Award className="w-3.5 h-3.5 text-purple-600" />
+                    <span>Drill Performance Analysis</span>
+                  </>
+                ) : (
+                  <>
+                    <Target className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Granular Topic Mastery</span>
+                  </>
+                )}
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                Topic-wise Practice Drills
+                {isSessionSubmitted ? 'Topic Drill Results & Solutions' : 'Topic-wise Practice Drills'}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600">
-                Target specific exam chapters, formulas and high-yield concepts across NEET, UPSC, SSC and CUET.
+                {isSessionSubmitted
+                  ? 'Comprehensive performance metrics, accuracy breakdown, and step-by-step verified explanations.'
+                  : 'Target specific exam chapters, formulas and high-yield concepts across NEET, UPSC, SSC and CUET.'}
               </p>
             </div>
 
             {isDrillActive && (
               <button
-                onClick={() => setIsDrillActive(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-colors self-start sm:self-auto"
+                onClick={handleConfigureNewDrill}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-colors self-start sm:self-auto shadow-2xs"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Configure New Drill</span>
@@ -822,6 +967,340 @@ function TopicPracticeContent() {
             </div>
 
           </div>
+        ) : isSessionSubmitted ? (
+          <div className="space-y-8 animate-in fade-in duration-200">
+            {/* 1. SCORECARD & PERFORMANCE DASHBOARD */}
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Drill Completed & Evaluated</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+                    {(currentQuestion as any)?.section?.stage?.name ? `${(currentQuestion as any).section.stage.name} • ` : ''}
+                    {(currentQuestion as any)?.section?.name || currentQuestion?.subject?.name || 'General Section'} •{' '}
+                    {(currentQuestion as any)?.exam_topic?.name || currentQuestion?.topic?.name || 'Chapter Practice'}
+                  </h2>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {currentExam?.name} • {drillMetrics.total} Total Questions • {practiceMode === 'adaptive' ? 'AI Adaptive Feed' : practiceMode === 'instant' ? 'Instant Feedback Mode' : 'Timed Test Mode'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleRetakeDrill}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-1.5 transition-colors shadow-2xs"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Retake Drill</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfigureNewDrill}
+                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-brand-500/20 hover:shadow-brand-500/30 transition-all"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Configure New Drill</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 Scorecard Metric Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-4 rounded-2xl bg-brand-50/70 border border-brand-100/80">
+                  <span className="text-[10px] uppercase font-bold text-brand-700 block">Accuracy Rate</span>
+                  <span className="text-2xl sm:text-3xl font-black text-brand-950 mt-1 block">
+                    {drillMetrics.accuracy}%
+                  </span>
+                  <span className="text-[11px] text-brand-700/80 font-medium">
+                    {drillMetrics.attempted} of {drillMetrics.total} attempted
+                  </span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100/80">
+                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">Correct Answers</span>
+                  <span className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1 block">
+                    {drillMetrics.correct}
+                  </span>
+                  <span className="text-[11px] text-emerald-700/80 font-medium">
+                    out of {drillMetrics.total} questions
+                  </span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-100/80">
+                  <span className="text-[10px] uppercase font-bold text-rose-700 block">Incorrect Answers</span>
+                  <span className="text-2xl sm:text-3xl font-black text-rose-950 mt-1 block">
+                    {drillMetrics.incorrect}
+                  </span>
+                  <span className="text-[11px] text-rose-700/80 font-medium">
+                    {drillMetrics.unanswered} skipped
+                  </span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block">Time Spent</span>
+                  <span className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 block">
+                    {formatTimeFriendly(drillMetrics.totalTime)}
+                  </span>
+                  <span className="text-[11px] text-slate-500 font-medium">
+                    avg {drillMetrics.avgTimePerQuestion}s / question
+                  </span>
+                </div>
+              </div>
+
+              {/* Performance Assessment Box */}
+              <div className={`p-4 rounded-2xl border text-xs flex items-start space-x-3 ${
+                drillMetrics.accuracy >= 75
+                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
+                  : drillMetrics.accuracy >= 50
+                  ? 'bg-amber-50/80 border-amber-200 text-amber-950'
+                  : 'bg-rose-50/80 border-rose-200 text-rose-950'
+              }`}>
+                {drillMetrics.accuracy >= 75 ? (
+                  <Sparkles className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                ) : drillMetrics.accuracy >= 50 ? (
+                  <TrendingUp className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                )}
+                <div className="space-y-0.5">
+                  <p className="font-black text-sm">
+                    {drillMetrics.accuracy >= 75
+                      ? 'High Mastery Level!'
+                      : drillMetrics.accuracy >= 50
+                      ? 'Solid Foundation — Reinforcement Needed'
+                      : 'Conceptual Review Recommended'}
+                  </p>
+                  <p className="text-[11px] opacity-90">
+                    {drillMetrics.accuracy >= 75
+                      ? 'You have a strong command over this chapter. Proceed to another topic or try higher-difficulty mock drills.'
+                      : drillMetrics.accuracy >= 50
+                      ? 'You answered more than half correctly. Review the explanations below for questions you missed to eliminate recurring errors.'
+                      : 'Focus on reviewing the detailed solutions and constitutional articles/formulas provided below before attempting the next drill.'}
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            {/* 2. INTERACTIVE SOLUTIONS REVIEW SECTION */}
+            <div className="space-y-4">
+              
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs">
+                <div className="flex items-center space-x-2">
+                  <BookOpen className="w-5 h-5 text-brand-600" />
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900">Question-by-Question Solutions</h3>
+                    <p className="text-[11px] text-slate-500">Review official keys, constitutional references, and detailed explanations.</p>
+                  </div>
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                  {(['all', 'incorrect', 'correct', 'unattempted'] as const).map((filterKey) => {
+                    const count =
+                      filterKey === 'all'
+                        ? drillMetrics.total
+                        : filterKey === 'incorrect'
+                        ? drillMetrics.incorrect
+                        : filterKey === 'correct'
+                        ? drillMetrics.correct
+                        : drillMetrics.unanswered;
+
+                    const label =
+                      filterKey === 'all'
+                        ? 'All'
+                        : filterKey === 'incorrect'
+                        ? 'Incorrect'
+                        : filterKey === 'correct'
+                        ? 'Correct'
+                        : 'Skipped';
+
+                    const isActive = reviewFilter === filterKey;
+
+                    return (
+                      <button
+                        key={filterKey}
+                        type="button"
+                        onClick={() => setReviewFilter(filterKey)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                          isActive
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                          isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-200 text-slate-700'
+                        }`}>
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Filtered Question Cards */}
+              <div className="space-y-4">
+                {filteredQuestions.length === 0 ? (
+                  <div className="p-10 rounded-3xl bg-white border border-slate-200 text-center space-y-2">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
+                    <h4 className="text-sm font-bold text-slate-800">No questions match this filter</h4>
+                    <p className="text-xs text-slate-500">Select &ldquo;All&rdquo; above to inspect all drill questions and explanations.</p>
+                  </div>
+                ) : (
+                  filteredQuestions.map(({ q, idx, ans }) => {
+                    const isUserAttempted = Boolean(ans?.selectedOption);
+                    const isUserCorrect = isUserAttempted && ans?.selectedOption === q.correct_option;
+                    const isBookmarked = bookmarkedIds.has(q.id);
+
+                    return (
+                      <div
+                        key={q.id || idx}
+                        className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6"
+                      >
+                        {/* Card Header */}
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-xs">
+                          <div className="flex items-center space-x-2.5">
+                            <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-800 font-black flex items-center justify-center text-xs">
+                              Q{idx + 1}
+                            </span>
+                            <span className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] border ${
+                              isUserCorrect
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : isUserAttempted
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}>
+                              {isUserCorrect
+                                ? '✓ Correct'
+                                : isUserAttempted
+                                ? '✗ Incorrect'
+                                : '○ Skipped / Unattempted'}
+                            </span>
+                            <span className="text-slate-400 hidden sm:inline">•</span>
+                            <span className="text-slate-500 font-semibold hidden sm:inline">
+                              {q.exam?.name || currentExam?.name} {q.year ? `(${q.year})` : ''}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center space-x-2">
+                            {ans?.timeSpentSeconds ? (
+                              <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
+                                {formatTimeFriendly(ans.timeSpentSeconds)}
+                              </span>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => toggleQuestionBookmark(q)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
+                              title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Question'}
+                            >
+                              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Question Text */}
+                        <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
+                          <MathRenderer text={q.question_text} />
+                        </div>
+
+                        {/* Options */}
+                        <div className="space-y-2.5">
+                          {q.options?.map((opt: any) => {
+                            const isThisCorrect = opt.option_key === q.correct_option;
+                            const isUserChosen = ans?.selectedOption === opt.option_key;
+
+                            let optBorder = 'border-slate-200 bg-white text-slate-800';
+                            let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
+
+                            if (isThisCorrect) {
+                              optBorder = 'border-emerald-500 bg-emerald-50/70 text-emerald-950 font-bold ring-1 ring-emerald-500/20';
+                              pillStyle = 'bg-emerald-600 text-white border-emerald-600';
+                            } else if (isUserChosen && !isThisCorrect) {
+                              optBorder = 'border-rose-400 bg-rose-50 text-rose-950 font-bold ring-1 ring-rose-400/20';
+                              pillStyle = 'bg-rose-600 text-white border-rose-600';
+                            }
+
+                            return (
+                              <div
+                                key={opt.option_key}
+                                className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left flex items-start space-x-3 transition-all ${optBorder}`}
+                              >
+                                <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
+                                  {opt.option_key}
+                                </span>
+                                <div className="flex-1 text-sm pt-0.5">
+                                  <MathRenderer text={opt.option_text} />
+                                </div>
+                                {isThisCorrect && (
+                                  <div className="flex items-center space-x-1 text-emerald-700 text-xs font-bold shrink-0">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                    <span className="hidden sm:inline">Correct Answer</span>
+                                  </div>
+                                )}
+                                {isUserChosen && !isThisCorrect && (
+                                  <div className="flex items-center space-x-1 text-rose-700 text-xs font-bold shrink-0">
+                                    <XCircle className="w-4 h-4 text-rose-600" />
+                                    <span className="hidden sm:inline">Your Answer</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Official Explanation Box */}
+                        <div className="p-5 sm:p-6 rounded-2xl bg-slate-900 text-white space-y-2.5 shadow-sm">
+                          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
+                              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                              <span>Official Solution & Concept</span>
+                            </span>
+                            <span className="text-xs font-black text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-lg border border-emerald-500/30">
+                              Correct: Option {q.correct_option}
+                            </span>
+                          </div>
+                          <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
+                            <MathRenderer text={q.explanation || 'Step-by-step formula analysis and verified answer key.'} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Bottom Navigation */}
+              <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleRetakeDrill}
+                  className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-2xs"
+                >
+                  <RotateCcw className="w-4 h-4 text-slate-600" />
+                  <span>Retake This Drill</span>
+                </button>
+
+                <div className="flex items-center space-x-3 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={handleConfigureNewDrill}
+                    className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-md shadow-brand-500/25 transition-all"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Practice Another Topic</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
         ) : (
           <div className="space-y-6">
             
@@ -856,6 +1335,7 @@ function TopicPracticeContent() {
 
               <div className="flex items-center space-x-2">
                 <button
+                  type="button"
                   onClick={() => setIsSubmitModalOpen(true)}
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors"
                 >
@@ -874,9 +1354,10 @@ function TopicPracticeContent() {
                   </span>
                   <div className="flex items-center space-x-2">
                     <button
-                      onClick={toggleBookmark}
-                      className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                      title="Bookmark"
+                      type="button"
+                      onClick={() => currentQuestion && toggleQuestionBookmark(currentQuestion)}
+                      className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
+                      title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Question'}
                     >
                       <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
                     </button>
@@ -1019,23 +1500,40 @@ function TopicPracticeContent() {
               <h3 className="text-xl font-black text-slate-900">Finish Topic Practice Drill?</h3>
               <p className="text-xs text-slate-500">
                 You have answered <strong>{answeredCount}</strong> out of <strong>{questions.length}</strong> questions.
+                {questions.length - answeredCount > 0 && (
+                  <span className="block text-amber-600 font-semibold mt-1">
+                    ({questions.length - answeredCount} unattempted question{questions.length - answeredCount > 1 ? 's' : ''})
+                  </span>
+                )}
               </p>
             </div>
 
             <div className="flex items-center justify-end space-x-3">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setIsSubmitModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 Resume
               </button>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleFinalSubmit}
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20"
+                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-2 transition-all"
               >
-                Submit & View Analysis
+                {isSubmitting ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Submitting Drill...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Submit & View Analysis</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
