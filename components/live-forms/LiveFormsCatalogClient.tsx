@@ -296,42 +296,42 @@ function LiveFormsContent() {
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       
       {/* 1. HEADER & SEARCH BAR */}
-      <section className="bg-white border-b border-slate-200/90 pt-8 pb-10 sm:pt-12 sm:pb-12 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="bg-white border-b border-slate-200/90 pt-3.5 pb-5 sm:pt-10 sm:pb-12 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-6">
           
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs text-slate-500">
+          <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-slate-500">
             <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
             <span className="text-brand-600 font-semibold">Live Forms</span>
           </nav>
 
-          <div className="text-center max-w-3xl mx-auto space-y-3">
-            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              <span>Real-Time Government Application Portal</span>
+          <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
+            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-2xs">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 animate-pulse" />
+              <span>Live Government Forms</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-              Live Government Forms & Applications
+            <h1 className="text-xl sm:text-3xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+              Live Government Applications
             </h1>
             
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
+            <p className="text-xs sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto line-clamp-2 sm:line-clamp-none">
               Find active government exam applications, check eligibility and deadlines, and apply through official sources.
             </p>
 
-            <div className="relative max-w-xl mx-auto pt-2">
-              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <div className="relative max-w-xl mx-auto pt-1 sm:pt-2">
+              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search exams, recruitment, commission or organization..."
+                placeholder="Search applications..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-10 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-sm"
+                className="w-full pl-10 sm:pl-12 pr-9 sm:pr-10 py-2.5 sm:py-3.5 bg-slate-50 border border-slate-200 rounded-xl sm:rounded-2xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-xs"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   title="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -340,8 +340,27 @@ function LiveFormsContent() {
             </div>
           </div>
 
-          {/* 2. FOUR SMART SUMMARY CARDS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto pt-4">
+          {/* 2. SUMMARY STATS (COMPACT STRIP ON MOBILE, 4 CARDS ON TABLET/DESKTOP) */}
+          {/* Mobile Single-Row Compact Strip */}
+          <div className="flex sm:hidden items-center justify-between gap-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] font-bold">
+            <div className="flex items-center gap-1.5 text-emerald-700">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span>{kpiMetrics.openCount} Open</span>
+            </div>
+            <span className="text-slate-300">•</span>
+            <div className="flex items-center gap-1.5 text-rose-600">
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+              <span>{kpiMetrics.closingSoonCount} Closing Soon</span>
+            </div>
+            <span className="text-slate-300">•</span>
+            <div className="flex items-center gap-1.5 text-indigo-700">
+              <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+              <span>{kpiMetrics.startingSoonCount} Upcoming</span>
+            </div>
+          </div>
+
+          {/* Desktop/Tablet 4 Smart Summary Cards */}
+          <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto pt-4">
             <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center space-x-3.5">
               <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-6 h-6" />
@@ -403,7 +422,7 @@ function LiveFormsContent() {
       </section>
 
       {/* 3. MAIN SECTION BODY */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-6 sm:space-y-8">
         
         {dontMissTheseForms.length > 0 && selectedStatus !== 'closed' && (
           <section className="p-6 sm:p-7 rounded-3xl bg-slate-900 text-white shadow-xl space-y-4 border border-slate-800">

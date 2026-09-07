@@ -8,7 +8,8 @@ import {
   ArrowRight, 
   Instagram, 
   Youtube,
-  ExternalLink
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -38,10 +39,85 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-24 md:pb-8">
         
-        {/* 1. MAIN 4-COLUMN DESKTOP NAVIGATION (2-COL TABLET, 1-COL MOBILE) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 pb-10 border-b border-slate-800/80">
+        {/* ─────────────────────────────────────────────────────────── */}
+        {/* 1. DEDICATED MOBILE COMPACT FOOTER (< 768px / md:hidden)   */}
+        {/* ─────────────────────────────────────────────────────────── */}
+        <div className="block md:hidden space-y-5 pb-6 border-b border-slate-800/80">
+          {/* Brand Header */}
+          <div className="space-y-2.5">
+            <Link href="/" className="flex items-center space-x-2">
+              <div className="w-7 h-7 rounded-full overflow-hidden border border-slate-700 bg-white flex items-center justify-center shrink-0">
+                <img src="/logo.png" alt="TaiyariBook Logo" className="w-full h-full object-cover" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-base font-black tracking-tight text-white flex items-center gap-1 leading-none">
+                  Taiyari <span className="text-brand-400">Book</span>
+                </span>
+                <span className="text-[8px] uppercase font-bold tracking-widest text-slate-400 mt-0.5">
+                  PREPARE • PRACTICE • SUCCEED
+                </span>
+              </div>
+            </Link>
+            <p className="text-[11px] text-slate-400 leading-relaxed font-normal">
+              Focused preparation for competitive government exams.
+            </p>
+
+            {/* Social Buttons */}
+            <div className="flex items-center gap-2 pt-0.5">
+              {socialLinks.map((social) => {
+                const Icon = social.icon;
+                return (
+                  <a
+                    key={social.name}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900/90 text-[11px] font-semibold text-slate-300 transition-all ${social.color}`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{social.name}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Compact 2-Column Links Grid */}
+          <div className="grid grid-cols-2 gap-4 pt-1">
+            {/* Column 1: Exams & Practice */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black text-white uppercase tracking-wider">EXAMS & PRACTICE</h4>
+              <ul className="space-y-1 text-[11px] text-slate-400 font-medium">
+                <li><Link href="/exams/ssc" className="hover:text-white transition-colors block py-0.5">SSC Exams</Link></li>
+                <li><Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">UPSC CSE</Link></li>
+                <li><Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">NEET UG</Link></li>
+                <li><Link href="/exams/cuet" className="hover:text-white transition-colors block py-0.5">CUET UG</Link></li>
+                <li><Link href="/mock-tests" className="hover:text-white transition-colors block py-0.5">Mock Tests</Link></li>
+                <li><Link href="/pyqs" className="hover:text-white transition-colors block py-0.5">Previous Papers</Link></li>
+              </ul>
+            </div>
+
+            {/* Column 2: Tools & Support */}
+            <div className="space-y-2">
+              <h4 className="text-[10px] font-black text-white uppercase tracking-wider">TOOLS & SUPPORT</h4>
+              <ul className="space-y-1 text-[11px] text-slate-400 font-medium">
+                <li><Link href="/live-forms" className="hover:text-white transition-colors block py-0.5">Live Govt Forms</Link></li>
+                <li><Link href="/current-affairs" className="hover:text-white transition-colors block py-0.5">Current Affairs</Link></li>
+                <li><Link href="/study-material" className="hover:text-white transition-colors block py-0.5">Study Material</Link></li>
+                <li><Link href="/dashboard" className="hover:text-white transition-colors block py-0.5">My Dashboard</Link></li>
+                <li><Link href="/bookmarks" className="hover:text-white transition-colors block py-0.5">Saved Questions</Link></li>
+                <li><Link href="/support" className="hover:text-white transition-colors block py-0.5">Help & Support</Link></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* ─────────────────────────────────────────────────────────── */}
+        {/* 2. APPROVED DESKTOP / TABLET FOOTER (>= 768px / UNCHANGED) */}
+        {/* ─────────────────────────────────────────────────────────── */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 pb-10 border-b border-slate-800/80">
           
           {/* COLUMN 1 — BRAND */}
           <div className="space-y-4 lg:pr-4">
@@ -214,8 +290,8 @@ export const Footer: React.FC = () => {
 
         </div>
 
-        {/* 2. SUBTLE TRUST STRIP (HORIZONTALLY ALIGNED ON DESKTOP) */}
-        <div className="py-5 border-b border-slate-800/60 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs text-slate-400 font-normal">
+        {/* 3. SUBTLE TRUST STRIP */}
+        <div className="py-4 sm:py-5 border-b border-slate-800/60 flex flex-wrap items-center justify-center gap-4 sm:gap-10 text-[11px] sm:text-xs text-slate-400 font-normal">
           <div className="flex items-center space-x-1.5">
             <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>Verified Content</span>
@@ -230,13 +306,13 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. LEGAL / BOTTOM BAR */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        {/* 4. LEGAL / BOTTOM BAR */}
+        <div className="pt-4 sm:pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] sm:text-xs text-slate-500 gap-3 sm:gap-4 text-center sm:text-left">
           <div>
             <span>© 2026 TaiyariBook. All rights reserved.</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-6 text-[11px] sm:text-xs text-slate-400">
             <Link href="/support?tab=privacy" className="hover:text-white transition-colors">
               Privacy Policy
             </Link>

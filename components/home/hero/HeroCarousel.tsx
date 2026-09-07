@@ -331,7 +331,7 @@ export function HeroCarousel({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-slate-900 to-slate-900 text-white pt-10 pb-12 lg:pt-14 lg:pb-16"
+      className="relative overflow-hidden bg-gradient-to-b from-brand-950 via-slate-900 to-slate-900 text-white pt-2.5 pb-3 sm:pt-6 sm:pb-8 lg:pt-14 lg:pb-16"
     >
       {/* Dynamic Ambient Glow matching Slide Accent */}
       <div
@@ -343,13 +343,13 @@ export function HeroCarousel({
       {/* Blueprint Grid Overlay */}
       <div className="absolute inset-0 bg-[radial-gradient(#4f46e5_1px,transparent_1px)] [background-size:24px_24px] opacity-20 pointer-events-none" />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Sleek Top Progress Bar */}
-        <div className="w-full max-w-xs sm:max-w-md mx-auto mb-6 flex items-center justify-between gap-2">
+        <div className="w-full max-w-[200px] sm:max-w-md mx-auto mb-2 sm:mb-5 flex items-center justify-between gap-1.5">
           {Array.from({ length: totalSlides }).map((_, idx) => (
             <div
               key={idx}
-              className="flex-1 h-1 bg-slate-800/90 rounded-full overflow-hidden cursor-pointer"
+              className="flex-1 h-0.5 sm:h-1 bg-slate-800/90 rounded-full overflow-hidden cursor-pointer"
               onClick={() => goToSlide(idx)}
               title={`Switch to Slide ${idx + 1}`}
             >
@@ -367,7 +367,7 @@ export function HeroCarousel({
         </div>
 
         {/* Slide Stage Container with Zero Layout Shift */}
-        <div className="relative min-h-[520px]">
+        <div className="relative min-h-[160px] sm:min-h-[220px] lg:min-h-[520px]">
           {cmsSlides.length > 0 ? (
             cmsSlides.map((slide, idx) => (
               <div

@@ -270,22 +270,19 @@ export const Header: React.FC = () => {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 gap-2 sm:gap-4">
             
             {/* 1. Left: Official Brand Logo */}
-            <Link href="/" className="flex items-center space-x-2.5 group shrink-0">
-              <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 group-hover:scale-105 transition-transform duration-150 border border-slate-100 flex items-center justify-center bg-white shrink-0">
+            <Link href="/" className="flex items-center space-x-2 sm:space-x-2.5 group shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 group-hover:scale-105 transition-transform duration-150 border border-slate-100 flex items-center justify-center bg-white shrink-0">
                 <img 
                   src="/logo.png" 
                   alt="TaiyariBook Official Logo" 
-                  width={40} 
-                  height={40} 
-                  style={{ width: '40px', height: '40px', maxWidth: '40px', maxHeight: '40px', objectFit: 'cover' }}
-                  className="w-10 h-10 object-cover rounded-full" 
+                  className="w-full h-full object-cover rounded-full" 
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1 leading-none">
+                <span className="text-base sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 flex items-center gap-1 leading-none">
                   Taiyari <span className="text-brand-600">Book</span>
                 </span>
                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mt-0.5 hidden sm:inline">
@@ -801,16 +798,16 @@ export const Header: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center space-x-2 shrink-0">
+                <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
                   <Link
                     href="/auth/login"
-                    className="px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-brand-600 transition-colors"
+                    className="hidden sm:inline-flex px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-slate-700 hover:text-brand-600 transition-colors"
                   >
                     Sign In
                   </Link>
                   <Link
                     href="/auth/signup"
-                    className="px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm shadow-brand-500/20 transition-all"
+                    className="px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm shadow-brand-500/20 transition-all"
                   >
                     Sign Up
                   </Link>
