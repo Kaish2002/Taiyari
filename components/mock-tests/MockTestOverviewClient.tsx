@@ -18,7 +18,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 
 export function MockTestOverviewClient({ testId, initialTest }: { testId: string; initialTest?: MockTest | null }) {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile, openAuthModal } = useAuth();
 
   const [test, setTest] = useState<MockTest | null>(initialTest || null);
   const [agreed, setAgreed] = useState(false);
@@ -69,7 +69,11 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
 
   const handleStartAttempt = () => {
     if (!isAuthenticated) {
-      router.push(`/auth/login?redirect=${encodeURIComponent(`/mock-tests/${test.id}`)}`);
+      openAuthModal({
+        title: 'Sign In to Attempt CBT Mock',
+        subtitle: 'Simulate official exam conditions with timers, negative marking, and All-India percentile.',
+        redirectUrl: `/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`,
+      });
       return;
     }
     if (profile && !profile.onboarding_completed) {

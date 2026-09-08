@@ -42,6 +42,7 @@ import {
 import { useAuth } from '@/lib/context/AuthContext';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ProfileSettingsModal } from '@/components/profile/ProfileSettingsModal';
+import { AuthModal } from '@/components/auth/AuthModal';
 
 export const Header: React.FC = () => {
   const pathname = usePathname();
@@ -1085,6 +1086,9 @@ export const Header: React.FC = () => {
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
       />
+
+      {/* Global Auth Popup Modal */}
+      <AuthModal />
     </>
   );
 };

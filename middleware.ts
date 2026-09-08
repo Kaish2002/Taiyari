@@ -139,7 +139,6 @@ export async function middleware(request: NextRequest) {
   const requiresOnboarding = 
     path.startsWith('/dashboard') ||
     path.startsWith('/bookmarks') ||
-    path.startsWith('/pyqs/practice') ||
     path.includes('/attempt');
 
   if (requiresOnboarding) {

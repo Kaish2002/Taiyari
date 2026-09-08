@@ -1,38 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
-import { 
-  FileText, 
-  Clock, 
-  Sparkles, 
-  BookOpen, 
-  ArrowRight, 
-  CheckCircle, 
-  Flame, 
-  Layers, 
-  Target, 
-  BarChart, 
-  Play, 
-  ChevronRight, 
-  Shield, 
-  HelpCircle, 
-  ChevronDown, 
-  Award, 
-  Zap,
-  FileCheck,
-  Building2,
-  Calendar,
-  ExternalLink,
-  GraduationCap,
-  ShieldCheck,
-  CheckCircle2,
-  RotateCcw,
-  BookMarked
-} from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { ExamCategory, Exam, MockTest, CurrentAffairsItem, LiveForm, Question, Subject, Topic } from '@/lib/types';
-import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { ExamCategory, Exam, MockTest, CurrentAffairsItem, LiveForm, Question, Subject, Topic, UserDashboardSummary } from '@/lib/types';
 import { useAuth } from '@/lib/context/AuthContext';
 import {
   resolveCanonicalTargetExam,
@@ -42,19 +12,13 @@ import {
   normalizeExamToken,
   CatalogContentData
 } from '@/lib/utils/personalization';
-import { MathRenderer } from '@/components/ui/MathRenderer';
-import { SectionComingSoon } from '@/components/home/SectionComingSoon';
 import { HeroCarousel } from '@/components/home/hero/HeroCarousel';
 import { MobilePreparationLauncher } from '@/components/home/mobile/MobilePreparationLauncher';
 import { DesktopPreparationDashboard } from '@/components/home/desktop/DesktopPreparationDashboard';
-import { MobilePYQCard } from '@/components/home/mobile/MobilePYQCard';
-import { MobileMockCard } from '@/components/home/mobile/MobileMockCard';
-import { MobileSubjectCard } from '@/components/home/mobile/MobileSubjectCard';
-import { MobileLiveFormCard } from '@/components/home/mobile/MobileLiveFormCard';
-import { MobileCurrentAffairsCard } from '@/components/home/mobile/MobileCurrentAffairsCard';
+import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketingHomepage';
 
 export function HomeClient() {
-  const { profile, user, setIsProfileModalOpen, isAdmin } = useAuth();
+  const { profile, user, loading: authLoading, setIsProfileModalOpen, isAdmin } = useAuth();
 
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('ssc');
@@ -66,9 +30,11 @@ export function HomeClient() {
   const [examSections, setExamSections] = useState<any[]>([]);
   const [currentAffairs, setCurrentAffairs] = useState<CurrentAffairsItem[]>([]);
   const [liveForms, setLiveForms] = useState<LiveForm[]>([]);
-  const [activePill, setActivePill] = useState<string>('pyqs');
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [dataLoading, setDataLoading] = useState<boolean>(true);
+
+  // Authenticated User Dashboard Summary State
+  const [dashboardData, setDashboardData] = useState<UserDashboardSummary | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState<boolean>(true);
 
   // OAuth code exchange fail-safe: if Supabase ever redirects to '/?code=...', forward to '/auth/callback'
   useEffect(() => {
@@ -119,7 +85,6 @@ export function HomeClient() {
   }, []);
 
   // 2. Fetch/Refresh Question Feed dynamically on Auth & Target-Exam state changes
-  // This ensures immediate update when user signs in, signs out, or switches accounts with NO stale data
   useEffect(() => {
     let isCancelled = false;
 
@@ -144,6 +109,37 @@ export function HomeClient() {
     };
   }, [user?.id, profile?.target_exams?.[0]]);
 
+  // 3. Fetch Authenticated Dashboard Summary strictly for Logged-In User
+  useEffect(() => {
+    let isCancelled = false;
+
+    if (!authLoading && user && profile) {
+      setDashboardLoading(true);
+      fetch('/api/user/dashboard-summary', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!isCancelled && data && data.authenticated) {
+            setDashboardData(data);
+          }
+        })
+        .catch((err) => {
+          console.error('Error fetching dashboard summary:', err);
+        })
+        .finally(() => {
+          if (!isCancelled) {
+            setDashboardLoading(false);
+          }
+        });
+    } else if (!authLoading && !user) {
+      setDashboardData(null);
+      setDashboardLoading(false);
+    }
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [authLoading, user?.id, profile?.target_exams?.[0]]);
+
   // Ensure questions have exam and subject objects resolved from catalog if missing
   const enrichedQuestions = useMemo(() => {
     return pyqQuestions.map((q) => {
@@ -159,16 +155,15 @@ export function HomeClient() {
     });
   }, [pyqQuestions, exams, subjects, topics]);
 
-  // 3. User & Target Exam Resolution
-  const isAuthenticated = Boolean(user && profile);
+  // 4. User & Target Exam Resolution
+  const isAuthenticated = Boolean(!authLoading && user && profile);
   const canonicalTarget = resolveCanonicalTargetExam(profile?.target_exams, exams);
   const hasTargetExam = Boolean(isAuthenticated && canonicalTarget);
   const primaryTargetExam = hasTargetExam ? canonicalTarget?.exam || null : null;
   const targetExamName = hasTargetExam ? canonicalTarget?.canonicalName || '' : '';
   const targetExamSlug = hasTargetExam ? canonicalTarget?.canonicalSlug || '' : '';
-  const isCustomExam = hasTargetExam ? canonicalTarget?.isCustom || false : false;
 
-  // 4. Content Availability Checks
+  // 5. Content Availability Checks
   const catalogData: CatalogContentData = useMemo(() => ({
     mockTests,
     pyqQuestions: enrichedQuestions,
@@ -178,30 +173,11 @@ export function HomeClient() {
   }), [mockTests, enrichedQuestions, examSections, currentAffairs, liveForms]);
 
   const hasTargetMocks = useMemo(() => hasSectionContent(primaryTargetExam, 'mocks', catalogData), [primaryTargetExam, catalogData]);
-  const hasTargetPYQs = useMemo(() => hasSectionContent(primaryTargetExam, 'pyqs', catalogData), [primaryTargetExam, catalogData]);
-  const hasTargetPractice = useMemo(() => hasSectionContent(primaryTargetExam, 'practice', catalogData), [primaryTargetExam, catalogData]);
-  const hasTargetCurrentAffairs = useMemo(() => hasSectionContent(primaryTargetExam, 'currentAffairs', catalogData), [primaryTargetExam, catalogData]);
-  const hasTargetForms = useMemo(() => hasSectionContent(primaryTargetExam, 'liveForms', catalogData), [primaryTargetExam, catalogData]);
-
-  // Exam has meaningful content overall across ANY homepage section
   const hasAnyContent = useMemo(() => hasAnyExamContent(primaryTargetExam, catalogData), [primaryTargetExam, catalogData]);
-
-  // Core Modes:
-  // Case A: Authenticated user with target exam AND target exam has content overall -> Personalized Mode
   const isPersonalizedMode = Boolean(hasTargetExam && hasAnyContent);
-
-  // Case B: Authenticated user with target exam AND target exam has ZERO content -> Zero Content Mode
-  const isZeroContentMode = Boolean(hasTargetExam && !hasAnyContent);
-
-  // Generic Experience: Logged out, logged in with no target exam, or zero-content target exam
-  const isGenericExperience = !isPersonalizedMode;
-
-  // Target Exam Badge Rule:
-  // Show ONLY if authenticated AND has a target exam.
-  // NEVER show for logged-out users or logged-in users with no target exam.
   const showTargetBadge = Boolean(hasTargetExam && targetExamName);
 
-  // 5. Mock Tests Selection
+  // 6. Mock Tests Selection
   const targetMocks = useMemo(() => {
     if (!isPersonalizedMode || !primaryTargetExam) return [];
     return mockTests.filter((m) =>
@@ -213,7 +189,6 @@ export function HomeClient() {
     );
   }, [isPersonalizedMode, primaryTargetExam, mockTests]);
 
-  // For logged-out users & Case B: select dynamically from available published mocks (rotating/multi-exam, not hardcoded to NEET)
   const genericFeaturedMock = useMemo(() => {
     if (!mockTests || mockTests.length === 0) return null;
     const dayIndex = typeof window !== 'undefined' ? (new Date().getDate() % mockTests.length) : 0;
@@ -226,7 +201,7 @@ export function HomeClient() {
 
   const displayMocks = isPersonalizedMode ? targetMocks.slice(0, 3) : mockTests.slice(0, 3);
 
-  // 6. PYQ Selection
+  // 7. PYQ Selection
   const targetPYQs = useMemo(() => {
     if (!isPersonalizedMode || !primaryTargetExam) return [];
     return enrichedQuestions.filter((q) =>
@@ -238,7 +213,6 @@ export function HomeClient() {
     );
   }, [isPersonalizedMode, primaryTargetExam, enrichedQuestions]);
 
-  // Generic PYQs: diverse selection across available exams, retaining real exam tags
   const genericPYQs = useMemo(() => {
     if (!enrichedQuestions || enrichedQuestions.length === 0) return [];
     const heroExamId = genericFeaturedMock?.exam_id;
@@ -249,7 +223,7 @@ export function HomeClient() {
 
   const displayPYQs = isPersonalizedMode ? targetPYQs.slice(0, 4) : genericPYQs;
 
-  // 7. Practice / Subjects & Topics
+  // 8. Practice / Subjects & Topics
   let examSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
 
   if (isPersonalizedMode && primaryTargetExam) {
@@ -312,7 +286,6 @@ export function HomeClient() {
       examSubjects = uniqueSubjects;
     }
   } else {
-    // Fallback standard general sections for generic experience
     examSubjects = [
       { name: 'Quantitative Aptitude', slug: 'quantitative-aptitude', topicNames: ['Percentage & Profit-Loss', 'Ratio & Proportion', 'Algebra'] },
       { name: 'Reasoning & Intelligence', slug: 'reasoning', topicNames: ['Coding-Decoding', 'Blood Relations', 'Syllogism'] },
@@ -321,7 +294,7 @@ export function HomeClient() {
     ];
   }
 
-  // 8. Current Affairs Selection
+  // 9. Current Affairs Selection
   const targetCurrentAffairs = useMemo(() => {
     if (!isPersonalizedMode || !primaryTargetExam) return [];
     return currentAffairs.filter((ca) => {
@@ -338,7 +311,7 @@ export function HomeClient() {
 
   const displayCurrentAffairs = isPersonalizedMode ? targetCurrentAffairs : currentAffairs;
 
-  // 9. Live Forms Selection
+  // 10. Live Forms Selection
   const targetLiveForms = useMemo(() => {
     if (!isPersonalizedMode || !primaryTargetExam) return [];
     const normTargetName = normalizeExamToken(primaryTargetExam.name);
@@ -361,45 +334,9 @@ export function HomeClient() {
 
   const displayLiveForms = isPersonalizedMode ? targetLiveForms : liveForms.slice(0, 3);
 
-  // Explore Navigation Pills
-  const explorePills = [
-    { name: 'PYQs', href: isPersonalizedMode ? `/pyqs/practice?exam=${targetExamSlug}` : '/pyqs', icon: FileText, id: 'pyqs' },
-    { name: 'Mock Tests', href: '/mock-tests', icon: Clock, id: 'mock-tests' },
-    { name: 'Subject Tests', href: isPersonalizedMode ? `/pyqs/practice?exam=${targetExamSlug}&mode=subject` : '/pyqs/practice?mode=subject', icon: Layers, id: 'subject-tests' },
-    { name: 'Topic Drills', href: isPersonalizedMode ? `/pyqs/practice?exam=${targetExamSlug}&mode=adaptive` : '/pyqs/practice?mode=adaptive', icon: Target, id: 'topic-drills' },
-    { name: 'Exam Hub', href: isPersonalizedMode ? `/exams/${targetExamSlug}` : '/exams', icon: GraduationCap, id: 'exam-hub' },
-    { name: 'Study Material', href: '/study-material', icon: BookOpen, id: 'study-material' },
-    { name: 'Live Forms', href: '/live-forms', icon: FileCheck, id: 'live-forms', isLive: true },
-    { name: 'Current Affairs', href: '/current-affairs', icon: Sparkles, id: 'current-affairs' },
-  ];
-
-  const filteredExams = exams.filter(
-    (e) => e.category?.slug === selectedCategory
-  );
-
-  const faqs = [
-    {
-      q: 'How realistic are TaiyariBook mock tests compared to actual exams?',
-      a: 'TaiyariBook examination engine strictly mirrors the official CBT interfaces used by SSC, TCS, NTA, and IBPS. It incorporates accurate section timers, palette states, negative marking schemes, and question weightages.',
-    },
-    {
-      q: 'Are the Previous Year Questions (PYQs) verified with official answer keys?',
-      a: 'Yes, every PYQ is sourced from official shift papers and cross-verified against official final answer keys with detailed step-by-step solutions.',
-    },
-    {
-      q: 'How does target-exam personalization work?',
-      a: 'Once you choose your target exam, your dashboard, practice drills, mock series, and question feeds automatically filter to your selected exam curriculum.',
-    },
-    {
-      q: 'Is TaiyariBook free to use?',
-      a: 'Yes! Core mock tests, PYQ practice sets, live forms notifications, daily current affairs, and study materials are freely accessible for all registered aspirants.',
-    },
-  ];
-
   return (
     <div className="space-y-8 sm:space-y-12 lg:space-y-20 pb-20">
-      
-      {/* 0. HERO SECTION (HERO CAROUSEL FOR LAPTOP & PHONE VIEW) */}
+      {/* 0. HERO SECTION */}
       <HeroCarousel
         showTargetBadge={showTargetBadge}
         targetExamName={targetExamName || 'SSC CGL'}
@@ -411,143 +348,67 @@ export function HomeClient() {
         isAdmin={isAdmin}
       />
 
-      {/* 1. MOBILE PREPARATION LAUNCHER (< 768px) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 md:hidden">
-        <MobilePreparationLauncher
-          profile={profile}
-          targetExamName={targetExamName || 'SSC CGL'}
-          targetExamSlug={targetExamSlug || 'ssc-cgl'}
-          isPersonalizedMode={isPersonalizedMode}
-          hasTargetExam={hasTargetExam}
-          onOpenExamSelector={() => setIsProfileModalOpen(true)}
-          mockTestCount={mockTests.length}
-          liveForms={displayLiveForms}
-          currentAffairs={displayCurrentAffairs}
-        />
-      </section>
-
-      {/* 2. DESKTOP PREPARATION DASHBOARD (>= 768px) */}
-      <DesktopPreparationDashboard
-        profile={profile}
-        targetExamName={targetExamName || 'SSC CGL'}
-        targetExamSlug={targetExamSlug || 'ssc-cgl'}
-        isPersonalizedMode={isPersonalizedMode}
-        hasTargetExam={hasTargetExam}
-        onOpenExamSelector={() => setIsProfileModalOpen(true)}
-        mockTests={mockTests}
-        displayPYQs={displayPYQs}
-        displayMocks={displayMocks}
-        examSubjects={examSubjects}
-        displayCurrentAffairs={displayCurrentAffairs}
-        displayLiveForms={displayLiveForms}
-        exams={exams}
-      />
-
-      {/* 9. MARKETING & FAQ SECTIONS (SHOWN ONLY FOR GUEST USERS) */}
-      {!isAuthenticated && (
+      {/* AUTHENTICATED STATE: Render Personalized Preparation Workspace */}
+      {isAuthenticated ? (
         <>
-          {/* About TaiyariBook Section (Hidden on Mobile, Displayed on Tablet/Desktop) */}
-          <section className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="p-5 sm:p-8 lg:p-12 rounded-3xl bg-gradient-to-tr from-slate-900 via-brand-950 to-slate-900 text-white shadow-xl space-y-6 sm:space-y-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold uppercase tracking-wider">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>About TaiyariBook</span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight leading-tight">
-                    Designed for Serious Aspirants. Zero Clutter.
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-                    We believe high-stakes government exam preparation should be authentic, ad-free, and backed by verified answer keys.
-                  </p>
-                </div>
-
-                <Link
-                  href="/about"
-                  className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-brand-400 hover:text-brand-300 transition-colors shrink-0"
-                >
-                  <span>Read Our Full Story & Mission</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5 text-xs sm:text-sm">
-                <div className="p-4 sm:p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold">
-                    <FileText className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-bold text-white text-sm">100% Verified Shift PYQs</h3>
-                  <p className="text-slate-400 text-xs leading-relaxed">
-                    Every previous year question is sourced directly from authentic government examination shifts and cross-verified against official final answer keys.
-                  </p>
-                </div>
-
-                <div className="p-4 sm:p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-bold text-white text-sm">Authentic CBT Simulation</h3>
-                  <p className="text-slate-400 text-xs leading-relaxed">
-                    Mirrors official TCS/SSC and IBPS testing engines with section timers, palette states, negative marking schemes, and question weightages.
-                  </p>
-                </div>
-
-                <div className="p-4 sm:p-5 rounded-2xl bg-white/5 border border-white/10 space-y-2">
-                  <div className="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold">
-                    <FileCheck className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-bold text-white text-sm">Live Recruitment Alerts</h3>
-                  <p className="text-slate-400 text-xs leading-relaxed">
-                    Real-time tracking of active central and state exam vacancies, eligibility criteria, and direct links to official recruitment portals.
-                  </p>
-                </div>
-              </div>
-            </div>
+          {/* Mobile Preparation Launcher (< 768px) */}
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 md:hidden">
+            <MobilePreparationLauncher
+              profile={profile}
+              targetExamName={targetExamName || 'SSC CGL'}
+              targetExamSlug={targetExamSlug || 'ssc-cgl'}
+              isPersonalizedMode={isPersonalizedMode}
+              hasTargetExam={hasTargetExam}
+              onOpenExamSelector={() => setIsProfileModalOpen(true)}
+              mockTestCount={mockTests.length}
+              liveForms={displayLiveForms}
+              currentAffairs={displayCurrentAffairs}
+              dashboardData={dashboardData}
+              isLoading={dashboardLoading}
+              exams={exams}
+            />
           </section>
 
-          {/* FAQs Accordion */}
-          <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-8 pt-2 sm:pt-4">
-            <div className="text-center space-y-1 sm:space-y-2">
-              <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] sm:text-xs font-bold uppercase">
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>Got Questions?</span>
-              </div>
-              <h2 className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900">
-                Frequently Asked Questions
-              </h2>
-            </div>
-
-            <div className="space-y-2 sm:space-y-3">
-              {faqs.map((faq, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={idx}
-                    className="rounded-xl sm:rounded-2xl bg-white border border-slate-200/90 shadow-xs overflow-hidden transition-all"
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full p-3.5 sm:p-5 text-left flex items-center justify-between gap-3 select-none hover:bg-slate-50/60 transition-colors"
-                    >
-                      <h4 className="text-xs sm:text-base font-bold text-slate-900">{faq.q}</h4>
-                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-brand-600' : ''}`} />
-                    </button>
-                    {isOpen && (
-                      <div className="px-3.5 pb-3.5 sm:px-5 sm:pb-5 pt-0.5 sm:pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 animate-in fade-in duration-150">
-                        {faq.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          {/* Desktop Preparation Dashboard (>= 768px) */}
+          <DesktopPreparationDashboard
+            profile={profile}
+            targetExamName={targetExamName || 'SSC CGL'}
+            targetExamSlug={targetExamSlug || 'ssc-cgl'}
+            isPersonalizedMode={isPersonalizedMode}
+            hasTargetExam={hasTargetExam}
+            onOpenExamSelector={() => setIsProfileModalOpen(true)}
+            mockTests={mockTests}
+            displayPYQs={displayPYQs}
+            displayMocks={displayMocks}
+            examSubjects={examSubjects}
+            displayCurrentAffairs={displayCurrentAffairs}
+            displayLiveForms={displayLiveForms}
+            exams={exams}
+            dashboardData={dashboardData}
+            isLoading={dashboardLoading}
+          />
         </>
+      ) : authLoading ? (
+        /* Auth Loading Skeleton to prevent flash of guest content or demo stats */
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="h-44 rounded-3xl bg-slate-100 animate-pulse" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* LOGGED-OUT GUEST STATE: Render Full Public Marketing Homepage */
+        <PublicMarketingHomepage
+          displayPYQs={displayPYQs}
+          displayMocks={displayMocks}
+          examSubjects={examSubjects}
+          displayLiveForms={displayLiveForms}
+          displayCurrentAffairs={displayCurrentAffairs}
+          exams={exams}
+        />
       )}
-
     </div>
   );
 }

@@ -57,7 +57,7 @@ interface UserAnswerState {
 function TopicPracticeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { profile, incrementStreak } = useAuth();
+  const { profile, user, openAuthModal, incrementStreak } = useAuth();
 
   const paramExam = searchParams.get('exam');
   const paramStage = searchParams.get('stage');
@@ -300,6 +300,13 @@ function TopicPracticeContent() {
 
   // Authoritative Practice Drill Launcher
   const handleStartDrill = async () => {
+    if (!profile && !user) {
+      openAuthModal({
+        title: 'Sign In to Start Practice Drill',
+        subtitle: 'Save question attempts, track chapter accuracy, and build your daily study streak.',
+      });
+      return;
+    }
     if (!selectedExamId) return;
     setLoadingQuestions(true);
     setErrorMessage(null);
@@ -410,6 +417,13 @@ function TopicPracticeContent() {
   };
 
   const handleCheckAnswer = async () => {
+    if (!profile && !user) {
+      openAuthModal({
+        title: 'Sign In to Attempt MCQs',
+        subtitle: 'Sign in to record your answers, view detailed explanations, and track your streak.',
+      });
+      return;
+    }
     if (!currentAnswer.selectedOption || !currentQuestion) return;
     setUserAnswers(prev => ({
       ...prev,

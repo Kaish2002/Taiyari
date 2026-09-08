@@ -3,32 +3,28 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  FileText,
   Clock,
   Sparkles,
   BookOpen,
   ArrowRight,
-  CheckCircle2,
   Flame,
-  Layers,
-  Target,
-  BarChart3,
-  Play,
   ChevronRight,
-  ShieldCheck,
-  Zap,
+  ChevronDown,
   FileCheck,
   Calendar,
   Award,
   Download,
   BookMarked,
   GraduationCap,
-  ChevronDown,
-  Bookmark
+  Bookmark,
+  Zap,
+  Target,
+  CheckCircle2,
 } from 'lucide-react';
-import { UserProfile, Exam, LiveForm, CurrentAffairsItem } from '@/lib/types';
+import { UserProfile, LiveForm, CurrentAffairsItem, UserDashboardSummary, Exam } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
+import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 
 interface MobilePreparationLauncherProps {
   profile: UserProfile | null;
@@ -40,6 +36,9 @@ interface MobilePreparationLauncherProps {
   mockTestCount?: number;
   liveForms?: LiveForm[];
   currentAffairs?: CurrentAffairsItem[];
+  dashboardData?: UserDashboardSummary | null;
+  isLoading?: boolean;
+  exams?: Exam[];
 }
 
 export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps> = ({
@@ -52,7 +51,17 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
   mockTestCount = 12,
   liveForms = [],
   currentAffairs = [],
+  dashboardData,
+  isLoading = false,
+  exams = [],
 }) => {
+  const [isExamModalOpen, setIsExamModalOpen] = React.useState(false);
+  const [modalIntent, setModalIntent] = React.useState<ExamActionIntent>('practice');
+
+  const openExamSelector = (intent: ExamActionIntent) => {
+    setModalIntent(intent);
+    setIsExamModalOpen(true);
+  };
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good Morning';
@@ -60,16 +69,18 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
     return 'Good Evening';
   };
 
-  const displayName = profile?.name ? profile.name.split(' ')[0] : 'Aspirant';
-  const streakCount = profile?.streak_count || 14;
-  const activeExamLabel = targetExamName || 'SSC CGL';
+  const displayName = dashboardData?.user.displayName || (profile?.name ? profile.name.trim().split(' ')[0] : 'Aspirant');
+  const greeting = dashboardData?.user.greeting || getGreeting();
+  const streakCount = dashboardData ? dashboardData.streak.count : (profile?.streak_count || 0);
+  const activeExamLabel = dashboardData?.targetExam.name || targetExamName || 'SSC CGL';
+  const activeExamSlug = dashboardData?.targetExam.slug || targetExamSlug || 'ssc-cgl';
 
   // Sourced or featured current affairs article
   const featuredArticle = currentAffairs && currentAffairs.length > 0 ? currentAffairs[0] : null;
+  const contPractice = dashboardData?.continuePractice;
 
   return (
     <div className="space-y-6 pb-6 md:hidden">
-      
       {/* 1. HERO / PERSONALIZED PREPARATION SECTION (COMPACT MOBILE HERO) */}
       <section className="space-y-3.5 pt-1">
         {/* Top Control Bar: Target Exam Selector + Streak + Profile */}
@@ -88,16 +99,16 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           {/* Right Meta: Streak & Profile */}
           <div className="flex items-center space-x-2">
             <div className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-bold shadow-2xs">
-              <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              <span>{streakCount} Days</span>
+              <Flame className={`w-3.5 h-3.5 ${streakCount > 0 ? 'text-amber-500 fill-amber-500' : 'text-slate-300'}`} />
+              <span>{streakCount} {streakCount === 1 ? 'Day' : 'Days'}</span>
             </div>
 
             <Link
-              href={profile ? '/dashboard' : '/auth/login'}
+              href="/dashboard"
               className="w-8 h-8 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 flex items-center justify-center font-bold text-xs shadow-2xs"
               aria-label="User Profile"
             >
-              {profile?.name ? profile.name.charAt(0).toUpperCase() : '👤'}
+              {displayName.charAt(0).toUpperCase()}
             </Link>
           </div>
         </div>
@@ -105,7 +116,7 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         {/* Personalized Headline */}
         <div className="space-y-0.5 pt-0.5">
           <h1 className="text-xl font-black text-slate-900 tracking-tight leading-snug">
-            {getGreeting()}, {displayName}! 👋
+            {greeting}, {displayName}! 👋
           </h1>
           <p className="text-xs font-bold text-brand-700">
             Prepare Smarter for {activeExamLabel}
@@ -113,51 +124,104 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         </div>
 
         {/* Continue Where You Left Off Card */}
-        <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3 relative overflow-hidden">
-          <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-brand-600" />
-
-          <div className="pl-1 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/60">
-                Continue Where You Left Off
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400">
-                Section 3 • Quant
-              </span>
-            </div>
-
-            <div>
-              <h2 className="text-sm font-black text-slate-900 leading-tight">
-                Quantitative Aptitude • Percentage & Profit-Loss
-              </h2>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                12 of 20 questions completed • High-yield Tier 1 drill
-              </p>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="space-y-1 pt-0.5">
-              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full bg-brand-600 rounded-full transition-all duration-500"
-                  style={{ width: '60%' }}
-                />
-              </div>
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                <span>60% Complete</span>
-                <span>8 Questions Remaining</span>
-              </div>
-            </div>
+        {isLoading ? (
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3 animate-pulse">
+            <div className="h-4 w-32 bg-slate-100 rounded" />
+            <div className="h-5 w-3/4 bg-slate-100 rounded" />
+            <div className="h-2 w-full bg-slate-100 rounded-full" />
+            <div className="h-10 w-full bg-slate-100 rounded-xl" />
           </div>
+        ) : contPractice ? (
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3 relative overflow-hidden">
+            <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-brand-600" />
 
-          <Link
-            href={`/pyqs/practice?exam=${targetExamSlug}&mode=adaptive`}
-            className="w-full min-h-[42px] rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-brand-500/15"
-          >
-            <span>Continue Practice</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+            <div className="pl-1 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200/60">
+                  Continue Where You Left Off
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  {contPractice.subjectName || activeExamLabel}
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-sm font-black text-slate-900 leading-tight">
+                  {contPractice.title}
+                </h2>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {contPractice.completedQuestions} of {contPractice.totalQuestions} questions completed
+                  {contPractice.accuracy !== null ? ` • ${contPractice.accuracy}% accuracy` : ''}
+                </p>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="space-y-1 pt-0.5">
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full bg-brand-600 rounded-full transition-all duration-500"
+                    style={{ width: `${contPractice.progressPercentage}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                  <span>{contPractice.progressPercentage}% Complete</span>
+                  <span>{contPractice.remainingQuestions} Questions Remaining</span>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href={contPractice.resumeUrl}
+              className="w-full min-h-[42px] rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-brand-500/15"
+            >
+              <span>Continue Practice</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        ) : (
+          /* Honest Empty State */
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm space-y-3 relative overflow-hidden">
+            <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-emerald-600" />
+
+            <div className="pl-1 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                  Ready to Practice
+                </span>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  {activeExamLabel}
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-sm font-black text-slate-900 leading-tight">
+                  Start Your First Practice Session
+                </h2>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Choose a chapter or solve shift questions to begin tracking your accuracy.
+                </p>
+              </div>
+
+              <div className="space-y-1 pt-0.5">
+                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full bg-slate-200 rounded-full w-0" />
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                  <span>0% Complete</span>
+                  <span>Tap below to start</span>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href={`/pyqs/practice?exam=${activeExamSlug}`}
+              className="w-full min-h-[42px] rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-brand-500/15"
+            >
+              <span>Start Practice Drill</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
 
         {/* Preparation / Performance Snapshot (Compact Cockpit) */}
         <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-2">
@@ -166,7 +230,7 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
               Preparation Readiness
             </span>
             <Link
-              href={profile ? '/dashboard' : '/auth/login'}
+              href="/dashboard"
               className="text-[11px] font-bold text-brand-600 hover:text-brand-700 inline-flex items-center gap-0.5"
             >
               <span>Full Analytics</span>
@@ -174,31 +238,49 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
             </Link>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[9px] font-bold text-slate-500 uppercase block">Solved</span>
-              <span className="text-sm font-black text-slate-900 block mt-0.5">1,420</span>
+          {isLoading ? (
+            <div className="grid grid-cols-4 gap-2 text-center animate-pulse">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="p-2 rounded-xl bg-slate-50 border border-slate-100 h-14" />
+              ))}
             </div>
-            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[9px] font-bold text-slate-500 uppercase block">Accuracy</span>
-              <span className="text-sm font-black text-slate-900 block mt-0.5">81.4%</span>
+          ) : (
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[9px] font-bold text-slate-500 uppercase block">Solved</span>
+                <span className="text-sm font-black text-slate-900 block mt-0.5">
+                  {dashboardData ? dashboardData.stats.questionsSolved.toLocaleString() : '0'}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[9px] font-bold text-slate-500 uppercase block">Accuracy</span>
+                <span className="text-sm font-black text-slate-900 block mt-0.5">
+                  {dashboardData && dashboardData.stats.overallAccuracy !== null
+                    ? `${dashboardData.stats.overallAccuracy}%`
+                    : '—'}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[9px] font-bold text-slate-500 uppercase block">Percentile</span>
+                <span className="text-sm font-black text-amber-600 block mt-0.5">
+                  {dashboardData && dashboardData.mockPercentile.percentile !== null
+                    ? `${dashboardData.mockPercentile.percentile}%`
+                    : '—'}
+                </span>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-[9px] font-bold text-slate-500 uppercase block">Streak</span>
+                <span className="text-sm font-black text-amber-600 block mt-0.5 flex items-center justify-center gap-0.5">
+                  <Flame className={`w-3 h-3 ${streakCount > 0 ? 'fill-amber-500 text-amber-500' : 'text-slate-300'}`} />
+                  <span>{streakCount}d</span>
+                </span>
+              </div>
             </div>
-            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[9px] font-bold text-slate-500 uppercase block">Percentile</span>
-              <span className="text-sm font-black text-amber-600 block mt-0.5">88.5%</span>
-            </div>
-            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
-              <span className="text-[9px] font-bold text-slate-500 uppercase block">Streak</span>
-              <span className="text-sm font-black text-amber-600 block mt-0.5 flex items-center justify-center gap-0.5">
-                <Flame className="w-3 h-3 fill-amber-500" />
-                <span>{streakCount}d</span>
-              </span>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* 2. PRIMARY PRACTICE (SUBTLE LAVENDER / BLUE TINT WITH MORE BREATHING ROOM) */}
+      {/* 2. PRIMARY PRACTICE */}
       <section className="-mx-4 px-4 py-5 bg-indigo-50/30 border-y border-indigo-100/60 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1.5 text-indigo-800 text-[11px] font-black uppercase tracking-wider">
@@ -208,12 +290,13 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           <span className="text-[10px] font-semibold text-slate-400">Choose your drill</span>
         </div>
 
-        {/* 2x2 Clean Action Grid with generous spacing and internal padding */}
+        {/* 2x2 Clean Action Grid */}
         <div className="grid grid-cols-2 gap-3.5">
           {/* Card 1: Practice MCQs */}
-          <Link
-            href={`/pyqs/practice?exam=${targetExamSlug}`}
-            className="p-4 rounded-2xl bg-white border border-indigo-200/70 hover:border-indigo-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98"
+          <button
+            type="button"
+            onClick={() => openExamSelector('practice')}
+            className="p-4 rounded-2xl bg-white border border-indigo-200/70 hover:border-indigo-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98 text-left cursor-pointer"
           >
             <div className="space-y-2">
               <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shadow-xs">
@@ -232,12 +315,13 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
               <span>Start Drill</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </div>
-          </Link>
+          </button>
 
           {/* Card 2: Practice PYQs */}
-          <Link
-            href={isPersonalizedMode ? `/pyqs/practice?exam=${targetExamSlug}` : '/pyqs'}
-            className="p-4 rounded-2xl bg-white border border-blue-200/70 hover:border-blue-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98"
+          <button
+            type="button"
+            onClick={() => openExamSelector('pyqs')}
+            className="p-4 rounded-2xl bg-white border border-blue-200/70 hover:border-blue-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98 text-left cursor-pointer"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -261,12 +345,13 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
               <span>Shift Drills</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </div>
-          </Link>
+          </button>
 
           {/* Card 3: Mock Tests */}
-          <Link
-            href="/mock-tests"
-            className="p-4 rounded-2xl bg-white border border-amber-200/70 hover:border-amber-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98"
+          <button
+            type="button"
+            onClick={() => openExamSelector('mocks')}
+            className="p-4 rounded-2xl bg-white border border-amber-200/70 hover:border-amber-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98 text-left cursor-pointer"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -290,13 +375,13 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
               <span>All-India Series</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </div>
-          </Link>
+          </button>
 
-          {/* Card 4: PYQ PDFs (Downloads Dummy PDF) */}
-          <a
-            href="/ssc-cgl-pyq-demo.pdf"
-            download="SSC_CGL_Previous_Year_Questions_Demo.pdf"
-            className="p-4 rounded-2xl bg-white border border-cyan-200/70 hover:border-cyan-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98"
+          {/* Card 4: PYQ Papers Library */}
+          <button
+            type="button"
+            onClick={() => openExamSelector('pdf')}
+            className="p-4 rounded-2xl bg-white border border-cyan-200/70 hover:border-cyan-400 transition-all flex flex-col justify-between min-h-[136px] shadow-2xs group active:scale-98 text-left cursor-pointer"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -304,27 +389,27 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
                   <Download className="w-5 h-5 stroke-[2.5]" />
                 </div>
                 <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-cyan-100 text-cyan-800 uppercase">
-                  PDF
+                  Shifts
                 </span>
               </div>
               <div>
                 <h3 className="text-sm font-black text-slate-900 group-hover:text-cyan-900 transition-colors">
-                  PYQ PDFs
+                  PYQ Papers
                 </h3>
                 <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
-                  Download shift papers
+                  Verified shift question bank
                 </p>
               </div>
             </div>
-            <div className="pt-2 flex items-center justify-between text-[11px] font-bold text-cyan-700">
-              <span>Download Demo PDF</span>
-              <Download className="w-3.5 h-3.5 group-hover:translate-y-0.5 transition-transform" />
+            <div className="pt-2 flex items-center justify-between text-[11px] font-bold text-cyan-800">
+              <span>Download Shifts</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </div>
-          </a>
+          </button>
         </div>
       </section>
 
-      {/* 3. LEARN & REVISE (SUBTLE MINT/GREEN TINT WITH MORE BREATHING ROOM) */}
+      {/* 3. LEARN & REVISE */}
       <section className="-mx-4 px-4 py-5 bg-emerald-50/30 border-y border-emerald-100/60 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1.5 text-emerald-800 text-[11px] font-black uppercase tracking-wider">
@@ -336,7 +421,6 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           </Link>
         </div>
 
-        {/* 4 comfortable tiles with generous spacing and slightly larger icons */}
         <div className="grid grid-cols-4 gap-2.5">
           <Link
             href="/study-material"
@@ -380,7 +464,7 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         </div>
       </section>
 
-      {/* 4. EXAM CENTER (SUBTLE NEUTRAL/BLUE TINT — NO TEXT TRUNCATION) */}
+      {/* 4. EXAM CENTER */}
       <section className="-mx-4 px-4 py-5 bg-slate-50/70 border-y border-slate-200/70 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1.5 text-slate-800 text-[11px] font-black uppercase tracking-wider">
@@ -393,10 +477,9 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           </Link>
         </div>
 
-        {/* 2-Column Grid with generous padding, proper card widths and no label truncation */}
         <div className="grid grid-cols-2 gap-3">
           <Link
-            href={`/exams/${targetExamSlug}`}
+            href={`/exams/${activeExamSlug}`}
             className="p-3.5 rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 flex items-center space-x-3 shadow-2xs active:scale-98 transition-all"
           >
             <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
@@ -449,12 +532,12 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         </div>
       </section>
 
-      {/* 5. LIVE RESULT UPDATE (MOBILE COMPACT CARD) */}
+      {/* 5. LIVE RESULT UPDATE */}
       <section className="pt-1">
         <LiveResultUpdate compact={true} />
       </section>
 
-      {/* 6. CURRENT AFFAIRS (SUBTLE CYAN/BLUE TINT — FEATURED ARTICLE PRESENTATION) */}
+      {/* 6. CURRENT AFFAIRS */}
       <section className="-mx-4 px-4 py-5 bg-sky-50/40 border-y border-sky-100/60 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1.5 text-sky-800 text-[11px] font-black uppercase tracking-wider">
@@ -466,7 +549,6 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           </Link>
         </div>
 
-        {/* Featured Daily Destination Card */}
         <div className="p-4 rounded-2xl bg-white border border-sky-200/80 shadow-xs space-y-2.5">
           <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400">
             <span className="font-bold text-sky-800 bg-sky-50 border border-sky-200/60 px-2 py-0.5 rounded">
@@ -482,7 +564,7 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           </h3>
 
           <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-            {featuredArticle?.summary || 'Exam-oriented summary of today\'s major national announcements, RBI guidelines, and international bilateral treaties curated for SSC CGL.'}
+            {featuredArticle?.summary || `Exam-oriented summary of today's major national announcements, RBI guidelines, and international bilateral treaties curated for ${activeExamLabel}.`}
           </p>
 
           <div className="pt-1 flex items-center justify-between border-t border-slate-100">
@@ -503,6 +585,13 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         </div>
       </section>
 
+      {/* Target Exam Selection Modal */}
+      <ExamSelectionModal
+        isOpen={isExamModalOpen}
+        onClose={() => setIsExamModalOpen(false)}
+        intent={modalIntent}
+        exams={exams}
+      />
     </div>
   );
 };

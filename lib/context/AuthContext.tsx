@@ -19,6 +19,11 @@ interface AuthContextType {
   setIsOnboardingModalOpen: (open: boolean) => void;
   isProfileModalOpen: boolean;
   setIsProfileModalOpen: (open: boolean) => void;
+  isAuthModalOpen: boolean;
+  setIsAuthModalOpen: (open: boolean) => void;
+  authModalConfig: { title?: string; subtitle?: string; redirectUrl?: string } | null;
+  openAuthModal: (config?: { title?: string; subtitle?: string; redirectUrl?: string }) => void;
+  closeAuthModal: () => void;
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
@@ -73,6 +78,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalConfig, setAuthModalConfig] = useState<{ title?: string; subtitle?: string; redirectUrl?: string } | null>(null);
+
+  const openAuthModal = (config?: { title?: string; subtitle?: string; redirectUrl?: string }) => {
+    setAuthModalConfig(config || null);
+    setIsAuthModalOpen(true);
+  };
+
+  const closeAuthModal = () => {
+    setIsAuthModalOpen(false);
+    setAuthModalConfig(null);
+  };
 
   // Fetch user profile from public.profiles
   const fetchProfile = async (userId: string, email?: string): Promise<UserProfile | null> => {
@@ -465,6 +482,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsOnboardingModalOpen,
         isProfileModalOpen,
         setIsProfileModalOpen,
+        isAuthModalOpen,
+        setIsAuthModalOpen,
+        authModalConfig,
+        openAuthModal,
+        closeAuthModal,
         loginWithEmail,
         signInWithEmail: loginWithEmail,
         signupWithEmail,
