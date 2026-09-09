@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
+import { getAdminStorageClient } from '@/lib/supabase/adminStorageClient';
 import { generateSignedPdfUrl } from '@/lib/pdf/storage/pdfStorageService';
-import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +16,8 @@ interface RouteContext {
  * and redirects (or returns JSON) while incrementing the download count.
  *
  * Security Controls:
- * - Only records with status = 'published' are publicly accessible.
- * - Non-published papers / jobs require authenticated admin authorization.
+ * - Strictly accessible ONLY for published pyq_papers records (status = 'published').
+ * - Processing jobs and draft/unpublished papers return 404 Not Found.
  * - Strict parameter sanitization prevents query injection.
  * - Time-limited signed URLs (1800s); no permanent signed URLs stored.
  * - Server errors do not leak internal system details in production.
@@ -36,10 +36,11 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(paperIdentifier);
     const supabase = getPyqServerSupabase();
 
-    // 1. Fetch paper from pyq_papers table
+    // 1. Fetch paper strictly from pyq_papers table with status = 'published'
     let query = supabase
       .from('pyq_papers')
-      .select('id, title, slug, pdf_storage_path, storage_bucket, download_count, status');
+      .select('id, title, slug, pdf_storage_path, storage_bucket, download_count, status')
+      .eq('status', 'published');
 
     if (isUuid) {
       query = query.eq('id', paperIdentifier);
@@ -49,34 +50,8 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
     const { data: paper } = await query.maybeSingle();
 
-    // 2. Verify published status for public access
-    if (paper && paper.status !== 'published') {
-      const { authorized } = await verifyAdminRequest();
-      if (!authorized) {
-        return NextResponse.json({ error: 'Solved question paper not found.' }, { status: 404 });
-      }
-    }
-
-    // 3. If not found in pyq_papers, check if admin is accessing an in-review processing job
+    // 2. Reject if no published paper found (drafts, jobs, and non-existent IDs return 404)
     if (!paper) {
-      const { authorized } = await verifyAdminRequest();
-      if (authorized && isUuid) {
-        const { data: job } = await supabase
-          .from('pyq_processing_jobs')
-          .select('id, pdf_filename, pdf_storage_path, storage_bucket')
-          .eq('id', paperIdentifier)
-          .maybeSingle();
-
-        if (job && job.pdf_storage_path) {
-          const signedUrl = await generateSignedPdfUrl(job.pdf_storage_path, 3600, job.storage_bucket || 'documents');
-          const wantsJson = req.nextUrl.searchParams.get('format') === 'json' || req.headers.get('Accept')?.includes('application/json');
-          if (wantsJson) {
-            return NextResponse.json({ downloadUrl: signedUrl, filename: job.pdf_filename });
-          }
-          return NextResponse.redirect(signedUrl, { status: 307 });
-        }
-      }
-
       return NextResponse.json({ error: 'Solved question paper not found.' }, { status: 404 });
     }
 
@@ -94,7 +69,8 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
     // 6. Increment download count only after signed URL generation succeeds
     try {
-      await supabase
+      const adminClient = await getAdminStorageClient();
+      await adminClient
         .from('pyq_papers')
         .update({ download_count: (paper.download_count || 0) + 1 })
         .eq('id', paper.id);

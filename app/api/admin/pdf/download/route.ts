@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
+import { generateSignedPdfUrl } from '@/lib/pdf/storage/pdfStorageService';
+import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * GET /api/admin/pdf/download
+ * Authenticated admin download route for previewing/downloading PDFs attached
+ * to processing jobs (pre-publication) or papers.
+ *
+ * Query Params:
+ * - jobId or paperId: string (UUID or slug)
+ * - format: 'json' (optional)
+ */
+export async function GET(req: NextRequest) {
+  try {
+    // 1. Authenticate Admin
+    const { authorized } = await verifyAdminRequest();
+    if (!authorized) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Admin privileges required.' },
+        { status: 403 }
+      );
+    }
+
+    // 2. Parse and sanitize identifier
+    const searchParams = req.nextUrl.searchParams;
+    const rawId = searchParams.get('jobId') || searchParams.get('paperId');
+
+    if (!rawId || typeof rawId !== 'string' || rawId.trim() === '') {
+      return NextResponse.json(
+        { error: 'A valid "jobId" or "paperId" query parameter is required.' },
+        { status: 400 }
+      );
+    }
+
+    const identifier = rawId.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+    const supabase = getPyqServerSupabase();
+
+    let storagePath: string | null = null;
+    let storageBucket = 'documents';
+    let filename: string | null = null;
+
+    // 3. First check in pyq_processing_jobs
+    if (isUuid) {
+      const { data: job } = await supabase
+        .from('pyq_processing_jobs')
+        .select('id, pdf_filename, pdf_storage_path, storage_bucket')
+        .eq('id', identifier)
+        .maybeSingle();
+
+      if (job && job.pdf_storage_path) {
+        storagePath = job.pdf_storage_path;
+        storageBucket = job.storage_bucket || 'documents';
+        filename = job.pdf_filename;
+      }
+    }
+
+    // 4. Fallback to pyq_papers (admin can view any paper's PDF regardless of publish status)
+    if (!storagePath) {
+      let paperQuery = supabase
+        .from('pyq_papers')
+        .select('id, title, slug, pdf_storage_path, storage_bucket');
+
+      if (isUuid) {
+        paperQuery = paperQuery.eq('id', identifier);
+      } else {
+        paperQuery = paperQuery.eq('slug', identifier);
+      }
+
+      const { data: paper } = await paperQuery.maybeSingle();
+      if (paper && paper.pdf_storage_path) {
+        storagePath = paper.pdf_storage_path;
+        storageBucket = paper.storage_bucket || 'documents';
+        filename = `${paper.slug}.pdf`;
+      }
+    }
+
+    if (!storagePath) {
+      return NextResponse.json(
+        { error: 'PDF not found or not yet generated for this record.' },
+        { status: 404 }
+      );
+    }
+
+    // 5. Generate signed URL (3600 seconds for admin review)
+    const signedUrl = await generateSignedPdfUrl(storagePath, 3600, storageBucket);
+
+    const wantsJson =
+      searchParams.get('format') === 'json' ||
+      req.headers.get('Accept')?.includes('application/json');
+
+    if (wantsJson) {
+      return NextResponse.json({
+        success: true,
+        downloadUrl: signedUrl,
+        filename,
+        storagePath,
+      });
+    }
+
+    return NextResponse.redirect(signedUrl, { status: 307 });
+  } catch (err: any) {
+    console.error('[Admin PDF Download] Unhandled error:', err);
+    return NextResponse.json(
+      { error: 'Failed to process admin download request.', details: err.message },
+      { status: 500 }
+    );
+  }
+}

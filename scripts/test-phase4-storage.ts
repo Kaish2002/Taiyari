@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { POST as generatePdfRoute } from '../app/api/admin/pdf/generate/route';
 import { GET as downloadPdfRoute } from '../app/api/pyq/download/[paperId]/route';
+import { GET as adminDownloadRoute } from '../app/api/admin/pdf/download/route';
 import { getAdminStorageClient } from '../lib/supabase/adminStorageClient';
 import { getPyqServerSupabase } from '../lib/supabase/pyqServerClient';
 
@@ -120,19 +121,23 @@ async function runPhase4Tests() {
   console.log('Regen Storage Path:', jsonRegen.storagePath);
   console.log('Regen Size:', jsonRegen.size, 'bytes');
 
-  // TEST 8: Test Public / Secure Download Route
-  console.log('\n--- TEST 8: Secure Download Route (GET /api/pyq/download/[paperId]) ---');
-  const reqDownload = new NextRequest(`http://localhost:3000/api/pyq/download/${testPaperId}?format=json`);
-  const resDownload = await downloadPdfRoute(reqDownload, {
+  // TEST 8: Test Public vs Admin Download Security Controls
+  console.log('\n--- TEST 8: Download Security Controls ---');
+  // 8a: Public download on in-review job MUST return 404
+  const reqPublic = new NextRequest(`http://localhost:3000/api/pyq/download/${testPaperId}?format=json`);
+  const resPublic = await downloadPdfRoute(reqPublic, {
     params: Promise.resolve({ paperId: testPaperId }),
   });
-  console.log('Download Route Status:', resDownload.status);
-  const jsonDownload = await resDownload.json();
-  console.log('Download Route Response:', jsonDownload);
-  if (jsonDownload.downloadUrl) {
-    console.log('✓ PASS: Secure signed download URL generated successfully.');
-    // Test fetching the signed URL directly over HTTP
-    const fetchSignedRes = await fetch(jsonDownload.downloadUrl);
+  console.log('Public Download Status for in-review job:', resPublic.status, resPublic.status === 404 ? '✓ PASS (Correctly blocked with 404)' : '✗ FAIL');
+
+  // 8b: Authenticated admin route MUST return signed download URL
+  const reqAdmin = new NextRequest(`http://localhost:3000/api/admin/pdf/download?jobId=${testPaperId}&format=json`);
+  const resAdmin = await adminDownloadRoute(reqAdmin);
+  console.log('Admin Download Status for in-review job:', resAdmin.status, resAdmin.status === 200 ? '✓ PASS' : '✗ FAIL');
+  const jsonAdmin = await resAdmin.json();
+  if (jsonAdmin.downloadUrl) {
+    console.log('✓ PASS: Admin signed download URL generated successfully.');
+    const fetchSignedRes = await fetch(jsonAdmin.downloadUrl);
     console.log('HTTP fetch signed URL status:', fetchSignedRes.status, fetchSignedRes.status === 200 ? '✓ PASS' : '✗ FAIL');
     console.log('Content-Type:', fetchSignedRes.headers.get('content-type'));
     console.log('Content-Length:', fetchSignedRes.headers.get('content-length'), 'bytes');
