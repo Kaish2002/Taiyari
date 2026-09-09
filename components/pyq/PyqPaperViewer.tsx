@@ -12,6 +12,9 @@ interface PyqPaperViewerProps {
   date?: string;
   shift?: string;
   questions: ExtractedQuestionData[];
+  paperId?: string;
+  hasPdf?: boolean;
+  downloadCount?: number;
 }
 
 export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
@@ -21,6 +24,9 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
   date,
   shift = 'Shift 1',
   questions,
+  paperId,
+  hasPdf = false,
+  downloadCount = 0,
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [showAllSolutions, setShowAllSolutions] = useState<boolean>(true);
@@ -84,6 +90,18 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
             {showAllSolutions ? <EyeOff className="w-4 h-4 text-amber-600" /> : <Eye className="w-4 h-4 text-brand-600" />}
             <span className="hidden sm:inline">{showAllSolutions ? 'Hide All Solutions' : 'Show All Solutions'}</span>
           </button>
+
+          {hasPdf && paperId && (
+            <a
+              href={`/api/pyq/download/${paperId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white flex items-center space-x-2 shadow-md shadow-brand-500/20 transition-all font-bold text-xs"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Solved PDF</span>
+            </a>
+          )}
 
           <button
             type="button"
