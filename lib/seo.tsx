@@ -5,6 +5,28 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://taiyari-kai
 export const SITE_NAME = 'Taiyari Book';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
+/**
+ * Returns a strictly formatted canonical URL on the canonical production domain.
+ * Removes trailing slashes (except root) and query/hash fragments.
+ */
+export function sanitizeCanonicalUrl(path?: string): string {
+  if (!path || path === '/') return SITE_URL;
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    try {
+      const parsed = new URL(path);
+      const cleanPath = parsed.pathname;
+      const normalized = cleanPath.replace(/\/+$/, '');
+      return `${SITE_URL}${normalized || '/'}`;
+    } catch {
+      return path;
+    }
+  }
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const noQuery = cleanPath.split('?')[0].split('#')[0];
+  const normalized = noQuery.replace(/\/+$/, '');
+  return `${SITE_URL}${normalized || '/'}`;
+}
+
 export interface SEOProps {
   title: string;
   description: string;
