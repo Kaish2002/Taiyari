@@ -247,7 +247,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
   const handleDeleteJob = async () => {
     setDeleting(true);
     try {
-      const res = await fetch('/api/admin/pyq/delete', {
+      const res = await fetch('/api/admin/pyq/remove-source', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId }),

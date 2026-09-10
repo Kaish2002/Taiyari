@@ -74,6 +74,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         { name: 'Bulk Import Wizard', href: '/admin/questions/import', icon: UploadCloud, badge: 'Wizard', requiredPermission: 'manage_questions' },
         { name: 'Practice Sets', href: '/admin/practice-sets', icon: FolderPlus, requiredPermission: 'manage_content' },
         { name: 'Mock Tests', href: '/admin/mock-tests', icon: Clock, requiredPermission: 'manage_content' },
+        { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: Layers, requiredPermission: 'manage_content' },
         { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
         { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
         { name: 'Current Affairs & Quizzes', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },

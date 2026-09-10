@@ -112,40 +112,51 @@ async function runPipelineTests() {
   }
 
   // =========================================================================
-  // PART 2: PHASE 9 — DELETE ROUTE INTEGRITY & SAFE JSON RESPONSES
+  // PART 2: PHASE 9 — REMOVE SOURCE & DELETE ROUTE INTEGRITY & SAFE JSON RESPONSES
   // =========================================================================
-  console.log('\n--- PART 2: DELETE ENDPOINT CONTRACT & RESILIENCE (PHASE 9) ---');
+  console.log('\n--- PART 2: REMOVE SOURCE & DELETE ENDPOINT CONTRACT & RESILIENCE (PHASE 9) ---');
   {
+    const removeSourceRouteCode = fs.readFileSync(path.join(__dirname, '../app/api/admin/pyq/remove-source/route.ts'), 'utf-8');
     const deleteRouteCode = fs.readFileSync(path.join(__dirname, '../app/api/admin/pyq/delete/route.ts'), 'utf-8');
 
     // Verify privileged client is called INSIDE try block
-    const postIndex = deleteRouteCode.indexOf('export async function POST');
-    const tryIndex = deleteRouteCode.indexOf('try {', postIndex);
-    const clientIndex = deleteRouteCode.indexOf('getPyqServerSupabase()', postIndex);
+    const postIndex = removeSourceRouteCode.indexOf('export async function POST');
+    const tryIndex = removeSourceRouteCode.indexOf('try {', postIndex);
+    const clientIndex = removeSourceRouteCode.indexOf('getPyqServerSupabase()', postIndex);
     assert(
       tryIndex < clientIndex,
       '2.1 getPyqServerSupabase() is called INSIDE try block (preventing uncaught crashes)'
     );
 
     // Verify admin auth check is performed BEFORE client instantiation
-    const authCheckIndex = deleteRouteCode.indexOf('verifyAdminRequest()', postIndex);
+    const authCheckIndex = removeSourceRouteCode.indexOf('verifyAdminRequest()', postIndex);
     assert(
       authCheckIndex < clientIndex,
       '2.2 verifyAdminRequest() precedes privileged service-role client instantiation'
     );
 
     // Verify all failure branches return Content-Type: application/json
-    const returnsJsonHeader = deleteRouteCode.includes("'Content-Type': 'application/json'");
-    assert(returnsJsonHeader, '2.3 Delete endpoint explicitly sets application/json header on responses');
+    const returnsJsonHeader = removeSourceRouteCode.includes("'Content-Type': 'application/json'");
+    assert(returnsJsonHeader, '2.3 Remove Source endpoint explicitly sets application/json header on responses');
 
     // Verify standardized response codes
-    assert(deleteRouteCode.includes("code: 'UNAUTHORIZED'"), '2.4 Unauthorized error code is standardized');
-    assert(deleteRouteCode.includes("code: 'INVALID_INPUT'"), '2.5 Invalid input error code is standardized');
-    assert(deleteRouteCode.includes("code: 'NOT_FOUND'"), '2.6 Not found error code is standardized');
-    assert(deleteRouteCode.includes("code: 'JOB_ALREADY_PUBLISHED'"), '2.7 Published paper deletion guard is standardized');
+    assert(removeSourceRouteCode.includes("code: 'UNAUTHORIZED'"), '2.4 Unauthorized error code is standardized');
+    assert(removeSourceRouteCode.includes("code: 'INVALID_INPUT'"), '2.5 Invalid input error code is standardized');
+    assert(removeSourceRouteCode.includes("code: 'NOT_FOUND'"), '2.6 Not found error code is standardized');
     assert(
-      deleteRouteCode.includes("'MISSING_SERVICE_ROLE_KEY'") && deleteRouteCode.includes('503'),
+      removeSourceRouteCode.includes('Preserve published paper and questions') &&
+      removeSourceRouteCode.includes('isOfficialSolvedPdf'),
+      '2.7 Published paper and solved PDF protection guard is standardized'
+    );
+    assert(
+      removeSourceRouteCode.includes("'MISSING_SERVICE_ROLE_KEY'") && removeSourceRouteCode.includes('503'),
       '2.8 Missing service-role key returns 503 MISSING_SERVICE_ROLE_KEY'
+    );
+
+    // Verify delete route delegates to removeSource handler
+    assert(
+      deleteRouteCode.includes('remove-source'),
+      '2.8b Legacy delete endpoint delegates to hardened remove-source logic'
     );
 
     // Verify frontend safe parsing in process page
