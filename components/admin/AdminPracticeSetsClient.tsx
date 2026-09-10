@@ -45,7 +45,8 @@ import { QuestionSelector } from '@/components/admin/QuestionSelector';
 
 export default function AdminPracticeSetsClient() {
   const searchParams = useSearchParams();
-  const urlExamParam = searchParams.get('exam') || '';
+  const urlExamParam = searchParams.get('exam') || searchParams.get('examId') || '';
+  const createParam = searchParams.get('create') || searchParams.get('new') || '';
   const urlSubjectParam = searchParams.get('subject') || searchParams.get('section') || '';
   const urlTopicParam = searchParams.get('topic') || '';
 
@@ -62,13 +63,13 @@ export default function AdminPracticeSetsClient() {
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterExam, setFilterExam] = useState('all');
+  const [filterExam, setFilterExam] = useState(urlExamParam || 'all');
   const [filterSubject, setFilterSubject] = useState('all');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
 
   // Modals
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(createParam === 'true');
   const [createStep, setCreateStep] = useState<1 | 2 | 3 | 4>(1);
   const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [importerTargetSet, setImporterTargetSet] = useState<PracticeSet | null>(null);

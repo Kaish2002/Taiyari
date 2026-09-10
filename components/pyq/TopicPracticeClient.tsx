@@ -125,21 +125,17 @@ function TopicPracticeContent() {
           .eq('active', true)
           .order('name', { ascending: true });
 
-        const targetExams = (eData || []).filter((e) => {
-          const s = e.slug.toLowerCase();
-          return s.includes('neet') || s.includes('upsc') || s.includes('ssc') || s.includes('cuet');
-        });
+        const activeExams = eData || [];
+        setExams(activeExams);
 
-        setExams(targetExams);
-
-        if (targetExams.length > 0) {
-          let initialExam = targetExams[0];
+        if (activeExams.length > 0) {
+          let initialExam = activeExams[0];
           if (paramExam) {
-            initialExam = targetExams.find(
+            initialExam = activeExams.find(
               (e) => e.slug === paramExam || e.id === paramExam || e.slug.includes(paramExam)
             ) || initialExam;
           } else if (profile?.target_exams && profile.target_exams.length > 0) {
-            initialExam = targetExams.find((e) =>
+            initialExam = activeExams.find((e) =>
               profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))
             ) || initialExam;
           }
@@ -745,65 +741,68 @@ function TopicPracticeContent() {
               {/* Step 1: Select Exam */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  1. Target Examination
+                  1. Select Exam
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {exams.map((exam) => {
-                    const isSelected = selectedExamId === exam.id;
-                    const slug = exam.slug.toLowerCase();
-                    let Icon = Building2;
-                    if (slug.includes('neet')) Icon = Stethoscope;
-                    if (slug.includes('upsc')) Icon = Landmark;
-                    if (slug.includes('cuet')) Icon = GraduationCap;
-
-                    return (
-                      <button
-                        key={exam.id}
-                        type="button"
-                        onClick={() => setSelectedExamId(exam.id)}
-                        className={`p-3 rounded-2xl border text-left flex items-center space-x-2.5 transition-all ${
-                          isSelected
-                            ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20 text-brand-950 font-bold'
-                            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 font-medium'
-                        }`}
-                      >
-                        <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-brand-600' : 'text-slate-500'}`} />
-                        <span className="text-xs truncate">{exam.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <select
+                  value={selectedExamId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedExamId(nextId);
+                    setSelectedStageId('all');
+                    setSelectedSectionId('');
+                    setSelectedTopicId('all');
+                    setSelectedSubtopicId('all');
+                  }}
+                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="" disabled>Choose Target Examination</option>
+                  {exams.map((exam) => (
+                    <option key={exam.id} value={exam.id}>{exam.name}</option>
+                  ))}
+                </select>
               </div>
 
-              {/* Step 2 (Conditional): Examination Stage */}
-              {stages.length > 0 && (
-                <div className="space-y-2">
-                  <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                    2. Stage / Tier
-                  </label>
-                  <select
-                    value={selectedStageId}
-                    onChange={(e) => setSelectedStageId(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  >
-                    <option value="all">All Stages (Combined)</option>
-                    {stages.map((stg) => (
-                      <option key={stg.id} value={stg.id}>{stg.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Step 3 (or 2 if no stages): Section / Subject */}
+              {/* Step 2: Select Stage / Tier */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  {stages.length > 0 ? '3' : '2'}. Section / Subject
+                  2. Select Stage / Tier
+                </label>
+                <select
+                  value={selectedStageId}
+                  onChange={(e) => {
+                    const nextStage = e.target.value;
+                    setSelectedStageId(nextStage);
+                    const validSecs = nextStage === 'all'
+                      ? allSections
+                      : allSections.filter((s) => s.stage_id === nextStage);
+                    setSelectedSectionId(validSecs.length > 0 ? validSecs[0].id : '');
+                    setSelectedTopicId('all');
+                    setSelectedSubtopicId('all');
+                  }}
+                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="all">{stages.length > 0 ? 'All Stages (Combined)' : 'Default Stage / Tier'}</option>
+                  {stages.map((stg) => (
+                    <option key={stg.id} value={stg.id}>{stg.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Step 3: Select Section / Subject */}
+              <div className="space-y-2">
+                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
+                  3. Select Section / Subject
                 </label>
                 <select
                   value={selectedSectionId}
-                  onChange={(e) => setSelectedSectionId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedSectionId(e.target.value);
+                    setSelectedTopicId('all');
+                    setSelectedSubtopicId('all');
+                  }}
                   className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
+                  {availableSections.length === 0 && <option value="">No sections available</option>}
                   {availableSections.map((sec) => (
                     <option key={sec.id} value={sec.id}>
                       {sec.stage?.name ? `${sec.stage.name} • ` : ''}{sec.name}
@@ -812,14 +811,17 @@ function TopicPracticeContent() {
                 </select>
               </div>
 
-              {/* Step 4 (or 3 if no stages): Chapter / Topic */}
+              {/* Step 4: Select Chapter / Topic */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  {stages.length > 0 ? '4' : '3'}. Chapter / Topic
+                  4. Select Chapter / Topic
                 </label>
                 <select
                   value={selectedTopicId}
-                  onChange={(e) => setSelectedTopicId(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedTopicId(e.target.value);
+                    setSelectedSubtopicId('all');
+                  }}
                   className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="all">Entire Section ({currentSection?.name || 'All Topics'})</option>
@@ -831,11 +833,11 @@ function TopicPracticeContent() {
                 </select>
               </div>
 
-              {/* Step 5 (Conditional): Subtopic / Micro-Concept */}
+              {/* Optional Subtopic / Micro-Concept if topic has child subtopics */}
               {selectedTopicId !== 'all' && subtopics.length > 0 && (
                 <div className="space-y-2 md:col-span-2">
                   <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                    {stages.length > 0 ? '5' : '4'}. Subtopic / Micro-Concept
+                    Subtopic / Micro-Concept (Optional)
                   </label>
                   <select
                     value={selectedSubtopicId}
@@ -850,38 +852,27 @@ function TopicPracticeContent() {
                 </div>
               )}
 
-              {/* Step 4: Select Difficulty */}
+              {/* Step 5: Difficulty */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  4. Difficulty Level
+                  5. Difficulty
                 </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {[
-                    { id: 'all', label: 'All' },
-                    { id: 'easy', label: 'Easy' },
-                    { id: 'medium', label: 'Medium' },
-                    { id: 'hard', label: 'Hard' },
-                  ].map((diff) => (
-                    <button
-                      key={diff.id}
-                      type="button"
-                      onClick={() => setSelectedDifficulty(diff.id)}
-                      className={`py-2.5 rounded-xl border text-xs font-bold transition-all ${
-                        selectedDifficulty === diff.id
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {diff.label}
-                    </button>
-                  ))}
-                </div>
+                <select
+                  value={selectedDifficulty}
+                  onChange={(e) => setSelectedDifficulty(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="all">All Difficulties</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
               </div>
 
-              {/* Step 5: Question Count */}
+              {/* Step 6: Number of Questions */}
               <div className="space-y-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  5. Number of Questions
+                  6. Number of Questions
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
                   {[
@@ -906,10 +897,10 @@ function TopicPracticeContent() {
                 </div>
               </div>
 
-              {/* Step 6: Mode */}
-              <div className="space-y-2">
+              {/* Step 7: Practice Mode */}
+              <div className="space-y-2 md:col-span-2">
                 <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  6. Practice Mode
+                  7. Practice Mode
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <button

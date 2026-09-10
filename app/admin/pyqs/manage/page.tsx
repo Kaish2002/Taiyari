@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   Layers, 
   Search, 
@@ -87,6 +88,9 @@ async function safeParseApiResponse(res: Response): Promise<any> {
 }
 
 export default function AdminPyqContentManagementPage() {
+  const searchParams = useSearchParams();
+  const urlExam = searchParams.get('examId') || searchParams.get('exam') || 'ALL';
+
   const [jobs, setJobs] = useState<any[]>([]);
   const [papers, setPapers] = useState<PyqPaperRecord[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
@@ -94,7 +98,7 @@ export default function AdminPyqContentManagementPage() {
 
   // Filters State (defaults to active sessions)
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedExamFilter, setSelectedExamFilter] = useState('ALL');
+  const [selectedExamFilter, setSelectedExamFilter] = useState(urlExam);
   const [selectedYearFilter, setSelectedYearFilter] = useState('ALL');
   const [selectedTierFilter, setSelectedTierFilter] = useState('ALL');
   const [selectedShiftFilter, setSelectedShiftFilter] = useState('ALL');

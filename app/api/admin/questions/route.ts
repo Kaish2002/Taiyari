@@ -16,12 +16,22 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const unclassified = searchParams.get('unclassified') === 'true';
-    const examId = searchParams.get('examId');
+    const examId = searchParams.get('examId') || searchParams.get('exam');
+    const stageId = searchParams.get('stageId');
     const sectionId = searchParams.get('sectionId');
     const topicId = searchParams.get('topicId');
-    const search = searchParams.get('search');
+    const difficulty = searchParams.get('difficulty');
+    const status = searchParams.get('status'); // 'all' | 'published' | 'approved' | 'in_review' | 'draft' | 'archived'
+    const source = searchParams.get('source'); // 'pyq' | 'manual' | 'mock' | 'practice_set' | 'imported'
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
+    const search = searchParams.get('search')?.trim();
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+    const pageSize = Math.min(100, Math.max(10, parseInt(searchParams.get('pageSize') || '50', 10)));
 
     const supabase = getPyqServerSupabase();
+
+    // 1. Base query with exact count
     let query = supabase
       .from('questions')
       .select(`
@@ -41,6 +51,8 @@ export async function GET(req: NextRequest) {
         shift,
         question_type,
         status,
+        origin_type,
+        source,
         created_at,
         updated_at,
         question_image,
@@ -53,36 +65,100 @@ export async function GET(req: NextRequest) {
         pyq_paper_id,
         options:question_options(id, question_id, option_key, option_text, option_text_hi, option_image),
         exam:exams(id, name, slug),
-        section:exam_sections(id, name, slug, stage:exam_stages(id, name, slug)),
+        section:exam_sections(id, name, slug, stage_id, stage:exam_stages(id, name, slug)),
         exam_topic:exam_topics(id, name, slug),
         subject:subjects(id, name, slug),
         topic:topics(id, name, slug)
-      `)
-      .neq('status', 'archived')
-      .order('created_at', { ascending: false });
+      `, { count: 'exact' });
 
+    // 2. Unclassified backlog vs Exam-scoped vs Search
     if (unclassified) {
       query = query.or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
-    } else if (examId && sectionId) {
+    } else if (examId) {
       query = query.eq('exam_id', examId);
-      if (topicId) {
-        query = query.eq('exam_topic_id', topicId);
-      } else {
+
+      if (sectionId) {
         query = query.eq('section_id', sectionId);
+      } else if (stageId && stageId !== 'all') {
+        // Find sections belonging to this stage
+        const { data: stageSections } = await supabase
+          .from('exam_sections')
+          .select('id')
+          .eq('stage_id', stageId);
+        const stageSecIds = (stageSections || []).map((s) => s.id);
+        if (stageSecIds.length > 0) {
+          query = query.in('section_id', stageSecIds);
+        }
+      }
+
+      if (topicId && topicId !== 'all') {
+        query = query.eq('exam_topic_id', topicId);
       }
     } else if (!search) {
-      return NextResponse.json({ questions: [] });
+      // Global questions listing when no specific exam is picked: show latest questions
+      // (do not block with empty return)
     }
 
+    // 3. Status filter
+    if (status && status !== 'all') {
+      query = query.eq('status', status);
+    } else if (!status || status === 'all') {
+      // Exclude archived by default unless explicitly asked for archived
+      query = query.neq('status', 'archived');
+    }
+
+    // 4. Difficulty filter
+    if (difficulty && difficulty !== 'all') {
+      query = query.eq('difficulty', difficulty);
+    }
+
+    // 5. Source / Origin filter
+    if (source && source !== 'all') {
+      if (['manual', 'pyq', 'mock', 'practice_set', 'imported'].includes(source)) {
+        query = query.eq('origin_type', source);
+      } else {
+        query = query.ilike('source', `%${source}%`);
+      }
+    }
+
+    // 6. Date Range filters
+    if (startDate) {
+      const s = new Date(startDate);
+      s.setHours(0, 0, 0, 0);
+      query = query.gte('created_at', s.toISOString());
+    }
+    if (endDate) {
+      const e = new Date(endDate);
+      e.setHours(23, 59, 59, 999);
+      query = query.lte('created_at', e.toISOString());
+    }
+
+    // 7. Search query
     if (search) {
       query = query.or(`admin_code.ilike.%${search}%,question_text.ilike.%${search}%,question_text_hi.ilike.%${search}%`);
     }
 
-    const { data, error } = await query;
+    // 8. Order and Pagination
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    query = query
+      .order('created_at', { ascending: false })
+      .range(from, to);
+
+    const { data, error, count } = await query;
     if (error) throw error;
 
-    return NextResponse.json({ questions: data || [] });
+    return NextResponse.json({
+      success: true,
+      questions: data || [],
+      totalCount: count ?? (data?.length || 0),
+      page,
+      pageSize,
+      totalPages: Math.ceil((count ?? (data?.length || 0)) / pageSize),
+    });
   } catch (err: any) {
+    console.error('[AdminQuestionsAPI] Error:', err);
     const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
     return NextResponse.json(
       {
@@ -98,5 +174,4 @@ export async function GET(req: NextRequest) {
       }
     );
   }
-
 }

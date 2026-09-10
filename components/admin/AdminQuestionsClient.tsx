@@ -98,6 +98,9 @@ export default function AdminQuestionsClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterPyq, setFilterPyq] = useState<'all' | 'pyq' | 'practice'>('all');
+  const [filterOrigin, setFilterOrigin] = useState<string>('all');
+  const [filterSectionId, setFilterSectionId] = useState<string>('all');
+  const [availableSections, setAvailableSections] = useState<ExamSection[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
 
@@ -188,8 +191,9 @@ export default function AdminQuestionsClient() {
         return;
       }
 
-      if (!examParam || !subjectParam) {
-        // No full context in URL
+      const targetExamParam = examParam || (exams.length > 0 ? exams[0].id : null);
+      if (!targetExamParam) {
+        // No exam in URL and no exams loaded
         setActiveExam(null);
         setActiveSection(null);
         setActiveTopic(null);
@@ -202,7 +206,7 @@ export default function AdminQuestionsClient() {
       try {
         // Find exam by ID or slug/name
         let foundExam = exams.find(
-          (e) => e.id === examParam || e.slug === examParam || e.name.toLowerCase() === examParam.toLowerCase()
+          (e) => e.id === targetExamParam || e.slug === targetExamParam || e.name.toLowerCase() === targetExamParam.toLowerCase()
         );
 
         if (!foundExam && exams.length > 0) {
@@ -210,7 +214,7 @@ export default function AdminQuestionsClient() {
           const { data } = await supabase
             .from('exams')
             .select('*')
-            .or(`id.eq.${examParam},slug.eq.${examParam}`)
+            .or(`id.eq.${targetExamParam},slug.eq.${targetExamParam}`)
             .maybeSingle();
           foundExam = data || null;
         }
@@ -225,22 +229,16 @@ export default function AdminQuestionsClient() {
 
         // Fetch sections for this exam
         const loadedSections = await getExamSections(foundExam.id);
-        const foundSection = loadedSections.find(
-          (s) => s.id === subjectParam || s.name.toLowerCase() === subjectParam.toLowerCase()
-        );
-
-        if (!foundSection) {
-          if (!isCancelled) {
-            setActiveExam(foundExam);
-            setActiveSection(null);
-            setContextLoading(false);
-          }
-          return;
+        let foundSection: ExamSection | null = null;
+        if (subjectParam && subjectParam !== 'all') {
+          foundSection = loadedSections.find(
+            (s) => s.id === subjectParam || s.name.toLowerCase() === subjectParam.toLowerCase()
+          ) || null;
         }
 
         // Fetch topics for this section
         let foundTopic: ExamTopic | null = null;
-        if (topicParam) {
+        if (foundSection && topicParam && topicParam !== 'all') {
           const loadedTopics = await getExamTopics(foundSection.id);
           foundTopic = loadedTopics.find(
             (t) => t.id === topicParam || t.name.toLowerCase() === topicParam.toLowerCase()
@@ -249,21 +247,24 @@ export default function AdminQuestionsClient() {
 
         if (!isCancelled) {
           setActiveExam(foundExam);
+          setAvailableSections(loadedSections);
           setActiveSection(foundSection);
           setActiveTopic(foundTopic);
           setContextLoading(false);
 
           // Save to local storage for quick resume
-          saveLastUsedTaxonomyContext({
-            examId: foundExam.id,
-            examName: foundExam.name,
-            sectionId: foundSection.id,
-            sectionName: foundSection.name,
-            topicId: foundTopic?.id || null,
-            topicName: foundTopic?.name || null,
-          });
+          if (foundSection) {
+            saveLastUsedTaxonomyContext({
+              examId: foundExam.id,
+              examName: foundExam.name,
+              sectionId: foundSection.id,
+              sectionName: foundSection.name,
+              topicId: foundTopic?.id || null,
+              topicName: foundTopic?.name || null,
+            });
+          }
 
-          // Fetch scoped questions
+          // Fetch scoped questions for this exam
           loadQuestionsForTaxonomy(foundExam, foundSection, foundTopic, false);
         }
       } catch (err) {
@@ -296,9 +297,11 @@ export default function AdminQuestionsClient() {
       const params = new URLSearchParams();
       if (isUnclassifiedMode) {
         params.set('unclassified', 'true');
-      } else if (targetExam && targetSection) {
+      } else if (targetExam) {
         params.set('examId', targetExam.id);
-        params.set('sectionId', targetSection.id);
+        if (targetSection) {
+          params.set('sectionId', targetSection.id);
+        }
         if (targetTopic) {
           params.set('topicId', targetTopic.id);
         }
@@ -540,6 +543,8 @@ export default function AdminQuestionsClient() {
     return questions.filter((q) => {
       const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
       const matchPyq = filterPyq === 'all' || (filterPyq === 'pyq' ? q.is_pyq : !q.is_pyq);
+      const matchOrigin = filterOrigin === 'all' || (q.origin_type || 'manual') === filterOrigin;
+      const matchSection = filterSectionId === 'all' || q.section_id === filterSectionId;
       const matchSearch =
         searchQuery === '' ||
         q.admin_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -547,9 +552,9 @@ export default function AdminQuestionsClient() {
         q.question_text_hi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         q.explanation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         q.explanation_hi?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchDiff && matchPyq && matchSearch;
+      return matchDiff && matchPyq && matchOrigin && matchSection && matchSearch;
     });
-  }, [questions, filterDifficulty, filterPyq, searchQuery]);
+  }, [questions, filterDifficulty, filterPyq, filterOrigin, filterSectionId, searchQuery]);
 
   const totalPages = Math.ceil(filteredQuestions.length / pageSize) || 1;
   const paginatedQuestions = filteredQuestions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -742,7 +747,7 @@ export default function AdminQuestionsClient() {
     }
   };
 
-  const isContextActive = !!(activeExam && activeSection);
+  const isContextActive = !!activeExam;
   const isUnclassified = modeParam === 'unclassified';
 
   return (
@@ -838,7 +843,7 @@ export default function AdminQuestionsClient() {
       {(isContextActive || isUnclassified) && (
         <div className="space-y-5">
           
-          {/* 1. Context Breadcrumbs (only when active context) */}
+          {/* 1. Context Breadcrumbs (only when active subject context) */}
           {isContextActive && activeExam && activeSection && (
             <>
               <TaxonomyBreadcrumbs
@@ -877,16 +882,73 @@ export default function AdminQuestionsClient() {
             </>
           )}
 
-          {/* 3. Clean Contextual Filter Bar (No redundant exam/subject dropdowns!) */}
+          {/* 1b. Exam-Level Header (When browsing all canonical questions for exam without subject drilldown) */}
+          {isContextActive && activeExam && !activeSection && (
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-brand-50 text-brand-700 border border-brand-200">
+                      {activeExam.name}
+                    </span>
+                    <span className="text-xs font-bold text-slate-400">Canonical Question Bank</span>
+                  </div>
+                  <h2 className="text-xl font-black text-slate-900 mt-1">
+                    All Master Questions ({filteredQuestions.length})
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Master question repository for {activeExam.name}. Contains all canonical questions across PYQs, mocks, practice sets, and manual uploads.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingQuestion(null);
+                      setIsEditorOpen(true);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Question</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsImporterOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Bulk Import</span>
+                  </button>
+                  <Link
+                    href={`/admin/content/exams?exam=${activeExam.id}`}
+                    className="px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs flex items-center space-x-1 transition-all"
+                  >
+                    <span>Back to Hub</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleResetToAll}
+                    className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center space-x-1 transition-all"
+                  >
+                    <span>Change Exam</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Clean Contextual Filter Bar */}
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
               
               {/* Search Box */}
               <div className="md:col-span-2 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search question statement, formulas, or solution..."
+                  placeholder="Search statement, formulas, A-code..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -895,6 +957,27 @@ export default function AdminQuestionsClient() {
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
                 />
               </div>
+
+              {/* Subject / Section Filter */}
+              {availableSections.length > 0 && (
+                <div>
+                  <select
+                    value={filterSectionId}
+                    onChange={(e) => {
+                      setFilterSectionId(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
+                  >
+                    <option value="all">All Sections ({availableSections.length})</option>
+                    {availableSections.map((sec) => (
+                      <option key={sec.id} value={sec.id}>
+                        {sec.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Difficulty Filter */}
               <div>
@@ -913,19 +996,21 @@ export default function AdminQuestionsClient() {
                 </select>
               </div>
 
-              {/* PYQ Filter */}
+              {/* Origin / Type Filter */}
               <div>
                 <select
-                  value={filterPyq}
+                  value={filterOrigin}
                   onChange={(e) => {
-                    setFilterPyq(e.target.value as any);
+                    setFilterOrigin(e.target.value);
                     setCurrentPage(1);
                   }}
                   className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                 >
-                  <option value="all">All Types</option>
-                  <option value="pyq">PYQs Only</option>
-                  <option value="practice">Practice Drill Only</option>
+                  <option value="all">All Origins</option>
+                  <option value="manual">Manual Upload</option>
+                  <option value="mock_test">Mock Test</option>
+                  <option value="practice_set">Practice Set</option>
+                  <option value="pyq">PYQ Paper</option>
                 </select>
               </div>
 

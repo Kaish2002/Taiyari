@@ -360,6 +360,7 @@ const QUESTION_SELECT_FIELDS = `
 export async function getPracticeQuestions(filter: PracticeQuestionFilter): Promise<any[]> {
   const {
     examId,
+    stageId,
     sectionId,
     topicId,
     subtopicId,
@@ -378,7 +379,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
         .from('questions')
         .select(QUESTION_SELECT_FIELDS)
         .eq('exam_id', examId)
-        .eq('is_pyq', true)
+        .eq('status', 'published')
         .eq('exam_topic_id', subtopicId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -392,7 +393,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
           .from('questions')
           .select(QUESTION_SELECT_FIELDS)
           .eq('exam_id', examId)
-          .eq('is_pyq', true)
+          .eq('status', 'published')
           .is('exam_topic_id', null)
           .eq('topic_id', legacyTopicId);
 
@@ -413,7 +414,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
         .from('questions')
         .select(QUESTION_SELECT_FIELDS)
         .eq('exam_id', examId)
-        .eq('is_pyq', true)
+        .eq('status', 'published')
         .in('exam_topic_id', targetTopicIds);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -427,7 +428,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
           .from('questions')
           .select(QUESTION_SELECT_FIELDS)
           .eq('exam_id', examId)
-          .eq('is_pyq', true)
+          .eq('status', 'published')
           .is('exam_topic_id', null)
           .eq('topic_id', legacyTopicId);
 
@@ -445,7 +446,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
         .from('questions')
         .select(QUESTION_SELECT_FIELDS)
         .eq('exam_id', examId)
-        .eq('is_pyq', true)
+        .eq('status', 'published')
         .eq('section_id', sectionId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -459,7 +460,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
           .from('questions')
           .select(QUESTION_SELECT_FIELDS)
           .eq('exam_id', examId)
-          .eq('is_pyq', true)
+          .eq('status', 'published')
           .is('section_id', null)
           .eq('subject_id', legacySubjectId);
 
@@ -471,12 +472,30 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
       return [];
     }
 
-    // 4. EXAM LEVEL (All sections in exam)
+    // 4. STAGE LEVEL (If stageId is provided and no specific section)
+    if (stageId && stageId !== 'all') {
+      const stageSections = await getExamSections(examId, stageId);
+      const stageSecIds = stageSections.map((s) => s.id);
+      if (stageSecIds.length > 0) {
+        let sq = supabase
+          .from('questions')
+          .select(QUESTION_SELECT_FIELDS)
+          .eq('exam_id', examId)
+          .eq('status', 'published')
+          .in('section_id', stageSecIds);
+
+        if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
+        const { data: sData } = await sq.order('created_at', { ascending: false }).limit(limit);
+        if (sData && sData.length > 0) return sData;
+      }
+    }
+
+    // 5. EXAM LEVEL (All sections in exam)
     let eq = supabase
       .from('questions')
       .select(QUESTION_SELECT_FIELDS)
       .eq('exam_id', examId)
-      .eq('is_pyq', true);
+      .eq('status', 'published');
 
     if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
     const { data: eData } = await eq.order('created_at', { ascending: false }).limit(limit);

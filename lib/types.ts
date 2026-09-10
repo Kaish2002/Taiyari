@@ -145,6 +145,8 @@ export interface QuestionOption {
   option_image?: string | null;
 }
 
+export type QuestionOriginType = 'manual' | 'pyq' | 'mock' | 'practice_set' | 'imported';
+
 export interface Question {
   id: string;
   admin_code?: string;
@@ -168,10 +170,11 @@ export interface Question {
   negative_marks?: number;
   language?: string;
   source?: string | null;
+  origin_type?: QuestionOriginType;
   is_pyq?: boolean;
   pyq_paper_id?: string | null;
   question_number?: number | null;
-  status?: 'draft' | 'published' | 'archived';
+  status?: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'published' | 'archived';
   created_at?: string;
   options?: QuestionOption[];
   subject?: Subject | any;
@@ -450,6 +453,8 @@ export interface PYQPaper {
   exam_date?: string;
   download_count: number;
   source?: string;
+  status?: string;
+  is_archived?: boolean;
   created_at: string;
   exam?: Exam;
 }

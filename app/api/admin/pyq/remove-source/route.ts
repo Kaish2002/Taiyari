@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 
@@ -8,6 +9,7 @@ export interface SessionRemovalResult {
   jobId: string;
   filename: string;
   success: boolean;
+  alreadyRemoved?: boolean;
   classification: 'SOURCE_ONLY' | 'PUBLISHED' | 'PUBLISHED_WITH_PDF' | 'DRAFT' | 'PROCESSING' | 'FAILED';
   isPublished: boolean;
   storageFilesRemoved: string[];
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
     // 3. Fetch all requested jobs with explicit projection
     const { data: jobs, error: jobsErr } = await supabase
       .from('pyq_processing_jobs')
-      .select('id, pdf_filename, pdf_storage_path, storage_bucket, status, year, tier, shift, exam_id, exam_date, raw_extracted_text, created_at, pyq_paper_id')
+      .select('id, pdf_filename, pdf_storage_path, storage_bucket, status, year, tier, shift, exam_id, exam_date, raw_extracted_text, created_at, pyq_paper_id, is_source_removed, source_removed_at')
       .in('id', jobIds);
 
     if (jobsErr) {
@@ -74,6 +76,8 @@ export async function POST(req: NextRequest) {
 
     const results: SessionRemovalResult[] = [];
     let totalStorageRemovedCount = 0;
+    let newlyRemovedCount = 0;
+    let alreadyRemovedCount = 0;
 
     for (const job of jobs) {
       try {
@@ -110,6 +114,31 @@ export async function POST(req: NextRequest) {
           classification = 'PUBLISHED';
         } else {
           classification = 'SOURCE_ONLY';
+        }
+
+        // Idempotency check: If source was already removed, return explicit already-removed state
+        if (job.is_source_removed) {
+          alreadyRemovedCount++;
+          results.push({
+            jobId: job.id,
+            filename: job.pdf_filename,
+            success: true,
+            alreadyRemoved: true,
+            classification,
+            isPublished,
+            storageFilesRemoved: [],
+            preservedPaper: linkedPaper
+              ? {
+                  id: linkedPaper.id,
+                  slug: linkedPaper.slug,
+                  title: linkedPaper.title,
+                  totalQuestions: linkedPaper.total_questions,
+                  pdfAttached: Boolean(linkedPaper.pdf_storage_path),
+                  pdfStoragePath: linkedPaper.pdf_storage_path,
+                }
+              : null,
+          });
+          continue;
         }
 
         // 5. Calculate removable storage paths with strict ownership checks
@@ -155,7 +184,7 @@ export async function POST(req: NextRequest) {
         if (isPublished) {
           // Preserve published paper and questions!
           // Clear source document text and mark source removed on the job record
-          await supabase
+          const { error: updateErr } = await supabase
             .from('pyq_processing_jobs')
             .update({
               raw_extracted_text: null,
@@ -166,11 +195,16 @@ export async function POST(req: NextRequest) {
               updated_at: now,
             })
             .eq('id', job.id);
+
+          if (updateErr) {
+            throw updateErr;
+          }
         } else {
-          // For unpublished drafts or failed jobs, mark source removed and clear payload
-          await supabase
+          // For unpublished drafts or failed jobs, transition status to source_removed and mark source removed
+          const { error: updateErr } = await supabase
             .from('pyq_processing_jobs')
             .update({
+              status: 'source_removed',
               raw_extracted_text: null,
               pdf_storage_path: '',
               error_message: 'Draft source document removed.',
@@ -179,12 +213,18 @@ export async function POST(req: NextRequest) {
               updated_at: now,
             })
             .eq('id', job.id);
+
+          if (updateErr) {
+            throw updateErr;
+          }
         }
 
+        newlyRemovedCount++;
         results.push({
           jobId: job.id,
           filename: job.pdf_filename,
           success: true,
+          alreadyRemoved: false,
           classification,
           isPublished,
           storageFilesRemoved: pathsToDelete,
@@ -205,6 +245,7 @@ export async function POST(req: NextRequest) {
           jobId: job.id,
           filename: job.pdf_filename,
           success: false,
+          alreadyRemoved: false,
           classification: 'DRAFT',
           isPublished: false,
           storageFilesRemoved: [],
@@ -220,16 +261,36 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
       requestedJobIds: jobIds,
       processedCount: results.length,
+      newlyRemovedCount,
+      alreadyRemovedCount,
       successfulCount: results.filter((r) => r.success).length,
       storageFilesRemovedCount: totalStorageRemovedCount,
     }));
 
+    // Invalidate Next.js cache for admin listings
+    try {
+      revalidatePath('/admin/pyqs');
+      revalidatePath('/admin/pyqs/manage');
+      revalidatePath('/admin/content/exams');
+    } catch {
+      // Ignored outside Next.js request contexts
+    }
+
+    let message = `Successfully processed source removal for ${newlyRemovedCount} session(s).`;
+    if (alreadyRemovedCount > 0 && newlyRemovedCount === 0) {
+      message = `${alreadyRemovedCount} session(s) were already removed previously.`;
+    } else if (alreadyRemovedCount > 0) {
+      message = `Processed ${newlyRemovedCount} new removal(s); ${alreadyRemovedCount} session(s) were already removed.`;
+    }
+
     return NextResponse.json(
       {
         success: true,
-        message: `Successfully processed source removal for ${results.length} session(s).`,
+        message,
         totalRequested: jobIds.length,
         totalProcessed: results.length,
+        newlyRemovedCount,
+        alreadyRemovedCount,
         totalStorageFilesRemoved: totalStorageRemovedCount,
         results,
       },

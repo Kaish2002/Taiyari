@@ -32,6 +32,7 @@ import {
   Crown,
   Lock,
   CheckSquare,
+  FileText,
   Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -69,13 +70,15 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     {
       label: 'Content Management',
       items: [
+        { name: 'Exam Content Hub', href: '/admin/content/exams', icon: Layers, badge: 'Hub', requiredPermission: 'manage_content' },
         { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, badge: 'Queue', requiredPermission: 'manage_content' },
-        { name: 'Question Bank', href: '/admin/questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
+        { name: 'General Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
+        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
+        { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
+        { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
         { name: 'Bulk Import Wizard', href: '/admin/questions/import', icon: UploadCloud, badge: 'Wizard', requiredPermission: 'manage_questions' },
-        { name: 'Practice Sets', href: '/admin/practice-sets', icon: FolderPlus, requiredPermission: 'manage_content' },
-        { name: 'Mock Tests', href: '/admin/mock-tests', icon: Clock, requiredPermission: 'manage_content' },
-        { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: Layers, requiredPermission: 'manage_content' },
         { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
+        { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: FileText, requiredPermission: 'manage_content' },
         { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
         { name: 'Current Affairs & Quizzes', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
       ],

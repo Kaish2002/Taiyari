@@ -12,7 +12,7 @@ import {
   AlertCircle,
   UploadCloud
 } from 'lucide-react';
-import { Question, Subject, Topic, Exam, QuestionOption, ExamSection, ExamTopic } from '@/lib/types';
+import { Question, Subject, Topic, Exam, QuestionOption, ExamSection, ExamTopic, ContentStatus } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
 import { AdminMediaLibraryClient } from '@/components/admin/AdminMediaLibraryClient';
@@ -95,7 +95,7 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
   const [formMarks, setFormMarks] = useState(2.0);
   const [formNegMarks, setFormNegMarks] = useState(0.5);
   const [formIsPyq, setFormIsPyq] = useState(true);
-  const [formStatus, setFormStatus] = useState<'draft' | 'published' | 'archived'>('published');
+  const [formStatus, setFormStatus] = useState<ContentStatus>('published');
   const [formSource, setFormSource] = useState('');
 
   useEffect(() => {

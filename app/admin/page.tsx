@@ -20,7 +20,8 @@ import {
   Plus,
   CheckSquare,
   Image as ImageIcon,
-  AlertCircle
+  AlertCircle,
+  FileText
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/formatters';
@@ -153,6 +154,32 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
+      {/* --- EXAM CONTENT HUB PRIMARY BANNER --- */}
+      <div className="bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 p-6 rounded-3xl text-white border border-blue-500/20 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-xl">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">
+            <Layers className="w-3.5 h-3.5 text-blue-400" />
+            <span>Primary Content Architecture</span>
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+            Exam Content Hub
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Manage your master Question Bank, Mock Tests, Practice Sets, and PYQ Papers organized cleanly by Target Exam. Single canonical question repository with zero duplication.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <Link
+            href="/admin/content/exams"
+            className="px-5 py-3 rounded-2xl bg-blue-500 hover:bg-blue-400 text-slate-950 font-black text-xs shadow-lg transition-all flex items-center justify-center space-x-2 hover:scale-[1.02]"
+          >
+            <span>Open Exam Content Hub</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+
       {/* --- CONTENT EDITORIAL PIPELINE BANNER --- */}
       <div className="bg-gradient-to-r from-purple-900/90 via-slate-900 to-brand-950 p-5 rounded-3xl text-white border border-purple-500/20 shadow-lg space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -216,27 +243,35 @@ export default function AdminOverviewPage() {
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <Link
-            href="/admin/questions"
-            className="p-3 rounded-2xl bg-white hover:bg-brand-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+            href="/admin/content/exams?tab=questions"
+            className="p-3 rounded-2xl bg-white hover:bg-blue-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
           >
-            <FileQuestion className="w-4 h-4 text-brand-600 shrink-0" />
-            <span className="truncate">+ Add Question</span>
+            <FileQuestion className="w-4 h-4 text-blue-600 shrink-0" />
+            <span className="truncate">Question Bank</span>
           </Link>
 
           <Link
-            href="/admin/practice-sets"
-            className="p-3 rounded-2xl bg-white hover:bg-brand-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+            href="/admin/content/exams?tab=practice"
+            className="p-3 rounded-2xl bg-white hover:bg-indigo-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
           >
-            <FolderPlus className="w-4 h-4 text-brand-600 shrink-0" />
-            <span className="truncate">+ Practice Set</span>
+            <FolderPlus className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span className="truncate">Practice Sets</span>
           </Link>
 
           <Link
-            href="/admin/mock-tests"
+            href="/admin/content/exams?tab=mocks"
+            className="p-3 rounded-2xl bg-white hover:bg-purple-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+          >
+            <Clock className="w-4 h-4 text-purple-600 shrink-0" />
+            <span className="truncate">Mock Tests</span>
+          </Link>
+
+          <Link
+            href="/admin/content/exams?tab=pyqs"
             className="p-3 rounded-2xl bg-white hover:bg-amber-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
           >
-            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-            <span className="truncate">+ Mock Test</span>
+            <FileText className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="truncate">PYQ Papers</span>
           </Link>
 
           <Link

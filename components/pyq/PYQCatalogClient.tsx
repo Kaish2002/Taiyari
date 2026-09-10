@@ -28,16 +28,14 @@ import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 const PAGE_SIZE = 12;
 
 type ActiveTab = 'pdf' | 'interactive';
-type ExamFamily = 'all' | 'neet' | 'upsc' | 'ssc' | 'cuet';
+type ExamFamily = string;
 
 function PYQCatalogContent() {
   const searchParams = useSearchParams();
-  const examParam = (searchParams.get('exam') as ExamFamily) || 'all';
+  const examParam = searchParams.get('exam') || 'all';
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('pdf');
-  const [selectedFamily, setSelectedFamily] = useState<ExamFamily>(
-    ['neet', 'upsc', 'ssc', 'cuet'].includes(examParam) ? examParam : 'all'
-  );
+  const [selectedFamily, setSelectedFamily] = useState<ExamFamily>(examParam);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedYear, setSelectedYear] = useState<string>('all');
@@ -118,7 +116,7 @@ function PYQCatalogContent() {
   }, []);
 
   useEffect(() => {
-    if (examParam && ['neet', 'upsc', 'ssc', 'cuet'].includes(examParam)) {
+    if (examParam) {
       setSelectedFamily(examParam);
     }
   }, [examParam]);
@@ -136,19 +134,15 @@ function PYQCatalogContent() {
   const filteredPapers = useMemo(() => {
     return pyqPapers.filter((paper) => {
       const examSlug = paper.exam?.slug?.toLowerCase() || '';
+      const examId = paper.exam_id || '';
       const subExam = paper.sub_exam?.toLowerCase() || '';
 
-      const isNEET = examSlug.includes('neet') || subExam.includes('neet');
-      const isUPSC = examSlug.includes('upsc') || subExam.includes('prelims') || subExam.includes('mains');
-      const isSSC = examSlug.includes('ssc') || ['cgl', 'chsl', 'mts', 'je'].includes(subExam);
-      const isCUET = examSlug.includes('cuet') || subExam.includes('cuet');
-
-      if (!isNEET && !isUPSC && !isSSC && !isCUET) return false;
-
-      if (selectedFamily === 'neet' && !isNEET) return false;
-      if (selectedFamily === 'upsc' && !isUPSC) return false;
-      if (selectedFamily === 'ssc' && !isSSC) return false;
-      if (selectedFamily === 'cuet' && !isCUET) return false;
+      if (selectedFamily !== 'all') {
+        const matchesId = examId === selectedFamily;
+        const matchesSlug = examSlug.includes(selectedFamily.toLowerCase());
+        const matchesSub = subExam.includes(selectedFamily.toLowerCase());
+        if (!matchesId && !matchesSlug && !matchesSub) return false;
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -163,27 +157,8 @@ function PYQCatalogContent() {
         return false;
       }
 
-      if (selectedFamily === 'neet') {
-        if (selectedPaperType !== 'all' && paper.paper_type !== selectedPaperType) return false;
-        if (selectedSubject !== 'all' && paper.subject !== selectedSubject) return false;
-      }
-
-      if (selectedFamily === 'upsc') {
-        if (selectedUPSCStage === 'prelims' && paper.sub_exam !== 'prelims') return false;
-        if (selectedUPSCStage === 'mains' && paper.sub_exam !== 'mains') return false;
-        if (selectedSubject !== 'all' && paper.subject !== selectedSubject) return false;
-      }
-
-      if (selectedFamily === 'ssc') {
-        if (selectedSSCSubExam !== 'all' && paper.sub_exam !== selectedSSCSubExam) return false;
-        if (selectedShift !== 'all' && paper.shift !== selectedShift) return false;
-      }
-
-      if (selectedFamily === 'cuet') {
-        if (selectedPaperType !== 'all' && paper.paper_type !== selectedPaperType) return false;
-        if (selectedSubject !== 'all' && paper.subject !== selectedSubject) return false;
-        if (selectedShift !== 'all' && paper.shift !== selectedShift) return false;
-      }
+      if (selectedSubject !== 'all' && paper.subject !== selectedSubject) return false;
+      if (selectedShift !== 'all' && paper.shift !== selectedShift) return false;
 
       return true;
     });
@@ -192,11 +167,8 @@ function PYQCatalogContent() {
     selectedFamily, 
     searchQuery, 
     selectedYear, 
-    selectedPaperType, 
     selectedSubject, 
-    selectedShift, 
-    selectedSSCSubExam, 
-    selectedUPSCStage
+    selectedShift
   ]);
 
   const recentlyAddedPapers = useMemo(() => {
@@ -345,155 +317,50 @@ function PYQCatalogContent() {
                 </span>
               </button>
 
-              <button
-                onClick={() => setActiveTab('interactive')}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all ${
-                  activeTab === 'interactive'
-                    ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+              <Link
+                href="/pyqs/practice"
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 text-slate-700 hover:text-brand-600 hover:bg-white/80 transition-all"
               >
                 <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span>Interactive PYQ Practice</span>
-              </button>
+                <span>Interactive Practice Drills &rarr;</span>
+              </Link>
             </div>
           </div>
 
-          {/* 2. FOUR LARGE EXAM CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-            
-            {/* NEET UG */}
-            <button
-              onClick={() => handleFamilyChange(selectedFamily === 'neet' ? 'all' : 'neet')}
-              className={`p-5 rounded-2xl border text-left transition-all group flex flex-col justify-between ${
-                selectedFamily === 'neet'
-                  ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-500/20 shadow-md'
-                  : 'bg-white border-slate-200/90 hover:border-emerald-200 hover:shadow-md'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 group-hover:scale-105 transition-transform">
-                    <Stethoscope className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100/80 text-emerald-800 border border-emerald-200">
-                    Medical
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 group-hover:text-emerald-700 transition-colors">
-                    NEET UG
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Complete papers & Physics, Chem, Biology subject-wise PDFs
-                  </p>
-                </div>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700">
-                <span>{pyqPapers.filter(p => p.exam?.slug?.includes('neet') || p.sub_exam?.includes('neet')).length} Official Papers</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* UPSC CSE */}
-            <button
-              onClick={() => handleFamilyChange(selectedFamily === 'upsc' ? 'all' : 'upsc')}
-              className={`p-5 rounded-2xl border text-left transition-all group flex flex-col justify-between ${
-                selectedFamily === 'upsc'
-                  ? 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-500/20 shadow-md'
-                  : 'bg-white border-slate-200/90 hover:border-amber-200 hover:shadow-md'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-md shadow-amber-600/20 group-hover:scale-105 transition-transform">
-                    <Landmark className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200">
-                    Civil Services
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 group-hover:text-amber-700 transition-colors">
-                    UPSC CSE
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Prelims GS 1, CSAT & Mains GS 1–4, Essay descriptive papers
-                  </p>
-                </div>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-700">
-                <span>{pyqPapers.filter(p => p.exam?.slug?.includes('upsc') || p.sub_exam?.includes('prelims') || p.sub_exam?.includes('mains')).length} Official Papers</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* SSC Exams */}
-            <button
-              onClick={() => handleFamilyChange(selectedFamily === 'ssc' ? 'all' : 'ssc')}
-              className={`p-5 rounded-2xl border text-left transition-all group flex flex-col justify-between ${
-                selectedFamily === 'ssc'
-                  ? 'bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-500/20 shadow-md'
-                  : 'bg-white border-slate-200/90 hover:border-indigo-200 hover:shadow-md'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
-                    <Building2 className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-100/80 text-indigo-800 border border-indigo-200">
-                    Staff Selection
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 group-hover:text-indigo-700 transition-colors">
-                    SSC Exams
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    SSC CGL, CHSL, MTS, JE official shifts & answer keys
-                  </p>
-                </div>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-700">
-                <span>{pyqPapers.filter(p => p.exam?.slug?.includes('ssc') || ['cgl', 'chsl', 'mts', 'je'].includes(p.sub_exam || '')).length} Official Papers</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
-            {/* CUET UG */}
-            <button
-              onClick={() => handleFamilyChange(selectedFamily === 'cuet' ? 'all' : 'cuet')}
-              className={`p-5 rounded-2xl border text-left transition-all group flex flex-col justify-between ${
-                selectedFamily === 'cuet'
-                  ? 'bg-sky-50/70 border-sky-300 ring-2 ring-sky-500/20 shadow-md'
-                  : 'bg-white border-slate-200/90 hover:border-sky-200 hover:shadow-md'
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-11 h-11 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-600/20 group-hover:scale-105 transition-transform">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-sky-100/80 text-sky-800 border border-sky-200">
-                    Universities
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 group-hover:text-sky-700 transition-colors">
-                    CUET UG
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Maths, Domain Subjects, Languages & General Test PDFs
-                  </p>
-                </div>
-              </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-sky-700">
-                <span>{pyqPapers.filter(p => p.exam?.slug?.includes('cuet') || p.sub_exam?.includes('cuet')).length} Official Papers</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-
+          {/* 2. DYNAMIC EXAM SELECTOR BAR */}
+          <div className="space-y-3 pt-2">
+            <div className="text-xs font-black uppercase tracking-wider text-slate-500">
+              Select Examination
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => handleFamilyChange('all')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                  selectedFamily === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                All Exams ({pyqPapers.length})
+              </button>
+              {exams.map((exam) => {
+                const isSelected = selectedFamily === exam.id || selectedFamily === exam.slug;
+                const examCount = pyqPapers.filter((p) => p.exam_id === exam.id || p.exam?.slug === exam.slug).length;
+                return (
+                  <button
+                    key={exam.id}
+                    onClick={() => handleFamilyChange(exam.id)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                      isSelected
+                        ? 'bg-brand-600 text-white shadow-xs'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {exam.name} {examCount > 0 ? `(${examCount})` : ''}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
         </div>
