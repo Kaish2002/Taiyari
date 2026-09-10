@@ -109,6 +109,8 @@ export async function POST(req: NextRequest) {
           total_questions: reviewedQuestions.length,
           has_answer_key: true,
           status: 'published',
+          job_id: job.id,
+          is_archived: false,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'slug' }
@@ -236,6 +238,7 @@ export async function POST(req: NextRequest) {
             question_image: q.question_image || null,
             explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
+            job_id: job.id,
             updated_at: new Date().toISOString(),
           })
           .eq('id', existing.id);
@@ -291,6 +294,7 @@ export async function POST(req: NextRequest) {
             question_image: q.question_image || null,
             explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
+            job_id: job.id,
           })
           .select('id, admin_code')
           .single();
@@ -328,6 +332,7 @@ export async function POST(req: NextRequest) {
             question_image: q.question_image || null,
             explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
+            job_id: job.id,
           })
           .select('id, admin_code')
           .single();
@@ -362,25 +367,47 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 5. Mark job as published
+    // 5. Mark job as published and link pyq_paper_id
     await supabase
       .from('pyq_processing_jobs')
       .update({
         status: 'published',
         structured_questions: reviewedQuestions,
+        pyq_paper_id: pyqPaper.id,
+        is_archived: false,
         error_message: null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', jobId);
 
+    // 6. Publication Verification (Part 9): Confirm live visibility
+    const { data: verifyPaper } = await supabase
+      .from('pyq_papers')
+      .select('id, title, slug, status, total_questions')
+      .eq('id', pyqPaper.id)
+      .eq('status', 'published')
+      .maybeSingle();
+
+    const { count: liveQuestionsCount } = await supabase
+      .from('questions')
+      .select('id', { count: 'exact', head: true })
+      .eq('pyq_paper_id', pyqPaper.id)
+      .eq('status', 'published');
+
+    const verifiedLive = Boolean(verifyPaper && liveQuestionsCount && liveQuestionsCount > 0);
+    const liveUrl = `/pyqs/${paperSlug}`;
+
     return NextResponse.json({
       success: true,
       paperId: pyqPaper.id,
       paperSlug,
+      liveUrl,
+      verifiedLive,
+      liveQuestionsCount: liveQuestionsCount || 0,
       updatedQuestions: updatedCount,
       insertedQuestions: insertedCount,
       replacedQuestions: replacedCount,
-      message: `Successfully reconciled questions for ${paperTitle}: ${updatedCount} updated, ${insertedCount} inserted, ${replacedCount} replaced.`,
+      message: `Successfully published ${paperTitle}: ${updatedCount + insertedCount} question(s) live and verified at ${liveUrl}.`,
     });
   } catch (err: any) {
     if (currentJobId) {

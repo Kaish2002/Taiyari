@@ -21,10 +21,18 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
   const shiftSlug = shift.toLowerCase();
   const paperSlug = `${slug}-pyq-${yearNum}-${tierSlug}-${shiftSlug}`;
 
-  const [{ data: exam }, { data: pyqPaper }] = await Promise.all([
-    supabase.from('exams').select('id, name, slug, description').eq('slug', slug).maybeSingle(),
-    supabase.from('pyq_papers').select(`
+  let { data: exam } = await supabase
+    .from('exams')
+    .select('id, name, slug, description')
+    .eq('slug', slug)
+    .maybeSingle();
+
+  // 1. Try exact slug match
+  let { data: pyqPaper } = await supabase
+    .from('pyq_papers')
+    .select(`
       id,
+      exam_id,
       title,
       slug,
       year,
@@ -37,6 +45,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
       duration_minutes,
       has_answer_key,
       download_count,
+      status,
       questions (
         id,
         question_number,
@@ -51,6 +60,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
         marks,
         negative_marks,
         source_page,
+        status,
         question_options (
           id,
           option_key,
@@ -59,8 +69,180 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
           option_image
         )
       )
-    `).eq('slug', paperSlug).maybeSingle(),
-  ]);
+    `)
+    .eq('slug', paperSlug)
+    .maybeSingle();
+
+  // 2. Try prefix match (in case date was appended, e.g. -12-sept)
+  if (!pyqPaper) {
+    const { data: prefixPapers } = await supabase
+      .from('pyq_papers')
+      .select(`
+        id,
+        exam_id,
+        title,
+        slug,
+        year,
+        shift,
+        tier,
+        exam_date,
+        pdf_storage_path,
+        total_questions,
+        total_marks,
+        duration_minutes,
+        has_answer_key,
+        download_count,
+        status,
+        questions (
+          id,
+          question_number,
+          question_text,
+          question_text_hi,
+          question_image,
+          explanation,
+          explanation_hi,
+          explanation_image_path,
+          correct_option,
+          difficulty,
+          marks,
+          negative_marks,
+          source_page,
+          status,
+          question_options (
+            id,
+            option_key,
+            option_text,
+            option_text_hi,
+            option_image
+          )
+        )
+      `)
+      .ilike('slug', `${paperSlug}%`)
+      .limit(1);
+
+    if (prefixPapers && prefixPapers.length > 0) {
+      pyqPaper = prefixPapers[0];
+    }
+  }
+
+  // 3. Try match by exam_id + year + tier + shift
+  if (!pyqPaper && exam) {
+    const tierName = tier.replace(/-/g, ' ');
+    const shiftName = shift.replace(/-/g, ' ');
+    const { data: matchedPapers } = await supabase
+      .from('pyq_papers')
+      .select(`
+        id,
+        exam_id,
+        title,
+        slug,
+        year,
+        shift,
+        tier,
+        exam_date,
+        pdf_storage_path,
+        total_questions,
+        total_marks,
+        duration_minutes,
+        has_answer_key,
+        download_count,
+        status,
+        questions (
+          id,
+          question_number,
+          question_text,
+          question_text_hi,
+          question_image,
+          explanation,
+          explanation_hi,
+          explanation_image_path,
+          correct_option,
+          difficulty,
+          marks,
+          negative_marks,
+          source_page,
+          status,
+          question_options (
+            id,
+            option_key,
+            option_text,
+            option_text_hi,
+            option_image
+          )
+        )
+      `)
+      .eq('exam_id', exam.id)
+      .eq('year', yearNum)
+      .ilike('tier', `%${tierName}%`)
+      .ilike('shift', `%${shiftName}%`)
+      .limit(1);
+
+    if (matchedPapers && matchedPapers.length > 0) {
+      pyqPaper = matchedPapers[0];
+    }
+  }
+
+  // 4. If slug is 'ssc' and no paper matched, try resolving to 'ssc-cgl'
+  if (!pyqPaper && slug === 'ssc') {
+    const { data: sscCglPaper } = await supabase
+      .from('pyq_papers')
+      .select(`
+        id,
+        exam_id,
+        title,
+        slug,
+        year,
+        shift,
+        tier,
+        exam_date,
+        pdf_storage_path,
+        total_questions,
+        total_marks,
+        duration_minutes,
+        has_answer_key,
+        download_count,
+        status,
+        questions (
+          id,
+          question_number,
+          question_text,
+          question_text_hi,
+          question_image,
+          explanation,
+          explanation_hi,
+          explanation_image_path,
+          correct_option,
+          difficulty,
+          marks,
+          negative_marks,
+          source_page,
+          status,
+          question_options (
+            id,
+            option_key,
+            option_text,
+            option_text_hi,
+            option_image
+          )
+        )
+      `)
+      .ilike('slug', `ssc-cgl-pyq-${yearNum}-${tierSlug}-${shiftSlug}%`)
+      .limit(1);
+
+    if (sscCglPaper && sscCglPaper.length > 0) {
+      pyqPaper = sscCglPaper[0];
+    }
+  }
+
+  // If exam wasn't found or pyqPaper is from another exam, load its real exam
+  if (pyqPaper?.exam_id && (!exam || exam.id !== pyqPaper.exam_id)) {
+    const { data: realExam } = await supabase
+      .from('exams')
+      .select('id, name, slug, description')
+      .eq('id', pyqPaper.exam_id)
+      .maybeSingle();
+    if (realExam) exam = realExam;
+  }
 
   return { exam, pyqPaper, yearNum, tierSlug, shiftSlug };
 }
@@ -111,7 +293,8 @@ export default async function PublishedPyqPage({ params }: PageProps) {
   const formattedTier = (pyqPaper.tier || tier).replace(/-/g, ' ').toUpperCase();
   const formattedShift = (pyqPaper.shift || shift).replace(/-/g, ' ');
 
-  const rawQuestions = pyqPaper.questions || [];
+  const rawQuestions = (pyqPaper.questions || []).filter((q: any) => q.status !== 'archived');
+  rawQuestions.sort((a: any, b: any) => (a.question_number || 0) - (b.question_number || 0));
   const questions: ExtractedQuestionData[] = rawQuestions.map((q: any) => {
     const optsObj: Record<string, string> = {};
     const optsHiObj: Record<string, string> = {};

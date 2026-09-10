@@ -14,14 +14,17 @@ import {
   Edit2, 
   Trash2, 
   Plus, 
-  HelpCircle,
-  Clock,
-  Sparkles,
-  Download,
-  ExternalLink,
-  FileCheck2,
-  ChevronDown,
-  ChevronUp
+  HelpCircle, 
+  Clock, 
+  Sparkles, 
+  Download, 
+  ExternalLink, 
+  FileCheck2, 
+  ChevronDown, 
+  ChevronUp,
+  Eye,
+  Check,
+  Layers
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { PYQProcessingJob, ExtractedQuestionData, PYQValidationReport } from '@/lib/pyq/types';
@@ -29,6 +32,15 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 
 interface PageProps {
   params: Promise<{ jobId: string }>;
+}
+
+interface LinkedPaperInfo {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  admin_code?: string;
+  total_questions?: number;
 }
 
 async function safeParseApiResponse(res: Response): Promise<any> {
@@ -62,6 +74,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
   const [processing, setProcessing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [linkedPaper, setLinkedPaper] = useState<LinkedPaperInfo | null>(null);
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState<string | null>(null);
   const [pdfInfo, setPdfInfo] = useState<{
     filename?: string;
@@ -91,7 +105,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
     try {
       const { data, error } = await supabase
         .from('pyq_processing_jobs')
-        .select('*, exam:exams(name)')
+        .select('*, exam:exams(name, slug)')
         .eq('id', jobId)
         .single();
 
@@ -106,6 +120,26 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       setQuestions(structuredQs);
       setValidationReport(data.validation_report && typeof data.validation_report === 'object' ? data.validation_report : null);
       setRawText(data.raw_extracted_text || '');
+
+      // Load linked paper record
+      let pData: LinkedPaperInfo | null = null;
+      if (data.pyq_paper_id) {
+        const { data: p } = await supabase
+          .from('pyq_papers')
+          .select('id, slug, title, status, admin_code, total_questions')
+          .eq('id', data.pyq_paper_id)
+          .maybeSingle();
+        pData = p;
+      }
+      if (!pData) {
+        const { data: pList } = await supabase
+          .from('pyq_papers')
+          .select('id, slug, title, status, admin_code, total_questions')
+          .or(`job_id.eq.${jobId},id.eq.${jobId},pdf_storage_path.eq.${data.pdf_storage_path || 'none'}`)
+          .limit(1);
+        pData = pList && pList.length > 0 ? pList[0] : null;
+      }
+      setLinkedPaper(pData);
     } finally {
       setLoading(false);
     }
@@ -244,6 +278,55 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
     }
   };
 
+  const handleApproveAllQuestions = async () => {
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/admin/content/bulk-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'approve',
+          jobId,
+          paperId: linkedPaper?.id,
+        }),
+      });
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || `Approval failed (HTTP ${res.status})`);
+      alert(data.message || 'All questions approved successfully!');
+      await loadJobDetails();
+    } catch (err: any) {
+      alert(`Approval Error: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUnpublishFromLive = async () => {
+    if (!window.confirm('Are you sure you want to unpublish this paper from the live student site? It will become a draft.')) {
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const res = await fetch('/api/admin/content/bulk-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'unpublish',
+          jobId,
+          paperId: linkedPaper?.id,
+        }),
+      });
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || `Unpublish failed (HTTP ${res.status})`);
+      alert(data.message || 'Paper successfully unpublished from live site.');
+      await loadJobDetails();
+    } catch (err: any) {
+      alert(`Unpublish Error: ${err.message}`);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleDeleteJob = async () => {
     setDeleting(true);
     try {
@@ -258,7 +341,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       }
 
       setIsDeleteModalOpen(false);
-      alert(data.message || 'File and review data successfully removed.');
+      alert(data.message || 'Source file successfully removed. Questions preserved.');
       router.refresh();
       router.push('/admin/pyqs');
     } catch (err: any) {
@@ -267,7 +350,6 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       setDeleting(false);
     }
   };
-
 
   const handleUpdateQuestion = (index: number, updatedField: Partial<ExtractedQuestionData>) => {
     const next = [...questions];
@@ -290,6 +372,9 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
   }
 
   const currentQ = editingIndex !== null && questions[editingIndex] ? questions[editingIndex] : null;
+  const isLive = job.status === 'published' || linkedPaper?.status === 'published';
+  const isSourceRemoved = Boolean(job.is_source_removed || job.error_message?.includes('Source document removed'));
+  const livePaperSlug = linkedPaper?.slug;
 
   return (
     <div className="space-y-6 pb-20">
@@ -304,18 +389,65 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Ingestion Jobs</span>
           </Link>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center space-x-2">
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center space-x-2 flex-wrap gap-y-1">
             <span>Admin Review Console</span>
             <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 uppercase">
               {job.status.replace('_', ' ')}
             </span>
+            {isLive && (
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 flex items-center space-x-1 uppercase">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span>Live on Student Site</span>
+              </span>
+            )}
+            {isSourceRemoved && (
+              <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-700 uppercase">
+                Source Removed
+              </span>
+            )}
           </h1>
           <p className="text-xs text-slate-500">
             File: <span className="font-bold text-slate-800">{job.pdf_filename}</span> • {job.year} ({job.tier}) {job.shift}
+            {linkedPaper?.admin_code && <span className="font-mono ml-2 px-1.5 py-0.5 rounded bg-slate-100 border text-[11px] text-slate-700">Paper: {linkedPaper.admin_code}</span>}
           </p>
         </div>
 
-        <div className="flex items-center space-x-2 shrink-0">
+        <div className="flex items-center space-x-2 shrink-0 flex-wrap gap-y-2">
+          {livePaperSlug && (
+            <Link
+              href={`/pyqs/${livePaperSlug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 flex items-center space-x-1.5 transition-all"
+              title="Open live student test interface"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Live Site ↗</span>
+            </Link>
+          )}
+
+          {isLive && (
+            <button
+              type="button"
+              onClick={handleUnpublishFromLive}
+              disabled={actionLoading}
+              className="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs transition-all"
+              title="Unpublish this paper from live student site"
+            >
+              <span>Unpublish</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleApproveAllQuestions}
+            disabled={actionLoading || questions.length === 0}
+            className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs flex items-center space-x-1.5 transition-all"
+          >
+            <Check className="w-3.5 h-3.5 text-blue-600" />
+            <span>Approve All</span>
+          </button>
+
           <button
             type="button"
             onClick={handleRunAiExtraction}
@@ -325,20 +457,20 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
                 ? 'Source document is not available'
                 : 'Re-run AI Structuring on source document'
             }
-            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
           >
             <RefreshCw className={`w-4 h-4 text-brand-600 ${processing ? 'animate-spin' : ''}`} />
-            <span>{processing ? 'Extracting...' : questions.length === 0 ? 'Start AI Extraction' : 'Re-run AI Structuring'}</span>
+            <span>{processing ? 'Extracting...' : questions.length === 0 ? 'AI Extract' : 'Re-extract'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => handlePublish()}
             disabled={publishing || questions.length === 0}
-            className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all"
+            className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>{publishing ? 'Publishing...' : `Publish Solved Paper (${questions.length} Qs)`}</span>
+            <span>{publishing ? 'Publishing...' : isLive ? 'Re-publish' : `Publish (${questions.length} Qs)`}</span>
           </button>
 
           <button
@@ -346,10 +478,10 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
             onClick={() => setIsDeleteModalOpen(true)}
             disabled={deleting}
             title="Remove source document and ingestion record"
-            className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 disabled:opacity-40 text-rose-700 font-bold text-xs flex items-center space-x-1.5 transition-all"
+            className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 disabled:opacity-40 text-rose-700 font-bold text-xs flex items-center space-x-1.5 transition-all"
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-            <span>Remove File</span>
+            <span>Remove Source</span>
           </button>
         </div>
       </div>
@@ -477,9 +609,9 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-lg font-black text-slate-900">Remove source file?</h3>
+              <h3 className="text-lg font-black text-slate-900">Remove source document?</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                This removes the uploaded source document/ingestion record. Your published questions and generated solved PDF will remain available.
+                This safely removes the raw uploaded source PDF and temporary extraction staging files. Your published questions and generated solved PDF will remain live and preserved.
               </p>
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1.5 font-medium text-slate-700">
                 <div className="flex items-center space-x-2">
@@ -501,7 +633,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
                   <span>Preservation Guarantee:</span>
                 </div>
                 <p className="text-emerald-700 leading-normal">
-                  All {questions.length} published questions, A/B codes, options, solutions, and generated solved PDF booklets remain preserved in the official catalog.
+                  All {questions.length} published questions, A/B codes, options, solutions, and generated solved PDF booklets remain permanently preserved in the official student catalog.
                 </p>
               </div>
             </div>

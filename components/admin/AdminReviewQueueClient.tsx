@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   CheckSquare, 
+  Square,
   Search, 
   Filter, 
   Clock, 
@@ -83,6 +84,20 @@ export function AdminReviewQueueClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [notification, setNotification] = useState<{ message: string; error?: boolean } | null>(null);
 
+  // Bulk Selection & Action States
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [bulkFeedbackText, setBulkFeedbackText] = useState('');
+  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({
+    in_review: 0,
+    changes_requested: 0,
+    approved: 0,
+    draft: 0,
+    published: 0,
+    all: 0,
+  });
+
   // Review & Preview Modal
   const [selectedItem, setSelectedItem] = useState<ReviewQueueItem | null>(null);
   const [reviewHistory, setReviewHistory] = useState<ContentReview[]>([]);
@@ -98,11 +113,33 @@ export function AdminReviewQueueClient() {
 
   useEffect(() => {
     fetchReviewQueue();
+    fetchStatusCounts();
   }, [activeTab, typeFilter, searchQuery]);
 
   const showNotification = (message: string, error = false) => {
     setNotification({ message, error });
     setTimeout(() => setNotification(null), 3500);
+  };
+
+  const fetchStatusCounts = async () => {
+    try {
+      const statuses: ContentStatus[] = ['in_review', 'changes_requested', 'approved', 'draft', 'published'];
+      const countsMap: Record<string, number> = { all: 0 };
+
+      await Promise.all(
+        statuses.map(async (st) => {
+          const { count } = await supabase
+            .from('questions')
+            .select('*', { count: 'exact', head: true })
+            .eq('status', st);
+          countsMap[st] = count || 0;
+          countsMap.all = (countsMap.all || 0) + (count || 0);
+        })
+      );
+      setStatusCounts(countsMap);
+    } catch (e) {
+      console.error('Error fetching status counts:', e);
+    }
   };
 
   const fetchReviewQueue = async () => {
@@ -157,7 +194,7 @@ export function AdminReviewQueueClient() {
         promises.push(queryTable('current_affairs', 'current_affairs', 'title', ', category, content, youtube_url'));
       }
       if (typeFilter === 'all' || typeFilter === 'questions') {
-        promises.push(queryTable('questions', 'questions', 'question_text', ', explanation, correct_option, difficulty'));
+        promises.push(queryTable('questions', 'questions', 'question_text', ', explanation, correct_option, difficulty, pyq_paper_id, admin_code, question_number, job_id'));
       }
       if (typeFilter === 'all' || typeFilter === 'study_materials') {
         promises.push(queryTable('study_materials', 'study_materials', 'title', ', description, resource_type, file_url'));
@@ -185,6 +222,115 @@ export function AdminReviewQueueClient() {
       setLoading(false);
     }
   };
+
+  const toggleItemSelect = (id: string) => {
+    const next = new Set(selectedItemIds);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setSelectedItemIds(next);
+  };
+
+  const handleSelectAllCurrentPage = () => {
+    if (paginatedItems.length === 0) return;
+    const allPageSelected = paginatedItems.every((item) => selectedItemIds.has(item.id));
+    const next = new Set(selectedItemIds);
+    if (allPageSelected) {
+      paginatedItems.forEach((item) => next.delete(item.id));
+    } else {
+      paginatedItems.forEach((item) => next.add(item.id));
+    }
+    setSelectedItemIds(next);
+  };
+
+  const handleExecuteBulkAction = async (action: 'approve' | 'publish' | 'approve_and_publish' | 'request_changes') => {
+    if (selectedItemIds.size === 0) return;
+
+    if (action === 'request_changes' && !bulkFeedbackText.trim()) {
+      showNotification('Please enter feedback explaining the changes required.', true);
+      return;
+    }
+
+    setBulkProcessing(true);
+    try {
+      const res = await fetch('/api/admin/content/bulk-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          contentType: typeFilter === 'all' ? 'questions' : typeFilter,
+          itemIds: Array.from(selectedItemIds),
+          feedback: bulkFeedbackText.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || `Bulk action failed with status ${res.status}`);
+      }
+
+      showNotification(data.message || `Successfully processed ${selectedItemIds.size} item(s)!`);
+      setSelectedItemIds(new Set());
+      setShowFeedbackModal(false);
+      setBulkFeedbackText('');
+      await Promise.all([fetchReviewQueue(), fetchStatusCounts()]);
+    } catch (err: any) {
+      showNotification(err.message || 'Bulk action failed', true);
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
+
+  const handleSessionBulkAction = async (action: 'approve' | 'publish' | 'approve_and_publish', jobId?: string, paperId?: string) => {
+    setBulkProcessing(true);
+    try {
+      const res = await fetch('/api/admin/content/bulk-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          jobId,
+          paperId,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data?.error || `Session action failed with status ${res.status}`);
+      }
+
+      showNotification(data.message || `Session action ${action.replace('_', ' ')} completed successfully!`);
+      await Promise.all([fetchReviewQueue(), fetchStatusCounts()]);
+    } catch (err: any) {
+      showNotification(err.message || 'Session action failed', true);
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
+
+  // Detect PYQ papers/jobs among items currently loaded
+  const pyqSessionsInView = React.useMemo(() => {
+    const map = new Map<string, { paperId?: string; jobId?: string; count: number; title: string; adminCode?: string }>();
+    items.forEach((item) => {
+      const raw = item.rawItem;
+      const key = raw?.pyq_paper_id || raw?.job_id;
+      if (key) {
+        if (!map.has(key)) {
+          map.set(key, {
+            paperId: raw?.pyq_paper_id,
+            jobId: raw?.job_id,
+            count: 0,
+            title: raw?.pyq_paper_id ? `PYQ Paper (${raw?.admin_code || 'Paper'})` : 'PYQ Ingestion Session',
+            adminCode: raw?.admin_code,
+          });
+        }
+        map.get(key)!.count++;
+      }
+    });
+    return Array.from(map.values());
+  }, [items]);
 
   const openReviewModal = async (item: ReviewQueueItem) => {
     setSelectedItem(item);
@@ -321,11 +467,11 @@ export function AdminReviewQueueClient() {
       {/* Workflow Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 text-xs font-bold border-b border-slate-200">
         {[
-          { id: 'in_review', label: 'Pending Review', count: items.filter((i) => i.status === 'in_review').length },
-          { id: 'changes_requested', label: 'Changes Requested', count: items.filter((i) => i.status === 'changes_requested').length },
-          { id: 'approved', label: 'Approved & Ready', count: items.filter((i) => i.status === 'approved').length },
-          { id: 'draft', label: 'Drafts', count: items.filter((i) => i.status === 'draft').length },
-          { id: 'published', label: 'Published', count: items.filter((i) => i.status === 'published').length },
+          { id: 'in_review', label: 'Pending Review', count: statusCounts.in_review || items.filter((i) => i.status === 'in_review').length },
+          { id: 'changes_requested', label: 'Changes Requested', count: statusCounts.changes_requested || items.filter((i) => i.status === 'changes_requested').length },
+          { id: 'approved', label: 'Approved & Ready', count: statusCounts.approved || items.filter((i) => i.status === 'approved').length },
+          { id: 'draft', label: 'Drafts', count: statusCounts.draft || items.filter((i) => i.status === 'draft').length },
+          { id: 'published', label: 'Published', count: statusCounts.published || items.filter((i) => i.status === 'published').length },
           { id: 'all', label: 'All Items' },
         ].map((tab) => (
           <button
@@ -349,33 +495,115 @@ export function AdminReviewQueueClient() {
         ))}
       </div>
 
+      {/* Session Quick-Action Banners for Ingested PYQs */}
+      {pyqSessionsInView.length > 0 && (
+        <div className="space-y-3">
+          {pyqSessionsInView.map((sess) => (
+            <div
+              key={sess.paperId || sess.jobId}
+              className="p-4 rounded-2xl bg-indigo-50/90 border border-indigo-200 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs"
+            >
+              <div className="flex items-center space-x-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
+                  PYQ
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-black text-slate-900 flex items-center space-x-2">
+                    <span>{sess.title}</span>
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-bold">
+                      {sess.count} Questions in queue
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    One-click bulk approval & publication for all questions in this session.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2 shrink-0 flex-wrap gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => handleSessionBulkAction('approve', sess.jobId, sess.paperId)}
+                  disabled={bulkProcessing}
+                  className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center space-x-1 transition-all shadow-xs"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Approve Entire PYQ</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSessionBulkAction('publish', sess.jobId, sess.paperId)}
+                  disabled={bulkProcessing}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center space-x-1 transition-all shadow-xs"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Publish Entire PYQ</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSessionBulkAction('approve_and_publish', sess.jobId, sess.paperId)}
+                  disabled={bulkProcessing}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs flex items-center space-x-1 transition-all shadow-xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Approve & Publish Session</span>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Filter Toolbar */}
-      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-          <input
-            type="text"
-            placeholder="Search submitted title, question text, or keyword..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white font-medium"
-          />
+      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full md:w-auto md:flex-1">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              placeholder="Search submitted title, question text, or keyword..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white font-medium"
+            />
+          </div>
+
+          <div>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
+            >
+              <option value="all">All Content Types</option>
+              <option value="questions">Question Bank</option>
+              <option value="current_affairs">Current Affairs</option>
+              <option value="study_materials">Study Materials</option>
+              <option value="mock_tests">Mock Tests</option>
+              <option value="practice_sets">Practice Sets</option>
+              <option value="live_forms">Live Govt Forms</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
+        <div className="flex items-center space-x-2 shrink-0 self-end md:self-center">
+          <button
+            type="button"
+            onClick={handleSelectAllCurrentPage}
+            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all bg-white shadow-2xs"
           >
-            <option value="all">All Content Types</option>
-            <option value="current_affairs">Current Affairs</option>
-            <option value="questions">Question Bank</option>
-            <option value="study_materials">Study Materials</option>
-            <option value="mock_tests">Mock Tests</option>
-            <option value="practice_sets">Practice Sets</option>
-            <option value="live_forms">Live Govt Forms</option>
-          </select>
+            {paginatedItems.length > 0 && paginatedItems.every((item) => selectedItemIds.has(item.id)) ? (
+              <CheckSquare className="w-4 h-4 text-brand-600" />
+            ) : (
+              <Square className="w-4 h-4 text-slate-400" />
+            )}
+            <span>
+              {paginatedItems.length > 0 && paginatedItems.every((item) => selectedItemIds.has(item.id))
+                ? 'Deselect Page'
+                : 'Select Page'}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -387,19 +615,42 @@ export function AdminReviewQueueClient() {
           {paginatedItems.map((item) => {
             const config = CONTENT_TYPE_CONFIG[item.contentType] || CONTENT_TYPE_CONFIG.questions;
             const Icon = config.icon;
+            const isSelected = selectedItemIds.has(item.id);
 
             return (
               <div
                 key={`${item.contentType}-${item.id}`}
-                className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-brand-300 transition-all flex flex-col justify-between space-y-4"
+                className={`bg-white p-5 rounded-2xl border transition-all flex flex-col justify-between space-y-4 ${
+                  isSelected
+                    ? 'border-brand-500 bg-brand-50/20 shadow-md ring-2 ring-brand-500/20'
+                    : 'border-slate-200 shadow-xs hover:border-brand-300'
+                }`}
               >
                 <div className="space-y-3">
                   {/* Category & Status Pill */}
                   <div className="flex items-center justify-between">
-                    <span className={`px-2.5 py-1 rounded-lg text-[11px] font-black border flex items-center space-x-1.5 ${config.color}`}>
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{config.label}</span>
-                    </span>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleItemSelect(item.id);
+                        }}
+                        className="text-slate-400 hover:text-brand-600 transition-colors"
+                        title={isSelected ? 'Deselect item' : 'Select item'}
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-4 h-4 text-brand-600" />
+                        ) : (
+                          <Square className="w-4 h-4 text-slate-300" />
+                        )}
+                      </button>
+
+                      <span className={`px-2.5 py-1 rounded-lg text-[11px] font-black border flex items-center space-x-1.5 ${config.color}`}>
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{config.label}</span>
+                      </span>
+                    </div>
 
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase border ${STATUS_BADGE[item.status] || STATUS_BADGE.published}`}>
                       {item.status.replace('_', ' ')}
@@ -647,6 +898,112 @@ export function AdminReviewQueueClient() {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Sticky Bottom Bulk-Action Toolbar */}
+      {selectedItemIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white px-6 py-3.5 rounded-3xl shadow-2xl backdrop-blur-md border border-slate-700 flex flex-wrap items-center justify-between gap-3 max-w-2xl w-[92%] mx-auto animate-in fade-in slide-in-from-bottom-4">
+          <div className="flex items-center space-x-2 text-xs font-black">
+            <span className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse" />
+            <span>{selectedItemIds.size} item{selectedItemIds.size === 1 ? '' : 's'} selected</span>
+          </div>
+
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1">
+            <button
+              type="button"
+              onClick={() => handleExecuteBulkAction('approve')}
+              disabled={bulkProcessing}
+              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Approve Selected</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExecuteBulkAction('publish')}
+              disabled={bulkProcessing}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Publish Selected</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleExecuteBulkAction('approve_and_publish')}
+              disabled={bulkProcessing}
+              className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Approve & Publish</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowFeedbackModal(true)}
+              disabled={bulkProcessing}
+              className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Request Changes</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedItemIds(new Set())}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs transition-all"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Feedback Modal for Request Changes */}
+      {showFeedbackModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+              <MessageSquare className="w-6 h-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-black text-slate-900">Request Changes</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Provide feedback explaining what needs to be changed across the <span className="font-bold text-slate-900">{selectedItemIds.size} selected items</span>:
+              </p>
+            </div>
+
+            <textarea
+              rows={3}
+              value={bulkFeedbackText}
+              onChange={(e) => setBulkFeedbackText(e.target.value)}
+              placeholder="E.g., Option formatting issue, missing Hindi translation, or incorrect answer key..."
+              className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium focus:bg-white focus:ring-rose-500"
+            />
+
+            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFeedbackModal(false);
+                  setBulkFeedbackText('');
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExecuteBulkAction('request_changes')}
+                disabled={bulkProcessing || !bulkFeedbackText.trim()}
+                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition-all"
+              >
+                {bulkProcessing ? 'Submitting...' : 'Submit Feedback'}
+              </button>
+            </div>
           </div>
         </div>
       )}

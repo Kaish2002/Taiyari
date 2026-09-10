@@ -71,6 +71,11 @@ export interface PYQProcessingJob {
   validation_report: PYQValidationReport;
   status: 'uploaded' | 'extracting' | 'structured' | 'validating' | 'in_review' | 'published' | 'failed' | 'ocr_required';
   error_message?: string | null;
+  is_source_removed?: boolean;
+  source_removed_at?: string | null;
+  is_archived?: boolean;
+  archived_at?: string | null;
+  pyq_paper_id?: string | null;
   created_at: string;
   updated_at?: string;
 }

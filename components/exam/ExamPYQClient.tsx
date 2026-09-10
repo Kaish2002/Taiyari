@@ -317,9 +317,11 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                         </div>
 
                         <div>
-                          <h3 className="text-base font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
-                            {paper.title}
-                          </h3>
+                          <Link href={`/pyqs/${paper.slug}`}>
+                            <h3 className="text-base font-bold text-slate-900 group-hover:text-brand-600 transition-colors leading-snug">
+                              {paper.title}
+                            </h3>
+                          </Link>
                           <p className="text-xs text-slate-500 mt-1">
                             {paper.subject || 'Full Paper'} • {paper.shift || 'Official Exam Shift'}
                           </p>
@@ -338,23 +340,33 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                               <span>Official Answer Key Available</span>
                             </div>
                           )}
+                          <div className="text-[11px] text-slate-400">
+                            {paper.question_count || paper.total_questions ? `${paper.question_count || paper.total_questions} Questions` : 'Official Length'} • {paper.duration_minutes ? `${paper.duration_minutes} Mins` : '60 Mins'}
+                          </div>
                         </div>
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex items-center space-x-2">
+                        <Link
+                          href={`/pyqs/${paper.slug}`}
+                          className="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-xs transition-all"
+                        >
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>Solve Online</span>
+                        </Link>
+
                         <button
                           onClick={() => handleOpenPreview(paper)}
-                          className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                          className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                          title="Preview PDF"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Preview PDF</span>
                         </button>
 
                         <a
-                          href={paper.pdf_url || '#'}
-                          download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
-                          className="py-2.5 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-1 shadow-sm transition-colors"
-                          title="Download PDF"
+                          href={`/api/pyq/download/${paper.id}`}
+                          className="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                          title="Download Official PDF"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </a>

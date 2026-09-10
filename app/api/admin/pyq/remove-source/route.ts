@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     // 3. Fetch all requested jobs with explicit projection
     const { data: jobs, error: jobsErr } = await supabase
       .from('pyq_processing_jobs')
-      .select('id, pdf_filename, pdf_storage_path, storage_bucket, status, year, tier, shift, exam_id, exam_date, raw_extracted_text, created_at')
+      .select('id, pdf_filename, pdf_storage_path, storage_bucket, status, year, tier, shift, exam_id, exam_date, raw_extracted_text, created_at, pyq_paper_id')
       .in('id', jobIds);
 
     if (jobsErr) {
@@ -78,13 +78,24 @@ export async function POST(req: NextRequest) {
     for (const job of jobs) {
       try {
         // 4. Resolve any linked published paper to guarantee absolute asset protection
-        const { data: linkedPapers } = await supabase
-          .from('pyq_papers')
-          .select('id, title, slug, pdf_storage_path, storage_bucket, total_questions, status')
-          .or(`id.eq.${job.id},pdf_storage_path.eq.${job.pdf_storage_path || 'none'}`)
-          .limit(1);
+        let linkedPaper: any = null;
+        if (job.pyq_paper_id) {
+          const { data: lp } = await supabase
+            .from('pyq_papers')
+            .select('id, title, slug, pdf_storage_path, storage_bucket, total_questions, status')
+            .eq('id', job.pyq_paper_id)
+            .maybeSingle();
+          linkedPaper = lp;
+        }
+        if (!linkedPaper) {
+          const { data: linkedPapers } = await supabase
+            .from('pyq_papers')
+            .select('id, title, slug, pdf_storage_path, storage_bucket, total_questions, status')
+            .or(`job_id.eq.${job.id},id.eq.${job.id},pdf_storage_path.eq.${job.pdf_storage_path || 'none'}`)
+            .limit(1);
+          linkedPaper = linkedPapers && linkedPapers.length > 0 ? linkedPapers[0] : null;
+        }
 
-        const linkedPaper = linkedPapers && linkedPapers.length > 0 ? linkedPapers[0] : null;
         const isPublished = Boolean(linkedPaper) || job.status === 'published';
         const hasPdf = Boolean(linkedPaper?.pdf_storage_path || (job.pdf_storage_path && job.pdf_storage_path.startsWith('exam-pdfs/')));
 
@@ -139,7 +150,8 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // 6. Update or Delete DB record safely
+        // 6. Update DB record safely and set is_source_removed flag
+        const now = new Date().toISOString();
         if (isPublished) {
           // Preserve published paper and questions!
           // Clear source document text and mark source removed on the job record
@@ -149,14 +161,23 @@ export async function POST(req: NextRequest) {
               raw_extracted_text: null,
               pdf_storage_path: linkedPaper?.pdf_storage_path || '',
               error_message: 'Source document removed. Published paper and questions preserved.',
-              updated_at: new Date().toISOString(),
+              is_source_removed: true,
+              source_removed_at: now,
+              updated_at: now,
             })
             .eq('id', job.id);
         } else {
-          // For unpublished drafts or failed jobs, remove the draft ingestion record completely
+          // For unpublished drafts or failed jobs, mark source removed and clear payload
           await supabase
             .from('pyq_processing_jobs')
-            .delete()
+            .update({
+              raw_extracted_text: null,
+              pdf_storage_path: '',
+              error_message: 'Draft source document removed.',
+              is_source_removed: true,
+              source_removed_at: now,
+              updated_at: now,
+            })
             .eq('id', job.id);
         }
 

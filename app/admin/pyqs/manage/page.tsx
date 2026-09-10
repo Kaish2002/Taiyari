@@ -47,10 +47,19 @@ interface PyqPaperRecord {
   storage_bucket?: string;
   total_questions: number;
   status: string;
+  job_id?: string;
+  is_archived?: boolean;
+  archived_at?: string;
 }
 
 interface EnrichedPyqSession {
-  job: PYQProcessingJob;
+  job: PYQProcessingJob & {
+    is_source_removed?: boolean;
+    source_removed_at?: string;
+    is_archived?: boolean;
+    archived_at?: string;
+    pyq_paper_id?: string;
+  };
   examName: string;
   examSlug: string;
   formattedCreatedAt: { date: string; time: string; combined: string; iso: string };
@@ -58,7 +67,7 @@ interface EnrichedPyqSession {
   linkedPaper: PyqPaperRecord | null;
   hasSolvedPdf: boolean;
   pdfStoragePath: string;
-  classification: 'PUBLISHED_WITH_PDF' | 'PUBLISHED' | 'DRAFT' | 'PROCESSING' | 'FAILED' | 'SOURCE_REMOVED';
+  classification: 'PUBLISHED_WITH_PDF' | 'PUBLISHED' | 'DRAFT' | 'PROCESSING' | 'FAILED' | 'SOURCE_REMOVED' | 'ARCHIVED';
 }
 
 async function safeParseApiResponse(res: Response): Promise<any> {
@@ -78,18 +87,18 @@ async function safeParseApiResponse(res: Response): Promise<any> {
 }
 
 export default function AdminPyqContentManagementPage() {
-  const [jobs, setJobs] = useState<PYQProcessingJob[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
   const [papers, setPapers] = useState<PyqPaperRecord[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters State
+  // Filters State (defaults to active sessions)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedExamFilter, setSelectedExamFilter] = useState('ALL');
   const [selectedYearFilter, setSelectedYearFilter] = useState('ALL');
   const [selectedTierFilter, setSelectedTierFilter] = useState('ALL');
   const [selectedShiftFilter, setSelectedShiftFilter] = useState('ALL');
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('active');
   const [dateQuickFilter, setDateQuickFilter] = useState<DateQuickFilter>('all');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
@@ -116,16 +125,16 @@ export default function AdminPyqContentManagementPage() {
         supabase.from('exams').select('*').order('name', { ascending: true }),
         supabase
           .from('pyq_processing_jobs')
-          .select('id, exam_id, year, tier, shift, exam_date, pdf_filename, pdf_storage_path, storage_bucket, status, created_at, updated_at, structured_questions, validation_report, error_message')
+          .select('id, exam_id, year, tier, shift, exam_date, pdf_filename, pdf_storage_path, storage_bucket, status, created_at, updated_at, structured_questions, validation_report, error_message, is_source_removed, source_removed_at, is_archived, archived_at, pyq_paper_id')
           .order('created_at', { ascending: false }),
         supabase
           .from('pyq_papers')
-          .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, storage_bucket, total_questions, status')
+          .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, storage_bucket, total_questions, status, admin_code, job_id, is_archived, archived_at')
           .order('year', { ascending: false }),
       ]);
 
       if (eRes.data) setExams(eRes.data as Exam[]);
-      if (jRes.data) setJobs(jRes.data as PYQProcessingJob[]);
+      if (jRes.data) setJobs(jRes.data);
       if (pRes.data) setPapers(pRes.data as PyqPaperRecord[]);
     } finally {
       setLoading(false);
@@ -139,25 +148,28 @@ export default function AdminPyqContentManagementPage() {
       const examName = exam?.name || 'Competitive Exam';
       const examSlug = exam?.slug || 'exam';
 
-      // Match linked paper by ID, exact PDF storage path, or exam+year+tier+shift
+      // Match linked paper by pyq_paper_id, job_id, ID, exact PDF storage path, or exam+year+tier+shift
       const linkedPaper =
-        papers.find((p) => p.id === job.id || (p.pdf_storage_path && p.pdf_storage_path === job.pdf_storage_path)) ||
+        (job.pyq_paper_id ? papers.find((p) => p.id === job.pyq_paper_id) : null) ||
+        papers.find((p) => p.job_id === job.id || p.id === job.id || (p.pdf_storage_path && p.pdf_storage_path === job.pdf_storage_path)) ||
         papers.find((p) => p.exam_id === job.exam_id && p.year === job.year && p.tier === job.tier && p.shift === job.shift) ||
         null;
 
-      const isPublished = job.status === 'published' || Boolean(linkedPaper);
+      const isPublished = job.status === 'published' || linkedPaper?.status === 'published';
       const hasSolvedPdf = Boolean(
         linkedPaper?.pdf_storage_path ||
         (job.pdf_storage_path && job.pdf_storage_path.startsWith('exam-pdfs/'))
       );
 
       let classification: EnrichedPyqSession['classification'] = 'DRAFT';
-      if ((job.status as string) === 'extracting' || (job.status as string) === 'publishing') {
+      if (job.is_archived || linkedPaper?.is_archived) {
+        classification = 'ARCHIVED';
+      } else if (job.is_source_removed || job.error_message?.includes('Source document removed')) {
+        classification = 'SOURCE_REMOVED';
+      } else if ((job.status as string) === 'extracting' || (job.status as string) === 'publishing') {
         classification = 'PROCESSING';
       } else if (job.status === 'failed') {
         classification = 'FAILED';
-      } else if (job.error_message?.includes('Source document removed')) {
-        classification = 'SOURCE_REMOVED';
       } else if (isPublished && hasSolvedPdf) {
         classification = 'PUBLISHED_WITH_PDF';
       } else if (isPublished) {
@@ -248,7 +260,11 @@ export default function AdminPyqContentManagementPage() {
       }
 
       // 6. Status Filter
-      if (selectedStatusFilter !== 'ALL') {
+      if (selectedStatusFilter === 'active') {
+        if (session.classification === 'SOURCE_REMOVED' || session.job.is_source_removed || session.job.is_archived || session.classification === 'ARCHIVED') {
+          return false;
+        }
+      } else if (selectedStatusFilter !== 'ALL') {
         if (selectedStatusFilter === 'published' && session.classification !== 'PUBLISHED' && session.classification !== 'PUBLISHED_WITH_PDF') {
           return false;
         }
@@ -259,6 +275,9 @@ export default function AdminPyqContentManagementPage() {
           return false;
         }
         if (selectedStatusFilter === 'source_removed' && session.classification !== 'SOURCE_REMOVED') {
+          return false;
+        }
+        if (selectedStatusFilter === 'archived' && session.classification !== 'ARCHIVED') {
           return false;
         }
       }
@@ -375,6 +394,49 @@ export default function AdminPyqContentManagementPage() {
       alert(`Removal Error: ${err.message}`);
     } finally {
       setRemoving(false);
+    }
+  };
+
+  const handleArchiveSession = async (jobId: string, paperId?: string) => {
+    if (!window.confirm('Are you sure you want to archive this session? It will be hidden from the active management view.')) return;
+    try {
+      const res = await fetch('/api/admin/content/bulk-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'archive',
+          jobId,
+          paperId,
+        }),
+      });
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || 'Failed to archive session');
+      alert('Session archived successfully.');
+      await loadData();
+    } catch (e: any) {
+      alert(`Archive error: ${e.message}`);
+    }
+  };
+
+  const handleBulkArchive = async () => {
+    if (selectedJobIds.size === 0) return;
+    if (!window.confirm(`Are you sure you want to archive ${selectedJobIds.size} selected session(s)?`)) return;
+    try {
+      for (const jId of selectedJobIds) {
+        await fetch('/api/admin/content/bulk-action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'archive',
+            jobId: jId,
+          }),
+        });
+      }
+      alert(`Successfully archived ${selectedJobIds.size} session(s).`);
+      setSelectedJobIds(new Set());
+      await loadData();
+    } catch (e: any) {
+      alert(`Archive error: ${e.message}`);
     }
   };
 
@@ -560,10 +622,12 @@ export default function AdminPyqContentManagementPage() {
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
               className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-800"
             >
+              <option value="active">Active Sessions</option>
               <option value="ALL">All Statuses</option>
               <option value="published">Published</option>
               <option value="draft">Draft / In Review</option>
               <option value="source_removed">Source Removed</option>
+              <option value="archived">Archived</option>
               <option value="failed">Failed</option>
             </select>
           </div>
@@ -665,6 +729,7 @@ export default function AdminPyqContentManagementPage() {
                       PROCESSING: 'bg-purple-50 text-purple-700 border-purple-200 animate-pulse',
                       FAILED: 'bg-rose-50 text-rose-700 border-rose-200',
                       SOURCE_REMOVED: 'bg-slate-100 text-slate-700 border-slate-300',
+                      ARCHIVED: 'bg-slate-200 text-slate-700 border-slate-300',
                     };
 
                     const statusLabels: Record<string, string> = {
@@ -674,6 +739,7 @@ export default function AdminPyqContentManagementPage() {
                       PROCESSING: 'Processing AI',
                       FAILED: 'Failed',
                       SOURCE_REMOVED: 'Source Removed · Published Preserved',
+                      ARCHIVED: 'Archived Session',
                     };
 
                     return (
@@ -784,6 +850,19 @@ export default function AdminPyqContentManagementPage() {
                             </>
                           )}
 
+                          {linkedPaper?.slug && (session.classification === 'PUBLISHED' || session.classification === 'PUBLISHED_WITH_PDF' || session.classification === 'SOURCE_REMOVED') && (
+                            <Link
+                              href={`/pyqs/${linkedPaper.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center space-x-1 transition-all shadow-2xs"
+                              title="Open live student test interface"
+                            >
+                              <Eye className="w-3 h-3 text-emerald-600" />
+                              <span>Live Site ↗</span>
+                            </Link>
+                          )}
+
                           <Link
                             href={`/admin/pyqs/process/${job.id}`}
                             className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center space-x-1 transition-all"
@@ -801,6 +880,17 @@ export default function AdminPyqContentManagementPage() {
                             <Trash2 className="w-3.5 h-3.5 text-rose-600" />
                             <span>Remove Source</span>
                           </button>
+
+                          {!session.job.is_archived && session.classification !== 'ARCHIVED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleArchiveSession(session.job.id, linkedPaper?.id)}
+                              title="Archive this session"
+                              className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center space-x-1 transition-all"
+                            >
+                              <span>Archive</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -814,20 +904,28 @@ export default function AdminPyqContentManagementPage() {
 
       {/* Sticky Bottom Bulk-Action Toolbar */}
       {selectedJobIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white px-6 py-3.5 rounded-3xl shadow-2xl backdrop-blur-md border border-slate-700 flex items-center space-x-4 max-w-xl w-full mx-auto animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 text-white px-6 py-3.5 rounded-3xl shadow-2xl backdrop-blur-md border border-slate-700 flex flex-wrap items-center justify-between gap-3 max-w-2xl w-[92%] mx-auto animate-in fade-in slide-in-from-bottom-4">
           <div className="flex-1 font-extrabold text-xs flex items-center space-x-2">
             <span className="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse" />
             <span>{selectedJobIds.size} session{selectedJobIds.size === 1 ? '' : 's'} selected</span>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-2 flex-wrap gap-y-1">
             <button
               type="button"
               onClick={handleTriggerBulkRemoval}
-              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/30 flex items-center space-x-1.5 transition-all"
+              className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/30 flex items-center space-x-1.5 transition-all"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Remove Source Files</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleBulkArchive}
+              className="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs shadow-md flex items-center space-x-1.5 transition-all"
+            >
+              <span>Archive Selected</span>
             </button>
 
             <button

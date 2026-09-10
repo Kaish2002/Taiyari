@@ -715,9 +715,11 @@ function PYQCatalogContent() {
                         </div>
 
                         <div>
-                          <h4 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug">
-                            {paper.title}
-                          </h4>
+                          <Link href={`/pyqs/${paper.slug}`}>
+                            <h4 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug">
+                              {paper.title}
+                            </h4>
+                          </Link>
                           <p className="text-xs text-slate-500 mt-1">
                             {paper.subject || 'All Subjects'} • {paper.shift || 'Official Shift'}
                           </p>
@@ -737,26 +739,33 @@ function PYQCatalogContent() {
                             </div>
                           )}
                           <div className="text-[11px] text-slate-400">
-                            {paper.question_count ? `${paper.question_count} Questions` : 'Official Length'} • {paper.file_size_bytes ? `${(paper.file_size_bytes / (1024 * 1024)).toFixed(1)} MB` : '3.2 MB'}
+                            {paper.question_count || paper.total_questions ? `${paper.question_count || paper.total_questions} Questions` : 'Official Length'} • {paper.file_size_bytes ? `${(paper.file_size_bytes / (1024 * 1024)).toFixed(1)} MB` : 'PDF Attached'}
                           </div>
                         </div>
 
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex items-center space-x-2">
+                        <Link
+                          href={`/pyqs/${paper.slug}`}
+                          className="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-xs transition-all"
+                        >
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>Solve Online</span>
+                        </Link>
+
                         <button
                           onClick={() => handleOpenPreview(paper)}
-                          className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                          className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                          title="Preview PDF"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Preview PDF</span>
                         </button>
 
                         <a
-                          href={paper.pdf_url || 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'}
-                          download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
-                          className="py-2.5 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-1 shadow-sm transition-colors"
-                          title="Download PDF"
+                          href={`/api/pyq/download/${paper.id}`}
+                          className="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                          title="Download Official PDF"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </a>
@@ -779,18 +788,31 @@ function PYQCatalogContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {recentlyAddedPapers.map((paper) => (
-                  <div key={`recent-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
-                    <span className="text-[10px] font-bold uppercase text-brand-600 bg-brand-50 px-2 py-0.5 rounded">
-                      {paper.year} • {paper.sub_exam?.toUpperCase() || 'OFFICIAL'}
-                    </span>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-2">{paper.title}</h5>
-                    <button
-                      onClick={() => handleOpenPreview(paper)}
-                      className="w-full py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center gap-1"
-                    >
-                      <Eye className="w-3 h-3" />
-                      <span>Preview</span>
-                    </button>
+                  <div key={`recent-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-bold uppercase text-brand-600 bg-brand-50 px-2 py-0.5 rounded">
+                        {paper.year} • {paper.sub_exam?.toUpperCase() || 'OFFICIAL'}
+                      </span>
+                      <Link href={`/pyqs/${paper.slug}`}>
+                        <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
+                      </Link>
+                    </div>
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <Link
+                        href={`/pyqs/${paper.slug}`}
+                        className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
+                      >
+                        <Zap className="w-3 h-3" />
+                        <span>Solve</span>
+                      </Link>
+                      <button
+                        onClick={() => handleOpenPreview(paper)}
+                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
+                        title="Preview PDF"
+                      >
+                        <Eye className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -807,21 +829,34 @@ function PYQCatalogContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {mostPracticedPapers.map((paper) => (
-                  <div key={`popular-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                        {paper.download_count?.toLocaleString()} Downloads
-                      </span>
-                      <span className="text-xs text-slate-400">{paper.year}</span>
+                  <div key={`popular-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                          {paper.download_count?.toLocaleString()} Downloads
+                        </span>
+                        <span className="text-xs text-slate-400">{paper.year}</span>
+                      </div>
+                      <Link href={`/pyqs/${paper.slug}`}>
+                        <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
+                      </Link>
                     </div>
-                    <h5 className="text-xs font-bold text-slate-900 line-clamp-2">{paper.title}</h5>
-                    <button
-                      onClick={() => handleOpenPreview(paper)}
-                      className="w-full py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center gap-1"
-                    >
-                      <Eye className="w-3 h-3" />
-                      <span>Preview PDF</span>
-                    </button>
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <Link
+                        href={`/pyqs/${paper.slug}`}
+                        className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
+                      >
+                        <Zap className="w-3 h-3" />
+                        <span>Solve</span>
+                      </Link>
+                      <button
+                        onClick={() => handleOpenPreview(paper)}
+                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
+                        title="Preview PDF"
+                      >
+                        <Eye className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
