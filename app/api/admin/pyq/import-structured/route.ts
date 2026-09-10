@@ -36,8 +36,6 @@ function getMimeType(filename: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const supabase = getPyqServerSupabase();
-
   try {
     // 1. Authenticate Admin
     const { authorized } = await verifyAdminRequest();
@@ -47,6 +45,8 @@ export async function POST(req: NextRequest) {
         { status: 403 }
       );
     }
+
+    const supabase = getPyqServerSupabase();
 
     const contentType = req.headers.get('content-type') || '';
     let examId = '';
@@ -61,6 +61,8 @@ export async function POST(req: NextRequest) {
     let rawQuestionsData: any = null;
     let zipFilesMap: Map<string, Buffer> | undefined;
     let originalFilename = 'structured-import.json';
+    let providedPdfStoragePath = '';
+    let providedStorageBucket = '';
 
     // 2. Parse Incoming Request (Multipart or JSON)
     if (contentType.includes('multipart/form-data')) {
@@ -74,6 +76,8 @@ export async function POST(req: NextRequest) {
       action = ((formData.get('action') as string) || 'validate') as 'validate' | 'publish';
       confirmReplacements = formData.get('confirmReplacements') === 'true';
       allowForcePublish = formData.get('allowForcePublish') === 'true';
+      providedPdfStoragePath = (formData.get('pdf_storage_path') as string) || '';
+      providedStorageBucket = (formData.get('storage_bucket') as string) || '';
 
       if (!file) {
         return NextResponse.json({ error: 'No file provided.' }, { status: 400 });
@@ -141,6 +145,8 @@ export async function POST(req: NextRequest) {
       action = body.action || 'validate';
       confirmReplacements = Boolean(body.confirmReplacements);
       allowForcePublish = Boolean(body.allowForcePublish);
+      providedPdfStoragePath = body.pdf_storage_path || '';
+      providedStorageBucket = body.storage_bucket || '';
 
       if (body.questions && Array.isArray(body.questions)) {
         rawQuestionsData = body.questions;
@@ -379,6 +385,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Query existing paper to preserve existing PDF storage path and bucket if paper already exists
+    const { data: existingPaper } = await supabase
+      .from('pyq_papers')
+      .select('id, pdf_storage_path, storage_bucket')
+      .eq('slug', paperSlug)
+      .maybeSingle();
+
+    // If an existing valid PDF path is already attached (e.g. from earlier PDF compilation), preserve it.
+    // Otherwise use any valid provided PDF path, or default to '' (since structured imports have no compiled PDF initially).
+    const resolvedPdfStoragePath =
+      existingPaper?.pdf_storage_path ||
+      providedPdfStoragePath ||
+      '';
+    const resolvedStorageBucket =
+      providedStorageBucket ||
+      existingPaper?.storage_bucket ||
+      storageBucket;
+
     // 6. Upsert PYQ Paper into pyq_papers table
     const { data: pyqPaper, error: paperErr } = await supabase
       .from('pyq_papers')
@@ -391,6 +415,8 @@ export async function POST(req: NextRequest) {
           shift: shift || 'Shift 1',
           tier: tier || 'Tier 1',
           exam_date: examDate || '',
+          pdf_storage_path: resolvedPdfStoragePath,
+          storage_bucket: resolvedStorageBucket,
           total_questions: reviewedQuestions.length,
           has_answer_key: true,
           status: 'published',
@@ -398,7 +424,7 @@ export async function POST(req: NextRequest) {
         },
         { onConflict: 'slug' }
       )
-      .select('*')
+      .select('id, title, slug, admin_code, status')
       .single();
 
     if (paperErr) {
@@ -418,8 +444,8 @@ export async function POST(req: NextRequest) {
         exam_date: examDate,
         shift,
         pdf_filename: originalFilename,
-        pdf_storage_path: `pyq_imports/${originalFilename}`,
-        storage_bucket: storageBucket,
+        pdf_storage_path: resolvedPdfStoragePath || `pyq_imports/${originalFilename}`,
+        storage_bucket: resolvedStorageBucket,
         raw_extracted_text: `Structured import of ${reviewedQuestions.length} questions.`,
         structured_questions: reviewedQuestions,
         validation_report: {
@@ -469,7 +495,6 @@ export async function POST(req: NextRequest) {
         if (sim < 0.60) {
           flaggedReplacements.push({
             question_number: qNum,
-            existing_admin_code: existing.admin_code,
             existing_text: existing.question_text,
             incoming_text: q.question_text,
             similarity_score: Math.round(sim * 100),
@@ -663,13 +688,12 @@ export async function POST(req: NextRequest) {
         .eq('id', currentJobId);
     }
 
-    // Return Admin Success Summary (B-Code included for admin eyes only)
+    // Return Admin Success Summary
     return NextResponse.json({
       success: true,
       paperId: pyqPaper.id,
       paperSlug,
       paperTitle,
-      paperAdminCode: pyqPaper.admin_code,
       jobId: currentJobId,
       totalProcessed: reviewedQuestions.length,
       updatedQuestions: updatedCount,

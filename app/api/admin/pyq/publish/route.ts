@@ -7,7 +7,6 @@ import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const supabase = getPyqServerSupabase();
   let currentJobId: string | undefined;
 
   try {
@@ -15,6 +14,8 @@ export async function POST(req: NextRequest) {
     if (!authorized) {
       return NextResponse.json({ error: 'Unauthorized: Admin privileges required.' }, { status: 403 });
     }
+
+    const supabase = getPyqServerSupabase();
 
     const {
       jobId,
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
         },
         { onConflict: 'slug' }
       )
-      .select('*')
+      .select('id, title, slug, admin_code, status')
       .single();
 
     if (paperErr) {
@@ -162,7 +163,6 @@ export async function POST(req: NextRequest) {
         if (sim < 0.60) {
           flaggedReplacements.push({
             question_number: qNum,
-            existing_admin_code: existing.admin_code,
             existing_text: existing.question_text,
             incoming_text: q.question_text,
             similarity_score: Math.round(sim * 100),
@@ -364,7 +364,6 @@ export async function POST(req: NextRequest) {
       success: true,
       paperId: pyqPaper.id,
       paperSlug,
-      paperAdminCode: pyqPaper.admin_code,
       updatedQuestions: updatedCount,
       insertedQuestions: insertedCount,
       replacedQuestions: replacedCount,
@@ -372,14 +371,19 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     if (currentJobId) {
-      await supabase
-        .from('pyq_processing_jobs')
-        .update({
-          status: 'failed',
-          error_message: `Publish failed: ${err.message || 'Unknown error'}`,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', currentJobId);
+      try {
+        const supabase = getPyqServerSupabase();
+        await supabase
+          .from('pyq_processing_jobs')
+          .update({
+            status: 'failed',
+            error_message: `Publish failed: ${err.message || 'Unknown error'}`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', currentJobId);
+      } catch {
+        // Suppress secondary reporting errors
+      }
     }
     return NextResponse.json({ error: err.message || 'Publish Failed' }, { status: 500 });
   }
