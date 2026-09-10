@@ -31,7 +31,24 @@ interface PageProps {
   params: Promise<{ jobId: string }>;
 }
 
+async function safeParseApiResponse(res: Response): Promise<any> {
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      return await res.json();
+    } catch {
+      // JSON parse error fallback
+    }
+  }
+  const text = await res.text().catch(() => '');
+  return {
+    error: text || `Server returned HTTP ${res.status}: ${res.statusText}`,
+    success: false,
+  };
+}
+
 export default function AdminPyqProcessPage({ params }: PageProps) {
+
   const resolvedParams = use(params);
   const jobId = resolvedParams.jobId;
   const router = useRouter();
@@ -102,8 +119,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId, rawText: rawText || undefined }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Extraction failed');
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || `Extraction failed (HTTP ${res.status})`);
 
       const extractedQs = Array.isArray(data.structuredQuestions) ? data.structuredQuestions : [];
       setQuestions(extractedQs);
@@ -136,8 +153,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
         body: JSON.stringify({ jobId, questions }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Publish failed');
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || `Publish failed (HTTP ${res.status})`);
 
       alert(`Published! ${data.insertedQuestions} questions committed to official paper.`);
       router.push('/admin/pyqs');
@@ -164,9 +181,9 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
         }),
       });
 
-      const data = await res.json();
+      const data = await safeParseApiResponse(res);
 
-      if (res.status === 422 && data.requiresConfirmation) {
+      if (res.status === 422 && data?.requiresConfirmation) {
         setConfirmModal({
           open: true,
           message: data.error,
@@ -177,7 +194,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       }
 
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate PDF');
+        throw new Error(data?.error || `Failed to generate PDF (HTTP ${res.status})`);
       }
 
       setPdfDownloadUrl(data.downloadUrl);
@@ -205,9 +222,9 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jobId }),
       });
-      const data = await res.json();
+      const data = await safeParseApiResponse(res);
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to remove file');
+        throw new Error(data?.error || `Failed to remove file (HTTP ${res.status})`);
       }
 
       setIsDeleteModalOpen(false);
@@ -220,6 +237,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       setDeleting(false);
     }
   };
+
 
   const handleUpdateQuestion = (index: number, updatedField: Partial<ExtractedQuestionData>) => {
     const next = [...questions];

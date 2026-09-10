@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
     const { authorized, userId } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
-        { error: 'Unauthorized: Admin privileges required to generate PDFs.' },
-        { status: 403 }
+        { success: false, error: 'Unauthorized: Admin privileges required to generate PDFs.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -45,8 +45,8 @@ export async function POST(req: NextRequest) {
       body = await req.json();
     } catch {
       return NextResponse.json(
-        { error: 'Invalid JSON request body.' },
-        { status: 400 }
+        { success: false, error: 'Invalid JSON request body.', code: 'INVALID_JSON' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -54,8 +54,8 @@ export async function POST(req: NextRequest) {
 
     if (!paperId || typeof paperId !== 'string' || paperId.trim() === '') {
       return NextResponse.json(
-        { error: 'A valid "paperId" string is required.' },
-        { status: 400 }
+        { success: false, error: 'A valid "paperId" string is required.', code: 'INVALID_INPUT' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -66,11 +66,19 @@ export async function POST(req: NextRequest) {
     try {
       paperData = await getPdfDocumentDataForPyq(cleanPaperId);
     } catch (fetchErr: any) {
+      const isMissingKey = fetchErr.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
       return NextResponse.json(
-        { error: fetchErr.message || 'Failed to retrieve paper data from database.' },
-        { status: 404 }
+        {
+          success: false,
+          error: isMissingKey
+            ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required to generate PDFs.'
+            : (fetchErr.message || 'Failed to retrieve paper data from database.'),
+          code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'PAPER_NOT_FOUND',
+        },
+        { status: isMissingKey ? 503 : 404, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
 
     // 4. Paper Validation Check
     const validation = validatePaperForPdf(paperData);
@@ -161,12 +169,20 @@ export async function POST(req: NextRequest) {
     });
   } catch (err: any) {
     console.error('Unhandled error in PDF generation API:', err);
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
     return NextResponse.json(
       {
-        error: 'PDF generation failed on server.',
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for PDF generation.'
+          : (err.message || 'PDF generation failed on server.'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'PDF_GENERATION_FAILED',
         details: process.env.NODE_ENV === 'development' ? err.message : undefined,
       },
-      { status: 500 }
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
     );
   }
 }

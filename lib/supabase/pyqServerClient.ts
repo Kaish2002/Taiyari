@@ -33,3 +33,12 @@ export function getPyqServerSupabase(): SupabaseClient {
   }
   return serverClientInstance;
 }
+
+/**
+ * Non-throwing safe diagnostic check to verify if SUPABASE_SERVICE_ROLE_KEY is configured.
+ * Never leaks the actual secret key.
+ */
+export function isServiceRoleConfigured(): boolean {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return Boolean(serviceRoleKey && serviceRoleKey !== 'placeholder-key' && serviceRoleKey.length > 20);
+}

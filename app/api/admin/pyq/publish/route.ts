@@ -12,7 +12,10 @@ export async function POST(req: NextRequest) {
   try {
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
-      return NextResponse.json({ error: 'Unauthorized: Admin privileges required.' }, { status: 403 });
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     const supabase = getPyqServerSupabase();
@@ -22,11 +25,14 @@ export async function POST(req: NextRequest) {
       questions: reviewedQuestions,
       allowForcePublish = false,
       confirmReplacements = false,
-    } = await req.json();
+    } = await req.json().catch(() => ({}));
     currentJobId = jobId;
 
     if (!jobId || !Array.isArray(reviewedQuestions) || reviewedQuestions.length === 0) {
-      return NextResponse.json({ error: 'Valid jobId and questions array are required' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'Valid jobId and questions array are required', code: 'INVALID_INPUT' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     // Run Pre-Publish Validation
@@ -36,33 +42,40 @@ export async function POST(req: NextRequest) {
     if (criticalErrors.length > 0 && !allowForcePublish) {
       return NextResponse.json(
         {
+          success: false,
           error: `Publishing blocked: ${criticalErrors.length} critical errors detected (e.g. missing options or answers). Please fix issues in Admin Review Studio or confirm override.`,
+          code: 'VALIDATION_FAILED',
           validationReport: validationResult,
         },
-        { status: 422 }
+        { status: 422, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    // 1. Fetch job record
+    // 1. Fetch job record with explicit projection
     const { data: job, error: jobErr } = await supabase
       .from('pyq_processing_jobs')
-      .select('*, exam:exams(name, slug)')
+      .select('id, exam_id, year, tier, shift, exam_date, pdf_storage_path, storage_bucket, status, exam:exams(name, slug)')
       .eq('id', jobId)
       .single();
 
     if (jobErr || !job) {
-      return NextResponse.json({ error: 'Processing job not found.' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'Processing job not found.', code: 'NOT_FOUND' },
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     if (job.status === 'publishing') {
       return NextResponse.json(
-        { error: 'Publish is already in progress for this job. Please wait for completion.' },
-        { status: 409 }
+        { success: false, error: 'Publish is already in progress for this job. Please wait for completion.', code: 'PUBLISH_IN_PROGRESS' },
+        { status: 409, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
-    const examSlug = job.exam?.slug || 'exam';
-    const examName = job.exam?.name || 'Competitive Exam';
+
+    const examObj: any = Array.isArray(job.exam) ? job.exam[0] : job.exam;
+    const examSlug = examObj?.slug || 'exam';
+    const examName = examObj?.name || 'Competitive Exam';
     const shiftSlug = (job.shift || 'shift-1').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const tierSlug = (job.tier || 'tier-1').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const dateSlug = (job.exam_date || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -385,6 +398,19 @@ export async function POST(req: NextRequest) {
         // Suppress secondary reporting errors
       }
     }
-    return NextResponse.json({ error: err.message || 'Publish Failed' }, { status: 500 });
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
+    return NextResponse.json(
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for publishing operations.'
+          : (err.message || 'Publish Failed'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'PUBLISH_FAILED',
+      },
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
   }
 }

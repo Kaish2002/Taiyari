@@ -9,8 +9,8 @@ export async function GET(req: NextRequest) {
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
-        { error: 'Unauthorized: Admin privileges required.' },
-        { status: 403 }
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -24,9 +24,40 @@ export async function GET(req: NextRequest) {
     const supabase = getPyqServerSupabase();
     let query = supabase
       .from('questions')
-      .select(
-        '*, options:question_options(*), exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*)'
-      )
+      .select(`
+        id,
+        admin_code,
+        question_number,
+        question_text,
+        question_text_hi,
+        explanation,
+        explanation_hi,
+        correct_option,
+        difficulty,
+        marks,
+        negative_marks,
+        is_pyq,
+        year,
+        shift,
+        question_type,
+        status,
+        created_at,
+        updated_at,
+        question_image,
+        explanation_image_path,
+        exam_id,
+        section_id,
+        exam_topic_id,
+        subject_id,
+        topic_id,
+        pyq_paper_id,
+        options:question_options(id, question_id, option_key, option_text, option_text_hi, option_image),
+        exam:exams(id, name, slug),
+        section:exam_sections(id, name, slug, stage:exam_stages(id, name, slug)),
+        exam_topic:exam_topics(id, name, slug),
+        subject:subjects(id, name, slug),
+        topic:topics(id, name, slug)
+      `)
       .neq('status', 'archived')
       .order('created_at', { ascending: false });
 
@@ -52,9 +83,20 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ questions: data || [] });
   } catch (err: any) {
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
     return NextResponse.json(
-      { error: err.message || 'Failed to fetch admin questions' },
-      { status: 500 }
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for administrative operations.'
+          : (err.message || 'Failed to fetch admin questions'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'FETCH_FAILED',
+      },
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
     );
   }
+
 }

@@ -8,29 +8,38 @@ import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const supabase = getPyqServerSupabase();
-
   try {
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
-      return NextResponse.json({ error: 'Unauthorized: Admin privileges required.' }, { status: 403 });
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    const { jobId, rawText: adminRawText } = await req.json();
+    const supabase = getPyqServerSupabase();
 
-    if (!jobId) {
-      return NextResponse.json({ error: 'jobId is required' }, { status: 400 });
+    const { jobId, rawText: adminRawText } = await req.json().catch(() => ({}));
+
+    if (!jobId || typeof jobId !== 'string') {
+      return NextResponse.json(
+        { success: false, error: 'Valid jobId string is required.', code: 'INVALID_INPUT' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    // 1. Fetch job record
+    // 1. Fetch job record with explicit projection
     const { data: job, error: jobErr } = await supabase
       .from('pyq_processing_jobs')
-      .select('*, exam:exams(name)')
+      .select('id, exam_id, year, tier, shift, exam_date, raw_extracted_text, exam:exams(name)')
       .eq('id', jobId)
       .single();
 
     if (jobErr || !job) {
-      return NextResponse.json({ error: 'Job not found.' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'Job not found.', code: 'NOT_FOUND' },
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     // Lifecycle Step 1: Update status to 'extracting'
@@ -39,7 +48,9 @@ export async function POST(req: NextRequest) {
       updated_at: new Date().toISOString(),
     }).eq('id', jobId);
 
-    const examName = job.exam?.name || 'Competitive Exam';
+
+    const examObj: any = Array.isArray(job.exam) ? job.exam[0] : job.exam;
+    const examName = examObj?.name || 'Competitive Exam';
     const textToProcess = adminRawText || job.raw_extracted_text || '';
 
     // Diagnostics
@@ -131,19 +142,38 @@ export async function POST(req: NextRequest) {
       .eq('id', jobId);
 
     if (updateErr) {
-      return NextResponse.json({ error: `Update Failed: ${updateErr.message}` }, { status: 500 });
+      return NextResponse.json(
+        { success: false, error: `Update Failed: ${updateErr.message}`, code: 'DB_UPDATE_FAILED' },
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    return NextResponse.json({
-      success: true,
-      jobId,
-      status: newStatus,
-      totalQuestions: structuredQuestions.length,
-      validationReport,
-      structuredQuestions,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        jobId,
+        status: newStatus,
+        totalQuestions: structuredQuestions.length,
+        validationReport,
+        structuredQuestions,
+      },
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
   } catch (err: any) {
     console.error('[PYQ EXTRACTION ERROR]:', err.message || err);
-    return NextResponse.json({ error: err.message || 'Error during extraction' }, { status: 500 });
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
+    return NextResponse.json(
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for administrative operations.'
+          : (err.message || 'Error during extraction'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'EXTRACTION_ERROR',
+      },
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
   }
 }

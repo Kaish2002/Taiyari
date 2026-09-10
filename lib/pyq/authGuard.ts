@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { supabase as clientSupabase } from '@/lib/supabase/client';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 
 export async function verifyAdminRequest(): Promise<{ authorized: boolean; userId?: string }> {
   try {
@@ -7,28 +7,32 @@ export async function verifyAdminRequest(): Promise<{ authorized: boolean; userI
     const { data: { user } } = await serverSupabase.auth.getUser();
 
     if (user) {
+      // 1. Super Admin email check
+      if (user.email && user.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
+        return { authorized: true, userId: user.id };
+      }
+
+      // 2. Active record in admin_users table
+      const { data: adminUser } = await serverSupabase
+        .from('admin_users')
+        .select('role_id, status')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle();
+
+      if (adminUser) {
+        return { authorized: true, userId: user.id };
+      }
+
+      // 3. profiles table role check
       const { data: profile } = await serverSupabase
         .from('profiles')
         .select('role')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       if (profile?.role === 'admin') {
         return { authorized: true, userId: user.id };
-      }
-    }
-
-    // Fallback client check
-    const { data: clientUser } = await clientSupabase.auth.getUser();
-    if (clientUser?.user) {
-      const { data: profile } = await clientSupabase
-        .from('profiles')
-        .select('role')
-        .eq('id', clientUser.user.id)
-        .single();
-
-      if (profile?.role === 'admin') {
-        return { authorized: true, userId: clientUser.user.id };
       }
     }
 

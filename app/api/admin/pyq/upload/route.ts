@@ -6,17 +6,18 @@ import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const supabase = getPyqServerSupabase();
-
   try {
-    // STEP 1: Authenticate Admin
-    console.log('[PYQ UPLOAD ROUTE] STEP 1: Authenticating admin request...');
+    // STEP 1: Authenticate Admin First
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
-      console.warn('[PYQ UPLOAD ROUTE] STEP 1 FAILED: Unauthorized admin request.');
-      return NextResponse.json({ error: 'Unauthorized: Admin privileges required.' }, { status: 403 });
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
     }
-    console.log('[PYQ UPLOAD ROUTE] STEP 1 PASSED: Admin authenticated.');
+
+    // STEP 2: Instantiate Privileged Server Client
+    const supabase = getPyqServerSupabase();
 
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
@@ -27,7 +28,10 @@ export async function POST(req: NextRequest) {
     const shift = (formData.get('shift') as string) || 'Shift 1';
 
     if (!file || !examId) {
-      return NextResponse.json({ error: 'File and Exam selection are required.' }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: 'File and Exam selection are required.', code: 'INVALID_INPUT' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
     const bytes = await file.arrayBuffer();
@@ -38,8 +42,8 @@ export async function POST(req: NextRequest) {
     const sanitizedFileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9]/g, '_')}.${fileExt}`;
     const storagePath = `pyq_raw_pdfs/${sanitizedFileName}`;
 
-    // STEP 2: Upload PDF to Storage
-    console.log(`[PYQ UPLOAD ROUTE] STEP 2: Uploading PDF (${sanitizedFileName}) to bucket 'documents'...`);
+    // STEP 3: Upload PDF to Storage
+    console.log(`[PYQ UPLOAD ROUTE] STEP 3: Uploading PDF (${sanitizedFileName}) to bucket 'documents'...`);
     const { data: storageData, error: storageErr } = await supabase.storage
       .from('documents')
       .upload(storagePath, buffer, {
@@ -48,9 +52,9 @@ export async function POST(req: NextRequest) {
       });
 
     if (storageErr) {
-      console.warn('[PYQ UPLOAD ROUTE] STEP 2 WARNING (Storage upload issue):', storageErr.message);
+      console.warn('[PYQ UPLOAD ROUTE] STEP 3 WARNING (Storage upload issue):', storageErr.message);
     } else {
-      console.log('[PYQ UPLOAD ROUTE] STEP 2 PASSED: Storage upload complete.');
+      console.log('[PYQ UPLOAD ROUTE] STEP 3 PASSED: Storage upload complete.');
     }
 
     // Extract text content using PDF stream decoder
@@ -62,8 +66,8 @@ export async function POST(req: NextRequest) {
       rawText = buffer.toString('utf-8');
     }
 
-    // STEP 3: Create Processing Job in DB
-    console.log('[PYQ UPLOAD ROUTE] STEP 3: Inserting processing job record into public.pyq_processing_jobs...');
+    // STEP 4: Create Processing Job in DB
+    console.log('[PYQ UPLOAD ROUTE] STEP 4: Inserting processing job record into public.pyq_processing_jobs...');
     const { data: job, error: jobErr } = await supabase
       .from('pyq_processing_jobs')
       .insert({
@@ -86,22 +90,41 @@ export async function POST(req: NextRequest) {
         },
         status: 'uploaded',
       })
-      .select('*')
+      .select('id, pdf_filename, status')
       .single();
 
     if (jobErr) {
-      console.error('[PYQ UPLOAD ROUTE] STEP 3 FAILED (Database Error):', jobErr.message);
-      return NextResponse.json({ error: `Database Error: ${jobErr.message}` }, { status: 500 });
+      console.error('[PYQ UPLOAD ROUTE] STEP 4 FAILED (Database Error):', jobErr.message);
+      return NextResponse.json(
+        { success: false, error: `Database Error: ${jobErr.message}`, code: 'DB_ERROR' },
+        { status: 500, headers: { 'Content-Type': 'application/json' } }
+      );
     }
 
-    console.log(`[PYQ UPLOAD ROUTE] STEP 4 PASSED: Job created with ID ${job.id}`);
-    return NextResponse.json({
-      success: true,
-      jobId: job.id,
-      message: 'PDF uploaded successfully. Processing job created.',
-    });
+    console.log(`[PYQ UPLOAD ROUTE] STEP 5 PASSED: Job created with ID ${job.id}`);
+    return NextResponse.json(
+      {
+        success: true,
+        jobId: job.id,
+        message: 'PDF uploaded successfully. Processing job created.',
+      },
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
   } catch (err: any) {
     console.error('[PYQ UPLOAD ROUTE] UNHANDLED SERVER EXCEPTION:', err.message || err);
-    return NextResponse.json({ error: err.message || 'Server error during upload.' }, { status: 500 });
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
+    return NextResponse.json(
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for administrative operations.'
+          : (err.message || 'Server error during upload.'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'SERVER_ERROR',
+      },
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
   }
 }

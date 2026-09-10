@@ -1,4 +1,3 @@
-import { getAdminStorageClient } from '../../supabase/adminStorageClient';
 import { getPyqServerSupabase } from '../../supabase/pyqServerClient';
 import { PdfExamMeta } from '../types';
 
@@ -63,7 +62,7 @@ export async function uploadPdfToStorage(
     throw new Error('Cannot upload empty PDF buffer to storage.');
   }
 
-  const supabase = await getAdminStorageClient();
+  const supabase = getPyqServerSupabase();
 
   const { data, error } = await supabase.storage
     .from(bucket)
@@ -93,7 +92,7 @@ export async function generateSignedPdfUrl(
   expiresInSeconds = 3600,
   bucket = PDF_STORAGE_BUCKET
 ): Promise<string> {
-  const supabase = await getAdminStorageClient();
+  const supabase = getPyqServerSupabase();
 
   const { data, error } = await supabase.storage
     .from(bucket)
@@ -113,6 +112,7 @@ export async function generateSignedPdfUrl(
  * Safe Regeneration Pattern:
  * Only updates DB after storage upload succeeded.
  * Cleans up old file only after DB reference has been safely updated.
+ * Automatically cleans up the newly uploaded file if DB update fails to avoid orphan files.
  */
 export async function attachPdfToPaperRecord(
   paperId: string,
@@ -144,14 +144,19 @@ export async function attachPdfToPaperRecord(
       .eq('id', paperId);
 
     if (updateErr) {
+      // Rollback newly uploaded PDF to prevent orphaned files
+      try {
+        await supabase.storage.from(bucket).remove([storagePath]);
+      } catch (rollbackErr) {
+        console.warn(`[SafeRegeneration] Could not rollback orphaned PDF "${storagePath}":`, rollbackErr);
+      }
       throw new Error(`Database update failed for pyq_papers ID "${paperId}": ${updateErr.message}`);
     }
 
     // Safely remove previous PDF if path changed and it lives in exam-pdfs/
     if (oldPath && oldPath !== storagePath && oldPath.startsWith('exam-pdfs/')) {
       try {
-        const adminStorage = await getAdminStorageClient();
-        await adminStorage.storage.from(bucket).remove([oldPath]);
+        await supabase.storage.from(bucket).remove([oldPath]);
       } catch (cleanupErr) {
         console.warn(`[SafeRegeneration] Could not delete old PDF "${oldPath}":`, cleanupErr);
       }
@@ -170,7 +175,7 @@ export async function attachPdfToPaperRecord(
   // 2. If not found in pyq_papers, check in pyq_processing_jobs
   const { data: job, error: jobErr } = await supabase
     .from('pyq_processing_jobs')
-    .select('id, pdf_storage_path')
+    .select('id, pdf_storage_path, exam_id, year, tier, shift')
     .eq('id', paperId)
     .maybeSingle();
 
@@ -187,14 +192,42 @@ export async function attachPdfToPaperRecord(
       .eq('id', paperId);
 
     if (updateJobErr) {
+      // Rollback newly uploaded PDF to prevent orphaned files
+      try {
+        await supabase.storage.from(bucket).remove([storagePath]);
+      } catch (rollbackErr) {
+        console.warn(`[SafeRegeneration] Could not rollback orphaned PDF "${storagePath}":`, rollbackErr);
+      }
       throw new Error(`Database update failed for pyq_processing_jobs ID "${paperId}": ${updateJobErr.message}`);
+    }
+
+    // If there is an associated pyq_papers record, also update its pdf_storage_path
+    try {
+      const { data: linkedPaper } = await supabase
+        .from('pyq_papers')
+        .select('id')
+        .or(`id.eq.${paperId},pdf_storage_path.eq.${oldPath || ''}`)
+        .maybeSingle();
+
+      if (linkedPaper) {
+        await supabase
+          .from('pyq_papers')
+          .update({
+            pdf_storage_path: storagePath,
+            storage_bucket: bucket,
+            file_size_bytes: fileSize,
+            updated_at: nowIso,
+          })
+          .eq('id', linkedPaper.id);
+      }
+    } catch (linkErr) {
+      console.warn(`[SafeRegeneration] Non-blocking: Could not link PDF to paper:`, linkErr);
     }
 
     // Safely remove previous PDF if path changed and it lives in exam-pdfs/
     if (oldPath && oldPath !== storagePath && oldPath.startsWith('exam-pdfs/')) {
       try {
-        const adminStorage = await getAdminStorageClient();
-        await adminStorage.storage.from(bucket).remove([oldPath]);
+        await supabase.storage.from(bucket).remove([oldPath]);
       } catch (cleanupErr) {
         console.warn(`[SafeRegeneration] Could not delete old job PDF "${oldPath}":`, cleanupErr);
       }

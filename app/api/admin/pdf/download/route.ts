@@ -20,8 +20,8 @@ export async function GET(req: NextRequest) {
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
-        { error: 'Unauthorized: Admin privileges required.' },
-        { status: 403 }
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -31,10 +31,11 @@ export async function GET(req: NextRequest) {
 
     if (!rawId || typeof rawId !== 'string' || rawId.trim() === '') {
       return NextResponse.json(
-        { error: 'A valid "jobId" or "paperId" query parameter is required.' },
-        { status: 400 }
+        { success: false, error: 'A valid "jobId" or "paperId" query parameter is required.', code: 'INVALID_INPUT' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
+
 
     const identifier = rawId.trim().replace(/[^a-zA-Z0-9_-]/g, '');
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
@@ -81,8 +82,8 @@ export async function GET(req: NextRequest) {
 
     if (!storagePath) {
       return NextResponse.json(
-        { error: 'PDF not found or not yet generated for this record.' },
-        { status: 404 }
+        { success: false, error: 'PDF not found or not yet generated for this record.', code: 'NOT_FOUND' },
+        { status: 404, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -105,9 +106,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(signedUrl, { status: 307 });
   } catch (err: any) {
     console.error('[Admin PDF Download] Unhandled error:', err);
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
     return NextResponse.json(
-      { error: 'Failed to process admin download request.', details: err.message },
-      { status: 500 }
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for PDF operations.'
+          : (err.message || 'Failed to process admin download request.'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'DOWNLOAD_FAILED',
+      },
+      { status: isMissingKey ? 503 : 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 }

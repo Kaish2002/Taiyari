@@ -33,7 +33,24 @@ interface StructuredImportModalProps {
   onImportComplete?: () => void;
 }
 
+async function safeParseApiResponse(res: Response): Promise<any> {
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      return await res.json();
+    } catch {
+      // JSON parse error fallback
+    }
+  }
+  const text = await res.text().catch(() => '');
+  return {
+    error: text || `Server returned HTTP ${res.status}: ${res.statusText}`,
+    success: false,
+  };
+}
+
 interface ValidationSummary {
+
   totalQuestions: number;
   englishQuestions: number;
   hindiQuestions: number;
@@ -175,9 +192,9 @@ export function StructuredImportModal({
         });
       }
 
-      const data = await res.json();
+      const data = await safeParseApiResponse(res);
       if (!res.ok) {
-        throw new Error(data.error || 'Validation failed.');
+        throw new Error(data?.error || `Validation failed (HTTP ${res.status}).`);
       }
 
       setValidationSummary(data.validation);
@@ -238,9 +255,9 @@ export function StructuredImportModal({
         });
       }
 
-      const data = await res.json();
+      const data = await safeParseApiResponse(res);
 
-      if (res.status === 409 && data.requiresConfirmation) {
+      if (res.status === 409 && data?.requiresConfirmation) {
         // Flagged replacements requiring admin confirmation
         setFlaggedReplacements(data.flaggedReplacements || []);
         setPublishing(false);
@@ -248,8 +265,9 @@ export function StructuredImportModal({
       }
 
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to publish questions.');
+        throw new Error(data?.error || `Failed to publish questions (HTTP ${res.status}).`);
       }
+
 
       setSuccessResult({
         paperId: data.paperId,

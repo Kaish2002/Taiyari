@@ -31,10 +31,27 @@ export async function getPdfDocumentDataForPyq(paperId: string): Promise<PdfDocu
 
   const supabase = getPyqServerSupabase();
 
-  // 1. Attempt to fetch from published pyq_papers table
+  // 1. Attempt to fetch from published pyq_papers table with explicit projection
   const { data: publishedPaper, error: paperErr } = await supabase
     .from('pyq_papers')
-    .select('*, exam:exams(*), stage:exam_stages(*)')
+    .select(`
+      id,
+      exam_id,
+      title,
+      slug,
+      year,
+      shift,
+      tier,
+      exam_date,
+      total_questions,
+      total_marks,
+      duration_minutes,
+      pdf_storage_path,
+      storage_bucket,
+      status,
+      exam:exams(id, name, slug, short_code, exam_pattern),
+      stage:exam_stages(id, name, slug)
+    `)
     .eq('id', paperId)
     .maybeSingle();
 
@@ -49,9 +66,23 @@ export async function getPdfDocumentDataForPyq(paperId: string): Promise<PdfDocu
   // 2. If not found in pyq_papers, check pyq_processing_jobs (for in-review or pre-publish review)
   const { data: job, error: jobErr } = await supabase
     .from('pyq_processing_jobs')
-    .select('*, exam:exams(*)')
+    .select(`
+      id,
+      exam_id,
+      year,
+      shift,
+      tier,
+      exam_date,
+      pdf_filename,
+      pdf_storage_path,
+      storage_bucket,
+      structured_questions,
+      status,
+      exam:exams(id, name, slug, short_code, exam_pattern)
+    `)
     .eq('id', paperId)
     .maybeSingle();
+
 
   if (jobErr) {
     console.error('Database error fetching pyq_processing_jobs:', jobErr);

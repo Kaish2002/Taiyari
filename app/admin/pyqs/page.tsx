@@ -24,6 +24,22 @@ import { Exam } from '@/lib/types';
 import { PYQProcessingJob } from '@/lib/pyq/types';
 import { StructuredImportModal } from '@/components/admin/pyq/StructuredImportModal';
 
+async function safeParseApiResponse(res: Response): Promise<any> {
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      return await res.json();
+    } catch {
+      // JSON parse error fallback
+    }
+  }
+  const text = await res.text().catch(() => '');
+  return {
+    error: text || `Server returned HTTP ${res.status}: ${res.statusText}`,
+    success: false,
+  };
+}
+
 export default function AdminPyqJobsPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<PYQProcessingJob[]>([]);
@@ -49,14 +65,21 @@ export default function AdminPyqJobsPage() {
     setLoading(true);
     try {
       const [eRes, jRes] = await Promise.all([
-        supabase.from('exams').select('*').order('name', { ascending: true }),
-        supabase.from('pyq_processing_jobs').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('exams')
+          .select('*')
+          .order('name', { ascending: true }),
+        supabase
+          .from('pyq_processing_jobs')
+          .select('id, exam_id, year, tier, shift, exam_date, pdf_filename, pdf_storage_path, status, created_at, updated_at, validation_report, error_message')
+          .order('created_at', { ascending: false }),
       ]);
 
       if (eRes.data) {
-        setExams(eRes.data);
+        setExams(eRes.data as Exam[]);
         if (eRes.data.length > 0) setSelectedExamId(eRes.data[0].id);
       }
+
       if (jRes.data) {
         setJobs(jRes.data as PYQProcessingJob[]);
       }
@@ -87,8 +110,8 @@ export default function AdminPyqJobsPage() {
         body: formData,
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      const data = await safeParseApiResponse(res);
+      if (!res.ok) throw new Error(data?.error || `Upload failed (HTTP ${res.status})`);
 
       setIsUploadModalOpen(false);
       setSelectedFile(null);
@@ -108,6 +131,7 @@ export default function AdminPyqJobsPage() {
       setIsUploading(false);
     }
   };
+
 
   const statusBadges: Record<string, string> = {
     uploaded: 'bg-slate-100 text-slate-700 border-slate-300',

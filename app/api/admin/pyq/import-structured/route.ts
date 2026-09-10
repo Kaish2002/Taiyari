@@ -41,8 +41,8 @@ export async function POST(req: NextRequest) {
     const { authorized } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
-        { error: 'Unauthorized: Admin privileges required.' },
-        { status: 403 }
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -704,9 +704,19 @@ export async function POST(req: NextRequest) {
       message: `Successfully imported ${reviewedQuestions.length} questions for ${paperTitle}: ${insertedCount} new, ${updatedCount} updated, ${replacedCount} replaced, ${archivedCount} archived.`,
     });
   } catch (err: any) {
+    const isMissingKey = err.message?.includes('SUPABASE_SERVICE_ROLE_KEY');
     return NextResponse.json(
-      { error: err.message || 'An unexpected error occurred during structured import.' },
-      { status: 500 }
+      {
+        success: false,
+        error: isMissingKey
+          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for structured PYQ import.'
+          : (err.message || 'An unexpected error occurred during structured import.'),
+        code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'IMPORT_FAILED',
+      },
+      {
+        status: isMissingKey ? 503 : 500,
+        headers: { 'Content-Type': 'application/json' },
+      }
     );
   }
 }
