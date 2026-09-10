@@ -26,7 +26,7 @@ export const defaultPdfTheme: PdfThemeTokens = {
   dimensions: {
     pageWidth: '210mm',
     pageHeight: '297mm',
-    marginTop: '14mm',
+    marginTop: '16mm',
     marginBottom: '14mm',
     marginLeft: '12mm',
     marginRight: '12mm',
@@ -37,17 +37,17 @@ export const defaultPdfTheme: PdfThemeTokens = {
     fontFamily: "'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
     titleSize: '24pt',
     subtitleSize: '13pt',
-    sectionHeadingSize: '11pt',
-    questionNumberSize: '10pt',
-    questionTextSize: '9.5pt',
-    optionTextSize: '9pt',
-    answerTextSize: '9pt',
-    explanationTextSize: '8.5pt',
-    metaSize: '8pt',
-    footerSize: '7.5pt',
+    sectionHeadingSize: '10pt',
+    questionNumberSize: '9.5pt',
+    questionTextSize: '9pt',
+    optionTextSize: '8.5pt',
+    answerTextSize: '8pt',
+    explanationTextSize: '8pt',
+    metaSize: '7.5pt',
+    footerSize: '6.5pt',
     lineHeightTight: 1.25,
-    lineHeightNormal: 1.45,
-    lineHeightRelaxed: 1.6,
+    lineHeightNormal: 1.38,
+    lineHeightRelaxed: 1.5,
   },
 };
 
@@ -107,6 +107,7 @@ export function getPdfGlobalCss(theme: PdfThemeTokens = defaultPdfTheme): string
       page-break-inside: avoid !important;
     }
 
+    .pdf-question-card,
     .pdf-question-wrapper {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
@@ -126,86 +127,56 @@ export function getPdfGlobalCss(theme: PdfThemeTokens = defaultPdfTheme): string
       background-repeat: repeat;
     }
 
-    /* Opaque Masks ensuring watermark appears ONLY behind the question/content area */
+    /* Distinct section pages */
     .pdf-cover-page {
       background-color: #ffffff !important;
       position: relative !important;
       z-index: 2 !important;
-      min-height: 268mm !important;
+      page-break-after: always !important;
+      break-after: page !important;
     }
 
     .pdf-instructions-page {
       background-color: #ffffff !important;
       position: relative !important;
       z-index: 2 !important;
-      min-height: 268mm !important;
+      page-break-after: always !important;
+      break-after: page !important;
     }
 
     .pdf-answer-key-page {
       background-color: #ffffff !important;
       position: relative !important;
       z-index: 2 !important;
-      min-height: 268mm !important;
-    }
-
-    /* Running header & footer masks */
-    table.pdf-paged-table thead,
-    table.pdf-paged-table thead tr,
-    table.pdf-paged-table thead th,
-    header.pdf-running-header {
-      background-color: #ffffff !important;
-      position: relative !important;
-      z-index: 2 !important;
-    }
-
-    table.pdf-paged-table tfoot,
-    table.pdf-paged-table tfoot tr,
-    table.pdf-paged-table tfoot td,
-    footer.pdf-running-footer {
-      background-color: #ffffff !important;
-      position: relative !important;
-      z-index: 2 !important;
-    }
-
-    /* Section header bar mask */
-    .pdf-section-header {
-      position: relative !important;
-      z-index: 2 !important;
-    }
-
-    /* Table Paged Headers & Footers */
-    table.pdf-paged-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    table.pdf-paged-table thead {
-      display: table-header-group !important;
-    }
-
-    table.pdf-paged-table tfoot {
-      display: table-footer-group !important;
-    }
-
-    table.pdf-paged-table tbody tr.pdf-question-row {
-      page-break-inside: avoid !important;
-      break-inside: avoid !important;
+      page-break-before: always !important;
+      break-before: page !important;
     }
 
     /* Keep section header with its first question */
+    .pdf-section-header,
     .section-header-wrap {
       break-after: avoid !important;
       page-break-after: avoid !important;
+      position: relative !important;
+      z-index: 2 !important;
     }
 
     /* KaTeX print rules */
     .katex {
-      font-size: 1.05em !important;
+      font-size: 1.02em !important;
       text-rendering: auto !important;
     }
     .katex-display {
-      margin: 0.35em 0 !important;
+      margin: 0.25em 0 !important;
       overflow-x: hidden !important;
+    }
+
+    /* Print Images */
+    .pdf-question-card img,
+    .pdf-question-wrapper img {
+      max-width: 100% !important;
+      height: auto !important;
+      object-fit: contain !important;
     }
 
     /* Hide screen-only interactive toggles and site navigation during print */

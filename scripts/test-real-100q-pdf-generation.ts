@@ -133,11 +133,11 @@ async function runTest() {
   console.log('Parsed Page Count:', parsedPdf.total);
   console.log('Parsed Text Length:', pdfText.length, 'characters');
 
-  assert(parsedPdf.total > 0 && parsedPdf.total >= 40, '21. Generated PDF page count > 40 pages (actual: ' + parsedPdf.total + ')');
+  assert(parsedPdf.total > 0 && parsedPdf.total >= 25 && parsedPdf.total <= 45, '21. Generated PDF page count is compact and valid (actual: ' + parsedPdf.total + ')');
   assert(pdfText.includes('Q.01') && pdfText.includes('WZWT'), '22. Q1 text and question content verified');
   assert(pdfText.includes('Q.50') && pdfText.includes('Fundamental Rights'), '23. Q50 text and question content verified');
   assert(pdfText.includes('Q.100') && pdfText.includes('Rearrange'), '24. Q100 text and question content verified');
-  assert(pdfText.includes('Taiyari Book'), '25. Taiyari Book branding verified in compiled PDF');
+  assert(pdfText.includes('Taiyari') && (pdfText.includes('Taiyari Book') || pdfText.includes('TaiyariBook')), '25. TaiyariBook branding verified in compiled PDF');
 
   // 7. Test Storage Upload
   console.log('\n--- Step 7: Supabase Storage Upload ---');

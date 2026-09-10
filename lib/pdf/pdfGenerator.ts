@@ -2,8 +2,19 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 
+import { getEmbeddedLogoDataUri, getPdfHeaderTemplate, getPdfFooterTemplate } from './htmlBuilder';
+
 export interface PdfGenerationOptions {
   timeoutMs?: number;
+  displayHeaderFooter?: boolean;
+  headerTemplate?: string;
+  footerTemplate?: string;
+  meta?: {
+    examName?: string;
+    tier?: string;
+    year?: number | string;
+    shift?: string;
+  };
 }
 
 export interface ChromiumLaunchConfig {
@@ -182,7 +193,7 @@ export async function generatePdfFromHtml(
   htmlContent: string,
   options: PdfGenerationOptions = {}
 ): Promise<Buffer> {
-  const { timeoutMs = 60000 } = options;
+  const { timeoutMs = 60000, displayHeaderFooter = true } = options;
   const config = await getChromiumLaunchConfig();
 
   const puppeteerModule = await import('puppeteer-core');
@@ -215,16 +226,38 @@ export async function generatePdfFromHtml(
       // Non-blocking if fonts.ready is unsupported in specific test mock
     }
 
-    // Generate commercial-grade A4 PDF buffer
+    // Build Header/Footer templates
+    let headerTemplate = options.headerTemplate;
+    let footerTemplate = options.footerTemplate;
+
+    if (!headerTemplate && displayHeaderFooter) {
+      let meta = options.meta;
+      if (!meta) {
+        // Extract title from HTML title tag if available
+        const titleMatch = htmlContent.match(/<title>([^<]+)<\/title>/i);
+        const titleText = titleMatch ? titleMatch[1].split('—')[0].trim() : 'Previous Year Paper';
+        meta = { examName: titleText };
+      }
+      headerTemplate = getPdfHeaderTemplate(meta);
+    }
+
+    if (!footerTemplate && displayHeaderFooter) {
+      footerTemplate = getPdfFooterTemplate();
+    }
+
+    // Generate commercial-grade A4 PDF buffer with native header/footer pagination
     const uint8Pdf = await page.pdf({
       format: 'A4',
       printBackground: true,
       preferCSSPageSize: true,
+      displayHeaderFooter: Boolean(displayHeaderFooter),
+      headerTemplate: headerTemplate || '<div></div>',
+      footerTemplate: footerTemplate || '<div></div>',
       margin: {
-        top: '0mm',
-        right: '0mm',
-        bottom: '0mm',
-        left: '0mm',
+        top: '16mm',
+        right: '12mm',
+        bottom: '14mm',
+        left: '12mm',
       },
       timeout: timeoutMs,
     });
