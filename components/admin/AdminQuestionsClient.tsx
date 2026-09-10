@@ -18,7 +18,8 @@ import {
   Upload, 
   Download, 
   FileSpreadsheet, 
-  AlertCircle, 
+  AlertCircle,
+  AlertTriangle,
   Eye, 
   Filter, 
   Check, 
@@ -53,7 +54,7 @@ export default function AdminQuestionsClient() {
   const searchParams = useSearchParams();
 
   // URL Query Parameters
-  const examParam = searchParams.get('exam') || '';
+  const examParam = searchParams.get('exam') || searchParams.get('examId') || '';
   const subjectParam = searchParams.get('subject') || searchParams.get('section') || '';
   const topicParam = searchParams.get('topic') || '';
   const modeParam = searchParams.get('mode') || ''; // 'unclassified' | ''
@@ -79,6 +80,19 @@ export default function AdminQuestionsClient() {
   // Notifications
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // Dependency Warning State (Checking Container References)
+  const [dependencyModalOpen, setDependencyModalOpen] = useState(false);
+  const [dependencyTargetIds, setDependencyTargetIds] = useState<string[]>([]);
+  const [dependencyData, setDependencyData] = useState<{
+    questionId: string;
+    adminCode?: string;
+    publishedMockTests: { id: string; title: string }[];
+    publishedPracticeSets: { id: string; title: string }[];
+    publishedPyqPaper: { id: string; title: string; slug: string } | null;
+  }[]>([]);
+  const [checkingDependencies, setCheckingDependencies] = useState(false);
+  const [isActionProcessing, setIsActionProcessing] = useState(false);
 
   // Filters & Pagination
   const [searchQuery, setSearchQuery] = useState('');
@@ -397,20 +411,117 @@ export default function AdminQuestionsClient() {
     }
   };
 
-  const handleDeleteQuestion = async (id: string) => {
-    if (!confirm('Are you sure you want to archive this question? (Historical student attempts and test answers will be preserved)')) return;
+  const executeArchiveQuestions = async (ids: string[]) => {
+    const { error } = await supabase
+      .from('questions')
+      .update({ status: 'archived', updated_at: new Date().toISOString() })
+      .in('id', ids);
+    if (error) throw error;
+
+    showNotification(`Archived ${ids.length} question(s). Historical student attempts preserved.`);
+    setQuestions((prev) => prev.filter((q) => !ids.includes(q.id)));
+    setSelectedQuestionIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  };
+
+  const initiateDeleteQuestions = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setCheckingDependencies(true);
     try {
-      const { error } = await supabase.from('questions').update({ status: 'archived', updated_at: new Date().toISOString() }).eq('id', id);
-      if (error) throw error;
-      showNotification('Question archived. Historical student attempts preserved.');
-      setQuestions((prev) => prev.filter((q) => q.id !== id));
-      setSelectedQuestionIds((prev) => {
-        const next = new Set(prev);
-        next.delete(id);
-        return next;
+      const res = await fetch('/api/admin/questions/dependencies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionIds: ids }),
       });
+      const data = await res.json();
+      if (data.success && data.hasPublishedDependencies) {
+        // Collect dependency info
+        const depList: {
+          questionId: string;
+          adminCode?: string;
+          publishedMockTests: { id: string; title: string }[];
+          publishedPracticeSets: { id: string; title: string }[];
+          publishedPyqPaper: { id: string; title: string; slug: string } | null;
+        }[] = [];
+
+        for (const id of ids) {
+          const d = data.dependencies[id];
+          if (d && d.hasPublishedDependencies) {
+            const q = questions.find((item) => item.id === id);
+            depList.push({
+              questionId: id,
+              adminCode: q?.admin_code,
+              publishedMockTests: d.publishedMockTests,
+              publishedPracticeSets: d.publishedPracticeSets,
+              publishedPyqPaper: d.publishedPyqPaper,
+            });
+          }
+        }
+        setDependencyTargetIds(ids);
+        setDependencyData(depList);
+        setDependencyModalOpen(true);
+        return;
+      }
+
+      // No published dependencies: standard confirmation
+      if (ids.length === 1) {
+        if (!confirm('Are you sure you want to archive this question? (Historical student attempts and test answers will be preserved)')) return;
+      } else {
+        if (!confirm(`Are you sure you want to archive ${ids.length} questions? (Historical student attempts and test answers will be preserved)`)) return;
+      }
+
+      await executeArchiveQuestions(ids);
     } catch (err: any) {
-      showNotification(err.message || 'Failed to archive question', true);
+      console.error('Error checking dependencies:', err);
+      if (confirm(`Archive ${ids.length} question(s)?`)) {
+        await executeArchiveQuestions(ids);
+      }
+    } finally {
+      setCheckingDependencies(false);
+    }
+  };
+
+  const handleDeleteQuestion = async (id: string) => {
+    await initiateDeleteQuestions([id]);
+  };
+
+  const handleRemoveFromContainersOnly = async () => {
+    setIsActionProcessing(true);
+    try {
+      const ids = dependencyTargetIds;
+      // 1. Delete from mock_test_questions
+      await supabase.from('mock_test_questions').delete().in('question_id', ids);
+      // 2. Delete from practice_set_questions
+      await supabase.from('practice_set_questions').delete().in('question_id', ids);
+      // 3. Unlink from pyq_paper_id
+      await supabase.from('questions').update({ pyq_paper_id: null, updated_at: new Date().toISOString() }).in('id', ids);
+
+      showNotification(`Removed ${ids.length} question(s) from published containers. Canonical questions remain preserved in Question Bank.`);
+      setDependencyModalOpen(false);
+      setDependencyTargetIds([]);
+      setDependencyData([]);
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to remove questions from containers', true);
+    } finally {
+      setIsActionProcessing(false);
+    }
+  };
+
+  const handleArchiveAcrossAllContainers = async () => {
+    setIsActionProcessing(true);
+    try {
+      const ids = dependencyTargetIds;
+      await executeArchiveQuestions(ids);
+      setDependencyModalOpen(false);
+      setDependencyTargetIds([]);
+      setDependencyData([]);
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to archive questions', true);
+    } finally {
+      setIsActionProcessing(false);
     }
   };
 
@@ -487,7 +598,8 @@ export default function AdminQuestionsClient() {
         negative_marks: 0.5,
       }));
 
-      await supabase.from('mock_test_questions').upsert(linkages);
+      const { error: bulkErr } = await supabase.from('mock_test_questions').upsert(linkages);
+      if (bulkErr) throw bulkErr;
       showNotification(`Added ${selectedList.length} questions to mock test!`);
       setIsBulkAddToTestModalOpen(false);
       setSelectedQuestionIds(new Set());
@@ -576,19 +688,8 @@ export default function AdminQuestionsClient() {
   };
 
   const handleExecuteBulkDelete = async () => {
-    const count = selectedQuestionIds.size;
-    if (!confirm(`Are you sure you want to archive ${count} questions? (Historical student attempts and test answers will be preserved)`)) return;
-    try {
-      const ids = Array.from(selectedQuestionIds);
-      const { error } = await supabase.from('questions').update({ status: 'archived', updated_at: new Date().toISOString() }).in('id', ids);
-      if (error) throw error;
-
-      showNotification(`Archived ${count} questions. Historical student attempts preserved.`);
-      setQuestions((prev) => prev.filter((q) => !selectedQuestionIds.has(q.id)));
-      setSelectedQuestionIds(new Set());
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to archive questions', true);
-    }
+    const ids = Array.from(selectedQuestionIds);
+    await initiateDeleteQuestions(ids);
   };
 
   const handleExportSelected = (type: 'csv' | 'json') => {
@@ -1381,6 +1482,103 @@ export default function AdminQuestionsClient() {
           contextSection={activeSection || undefined}
           contextTopic={activeTopic || undefined}
         />
+      )}
+
+      {/* --- PUBLISHED CONTAINER DEPENDENCY WARNING MODAL --- */}
+      {dependencyModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 my-8 animate-in fade-in zoom-in-95">
+
+            <div className="flex items-start space-x-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                  Published Container Dependency Detected
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <span className="font-bold text-amber-700">{dependencyData.length}</span> question(s) are actively referenced by published mock tests, practice sets, or PYQ papers.
+                </p>
+              </div>
+            </div>
+
+            {/* Dependency list */}
+            <div className="max-h-60 overflow-y-auto space-y-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              {dependencyData.map((d) => (
+                <div key={d.questionId} className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                    <span className="font-mono text-blue-700">{d.adminCode || d.questionId.slice(0, 8)}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">
+                      Active In Live Containers
+                    </span>
+                  </div>
+
+                  <div className="space-y-1 text-[11px] text-slate-600">
+                    {d.publishedMockTests.length > 0 && (
+                      <div className="flex items-center space-x-1">
+                        <span className="font-bold text-purple-700">Mock Tests:</span>
+                        <span className="truncate">{d.publishedMockTests.map((m) => m.title).join(', ')}</span>
+                      </div>
+                    )}
+                    {d.publishedPracticeSets.length > 0 && (
+                      <div className="flex items-center space-x-1">
+                        <span className="font-bold text-indigo-700">Practice Sets:</span>
+                        <span className="truncate">{d.publishedPracticeSets.map((p) => p.title).join(', ')}</span>
+                      </div>
+                    )}
+                    {d.publishedPyqPaper && (
+                      <div className="flex items-center space-x-1">
+                        <span className="font-bold text-amber-700">PYQ Paper:</span>
+                        <span className="truncate">{d.publishedPyqPaper.title}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Archiving canonical questions immediately withdraws them across all student assessments. How would you like to proceed?
+            </p>
+
+            {/* Action Choices */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={isActionProcessing}
+                onClick={handleRemoveFromContainersOnly}
+                className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs shadow-xs transition-all flex items-center justify-between"
+              >
+                <span>Option A: Remove from Containers Only (Keep in Bank)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                disabled={isActionProcessing}
+                onClick={handleArchiveAcrossAllContainers}
+                className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition-all flex items-center justify-between"
+              >
+                <span>Option B: Archive Canonical Question Everywhere</span>
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDependencyModalOpen(false);
+                  setDependencyTargetIds([]);
+                  setDependencyData([]);
+                }}
+                className="w-full py-2 text-center text-xs font-bold text-slate-500 hover:text-slate-800"
+              >
+                Cancel Action
+              </button>
+            </div>
+
+          </div>
+        </div>
       )}
 
     </div>

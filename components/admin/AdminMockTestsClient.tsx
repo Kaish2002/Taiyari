@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   Clock, 
   Plus, 
@@ -58,6 +59,10 @@ interface SelectedQuestionEntry {
 }
 
 export default function AdminMockTestsClient() {
+  const searchParams = useSearchParams();
+  const examParam = searchParams.get('examId') || searchParams.get('exam') || '';
+  const createParam = searchParams.get('create') || searchParams.get('new') || '';
+
   const [mockTests, setMockTests] = useState<MockTest[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
@@ -72,12 +77,12 @@ export default function AdminMockTestsClient() {
 
   // Filter & Search
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterExam, setFilterExam] = useState('all');
+  const [filterExam, setFilterExam] = useState(examParam || 'all');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
 
   // Test Modal
-  const [isTestModalOpen, setIsTestModalOpen] = useState(false);
+  const [isTestModalOpen, setIsTestModalOpen] = useState(createParam === 'true');
   const [editingTest, setEditingTest] = useState<MockTest | null>(null);
 
   // Universal Importer Modal (Upload Complete Mock Test)
@@ -98,7 +103,7 @@ export default function AdminMockTestsClient() {
   // Form State (Exam-first)
   const [formTitle, setFormTitle] = useState('');
   const [formSlug, setFormSlug] = useState('');
-  const [formExamId, setFormExamId] = useState('');
+  const [formExamId, setFormExamId] = useState(examParam || '');
   const [formDescription, setFormDescription] = useState('');
   const [formDuration, setFormDuration] = useState(60);
   const [formTotalMarks, setFormTotalMarks] = useState(200);
@@ -523,7 +528,8 @@ export default function AdminMockTestsClient() {
           marks: tq.marks,
           negative_marks: tq.negative_marks,
         }));
-        await supabase.from('mock_test_questions').insert(linkages);
+        const { error: dupErr } = await supabase.from('mock_test_questions').insert(linkages);
+        if (dupErr) throw dupErr;
       }
 
       showNotification(`Duplicated as "${newTitle}"!`);
