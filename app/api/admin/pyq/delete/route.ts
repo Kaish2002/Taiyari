@@ -49,43 +49,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Strict Safety Guard: Never delete an already-published paper via the ingestion removal action
-    if (job.status === 'published') {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            'Cannot remove an ingestion job that has already been published. The published paper and live candidate questions must be managed or archived via the PYQ Papers management console.',
-          code: 'JOB_ALREADY_PUBLISHED',
-        },
-        { status: 409, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // 5. Secondary Safety Guard: Verify no live pyq_papers record references this job or its PDF
-    const { data: linkedPaper } = await supabase
+    // 4. Check for linked published paper to ensure we preserve its official assets
+    const { data: linkedPapers } = await supabase
       .from('pyq_papers')
-      .select('id, slug')
-      .or(`id.eq.${jobId},pdf_storage_path.eq.${job.pdf_storage_path}`)
-      .maybeSingle();
+      .select('id, title, slug, pdf_storage_path, storage_bucket, total_questions')
+      .or(`id.eq.${jobId},pdf_storage_path.eq.${job.pdf_storage_path || 'none'}`);
 
-    if (linkedPaper) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Cannot remove file: Associated with active published PYQ paper "${linkedPaper.slug}".`,
-          code: 'ASSOCIATED_WITH_ACTIVE_PAPER',
-        },
-        { status: 409, headers: { 'Content-Type': 'application/json' } }
-      );
-    }
+    const linkedPaper = linkedPapers && linkedPapers.length > 0 ? linkedPapers[0] : null;
+    const isPublished = job.status === 'published' || Boolean(linkedPaper);
 
-    // 6. Clean up Storage files safely
+    // 5. Clean up Storage files safely (NEVER delete the published paper's generated PDF)
     const bucket = job.storage_bucket || 'documents';
     const pathsToDelete: string[] = [];
 
+    // Only delete storage file if it is NOT the official published paper PDF
     if (job.pdf_storage_path && job.pdf_storage_path.trim() !== '') {
-      pathsToDelete.push(job.pdf_storage_path);
+      const isOfficialPdf = linkedPaper && linkedPaper.pdf_storage_path === job.pdf_storage_path;
+      if (!isOfficialPdf) {
+        pathsToDelete.push(job.pdf_storage_path);
+      } else {
+        console.log(`[RemoveJobFile] Preserving official solved PDF at ${job.pdf_storage_path} for published paper ${linkedPaper.slug}.`);
+      }
     }
 
     if (pathsToDelete.length > 0) {
@@ -102,7 +86,7 @@ export async function POST(req: NextRequest) {
             { status: 502, headers: { 'Content-Type': 'application/json' } }
           );
         }
-        console.log(`[RemoveJobFile] Successfully removed storage files for job ${jobId}:`, pathsToDelete);
+        console.log(`[RemoveJobFile] Successfully removed source storage file for job ${jobId}:`, pathsToDelete);
       } catch (storageException: any) {
         console.error(`[RemoveJobFile] Storage exception during file removal for job ${jobId}:`, storageException.message);
         return NextResponse.json(
@@ -116,7 +100,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 7. Delete the processing job record
+    // 6. Delete the processing job record only (preserves pyq_papers, questions, options, codes, images, and PDFs)
     const { error: deleteErr } = await supabase
       .from('pyq_processing_jobs')
       .delete()
@@ -133,13 +117,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log(`[RemoveJobFile] Successfully deleted processing job ${jobId} (${job.pdf_filename}).`);
+    console.log(`[RemoveJobFile] Successfully deleted processing job ${jobId} (${job.pdf_filename}). Published paper preserved: ${isPublished}`);
 
     return NextResponse.json(
       {
         success: true,
-        message: `Successfully removed file "${job.pdf_filename}" and all associated review data.`,
+        message: isPublished
+          ? `Source document and ingestion record removed. Published paper "${linkedPaper?.slug || job.pdf_filename}" and all questions remain active.`
+          : `Successfully removed file "${job.pdf_filename}" and all associated review data.`,
         deletedJobId: jobId,
+        isPublished,
+        preservedPaper: linkedPaper
+          ? {
+              id: linkedPaper.id,
+              slug: linkedPaper.slug,
+              totalQuestions: linkedPaper.total_questions,
+              pdfAttached: Boolean(linkedPaper.pdf_storage_path),
+            }
+          : null,
       },
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );

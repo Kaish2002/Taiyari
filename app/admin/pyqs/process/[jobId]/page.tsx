@@ -112,6 +112,11 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
   };
 
   const handleRunAiExtraction = async () => {
+    if (!rawText && (!job?.raw_extracted_text || job.raw_extracted_text.trim() === '')) {
+      alert('Cannot re-run AI extraction: source document text is not available. Please upload a new document if you wish to run extraction again.');
+      return;
+    }
+
     setProcessing(true);
     try {
       const res = await fetch('/api/admin/pyq/extract', {
@@ -314,8 +319,13 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
           <button
             type="button"
             onClick={handleRunAiExtraction}
-            disabled={processing}
-            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+            disabled={processing || (!rawText && !job.raw_extracted_text)}
+            title={
+              !rawText && !job.raw_extracted_text
+                ? 'Source document is not available'
+                : 'Re-run AI Structuring on source document'
+            }
+            className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
           >
             <RefreshCw className={`w-4 h-4 text-brand-600 ${processing ? 'animate-spin' : ''}`} />
             <span>{processing ? 'Extracting...' : questions.length === 0 ? 'Start AI Extraction' : 'Re-run AI Structuring'}</span>
@@ -334,12 +344,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
           <button
             type="button"
             onClick={() => setIsDeleteModalOpen(true)}
-            disabled={deleting || job.status === 'published'}
-            title={
-              job.status === 'published'
-                ? 'Published paper jobs cannot be removed directly from the ingestion queue.'
-                : 'Remove this file and all associated review data'
-            }
+            disabled={deleting}
+            title="Remove source document and ingestion record"
             className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 disabled:opacity-40 text-rose-700 font-bold text-xs flex items-center space-x-1.5 transition-all"
           >
             <Trash2 className="w-3.5 h-3.5 text-rose-600" />
@@ -471,27 +477,33 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="space-y-2">
-              <h3 className="text-lg font-black text-slate-900">Remove this file?</h3>
+              <h3 className="text-lg font-black text-slate-900">Remove source file?</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                This will permanently delete the uploaded source document and all associated in-progress review data:
+                This removes the uploaded source document/ingestion record. Your published questions and generated solved PDF will remain available.
               </p>
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs space-y-1.5 font-medium text-slate-700">
                 <div className="flex items-center space-x-2">
-                  <span className="text-slate-400 font-bold">File:</span>
+                  <span className="text-slate-400 font-bold">Source File:</span>
                   <span className="font-bold text-slate-900 truncate">{job.pdf_filename}</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-slate-400 font-bold">Session:</span>
+                  <span className="text-slate-400 font-bold">Exam Session:</span>
                   <span>{job.year} • {job.tier} • {job.shift}</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-slate-400 font-bold">In Review:</span>
-                  <span>{questions.length} extracted questions</span>
+                  <span className="text-slate-400 font-bold">Paper Status:</span>
+                  <span className="font-bold text-slate-900 capitalize">{job.status.replace('_', ' ')}</span>
                 </div>
               </div>
-              <p className="text-[11px] text-rose-600 font-medium pt-1">
-                ⚠️ This action cannot be undone. Storage files and processing records will be permanently removed.
-              </p>
+              <div className="p-3 rounded-xl bg-emerald-50/90 border border-emerald-200 text-[11px] text-emerald-900 space-y-1">
+                <div className="font-extrabold flex items-center space-x-1.5 text-emerald-800">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Preservation Guarantee:</span>
+                </div>
+                <p className="text-emerald-700 leading-normal">
+                  All {questions.length} published questions, A/B codes, options, solutions, and generated solved PDF booklets remain preserved in the official catalog.
+                </p>
+              </div>
             </div>
 
             <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
@@ -517,7 +529,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
                 ) : (
                   <>
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove File</span>
+                    <span>Remove Source File</span>
                   </>
                 )}
               </button>
