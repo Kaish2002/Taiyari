@@ -87,6 +87,31 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const isDownloadMode = searchParams.get('download') === 'true' || searchParams.get('action') === 'download';
+
+    if (isDownloadMode) {
+      const { data: fileBlob, error: downloadErr } = await supabase.storage
+        .from(storageBucket)
+        .download(storagePath);
+
+      if (!downloadErr && fileBlob) {
+        const arrayBuffer = await fileBlob.arrayBuffer();
+        let safeFilename = (filename || 'taiyaribook-solved-paper.pdf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+        if (!safeFilename.toLowerCase().endsWith('.pdf')) {
+          safeFilename = safeFilename.replace(/\.[a-zA-Z0-9]+$/, '') + '.pdf';
+        }
+        return new NextResponse(arrayBuffer, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `attachment; filename="${safeFilename}"`,
+            'Content-Length': String(arrayBuffer.byteLength),
+            'Cache-Control': 'no-cache',
+          },
+        });
+      }
+    }
+
     // 5. Generate signed URL (3600 seconds for admin review)
     const signedUrl = await generateSignedPdfUrl(storagePath, 3600, storageBucket);
 

@@ -381,15 +381,26 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
 
             <div className="flex items-center space-x-2 shrink-0">
               {hasSolvedPdf && (
-                <a
-                  href={pdfDownloadUrl || `/api/admin/pdf/download?jobId=${jobId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1 transition-all"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  <span>View PDF</span>
-                </a>
+                <>
+                  <a
+                    href={pdfDownloadUrl || `/api/admin/pdf/download?jobId=${jobId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1 transition-all"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>View PDF</span>
+                  </a>
+
+                  <a
+                    href={`/api/admin/pdf/download?jobId=${jobId}&download=true`}
+                    download
+                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs flex items-center space-x-1 transition-all shadow-xs"
+                  >
+                    <Download className="w-3 h-3 text-emerald-600" />
+                    <span>Download PDF</span>
+                  </a>
+                </>
               )}
 
               <button
