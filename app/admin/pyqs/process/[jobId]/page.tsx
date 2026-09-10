@@ -139,7 +139,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
     }
   };
 
-  const handlePublish = async () => {
+  const handlePublish = async (allowForcePublish = false, confirmReplacements = false) => {
     if (questions.length === 0) {
       alert('No structured questions available to publish.');
       return;
@@ -150,13 +150,34 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       const res = await fetch('/api/admin/pyq/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId, questions }),
+        body: JSON.stringify({ jobId, questions, allowForcePublish, confirmReplacements }),
       });
 
       const data = await safeParseApiResponse(res);
+
+      if (res.status === 422 && !allowForcePublish) {
+        const confirmForce = window.confirm(
+          `${data?.error || 'Validation warnings detected.'}\n\nDo you want to override and publish anyway?`
+        );
+        if (confirmForce) {
+          return handlePublish(true, true);
+        }
+        return;
+      }
+
+      if (data?.requiresConfirmation && !confirmReplacements) {
+        const confirmRepl = window.confirm(
+          `${data?.error || 'Re-publish review required.'}\n\nDo you want to confirm replacing questions and publishing?`
+        );
+        if (confirmRepl) {
+          return handlePublish(allowForcePublish, true);
+        }
+        return;
+      }
+
       if (!res.ok) throw new Error(data?.error || `Publish failed (HTTP ${res.status})`);
 
-      alert(`Published! ${data.insertedQuestions} questions committed to official paper.`);
+      alert(`Published! ${data.insertedQuestions ?? 0} questions inserted, ${data.updatedQuestions ?? 0} updated.`);
       router.push('/admin/pyqs');
     } catch (err: any) {
       alert(`Error: ${err.message}`);
