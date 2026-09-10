@@ -9,18 +9,23 @@ import {
   Image as ImageIcon, 
   Check, 
   HelpCircle,
-  AlertCircle
+  AlertCircle,
+  UploadCloud
 } from 'lucide-react';
 import { Question, Subject, Topic, Exam, QuestionOption, ExamSection, ExamTopic } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
+import { AdminMediaLibraryClient } from '@/components/admin/AdminMediaLibraryClient';
 import { getTaxonomyLineage } from '@/lib/taxonomy';
 
 interface QuestionEditorProps {
   isOpen: boolean;
   onClose: () => void;
   question?: Question | null;
-  onSave: (payload: any, options: { option_key: string; option_text: string }[]) => Promise<void>;
+  onSave: (
+    payload: any,
+    options: { option_key: string; option_text: string; option_text_hi?: string | null }[]
+  ) => Promise<void>;
   subjects: Subject[];
   topics: Topic[];
   exams: Exam[];
@@ -48,11 +53,13 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
   contextTopic,
 }) => {
   const [previewTab, setPreviewTab] = useState<'edit' | 'preview'>('edit');
+  const [activeLangTab, setActiveLangTab] = useState<'en' | 'hi'>('en');
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<'question' | 'explanation' | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showManualTaxonomy, setShowManualTaxonomy] = useState(false);
 
-  // Form Fields
+  // Form Fields - English
   const [formText, setFormText] = useState('');
   const [formImage, setFormImage] = useState('');
   const [formOptionA, setFormOptionA] = useState('');
@@ -62,6 +69,18 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
   const [formOptionE, setFormOptionE] = useState('');
   const [formCorrectOption, setFormCorrectOption] = useState<'A' | 'B' | 'C' | 'D' | 'E'>('A');
   const [formExplanation, setFormExplanation] = useState('');
+  const [formExplanationImage, setFormExplanationImage] = useState('');
+
+  // Form Fields - Hindi
+  const [formTextHi, setFormTextHi] = useState('');
+  const [formOptionAHi, setFormOptionAHi] = useState('');
+  const [formOptionBHi, setFormOptionBHi] = useState('');
+  const [formOptionCHi, setFormOptionCHi] = useState('');
+  const [formOptionDHi, setFormOptionDHi] = useState('');
+  const [formOptionEHi, setFormOptionEHi] = useState('');
+  const [formExplanationHi, setFormExplanationHi] = useState('');
+
+  // Taxonomy & Metadata
   const [formSubjectId, setFormSubjectId] = useState('');
   const [formTopicId, setFormTopicId] = useState('');
   const [formExamId, setFormExamId] = useState('');
@@ -83,6 +102,7 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
     setErrorMsg(null);
     if (question) {
       setFormText(question.question_text || '');
+      setFormTextHi(question.question_text_hi || '');
       setFormImage(question.question_image || '');
       
       const optA = question.options?.find((o) => o.option_key === 'A')?.option_text || '';
@@ -91,13 +111,29 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       const optD = question.options?.find((o) => o.option_key === 'D')?.option_text || '';
       const optE = question.options?.find((o) => o.option_key === 'E')?.option_text || '';
 
+      const optAHi = question.options?.find((o) => o.option_key === 'A')?.option_text_hi || '';
+      const optBHi = question.options?.find((o) => o.option_key === 'B')?.option_text_hi || '';
+      const optCHi = question.options?.find((o) => o.option_key === 'C')?.option_text_hi || '';
+      const optDHi = question.options?.find((o) => o.option_key === 'D')?.option_text_hi || '';
+      const optEHi = question.options?.find((o) => o.option_key === 'E')?.option_text_hi || '';
+
       setFormOptionA(optA);
       setFormOptionB(optB);
       setFormOptionC(optC);
       setFormOptionD(optD);
       setFormOptionE(optE);
+
+      setFormOptionAHi(optAHi);
+      setFormOptionBHi(optBHi);
+      setFormOptionCHi(optCHi);
+      setFormOptionDHi(optDHi);
+      setFormOptionEHi(optEHi);
+
       setFormCorrectOption(question.correct_option || 'A');
       setFormExplanation(question.explanation || '');
+      setFormExplanationHi(question.explanation_hi || '');
+      setFormExplanationImage(question.explanation_image_path || '');
+
       setFormSubjectId(question.subject_id || defaultSubjectId || subjects[0]?.id || '');
       setFormTopicId(question.topic_id || defaultTopicId || '');
       setFormDifficulty(question.difficulty || 'medium');
@@ -136,14 +172,22 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       }
     } else {
       setFormText('');
+      setFormTextHi('');
       setFormImage('');
+      setFormExplanation('');
+      setFormExplanationHi('');
+      setFormExplanationImage('');
       setFormOptionA('');
       setFormOptionB('');
       setFormOptionC('');
       setFormOptionD('');
       setFormOptionE('');
+      setFormOptionAHi('');
+      setFormOptionBHi('');
+      setFormOptionCHi('');
+      setFormOptionDHi('');
+      setFormOptionEHi('');
       setFormCorrectOption('A');
-      setFormExplanation('');
       setFormSubjectId(defaultSubjectId || subjects[0]?.id || '');
       setFormTopicId(defaultTopicId || '');
       setIsTaxonomyUnclassified(false);
@@ -198,16 +242,19 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
     setSaving(true);
     try {
       if (!formText.trim()) {
-        throw new Error('Please enter the question statement.');
+        throw new Error('Please enter the question statement in English.');
       }
       if (!formOptionA.trim() || !formOptionB.trim() || !formOptionC.trim() || !formOptionD.trim()) {
-        throw new Error('Please enter text for all 4 options (A, B, C, and D).');
+        throw new Error('Please enter text for all 4 options (A, B, C, and D) in English.');
       }
 
       const questionPayload: any = {
         question_text: formText.trim(),
+        question_text_hi: formTextHi.trim() || null,
         question_image: formImage.trim() || null,
         explanation: formExplanation.trim() || 'Official step-by-step verified solution.',
+        explanation_hi: formExplanationHi.trim() || null,
+        explanation_image_path: formExplanationImage.trim() || null,
         correct_option: formCorrectOption,
         difficulty: formDifficulty,
         section_id: formSectionId || null,
@@ -226,13 +273,13 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       };
 
       const optionsList = [
-        { option_key: 'A', option_text: formOptionA.trim() },
-        { option_key: 'B', option_text: formOptionB.trim() },
-        { option_key: 'C', option_text: formOptionC.trim() },
-        { option_key: 'D', option_text: formOptionD.trim() },
+        { option_key: 'A', option_text: formOptionA.trim(), option_text_hi: formOptionAHi.trim() || null },
+        { option_key: 'B', option_text: formOptionB.trim(), option_text_hi: formOptionBHi.trim() || null },
+        { option_key: 'C', option_text: formOptionC.trim(), option_text_hi: formOptionCHi.trim() || null },
+        { option_key: 'D', option_text: formOptionD.trim(), option_text_hi: formOptionDHi.trim() || null },
       ];
-      if (formOptionE.trim()) {
-        optionsList.push({ option_key: 'E', option_text: formOptionE.trim() });
+      if (formOptionE.trim() || formOptionEHi.trim()) {
+        optionsList.push({ option_key: 'E', option_text: formOptionE.trim(), option_text_hi: formOptionEHi.trim() || null });
       }
 
       await onSave(questionPayload, optionsList);
@@ -252,9 +299,16 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b pb-4">
           <div>
-            <h3 className="text-lg font-black text-slate-900">
-              {question ? 'Edit Question Details' : 'Add New Question to Bank'}
-            </h3>
+            <div className="flex items-center space-x-2">
+              <h3 className="text-lg font-black text-slate-900">
+                {question ? 'Edit Question Details' : 'Add New Question to Bank'}
+              </h3>
+              {question?.admin_code && (
+                <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-black border border-indigo-200">
+                  {question.admin_code}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500">
               KaTeX inline math supported using $x^2 + y^2 = r^2$ syntax.
             </p>
@@ -291,10 +345,19 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
         {previewTab === 'preview' ? (
           /* Live KaTeX Preview */
           <div className="space-y-4 p-5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
-            <div className="text-[10px] font-extrabold uppercase text-brand-700">Question Statement Preview</div>
+            <div className="text-[10px] font-extrabold uppercase text-brand-700">English Statement Preview</div>
             <div className="text-sm font-bold text-slate-900 leading-relaxed">
               <MathRenderer content={formText || 'Your question text will render here...'} />
             </div>
+
+            {formTextHi && (
+              <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs">
+                <div className="text-[10px] font-extrabold uppercase text-teal-700 mb-1">Hindi Statement Preview</div>
+                <div className="text-sm font-medium text-teal-950 leading-relaxed">
+                  <MathRenderer content={formTextHi} />
+                </div>
+              </div>
+            )}
 
             {formImage && (
               <div className="max-w-xs rounded-xl overflow-hidden border border-slate-200">
@@ -305,16 +368,24 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
               {['A', 'B', 'C', 'D'].map((key) => {
                 const optText = key === 'A' ? formOptionA : key === 'B' ? formOptionB : key === 'C' ? formOptionC : formOptionD;
+                const optTextHi = key === 'A' ? formOptionAHi : key === 'B' ? formOptionBHi : key === 'C' ? formOptionCHi : formOptionDHi;
                 const isCorrect = formCorrectOption === key;
                 return (
                   <div
                     key={key}
-                    className={`p-3 rounded-xl border flex items-start space-x-2 ${
+                    className={`p-3 rounded-xl border flex flex-col space-y-1 ${
                       isCorrect ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-950' : 'bg-white text-slate-700'
                     }`}
                   >
-                    <span className="font-extrabold">{key}:</span>
-                    <div className="flex-1"><MathRenderer content={optText || `Option ${key}`} /></div>
+                    <div className="flex items-start space-x-2">
+                      <span className="font-extrabold">{key}:</span>
+                      <div className="flex-1"><MathRenderer content={optText || `Option ${key}`} /></div>
+                    </div>
+                    {optTextHi && (
+                      <div className="text-[11px] text-teal-800 font-normal pl-4">
+                        <MathRenderer content={optTextHi} />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -323,6 +394,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
             <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
               <span className="font-extrabold text-slate-900 block">Step-by-Step Solution:</span>
               <MathRenderer content={formExplanation || 'Detailed step-by-step solution note.'} />
+              {formExplanationHi && (
+                <div className="pt-2 border-t border-slate-100">
+                  <span className="font-bold text-teal-700 text-[10px] uppercase block mb-0.5">हिंदी हल:</span>
+                  <MathRenderer content={formExplanationHi} />
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -336,33 +413,91 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
               </div>
             )}
 
-            {/* Question Statement */}
-            <div>
-              <label className="block font-bold text-slate-700 uppercase mb-1">
-                Question Statement * (supports $math$)
-              </label>
-              <textarea
-                required
-                rows={3}
-                value={formText}
-                onChange={(e) => setFormText(e.target.value)}
-                placeholder="e.g. Find the roots of the quadratic equation $ax^2 + bx + c = 0$."
-                className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-brand-500"
-              />
+            {/* Language Selection Sub-Tabs */}
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveLangTab('en')}
+                  className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center space-x-1.5 ${
+                    activeLangTab === 'en'
+                      ? 'bg-brand-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  <span>🇬🇧 English (Primary)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveLangTab('hi')}
+                  className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center space-x-1.5 ${
+                    activeLangTab === 'hi'
+                      ? 'bg-teal-700 text-white shadow-xs'
+                      : 'bg-teal-50 text-teal-800 hover:bg-teal-100'
+                  }`}
+                >
+                  <span>🇮🇳 हिंदी (Hindi Translation)</span>
+                  {formTextHi && <span className="w-2 h-2 rounded-full bg-emerald-400"></span>}
+                </button>
+              </div>
+
+              <span className="text-[11px] font-medium text-slate-400 italic">
+                {activeLangTab === 'en' ? 'English content is mandatory' : 'Hindi fields are optional (fallback to English)'}
+              </span>
             </div>
 
-            {/* Diagram URL */}
+            {/* Question Statement Tabbed */}
+            {activeLangTab === 'en' ? (
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">
+                  Question Statement * (English — supports $math$)
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={formText}
+                  onChange={(e) => setFormText(e.target.value)}
+                  placeholder="e.g. Find the roots of the quadratic equation $ax^2 + bx + c = 0$."
+                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-brand-500"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block font-bold text-teal-800 uppercase mb-1">
+                  Question Statement (Hindi — हिंदी प्रश्न)
+                </label>
+                <textarea
+                  rows={3}
+                  value={formTextHi}
+                  onChange={(e) => setFormTextHi(e.target.value)}
+                  placeholder="उदा. द्विघात समीकरण $ax^2 + bx + c = 0$ के मूल ज्ञात कीजिए।"
+                  className="w-full p-3 rounded-xl border border-teal-200 bg-teal-50/40 text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+            )}
+
+            {/* Diagram URL with Media Library picker */}
             <div>
               <label className="block font-bold text-slate-700 uppercase mb-1">
                 Question Diagram URL (Optional)
               </label>
-              <input
-                type="url"
-                value={formImage}
-                onChange={(e) => setFormImage(e.target.value)}
-                placeholder="https://..."
-                className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50"
-              />
+              <div className="flex items-center space-x-2">
+                <input
+                  type="url"
+                  value={formImage}
+                  onChange={(e) => setFormImage(e.target.value)}
+                  placeholder="https://..."
+                  className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerTarget('question')}
+                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center space-x-1.5 border border-slate-300"
+                >
+                  <ImageIcon className="w-4 h-4 text-brand-600" />
+                  <span>Media Library</span>
+                </button>
+              </div>
             </div>
 
             {/* Exam Taxonomy Classification */}
@@ -427,66 +562,126 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
             {/* Options */}
             <div className="space-y-2 pt-1">
               <label className="block font-bold text-slate-700 uppercase">
-                Multiple Choice Options *
+                Multiple Choice Options {activeLangTab === 'en' ? '* (English)' : '(Hindi)'}
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <div className="flex items-center space-x-1.5 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">A</span>
-                    <span className="font-bold text-slate-600">Option A *</span>
+              {activeLangTab === 'en' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">A</span>
+                      <span className="font-bold text-slate-600">Option A *</span>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formOptionA}
+                      onChange={(e) => setFormOptionA(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={formOptionA}
-                    onChange={(e) => setFormOptionA(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                </div>
 
-                <div>
-                  <div className="flex items-center space-x-1.5 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">B</span>
-                    <span className="font-bold text-slate-600">Option B *</span>
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">B</span>
+                      <span className="font-bold text-slate-600">Option B *</span>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formOptionB}
+                      onChange={(e) => setFormOptionB(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={formOptionB}
-                    onChange={(e) => setFormOptionB(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                </div>
 
-                <div>
-                  <div className="flex items-center space-x-1.5 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">C</span>
-                    <span className="font-bold text-slate-600">Option C *</span>
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">C</span>
+                      <span className="font-bold text-slate-600">Option C *</span>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formOptionC}
+                      onChange={(e) => setFormOptionC(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={formOptionC}
-                    onChange={(e) => setFormOptionC(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
-                  />
-                </div>
 
-                <div>
-                  <div className="flex items-center space-x-1.5 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">D</span>
-                    <span className="font-bold text-slate-600">Option D *</span>
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-[10px]">D</span>
+                      <span className="font-bold text-slate-600">Option D *</span>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={formOptionD}
+                      onChange={(e) => setFormOptionD(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={formOptionD}
-                    onChange={(e) => setFormOptionD(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
-                  />
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-teal-200 text-teal-800 flex items-center justify-center font-bold text-[10px]">A</span>
+                      <span className="font-bold text-teal-800">विकल्प A (Option A Hindi)</span>
+                    </div>
+                    <input
+                      type="text"
+                      value={formOptionAHi}
+                      onChange={(e) => setFormOptionAHi(e.target.value)}
+                      placeholder="विकल्प A..."
+                      className="w-full p-2 rounded-xl border border-teal-200 bg-teal-50/30"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-teal-200 text-teal-800 flex items-center justify-center font-bold text-[10px]">B</span>
+                      <span className="font-bold text-teal-800">विकल्प B (Option B Hindi)</span>
+                    </div>
+                    <input
+                      type="text"
+                      value={formOptionBHi}
+                      onChange={(e) => setFormOptionBHi(e.target.value)}
+                      placeholder="विकल्प B..."
+                      className="w-full p-2 rounded-xl border border-teal-200 bg-teal-50/30"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-teal-200 text-teal-800 flex items-center justify-center font-bold text-[10px]">C</span>
+                      <span className="font-bold text-teal-800">विकल्प C (Option C Hindi)</span>
+                    </div>
+                    <input
+                      type="text"
+                      value={formOptionCHi}
+                      onChange={(e) => setFormOptionCHi(e.target.value)}
+                      placeholder="विकल्प C..."
+                      className="w-full p-2 rounded-xl border border-teal-200 bg-teal-50/30"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center space-x-1.5 mb-1">
+                      <span className="w-5 h-5 rounded-full bg-teal-200 text-teal-800 flex items-center justify-center font-bold text-[10px]">D</span>
+                      <span className="font-bold text-teal-800">विकल्प D (Option D Hindi)</span>
+                    </div>
+                    <input
+                      type="text"
+                      value={formOptionDHi}
+                      onChange={(e) => setFormOptionDHi(e.target.value)}
+                      placeholder="विकल्प D..."
+                      className="w-full p-2 rounded-xl border border-teal-200 bg-teal-50/30"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Correct Answer & Difficulty */}
@@ -533,19 +728,58 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
               </div>
             </div>
 
-            {/* Solution / Explanation */}
+            {/* Solution / Explanation Tabbed */}
+            {activeLangTab === 'en' ? (
+              <div>
+                <label className="block font-bold text-slate-700 uppercase mb-1">
+                  Detailed Solution & Explanation * (English)
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={formExplanation}
+                  onChange={(e) => setFormExplanation(e.target.value)}
+                  placeholder="Step-by-step logic, concepts, and formulas applied..."
+                  className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block font-bold text-teal-800 uppercase mb-1">
+                  Detailed Solution & Explanation (Hindi — विस्तृत हल)
+                </label>
+                <textarea
+                  rows={3}
+                  value={formExplanationHi}
+                  onChange={(e) => setFormExplanationHi(e.target.value)}
+                  placeholder="चरणबद्ध व्याख्या और सूत्र विश्लेषण..."
+                  className="w-full p-3 rounded-xl border border-teal-200 bg-teal-50/40"
+                />
+              </div>
+            )}
+
+            {/* Explanation Image URL */}
             <div>
               <label className="block font-bold text-slate-700 uppercase mb-1">
-                Detailed Solution & Explanation *
+                Explanation Image URL (Optional)
               </label>
-              <textarea
-                required
-                rows={3}
-                value={formExplanation}
-                onChange={(e) => setFormExplanation(e.target.value)}
-                placeholder="Step-by-step logic, concepts, and formulas applied..."
-                className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50"
-              />
+              <div className="flex items-center space-x-2">
+                <input
+                  type="url"
+                  value={formExplanationImage}
+                  onChange={(e) => setFormExplanationImage(e.target.value)}
+                  placeholder="https://... (Diagram for solution)"
+                  className="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerTarget('explanation')}
+                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0 flex items-center space-x-1.5 border border-slate-300"
+                >
+                  <ImageIcon className="w-4 h-4 text-brand-600" />
+                  <span>Media Library</span>
+                </button>
+              </div>
             </div>
 
             {/* Modal Actions */}
@@ -574,6 +808,38 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
             </div>
 
           </form>
+        )}
+
+        {/* Media Library Picker Modal */}
+        {mediaPickerTarget && (
+          <div className="fixed inset-0 z-60 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[85vh] overflow-y-auto p-6 relative shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b pb-3">
+                <h4 className="text-base font-black text-slate-900">
+                  Select {mediaPickerTarget === 'question' ? 'Question Diagram' : 'Explanation Image'} from Media Library
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerTarget(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <AdminMediaLibraryClient
+                isPickerMode={true}
+                onSelectAsset={(url) => {
+                  if (mediaPickerTarget === 'question') {
+                    setFormImage(url);
+                  } else {
+                    setFormExplanationImage(url);
+                  }
+                  setMediaPickerTarget(null);
+                }}
+                onClose={() => setMediaPickerTarget(null)}
+              />
+            </div>
+          </div>
         )}
 
       </div>

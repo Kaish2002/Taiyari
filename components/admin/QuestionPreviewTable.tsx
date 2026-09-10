@@ -339,32 +339,54 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
 
             <div className="space-y-3 text-xs">
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="font-extrabold uppercase text-slate-400 block mb-1">Question Statement:</span>
+                <span className="font-extrabold uppercase text-slate-400 block mb-1">Question Statement (English):</span>
                 <MathRenderer content={previewModalRow.question_text} />
               </div>
+
+              {previewModalRow.question_text_hi && (
+                <div className="p-4 rounded-2xl bg-teal-50/50 border border-teal-200">
+                  <span className="font-extrabold uppercase text-teal-700 block mb-1">Hindi Statement (हिंदी):</span>
+                  <MathRenderer content={previewModalRow.question_text_hi} />
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 {['A', 'B', 'C', 'D'].map((key) => {
                   const optText = key === 'A' ? previewModalRow.option_a : key === 'B' ? previewModalRow.option_b : key === 'C' ? previewModalRow.option_c : previewModalRow.option_d;
+                  const optTextHi = key === 'A' ? previewModalRow.option_a_hi : key === 'B' ? previewModalRow.option_b_hi : key === 'C' ? previewModalRow.option_c_hi : previewModalRow.option_d_hi;
                   const isCorrect = previewModalRow.correct_option === key;
                   return (
                     <div
                       key={key}
-                      className={`p-3 rounded-xl border flex items-start space-x-2 ${
+                      className={`p-3 rounded-xl border flex flex-col space-y-1 ${
                         isCorrect ? 'bg-emerald-50 border-emerald-300 font-bold text-emerald-950' : 'bg-slate-50 text-slate-700'
                       }`}
                     >
-                      <span className="font-black text-xs">{key}:</span>
-                      <div className="flex-1"><MathRenderer content={optText} /></div>
+                      <div className="flex items-start space-x-2">
+                        <span className="font-black text-xs">{key}:</span>
+                        <div className="flex-1"><MathRenderer content={optText} /></div>
+                      </div>
+                      {optTextHi && (
+                        <div className="text-[11px] text-teal-800 font-medium pl-4">
+                          <MathRenderer content={optTextHi} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
 
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="font-extrabold uppercase text-slate-400 block mb-1">Solution / Explanation:</span>
+                <span className="font-extrabold uppercase text-slate-400 block mb-1">Solution / Explanation (English):</span>
                 <MathRenderer content={previewModalRow.explanation} />
               </div>
+
+              {previewModalRow.explanation_hi && (
+                <div className="p-4 rounded-2xl bg-teal-50/50 border border-teal-200">
+                  <span className="font-extrabold uppercase text-teal-700 block mb-1">Hindi Solution (हिंदी हल):</span>
+                  <MathRenderer content={previewModalRow.explanation_hi} />
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end pt-2 border-t">

@@ -13,6 +13,7 @@ interface PyqPrintLayoutProps {
   date?: string;
   shift?: string;
   questions: ExtractedQuestionData[];
+  language?: 'en' | 'hi';
 }
 
 export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
@@ -22,6 +23,7 @@ export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
   date,
   shift = 'Shift 1',
   questions,
+  language = 'en',
 }) => {
   return (
     <div className="pyq-print-wrapper bg-white text-slate-900 font-sans">
@@ -84,13 +86,17 @@ export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
             key={q.question_number || idx + 1}
             questionNumber={q.question_number || idx + 1}
             questionText={q.question_text}
+            questionTextHi={q.question_text_hi}
             options={q.options}
+            optionsHi={q.options_hi}
             correctOption={q.correct_option}
             explanation={q.explanation}
+            explanationHi={q.explanation_hi}
             subject={q.subject}
             topic={q.topic}
             difficulty={q.difficulty}
             showSolutionDefault={true}
+            language={language}
           />
         ))}
       </main>

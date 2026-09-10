@@ -70,12 +70,43 @@ function PYQCatalogContent() {
         const [eRes, sRes, pRes] = await Promise.all([
           supabase.from('exams').select('*').eq('active', true),
           supabase.from('subjects').select('*').order('name', { ascending: true }),
-          supabase.from('pyq_papers').select('*, exam:exams(*)').order('year', { ascending: false }).order('download_count', { ascending: false }),
+          supabase
+            .from('pyq_papers')
+            .select(`
+              id,
+              exam_id,
+              sub_exam,
+              title,
+              slug,
+              year,
+              shift,
+              tier,
+              paper_type,
+              subject,
+              language,
+              pdf_storage_path,
+              pdf_url,
+              answer_key_url,
+              storage_bucket,
+              file_size_bytes,
+              has_answer_key,
+              is_verified,
+              question_count,
+              total_questions,
+              duration_minutes,
+              exam_date,
+              download_count,
+              source,
+              created_at,
+              exam:exams(*)
+            `)
+            .order('year', { ascending: false })
+            .order('download_count', { ascending: false }),
         ]);
 
         if (eRes.data) setExams(eRes.data);
         if (sRes.data) setSubjects(sRes.data);
-        if (pRes.data) setPyqPapers(pRes.data);
+        if (pRes.data) setPyqPapers(pRes.data as unknown as PYQPaper[]);
       } catch (err) {
         console.error('Error fetching PYQ catalog:', err);
       } finally {
@@ -198,7 +229,30 @@ function PYQCatalogContent() {
       try {
         let query = supabase
           .from('questions')
-          .select('*, section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), exam:exams(*), options:question_options(*)', { count: 'exact' })
+          .select(`
+            id,
+            question_number,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            year,
+            shift,
+            marks,
+            negative_marks,
+            is_pyq,
+            created_at,
+            section:exam_sections(id, name, slug, stage:exam_stages(id, name)),
+            exam_topic:exam_topics(id, name, slug),
+            subject:subjects(id, name, slug),
+            topic:topics(id, name, slug),
+            exam:exams(id, name, slug),
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `, { count: 'exact' })
           .eq('is_pyq', true);
 
         if (selectedFamily !== 'all') {

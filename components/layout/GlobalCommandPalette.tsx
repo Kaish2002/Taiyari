@@ -25,7 +25,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 
 export interface PaletteItem {
   id: string;
-  category: 'Quick Actions' | 'Exams' | 'Mock Tests' | 'Practice Sets' | 'Live Forms' | 'Current Affairs' | 'Study Material';
+  category: 'Quick Actions' | 'Exams' | 'Mock Tests' | 'Practice Sets' | 'Live Forms' | 'Current Affairs' | 'Study Material' | 'Admin Control Center';
   title: string;
   subtitle?: string;
   url: string;
@@ -44,6 +44,7 @@ export function GlobalCommandPalette() {
   const [activeIndex, setActiveIndex] = useState(0);
 
   // Dynamic Search Results
+  const [adminResults, setAdminResults] = useState<PaletteItem[]>([]);
   const [examResults, setExamResults] = useState<PaletteItem[]>([]);
   const [mockResults, setMockResults] = useState<PaletteItem[]>([]);
   const [practiceResults, setPracticeResults] = useState<PaletteItem[]>([]);
@@ -268,6 +269,51 @@ export function GlobalCommandPalette() {
           })));
         }
 
+        // Admin-only A-code and B-code instant lookup via secure server-side endpoint
+        let adminHits: PaletteItem[] = [];
+        if (isAdmin || isSuperAdmin) {
+          const isCodePattern = /^([AaBb])\s*(\d+)$/.test(q);
+          if (isCodePattern) {
+            try {
+              const res = await fetch(`/api/admin/lookup?q=${encodeURIComponent(q)}`);
+              if (res.ok) {
+                const { questions = [], papers = [] } = await res.json();
+
+                if (questions.length > 0) {
+                  adminHits = adminHits.concat(
+                    questions.map((item: any) => ({
+                      id: `admin-q-${item.id}`,
+                      category: 'Admin Control Center' as const,
+                      title: `Question [${item.admin_code}]`,
+                      subtitle: item.question_text ? item.question_text.substring(0, 75) + '...' : 'Open in Admin Question Bank',
+                      url: `/admin/questions?search=${encodeURIComponent(item.admin_code)}`,
+                      badge: 'A-Code',
+                      icon: ShieldCheck,
+                    }))
+                  );
+                }
+
+                if (papers.length > 0) {
+                  adminHits = adminHits.concat(
+                    papers.map((item: any) => ({
+                      id: `admin-b-${item.id}`,
+                      category: 'Admin Control Center' as const,
+                      title: `PYQ Paper [${item.admin_code}]: ${item.title || ''}`,
+                      subtitle: `${item.year || ''} ${item.shift || ''}`.trim() || 'Open in Admin PYQ Manager',
+                      url: `/admin/pyqs`,
+                      badge: 'B-Code',
+                      icon: ShieldCheck,
+                    }))
+                  );
+                }
+              }
+            } catch (lookupErr) {
+              console.warn('Admin lookup failed:', lookupErr);
+            }
+          }
+        }
+        setAdminResults(adminHits);
+
       } catch (err) {
         console.error('Error during global search:', err);
       } finally {
@@ -277,7 +323,7 @@ export function GlobalCommandPalette() {
 
     const debounceTimer = setTimeout(performSearch, 180);
     return () => clearTimeout(debounceTimer);
-  }, [query, isOpen]);
+  }, [query, isOpen, isAdmin, isSuperAdmin]);
 
   // Flattened results for continuous index navigation
   const flatResults = useMemo<PaletteItem[]>(() => {
@@ -286,6 +332,7 @@ export function GlobalCommandPalette() {
     }
 
     return [
+      ...adminResults,
       ...examResults,
       ...mockResults,
       ...practiceResults,
@@ -298,7 +345,7 @@ export function GlobalCommandPalette() {
         (qa.subtitle && qa.subtitle.toLowerCase().includes(query.toLowerCase()))
       ),
     ];
-  }, [query, quickActions, examResults, mockResults, practiceResults, liveFormResults, caResults, materialResults]);
+  }, [query, quickActions, adminResults, examResults, mockResults, practiceResults, liveFormResults, caResults, materialResults]);
 
   // Keyboard Navigation inside palette
   const handleKeyDown = (e: React.KeyboardEvent) => {

@@ -137,7 +137,29 @@ export default function StudentDashboardPage() {
         supabase.from('user_performance_summary').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('user_topic_mastery').select('*, topic:topics(id, name), subject:subjects(name)').eq('user_id', userId),
         supabase.from('question_attempts')
-          .select('*, question:questions(*, subject:subjects(*), topic:topics(*), exam:exams(*))')
+          .select(`
+            id,
+            user_id,
+            question_id,
+            selected_option,
+            is_correct,
+            time_spent_seconds,
+            created_at,
+            question:questions(
+              id,
+              question_number,
+              question_text,
+              question_text_hi,
+              question_image,
+              explanation,
+              explanation_hi,
+              correct_option,
+              difficulty,
+              subject:subjects(id, name, slug),
+              topic:topics(id, name, slug),
+              exam:exams(id, name, slug)
+            )
+          `)
           .eq('user_id', userId)
           .eq('is_correct', false)
           .order('created_at', { ascending: false })

@@ -279,22 +279,14 @@ export default function AdminQuestionsClient() {
     setCurrentPage(1);
 
     try {
-      let query = supabase
-        .from('questions')
-        .select(
-          '*, options:question_options(*), exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*)'
-        )
-        .order('created_at', { ascending: false });
-
+      const params = new URLSearchParams();
       if (isUnclassifiedMode) {
-        query = query.or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
+        params.set('unclassified', 'true');
       } else if (targetExam && targetSection) {
-        query = query.eq('exam_id', targetExam.id);
-
+        params.set('examId', targetExam.id);
+        params.set('sectionId', targetSection.id);
         if (targetTopic) {
-          query = query.eq('exam_topic_id', targetTopic.id);
-        } else {
-          query = query.eq('section_id', targetSection.id);
+          params.set('topicId', targetTopic.id);
         }
       } else {
         setQuestions([]);
@@ -302,8 +294,12 @@ export default function AdminQuestionsClient() {
         return;
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      const res = await fetch(`/api/admin/questions?${params.toString()}`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || 'Failed to query questions');
+      }
+      const { questions: data } = await res.json();
       setQuestions(data || []);
     } catch (err: any) {
       console.error('Failed to load questions:', err);
@@ -355,9 +351,16 @@ export default function AdminQuestionsClient() {
   };
 
   // Save / Update Single Question via QuestionEditor
-  const handleSaveQuestion = async (payload: any, options: { option_key: string; option_text: string }[]) => {
+  const handleSaveQuestion = async (
+    payload: any,
+    options: { option_key: string; option_text: string; option_text_hi?: string | null }[]
+  ) => {
     try {
       let qId = editingQuestion?.id;
+
+      // Immutability protection: Never allow client payload to touch admin_code or id
+      delete payload.admin_code;
+      delete payload.id;
 
       if (editingQuestion) {
         const { error: qErr } = await supabase.from('questions').update(payload).eq('id', editingQuestion.id);
@@ -365,7 +368,7 @@ export default function AdminQuestionsClient() {
 
         await supabase.from('question_options').delete().eq('question_id', editingQuestion.id);
       } else {
-        const { data: newQ, error: qErr } = await supabase.from('questions').insert(payload).select().single();
+        const { data: newQ, error: qErr } = await supabase.from('questions').insert(payload).select('id').single();
         if (qErr) throw qErr;
         qId = newQ.id;
       }
@@ -375,6 +378,7 @@ export default function AdminQuestionsClient() {
           question_id: qId,
           option_key: o.option_key,
           option_text: o.option_text,
+          option_text_hi: o.option_text_hi || null,
         }));
         const { error: optErr } = await supabase.from('question_options').insert(opts);
         if (optErr) throw optErr;
@@ -394,11 +398,11 @@ export default function AdminQuestionsClient() {
   };
 
   const handleDeleteQuestion = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this question?')) return;
+    if (!confirm('Are you sure you want to archive this question? (Historical student attempts and test answers will be preserved)')) return;
     try {
-      const { error } = await supabase.from('questions').delete().eq('id', id);
+      const { error } = await supabase.from('questions').update({ status: 'archived', updated_at: new Date().toISOString() }).eq('id', id);
       if (error) throw error;
-      showNotification('Question deleted.');
+      showNotification('Question archived. Historical student attempts preserved.');
       setQuestions((prev) => prev.filter((q) => q.id !== id));
       setSelectedQuestionIds((prev) => {
         const next = new Set(prev);
@@ -406,7 +410,7 @@ export default function AdminQuestionsClient() {
         return next;
       });
     } catch (err: any) {
-      showNotification(err.message || 'Failed to delete question', true);
+      showNotification(err.message || 'Failed to archive question', true);
     }
   };
 
@@ -427,8 +431,11 @@ export default function AdminQuestionsClient() {
       const matchPyq = filterPyq === 'all' || (filterPyq === 'pyq' ? q.is_pyq : !q.is_pyq);
       const matchSearch =
         searchQuery === '' ||
+        q.admin_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation?.toLowerCase().includes(searchQuery.toLowerCase());
+        q.question_text_hi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        q.explanation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        q.explanation_hi?.toLowerCase().includes(searchQuery.toLowerCase());
       return matchDiff && matchPyq && matchSearch;
     });
   }, [questions, filterDifficulty, filterPyq, searchQuery]);
@@ -570,17 +577,17 @@ export default function AdminQuestionsClient() {
 
   const handleExecuteBulkDelete = async () => {
     const count = selectedQuestionIds.size;
-    if (!confirm(`Are you sure you want to permanently delete ${count} questions and their options?`)) return;
+    if (!confirm(`Are you sure you want to archive ${count} questions? (Historical student attempts and test answers will be preserved)`)) return;
     try {
       const ids = Array.from(selectedQuestionIds);
-      const { error } = await supabase.from('questions').delete().in('id', ids);
+      const { error } = await supabase.from('questions').update({ status: 'archived', updated_at: new Date().toISOString() }).in('id', ids);
       if (error) throw error;
 
-      showNotification(`Permanently deleted ${count} questions.`);
+      showNotification(`Archived ${count} questions. Historical student attempts preserved.`);
       setQuestions((prev) => prev.filter((q) => !selectedQuestionIds.has(q.id)));
       setSelectedQuestionIds(new Set());
     } catch (err: any) {
-      showNotification(err.message || 'Failed to delete questions', true);
+      showNotification(err.message || 'Failed to archive questions', true);
     }
   };
 
@@ -898,6 +905,41 @@ export default function AdminQuestionsClient() {
                           className="rounded text-brand-600 mr-1"
                         />
 
+                        {q.admin_code && (
+                          <span className="font-mono font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md text-[11px] shrink-0">
+                            {q.admin_code}
+                          </span>
+                        )}
+
+                        {(() => {
+                          const hasQTextHi = Boolean(q.question_text_hi?.trim());
+                          const hasExplHi = Boolean(q.explanation_hi?.trim());
+                          const opts = q.options || [];
+                          const hasOpts = opts.length > 0;
+                          const allOptsHi = hasOpts && opts.every((opt: any) => Boolean(opt.option_text_hi?.trim()));
+                          const someOptsHi = opts.some((opt: any) => Boolean(opt.option_text_hi?.trim()));
+
+                          if (hasQTextHi && allOptsHi && hasExplHi) {
+                            return (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0" title="Question text, all options, and explanation are translated">
+                                Fully Bilingual
+                              </span>
+                            );
+                          }
+                          if (hasQTextHi || hasExplHi || someOptsHi) {
+                            return (
+                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-amber-50 text-amber-700 border-amber-200 shrink-0" title="Translation incomplete: some options, question text, or explanation missing">
+                                Partial Translation
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-medium border bg-slate-50 text-slate-500 border-slate-200 shrink-0">
+                              EN Only
+                            </span>
+                          );
+                        })()}
+
                         {q.section ? (
                           <>
                             <span className="font-extrabold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md">
@@ -968,8 +1010,16 @@ export default function AdminQuestionsClient() {
                     </div>
 
                     {/* Question Statement */}
-                    <div className="text-sm font-semibold text-slate-900 leading-relaxed">
-                      <MathRenderer content={q.question_text} />
+                    <div className="space-y-2">
+                      <div className="text-sm font-semibold text-slate-900 leading-relaxed">
+                        <MathRenderer content={q.question_text} />
+                      </div>
+                      {q.question_text_hi && (
+                        <div className="p-2.5 rounded-xl bg-teal-50/60 border border-teal-100 text-xs font-medium text-teal-950">
+                          <span className="font-black text-teal-700 text-[10px] uppercase block mb-0.5">हिंदी अनुवाद:</span>
+                          <MathRenderer content={q.question_text_hi} />
+                        </div>
+                      )}
                     </div>
 
                     {/* Question Image */}
@@ -989,8 +1039,8 @@ export default function AdminQuestionsClient() {
                               key={opt.option_key}
                               className={`p-3 rounded-xl border flex items-start space-x-2.5 transition-all ${
                                 isCorrect
-                                  ? 'bg-emerald-50/70 border-emerald-300 font-bold text-emerald-950'
-                                  : 'bg-slate-50/70 border-slate-200 text-slate-700'
+                                    ? 'bg-emerald-50/70 border-emerald-300 font-bold text-emerald-950'
+                                    : 'bg-slate-50/70 border-slate-200 text-slate-700'
                               }`}
                             >
                               <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
@@ -998,8 +1048,13 @@ export default function AdminQuestionsClient() {
                               }`}>
                                 {opt.option_key}
                               </span>
-                              <div className="flex-1">
-                                <MathRenderer content={opt.option_text} />
+                              <div className="flex-1 space-y-1">
+                                <div><MathRenderer content={opt.option_text} /></div>
+                                {opt.option_text_hi && (
+                                  <div className="text-[11px] text-teal-800 font-normal pt-0.5 border-t border-slate-100">
+                                    <MathRenderer content={opt.option_text_hi} />
+                                  </div>
+                                )}
                               </div>
                             </div>
                           );
@@ -1008,12 +1063,18 @@ export default function AdminQuestionsClient() {
                     )}
 
                     {/* Solution */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 space-y-1">
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-700 space-y-2">
                       <div className="font-extrabold text-slate-900 flex items-center space-x-1">
                         <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                         <span>Step-by-Step Solution:</span>
                       </div>
                       <MathRenderer content={q.explanation || 'Solution provided.'} />
+                      {q.explanation_hi && (
+                        <div className="pt-2 border-t border-slate-200">
+                          <span className="font-black text-teal-700 text-[10px] uppercase block mb-0.5">हिंदी हल:</span>
+                          <MathRenderer content={q.explanation_hi} />
+                        </div>
+                      )}
                     </div>
 
                   </div>

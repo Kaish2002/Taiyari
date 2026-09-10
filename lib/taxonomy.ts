@@ -333,16 +333,16 @@ export interface PracticeQuestionFilter {
 }
 
 const QUESTION_SELECT_FIELDS = `
-  id, question_text, question_image, explanation, explanation_image_path, 
+  id, question_text, question_text_hi, question_image, explanation, explanation_hi, explanation_image_path,
   correct_option, difficulty, question_type, subject_id, topic_id, exam_id, 
   section_id, exam_topic_id, year, shift, marks, negative_marks, language, 
   source, is_pyq, status, created_at,
-  options:question_options(*),
-  section:exam_sections(*, stage:exam_stages(*)),
-  exam_topic:exam_topics(*),
-  subject:subjects(*),
-  topic:topics(*),
-  exam:exams(*)
+  options:question_options(id, option_key, option_text, option_text_hi, option_image),
+  section:exam_sections(id, name, slug, stage:exam_stages(id, name)),
+  exam_topic:exam_topics(id, name, slug),
+  subject:subjects(id, name, slug),
+  topic:topics(id, name, slug),
+  exam:exams(id, name, slug)
 `;
 
 /**

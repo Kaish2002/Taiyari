@@ -52,7 +52,32 @@ export default function TestResultScreen() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("test_answers")
-        .select("*, question:questions(*, options:question_options(*))")
+        .select(`
+          id,
+          attempt_id,
+          question_id,
+          selected_option,
+          is_correct,
+          time_spent_seconds,
+          marked_for_review,
+          created_at,
+          question:questions(
+            id,
+            question_number,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            marks,
+            negative_marks,
+            language,
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          )
+        `)
         .eq("attempt_id", attemptId);
       if (error) throw error;
       return data || [];

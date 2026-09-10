@@ -47,7 +47,32 @@ function CurrentAffairsQuizContent() {
       try {
         const { data: quizData } = await supabase
           .from('current_affairs_quizzes')
-          .select('*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(*, question_options(*)))')
+          .select(`
+            id,
+            title,
+            quiz_date,
+            total_questions,
+            duration_minutes,
+            quiz_questions:current_affairs_quiz_questions(
+              question_order,
+              question:questions(
+                id,
+                question_number,
+                question_text,
+                question_text_hi,
+                question_image,
+                explanation,
+                explanation_hi,
+                explanation_image_path,
+                correct_option,
+                difficulty,
+                marks,
+                negative_marks,
+                language,
+                question_options:question_options(id, option_key, option_text, option_text_hi, option_image)
+              )
+            )
+          `)
           .eq('quiz_date', dateParam)
           .maybeSingle();
 
@@ -71,7 +96,18 @@ function CurrentAffairsQuizContent() {
 
         const { data: fallbackData, error } = await supabase
           .from('questions')
-          .select('*, options:question_options(*)')
+          .select(`
+            id,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `)
           .limit(10);
 
         if (error) throw error;

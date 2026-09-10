@@ -22,8 +22,44 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
   const paperSlug = `${slug}-pyq-${yearNum}-${tierSlug}-${shiftSlug}`;
 
   const [{ data: exam }, { data: pyqPaper }] = await Promise.all([
-    supabase.from('exams').select('*').eq('slug', slug).maybeSingle(),
-    supabase.from('pyq_papers').select('*, questions(*, question_options(*))').eq('slug', paperSlug).maybeSingle(),
+    supabase.from('exams').select('id, name, slug, description').eq('slug', slug).maybeSingle(),
+    supabase.from('pyq_papers').select(`
+      id,
+      title,
+      slug,
+      year,
+      shift,
+      tier,
+      exam_date,
+      pdf_storage_path,
+      total_questions,
+      total_marks,
+      duration_minutes,
+      has_answer_key,
+      download_count,
+      questions (
+        id,
+        question_number,
+        question_text,
+        question_text_hi,
+        question_image,
+        explanation,
+        explanation_hi,
+        explanation_image_path,
+        correct_option,
+        difficulty,
+        marks,
+        negative_marks,
+        source_page,
+        question_options (
+          id,
+          option_key,
+          option_text,
+          option_text_hi,
+          option_image
+        )
+      )
+    `).eq('slug', paperSlug).maybeSingle(),
   ]);
 
   return { exam, pyqPaper, yearNum, tierSlug, shiftSlug };
@@ -78,9 +114,13 @@ export default async function PublishedPyqPage({ params }: PageProps) {
   const rawQuestions = pyqPaper.questions || [];
   const questions: ExtractedQuestionData[] = rawQuestions.map((q: any) => {
     const optsObj: Record<string, string> = {};
+    const optsHiObj: Record<string, string> = {};
     if (q.question_options) {
       q.question_options.forEach((opt: any) => {
         optsObj[opt.option_key] = opt.option_text;
+        if (opt.option_text_hi) {
+          optsHiObj[opt.option_key] = opt.option_text_hi;
+        }
       });
     }
 
@@ -94,9 +134,12 @@ export default async function PublishedPyqPage({ params }: PageProps) {
       section: 'General Knowledge',
       question_number: q.question_number || 1,
       question_text: q.question_text,
+      question_text_hi: q.question_text_hi || null,
       options: optsObj,
+      options_hi: Object.keys(optsHiObj).length > 0 ? optsHiObj : null,
       correct_option: q.correct_option || 'A',
       explanation: q.explanation || 'Step-by-step verified answer solution.',
+      explanation_hi: q.explanation_hi || null,
       topic: q.topic_id || 'General Ability',
       difficulty: q.difficulty || 'medium',
       source_page: q.source_page || 1,

@@ -22,7 +22,19 @@ export const NEETExamContainer: React.FC = () => {
       try {
         const { data } = await supabase
           .from('questions')
-          .select('*, subject:subjects(*), options:question_options(*)')
+          .select(`
+            id,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            subject:subjects(id, name, slug),
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `)
           .eq('exam_id', '22222222-2222-2222-2222-222222222212')
           .eq('is_pyq', true)
           .limit(10);

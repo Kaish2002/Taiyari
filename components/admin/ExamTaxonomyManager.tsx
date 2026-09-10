@@ -512,7 +512,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
   const handleDeleteSection = async (sec: ExamSection) => {
     const [topRes, qRes, psRes, smRes] = await Promise.all([
       supabase.from('exam_topics').select('*', { count: 'exact', head: true }).eq('section_id', sec.id),
-      supabase.from('questions').select('*', { count: 'exact', head: true }).eq('section_id', sec.id),
+      supabase.from('questions').select('id', { count: 'exact', head: true }).eq('section_id', sec.id),
       supabase.from('practice_sets').select('*', { count: 'exact', head: true }).eq('section_id', sec.id),
       supabase.from('study_materials').select('*', { count: 'exact', head: true }).eq('section_id', sec.id),
     ]);
@@ -659,7 +659,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
   const handleDeleteTopic = async (top: ExamTopic) => {
     const [subRes, qRes, psRes, smRes] = await Promise.all([
       supabase.from('exam_topics').select('*', { count: 'exact', head: true }).eq('parent_topic_id', top.id),
-      supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_topic_id', top.id),
+      supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_topic_id', top.id),
       supabase.from('practice_sets').select('*', { count: 'exact', head: true }).eq('exam_topic_id', top.id),
       supabase.from('study_materials').select('*', { count: 'exact', head: true }).eq('exam_topic_id', top.id),
     ]);
@@ -800,7 +800,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
 
   const handleDeleteSubtopic = async (subtop: ExamTopic) => {
     const [qRes, psRes, smRes] = await Promise.all([
-      supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_topic_id', subtop.id),
+      supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_topic_id', subtop.id),
       supabase.from('practice_sets').select('*', { count: 'exact', head: true }).eq('exam_topic_id', subtop.id),
       supabase.from('study_materials').select('*', { count: 'exact', head: true }).eq('exam_topic_id', subtop.id),
     ]);

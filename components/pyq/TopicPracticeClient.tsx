@@ -91,6 +91,20 @@ function TopicPracticeContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasAutoStarted, setHasAutoStarted] = useState<boolean>(false);
 
+  // Language Preference State (Session only, defaults to URL param -> profile -> English)
+  const initialLanguage = useMemo<'en' | 'hi'>(() => {
+    const urlLang = searchParams.get('lang') || searchParams.get('language');
+    if (urlLang === 'hi' || urlLang === 'hindi') return 'hi';
+    if (profile?.preferred_language === 'hi') return 'hi';
+    return 'en';
+  }, [searchParams, profile?.preferred_language]);
+
+  const [drillLanguage, setDrillLanguage] = useState<'en' | 'hi'>('en');
+
+  useEffect(() => {
+    setDrillLanguage(initialLanguage);
+  }, [initialLanguage]);
+
   // Taxonomy Trees
   const [exams, setExams] = useState<Exam[]>([]);
   const [stages, setStages] = useState<ExamStage[]>([]);
@@ -1221,7 +1235,13 @@ function TopicPracticeContent() {
 
                         {/* Question Text */}
                         <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
-                          <MathRenderer text={q.question_text} />
+                          <MathRenderer
+                            text={
+                              drillLanguage === 'hi' && (q as any).question_text_hi?.trim()
+                                ? (q as any).question_text_hi
+                                : q.question_text
+                            }
+                          />
                         </div>
 
                         {/* Options */}
@@ -1229,6 +1249,10 @@ function TopicPracticeContent() {
                           {q.options?.map((opt: any) => {
                             const isThisCorrect = opt.option_key === q.correct_option;
                             const isUserChosen = ans?.selectedOption === opt.option_key;
+                            const optText =
+                              drillLanguage === 'hi' && opt.option_text_hi?.trim()
+                                ? opt.option_text_hi
+                                : opt.option_text;
 
                             let optBorder = 'border-slate-200 bg-white text-slate-800';
                             let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
@@ -1250,7 +1274,7 @@ function TopicPracticeContent() {
                                   {opt.option_key}
                                 </span>
                                 <div className="flex-1 text-sm pt-0.5">
-                                  <MathRenderer text={opt.option_text} />
+                                  <MathRenderer text={optText} />
                                 </div>
                                 {isThisCorrect && (
                                   <div className="flex items-center space-x-1 text-emerald-700 text-xs font-bold shrink-0">
@@ -1274,14 +1298,20 @@ function TopicPracticeContent() {
                           <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                             <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
                               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                              <span>Official Solution & Concept</span>
+                              <span>{drillLanguage === 'hi' ? 'आधिकारिक हल और संकल्पना' : 'Official Solution & Concept'}</span>
                             </span>
                             <span className="text-xs font-black text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-lg border border-emerald-500/30">
                               Correct: Option {q.correct_option}
                             </span>
                           </div>
                           <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
-                            <MathRenderer text={q.explanation || 'Step-by-step formula analysis and verified answer key.'} />
+                            <MathRenderer
+                              text={
+                                drillLanguage === 'hi' && (q as any).explanation_hi?.trim()
+                                  ? (q as any).explanation_hi
+                                  : (q.explanation || 'Step-by-step formula analysis and verified answer key.')
+                              }
+                            />
                           </div>
                         </div>
                       </div>
@@ -1347,7 +1377,33 @@ function TopicPracticeContent() {
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-3">
+                {/* Language Segmented Control */}
+                <div className="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-bold border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setDrillLanguage('en')}
+                    className={`px-3 py-1.5 rounded-lg transition-all ${
+                      drillLanguage === 'en'
+                        ? 'bg-white shadow-xs text-slate-900 font-extrabold'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrillLanguage('hi')}
+                    className={`px-3 py-1.5 rounded-lg transition-all flex items-center space-x-1 ${
+                      drillLanguage === 'hi'
+                        ? 'bg-white shadow-xs text-teal-700 font-extrabold'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    <span>हिंदी</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setIsSubmitModalOpen(true)}
@@ -1378,14 +1434,40 @@ function TopicPracticeContent() {
                   </div>
                 </div>
 
+                {/* Bilingual fallback banner */}
+                {drillLanguage === 'hi' && (!currentQuestion.question_text_hi || !currentQuestion.question_text_hi.trim()) && (
+                  <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center space-x-1.5">
+                    <span>ℹ️ इस प्रश्न का हिंदी अनुवाद उपलब्ध नहीं है (अंग्रेजी में प्रदर्शित)।</span>
+                  </div>
+                )}
+
+                {/* Question Statement */}
                 <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
-                  <MathRenderer text={currentQuestion.question_text} />
+                  <MathRenderer
+                    text={
+                      drillLanguage === 'hi' && currentQuestion.question_text_hi?.trim()
+                        ? currentQuestion.question_text_hi
+                        : currentQuestion.question_text
+                    }
+                  />
                 </div>
 
+                {/* Question Image Diagram */}
+                {currentQuestion.question_image && (
+                  <div className="max-w-md rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 my-2">
+                    <img src={currentQuestion.question_image} alt="Question diagram" className="w-full max-h-64 object-contain" />
+                  </div>
+                )}
+
+                {/* Options */}
                 <div className="space-y-3 pt-2">
                   {currentQuestion.options?.map((opt) => {
                     const isSelected = currentAnswer.selectedOption === opt.option_key;
                     const isCorrect = opt.option_key === currentQuestion.correct_option;
+                    const optText =
+                      drillLanguage === 'hi' && (opt as any).option_text_hi?.trim()
+                        ? (opt as any).option_text_hi
+                        : opt.option_text;
 
                     let btnStyle = 'border-slate-200 bg-white hover:border-brand-400 text-slate-800';
                     let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
@@ -1413,7 +1495,7 @@ function TopicPracticeContent() {
                           {opt.option_key}
                         </span>
                         <div className="flex-1 text-sm pt-0.5">
-                          <MathRenderer text={opt.option_text} />
+                          <MathRenderer text={optText} />
                         </div>
                         {showExplanation && isCorrect && (
                           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -1460,15 +1542,26 @@ function TopicPracticeContent() {
                   <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-2 animate-in fade-in duration-150">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                       <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                        Official Solution & Concept
+                        {drillLanguage === 'hi' ? 'आधिकारिक हल और संकल्पना' : 'Official Solution & Concept'}
                       </span>
                       <span className="text-xs font-black text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded">
                         Correct: Option {currentQuestion.correct_option}
                       </span>
                     </div>
                     <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
-                      <MathRenderer text={currentQuestion.explanation || 'Step-by-step formula analysis.'} />
+                      <MathRenderer
+                        text={
+                          drillLanguage === 'hi' && currentQuestion.explanation_hi?.trim()
+                            ? currentQuestion.explanation_hi
+                            : (currentQuestion.explanation || 'Step-by-step formula analysis.')
+                        }
+                      />
                     </div>
+                    {currentQuestion.explanation_image_path && (
+                      <div className="max-w-md rounded-xl overflow-hidden border border-slate-800 bg-slate-950 mt-3">
+                        <img src={currentQuestion.explanation_image_path} alt="Explanation diagram" className="w-full max-h-56 object-contain" />
+                      </div>
+                    )}
                   </div>
                 )}
 

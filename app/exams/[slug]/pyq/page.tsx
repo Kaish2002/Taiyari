@@ -20,12 +20,29 @@ async function getExamAndPYQData(slug: string) {
   const [papersRes, questionsRes, examSubjectsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
-      .select('*')
+      .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, total_questions, duration_minutes, has_answer_key, download_count, created_at')
       .eq('exam_id', exam.id)
       .order('year', { ascending: false }),
     supabase
       .from('questions')
-      .select('*, options:question_options(*)')
+      .select(`
+        id,
+        question_number,
+        question_text,
+        question_text_hi,
+        question_image,
+        explanation,
+        explanation_hi,
+        explanation_image_path,
+        correct_option,
+        difficulty,
+        year,
+        shift,
+        marks,
+        negative_marks,
+        is_pyq,
+        options:question_options(id, option_key, option_text, option_text_hi, option_image)
+      `)
       .eq('exam_id', exam.id)
       .eq('is_pyq', true)
       .order('year', { ascending: false }),

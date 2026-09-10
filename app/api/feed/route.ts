@@ -37,7 +37,27 @@ export async function GET() {
   // the latest 20 PYQs (unchanged from the previous homepage behavior).
   const { data: questions, error } = await supabase
     .from('questions')
-    .select('*, subject:subjects(*), topic:topics(*), exam:exams(*), options:question_options(*)')
+    .select(`
+      id,
+      question_text,
+      question_text_hi,
+      question_image,
+      explanation,
+      explanation_hi,
+      explanation_image_path,
+      correct_option,
+      difficulty,
+      is_pyq,
+      year,
+      shift,
+      marks,
+      negative_marks,
+      language,
+      subject:subjects(id, name, slug),
+      topic:topics(id, name, slug),
+      exam:exams(id, name, slug),
+      options:question_options(id, option_key, option_text, option_text_hi, option_image)
+    `)
     .eq('is_pyq', true)
     .order('created_at', { ascending: false })
     .limit(20);

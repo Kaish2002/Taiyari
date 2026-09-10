@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   const supabase = getPyqServerSupabase();
+  let currentJobId: string | undefined;
 
   try {
     const { authorized } = await verifyAdminRequest();
@@ -15,7 +16,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized: Admin privileges required.' }, { status: 403 });
     }
 
-    const { jobId, questions: reviewedQuestions, allowForcePublish = false } = await req.json();
+    const {
+      jobId,
+      questions: reviewedQuestions,
+      allowForcePublish = false,
+      confirmReplacements = false,
+    } = await req.json();
+    currentJobId = jobId;
 
     if (!jobId || !Array.isArray(reviewedQuestions) || reviewedQuestions.length === 0) {
       return NextResponse.json({ error: 'Valid jobId and questions array are required' }, { status: 400 });
@@ -46,6 +53,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Processing job not found.' }, { status: 404 });
     }
 
+    if (job.status === 'publishing') {
+      return NextResponse.json(
+        { error: 'Publish is already in progress for this job. Please wait for completion.' },
+        { status: 409 }
+      );
+    }
+
     const examSlug = job.exam?.slug || 'exam';
     const examName = job.exam?.name || 'Competitive Exam';
     const shiftSlug = (job.shift || 'shift-1').toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -54,6 +68,15 @@ export async function POST(req: NextRequest) {
 
     const paperSlug = `${examSlug}-pyq-${job.year}-${tierSlug}-${shiftSlug}${dateSlug ? `-${dateSlug}` : ''}`;
     const paperTitle = `${examName} ${job.year} ${job.tier} (${job.shift}) Solved Paper`;
+
+    // Acquire lock on job
+    await supabase
+      .from('pyq_processing_jobs')
+      .update({
+        status: 'publishing',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', jobId);
 
     // 2. Insert or Update PYQ Paper in pyq_papers table
     const { data: pyqPaper, error: paperErr } = await supabase
@@ -80,47 +103,239 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (paperErr) {
+      await supabase
+        .from('pyq_processing_jobs')
+        .update({
+          status: 'failed',
+          error_message: `Paper Creation Failed: ${paperErr.message}`,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', jobId);
       return NextResponse.json({ error: `Paper Creation Failed: ${paperErr.message}` }, { status: 500 });
     }
 
-    // 3. Clear existing questions if re-publishing to ensure idempotency and prevent duplicate records
-    await supabase.from('questions').delete().eq('pyq_paper_id', pyqPaper.id);
+    // 3. SAFE POSITIONAL RECONCILIATION
+    // Fetch all existing questions currently linked to this paper
+    const { data: existingQuestions, error: fetchErr } = await supabase
+      .from('questions')
+      .select('id, question_number, admin_code, question_text, explanation')
+      .eq('pyq_paper_id', pyqPaper.id);
 
-    // 4. Batch Insert Questions and Options
-    let insertedCount = 0;
-    for (const q of reviewedQuestions as ExtractedQuestionData[]) {
-      // Insert Question
-      const { data: qRecord, error: qErr } = await supabase
-        .from('questions')
-        .insert({
-          question_text: q.question_text,
-          explanation: q.explanation || 'Official verified solution.',
-          correct_option: q.correct_option || 'A',
-          difficulty: q.difficulty || 'medium',
-          exam_id: job.exam_id,
-          year: job.year,
-          shift: job.shift,
-          is_pyq: true,
-          pyq_paper_id: pyqPaper.id,
-          question_number: q.question_number,
-          source_page: q.source_page || 1,
-          ai_confidence: q.confidence || 1.0,
-          requires_review: false,
-          status: 'published',
+    if (fetchErr) {
+      await supabase
+        .from('pyq_processing_jobs')
+        .update({
+          status: 'failed',
+          error_message: `Failed to fetch existing paper questions: ${fetchErr.message}`,
+          updated_at: new Date().toISOString(),
         })
-        .select('*')
-        .single();
+        .eq('id', jobId);
+      return NextResponse.json({ error: `Failed to fetch existing paper questions: ${fetchErr.message}` }, { status: 500 });
+    }
 
-      if (!qErr && qRecord && q.options) {
+    const existingMap = new Map<number, any>();
+    existingQuestions?.forEach((eq) => {
+      if (typeof eq.question_number === 'number') {
+        existingMap.set(eq.question_number, eq);
+      }
+    });
+
+    // Helper: Normalized word overlap similarity (supporting signal only)
+    const computeWordOverlap = (a: string, b: string): number => {
+      const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+      const wordsA = new Set(clean(a).split(/\s+/).filter(Boolean));
+      const wordsB = new Set(clean(b).split(/\s+/).filter(Boolean));
+      if (wordsA.size === 0 || wordsB.size === 0) return 0;
+      let matches = 0;
+      for (const w of wordsA) if (wordsB.has(w)) matches++;
+      const union = new Set([...wordsA, ...wordsB]).size;
+      return union === 0 ? 0 : matches / union;
+    };
+
+    // Pre-flight check: Identify any questions that are potentially completely replaced
+    const flaggedReplacements: any[] = [];
+    for (const q of reviewedQuestions as ExtractedQuestionData[]) {
+      const qNum = q.question_number;
+      const existing = existingMap.get(qNum);
+      if (existing) {
+        const sim = computeWordOverlap(existing.question_text || '', q.question_text || '');
+        if (sim < 0.60) {
+          flaggedReplacements.push({
+            question_number: qNum,
+            existing_admin_code: existing.admin_code,
+            existing_text: existing.question_text,
+            incoming_text: q.question_text,
+            similarity_score: Math.round(sim * 100),
+          });
+        }
+      }
+    }
+
+    // If potentially replaced questions exist and admin hasn't confirmed, pause and require explicit review
+    if (flaggedReplacements.length > 0 && !confirmReplacements && !allowForcePublish) {
+      await supabase
+        .from('pyq_processing_jobs')
+        .update({
+          status: 'in_review',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', jobId);
+      return NextResponse.json(
+        {
+          requiresConfirmation: true,
+          error: `Re-publish review required: ${flaggedReplacements.length} question(s) appear to be completely replaced. Confirming will archive the old question(s) with their historical student attempts and generate new A-codes for the replacements.`,
+          flaggedReplacements,
+        },
+        { status: 409 }
+      );
+    }
+
+    let updatedCount = 0;
+    let insertedCount = 0;
+    let replacedCount = 0;
+    const incomingNumbers = new Set<number>();
+
+    // Execute Reconciliation
+    for (const q of reviewedQuestions as (ExtractedQuestionData & { question_text_hi?: string; explanation_hi?: string; options_hi?: Record<string, string> })[]) {
+      const qNum = q.question_number;
+      incomingNumbers.add(qNum);
+      const existing = existingMap.get(qNum);
+
+      const isFlagged = flaggedReplacements.some((f) => f.question_number === qNum);
+
+      if (existing && (!isFlagged || (!confirmReplacements && !allowForcePublish))) {
+        // CASE A: Same Question / Minor Correction
+        // Preserve existing UUID, preserve A-Code, preserve attempts and bookmarks
+        await supabase
+          .from('questions')
+          .update({
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: job.exam_id,
+            year: job.year,
+            shift: job.shift,
+            source_page: q.source_page || 1,
+            ai_confidence: q.confidence || 1.0,
+            status: 'published',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existing.id);
+
+        if (q.options) {
+          for (const [optKey, optVal] of Object.entries(q.options)) {
+            const optValHi = q.options_hi ? q.options_hi[optKey] : null;
+            await supabase.from('question_options').upsert(
+              {
+                question_id: existing.id,
+                option_key: optKey,
+                option_text: optVal,
+                option_text_hi: optValHi || null,
+              },
+              { onConflict: 'question_id, option_key' }
+            );
+          }
+        }
+        updatedCount++;
+      } else if (existing && isFlagged && (confirmReplacements || allowForcePublish)) {
+        // CASE B: Explicitly Approved Replacement
+        // 1. Preserve old question record and historical attempts by archiving and detaching
+        await supabase
+          .from('questions')
+          .update({
+            status: 'archived',
+            pyq_paper_id: null,
+            source: `Replaced in ${pyqPaper.slug} Q#${qNum} during re-ingestion`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existing.id);
+
+        // 2. Insert new question record (trigger unconditionally assigns brand new A-code)
+        const { data: newQ, error: newQErr } = await supabase
+          .from('questions')
+          .insert({
+            pyq_paper_id: pyqPaper.id,
+            question_number: qNum,
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: job.exam_id,
+            year: job.year,
+            shift: job.shift,
+            is_pyq: true,
+            source_page: q.source_page || 1,
+            ai_confidence: q.confidence || 1.0,
+            status: 'published',
+          })
+          .select('id, admin_code')
+          .single();
+
+        if (newQ && q.options) {
+          const optionRows = Object.entries(q.options).map(([optKey, optVal]) => ({
+            question_id: newQ.id,
+            option_key: optKey,
+            option_text: optVal,
+            option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+          }));
+          await supabase.from('question_options').insert(optionRows);
+        }
+        replacedCount++;
+      } else {
+        // CASE C: New Question Number (Fresh insert)
+        const { data: newQ, error: newQErr } = await supabase
+          .from('questions')
+          .insert({
+            pyq_paper_id: pyqPaper.id,
+            question_number: qNum,
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: job.exam_id,
+            year: job.year,
+            shift: job.shift,
+            is_pyq: true,
+            source_page: q.source_page || 1,
+            ai_confidence: q.confidence || 1.0,
+            status: 'published',
+          })
+          .select('id, admin_code')
+          .single();
+
+        if (newQ && q.options) {
+          const optionRows = Object.entries(q.options).map(([optKey, optVal]) => ({
+            question_id: newQ.id,
+            option_key: optKey,
+            option_text: optVal,
+            option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+          }));
+          await supabase.from('question_options').insert(optionRows);
+        }
         insertedCount++;
-        // Insert Question Options
-        const optionRows = Object.entries(q.options).map(([key, val]) => ({
-          question_id: qRecord.id,
-          option_key: key as 'A' | 'B' | 'C' | 'D' | 'E',
-          option_text: val,
-        }));
+      }
+    }
 
-        await supabase.from('question_options').insert(optionRows);
+    // Disappeared questions protection: If a question was previously linked but is now missing,
+    // detach and archive rather than delete to preserve historical student data
+    for (const [qNum, eq] of existingMap.entries()) {
+      if (!incomingNumbers.has(qNum)) {
+        await supabase
+          .from('questions')
+          .update({
+            status: 'archived',
+            pyq_paper_id: null,
+            source: `Detached from paper ${pyqPaper.slug} during re-ingestion`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', eq.id);
       }
     }
 
@@ -130,6 +345,7 @@ export async function POST(req: NextRequest) {
       .update({
         status: 'published',
         structured_questions: reviewedQuestions,
+        error_message: null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', jobId);
@@ -138,10 +354,23 @@ export async function POST(req: NextRequest) {
       success: true,
       paperId: pyqPaper.id,
       paperSlug,
+      paperAdminCode: pyqPaper.admin_code,
+      updatedQuestions: updatedCount,
       insertedQuestions: insertedCount,
-      message: `Successfully published ${insertedCount} questions to ${paperTitle}!`,
+      replacedQuestions: replacedCount,
+      message: `Successfully reconciled questions for ${paperTitle}: ${updatedCount} updated, ${insertedCount} inserted, ${replacedCount} replaced.`,
     });
   } catch (err: any) {
+    if (currentJobId) {
+      await supabase
+        .from('pyq_processing_jobs')
+        .update({
+          status: 'failed',
+          error_message: `Publish failed: ${err.message || 'Unknown error'}`,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', currentJobId);
+    }
     return NextResponse.json({ error: err.message || 'Publish Failed' }, { status: 500 });
   }
 }

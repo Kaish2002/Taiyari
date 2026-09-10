@@ -141,14 +141,18 @@ export interface QuestionOption {
   question_id?: string;
   option_key: 'A' | 'B' | 'C' | 'D' | 'E';
   option_text: string;
+  option_text_hi?: string | null;
   option_image?: string | null;
 }
 
 export interface Question {
   id: string;
+  admin_code?: string;
   question_text: string;
+  question_text_hi?: string | null;
   question_image?: string | null;
   explanation: string;
+  explanation_hi?: string | null;
   explanation_image_path?: string | null;
   correct_option: 'A' | 'B' | 'C' | 'D' | 'E';
   difficulty: 'easy' | 'medium' | 'hard';
@@ -160,20 +164,25 @@ export interface Question {
   exam_id?: string | null;
   year?: number | null;
   shift?: string | null;
-  marks: number;
-  negative_marks: number;
-  language: string;
+  marks?: number;
+  negative_marks?: number;
+  language?: string;
   source?: string | null;
-  is_pyq: boolean;
+  is_pyq?: boolean;
+  pyq_paper_id?: string | null;
+  question_number?: number | null;
   status?: 'draft' | 'published' | 'archived';
   created_at?: string;
   options?: QuestionOption[];
-  subject?: Subject;
-  topic?: Topic;
-  section?: ExamSection;
-  exam_topic?: ExamTopic;
-  exam?: Exam;
+  subject?: Subject | any;
+  topic?: Topic | any;
+  section?: ExamSection | any;
+  exam_topic?: ExamTopic | any;
+  exam?: Exam | any;
 }
+
+// Strictly student-facing projection interface: admin_code is guaranteed absent
+export type PublicQuestion = Omit<Question, 'admin_code'>;
 
 export interface PracticeSetQuestion {
   id?: string;
@@ -417,6 +426,7 @@ export interface SupportRequest {
 
 export interface PYQPaper {
   id: string;
+  admin_code?: string;
   exam_id: string;
   sub_exam?: string;
   title: string;
@@ -435,6 +445,9 @@ export interface PYQPaper {
   has_answer_key: boolean;
   is_verified?: boolean;
   question_count?: number;
+  total_questions?: number;
+  duration_minutes?: number;
+  exam_date?: string;
   download_count: number;
   source?: string;
   created_at: string;

@@ -405,7 +405,27 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
           .order('created_at', { ascending: false }),
         supabase
           .from('questions')
-          .select('*, subject:subjects(*), topic:topics(*), options:question_options(*)')
+          .select(`
+            id,
+            question_number,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            marks,
+            negative_marks,
+            language,
+            year,
+            shift,
+            is_pyq,
+            subject:subjects(id, name, slug),
+            topic:topics(id, name, slug),
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `)
           .eq('exam_id', examData.id)
           .eq('is_pyq', true)
           .order('year', { ascending: false })

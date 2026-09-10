@@ -40,13 +40,20 @@ export interface ImportQuestionRow {
   id?: string;
   row_number: number;
   question_text: string;
+  question_text_hi?: string | null;
   option_a: string;
+  option_a_hi?: string | null;
   option_b: string;
+  option_b_hi?: string | null;
   option_c: string;
+  option_c_hi?: string | null;
   option_d: string;
+  option_d_hi?: string | null;
   option_e?: string;
+  option_e_hi?: string | null;
   correct_option: 'A' | 'B' | 'C' | 'D' | 'E';
   explanation: string;
+  explanation_hi?: string | null;
   subject_slug?: string;
   topic_slug?: string;
   exam_slug?: string;
@@ -104,13 +111,20 @@ export interface ColumnMappingConfig {
 
 export const CANONICAL_FIELDS = [
   { key: 'question', label: 'Question Statement *', required: true, aliases: ['question_text', 'question', 'statement', 'q', 'questionstatement', 'question_title', 'problem'] },
+  { key: 'question_text_hi', label: 'Question Statement (Hindi)', required: false, aliases: ['question_text_hi', 'question_hi', 'statement_hi', 'hindi_question', 'q_hi'] },
   { key: 'option_a', label: 'Option A *', required: true, aliases: ['option_a', 'optiona', 'a', 'opta', 'opt_a', 'choice_a'] },
+  { key: 'option_a_hi', label: 'Option A (Hindi)', required: false, aliases: ['option_a_hi', 'optiona_hi', 'a_hi', 'opta_hi', 'opt_a_hi', 'choice_a_hi'] },
   { key: 'option_b', label: 'Option B *', required: true, aliases: ['option_b', 'optionb', 'b', 'optb', 'opt_b', 'choice_b'] },
+  { key: 'option_b_hi', label: 'Option B (Hindi)', required: false, aliases: ['option_b_hi', 'optionb_hi', 'b_hi', 'optb_hi', 'opt_b_hi', 'choice_b_hi'] },
   { key: 'option_c', label: 'Option C *', required: true, aliases: ['option_c', 'optionc', 'c', 'optc', 'opt_c', 'choice_c'] },
+  { key: 'option_c_hi', label: 'Option C (Hindi)', required: false, aliases: ['option_c_hi', 'optionc_hi', 'c_hi', 'optc_hi', 'opt_c_hi', 'choice_c_hi'] },
   { key: 'option_d', label: 'Option D *', required: true, aliases: ['option_d', 'optiond', 'd', 'optd', 'opt_d', 'choice_d'] },
+  { key: 'option_d_hi', label: 'Option D (Hindi)', required: false, aliases: ['option_d_hi', 'optiond_hi', 'd_hi', 'optd_hi', 'opt_d_hi', 'choice_d_hi'] },
   { key: 'option_e', label: 'Option E (Optional)', required: false, aliases: ['option_e', 'optione', 'e', 'opte', 'opt_e', 'choice_e'] },
+  { key: 'option_e_hi', label: 'Option E (Hindi)', required: false, aliases: ['option_e_hi', 'optione_hi', 'e_hi', 'opte_hi', 'opt_e_hi', 'choice_e_hi'] },
   { key: 'correct_option', label: 'Correct Option (A/B/C/D) *', required: true, aliases: ['correct_option', 'correct_answer', 'correctoption', 'answer', 'correct', 'key', 'ans', 'right_answer'] },
   { key: 'solution', label: 'Solution / Explanation *', required: false, aliases: ['solution', 'explanation', 'exp', 'rationale', 'detailed_solution', 'answer_explanation', 'steps'] },
+  { key: 'explanation_hi', label: 'Solution / Explanation (Hindi)', required: false, aliases: ['explanation_hi', 'solution_hi', 'sol_hi', 'hindi_solution', 'rationale_hi', 'exp_hi'] },
   { key: 'difficulty', label: 'Difficulty (easy/medium/hard)', required: false, aliases: ['difficulty', 'level', 'diff', 'difficulty_level'] },
   { key: 'subject', label: 'Subject / Category', required: false, aliases: ['subject', 'subject_slug', 'subject_name', 'sub', 'discipline'] },
   { key: 'topic', label: 'Topic / Chapter', required: false, aliases: ['topic', 'topic_slug', 'topic_name', 'chapter', 'unit'] },
@@ -121,6 +135,7 @@ export const CANONICAL_FIELDS = [
   { key: 'marks', label: 'Marks per Question', required: false, aliases: ['marks', 'mark', 'positive_marks', 'score'] },
   { key: 'negative_marks', label: 'Negative Marks', required: false, aliases: ['negative_marks', 'neg_marks', 'negative', 'penalty'] },
   { key: 'image_url', label: 'Question Image URL', required: false, aliases: ['image_url', 'question_image', 'image', 'diagram_url', 'q_image'] },
+  { key: 'explanation_image', label: 'Explanation Image URL', required: false, aliases: ['explanation_image', 'solution_image', 'exp_image', 'explanation_image_path'] },
   { key: 'source', label: 'Source / Attribution', required: false, aliases: ['source', 'reference', 'book', 'author'] },
 ];
 
@@ -431,11 +446,17 @@ function normalizeRowObject(
   } = {}
 ): ImportQuestionRow {
   const qText = (item.question || item.question_text || item.statement || '').trim();
+  const qTextHi = (item.question_text_hi || item.question_hi || item.statement_hi || item.hindi_question || item.q_hi || '').trim() || null;
   const optA = (item.option_a || item.optionA || item.a || item.options?.A || '').trim();
+  const optAHi = (item.option_a_hi || item.optionA_hi || item.a_hi || item.options_hi?.A || '').trim() || null;
   const optB = (item.option_b || item.optionB || item.b || item.options?.B || '').trim();
+  const optBHi = (item.option_b_hi || item.optionB_hi || item.b_hi || item.options_hi?.B || '').trim() || null;
   const optC = (item.option_c || item.optionC || item.c || item.options?.C || '').trim();
+  const optCHi = (item.option_c_hi || item.optionC_hi || item.c_hi || item.options_hi?.C || '').trim() || null;
   const optD = (item.option_d || item.optionD || item.d || item.options?.D || '').trim();
+  const optDHi = (item.option_d_hi || item.optionD_hi || item.d_hi || item.options_hi?.D || '').trim() || null;
   const optE = (item.option_e || item.optionE || item.e || item.options?.E || '').trim();
+  const optEHi = (item.option_e_hi || item.optionE_hi || item.e_hi || item.options_hi?.E || '').trim() || null;
 
   let correct = (item.correct_option || item.correct_answer || item.answer || item.key || 'A')
     .toString()
@@ -443,6 +464,7 @@ function normalizeRowObject(
     .trim();
 
   const explanation = (item.solution || item.explanation || item.exp || '').trim();
+  const explanationHi = (item.explanation_hi || item.solution_hi || item.sol_hi || item.hindi_solution || item.rationale_hi || item.exp_hi || '').trim() || null;
 
   let difficulty: 'easy' | 'medium' | 'hard' = defaults.difficulty || 'medium';
   if (item.difficulty && typeof item.difficulty === 'string') {
@@ -484,13 +506,20 @@ function normalizeRowObject(
   return {
     row_number: rowNum,
     question_text: qText,
+    question_text_hi: qTextHi,
     option_a: optA,
+    option_a_hi: optAHi,
     option_b: optB,
+    option_b_hi: optBHi,
     option_c: optC,
+    option_c_hi: optCHi,
     option_d: optD,
+    option_d_hi: optDHi,
     option_e: optE || undefined,
+    option_e_hi: optEHi || undefined,
     correct_option: (['A', 'B', 'C', 'D', 'E'].includes(correct) ? (correct as 'A' | 'B' | 'C' | 'D' | 'E') : 'A'),
     explanation,
+    explanation_hi: explanationHi,
     subject_slug: subjectSlug,
     topic_slug: topicSlug,
     exam_slug: examSlug,
@@ -760,8 +789,10 @@ export function buildQuestionDbPayload(
 
   return {
     question_text: r.question_text,
+    question_text_hi: r.question_text_hi || null,
     question_image: r.question_image || null,
     explanation: r.explanation || 'Official step-by-step verified solution.',
+    explanation_hi: r.explanation_hi || null,
     explanation_image_path: r.explanation_image || null,
     correct_option: r.correct_option,
     difficulty: r.difficulty || 'medium',
@@ -785,13 +816,13 @@ export function buildQuestionDbPayload(
 
 export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
   const opts = [
-    { question_id: qId, option_key: 'A', option_text: r.option_a, is_correct: r.correct_option === 'A' },
-    { question_id: qId, option_key: 'B', option_text: r.option_b, is_correct: r.correct_option === 'B' },
-    { question_id: qId, option_key: 'C', option_text: r.option_c, is_correct: r.correct_option === 'C' },
-    { question_id: qId, option_key: 'D', option_text: r.option_d, is_correct: r.correct_option === 'D' },
+    { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, is_correct: r.correct_option === 'A' },
+    { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, is_correct: r.correct_option === 'B' },
+    { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, is_correct: r.correct_option === 'C' },
+    { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, is_correct: r.correct_option === 'D' },
   ];
   if (r.option_e) {
-    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, is_correct: r.correct_option === 'E' });
+    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, is_correct: r.correct_option === 'E' });
   }
   return opts;
 }
@@ -973,6 +1004,8 @@ export async function executeUniversalBatchImport(
             // Update existing question in DB
             const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
             delete updatePayload.created_at;
+            delete updatePayload.admin_code;
+            delete updatePayload.id;
 
             const { error: updErr } = await supabase
               .from('questions')

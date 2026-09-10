@@ -160,7 +160,7 @@ export default function AdminPracticeSetsClient() {
         supabase
           .from('practice_sets')
           .select(
-            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(*))'
+            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks))'
           )
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
@@ -168,7 +168,7 @@ export default function AdminPracticeSetsClient() {
         supabase.from('topics').select('*').order('name', { ascending: true }),
         supabase
           .from('questions')
-          .select('*, subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, exam_id, section_id, exam_topic_id, subject_id, topic_id, subject:subjects(*), topic:topics(*), exam:exams(*)')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -176,7 +176,7 @@ export default function AdminPracticeSetsClient() {
       if (eRes.data) setExams(eRes.data);
       if (sRes.data) setSubjects(sRes.data);
       if (tRes.data) setTopics(tRes.data);
-      if (qRes.data) setAllQuestions(qRes.data);
+      if (qRes.data) setAllQuestions(qRes.data as unknown as Question[]);
     } catch (err: any) {
       console.error(err);
       showNotification(err.message || 'Failed to load practice sets', true);
@@ -522,7 +522,7 @@ export default function AdminPracticeSetsClient() {
         const { data, error } = await supabase
           .from('practice_set_questions')
           .insert(linkages)
-          .select('*, question:questions(*)');
+          .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks)');
         if (error) throw error;
 
         const merged = [...(managingSet.practice_set_questions || []), ...(data || [])];
@@ -539,11 +539,12 @@ export default function AdminPracticeSetsClient() {
   // Auto-fill Remaining with Random Questions from this context
   const handleAutoFillRemaining = async () => {
     if (!managingSet) return;
+    const target = managingSet.total_questions || 10;
     const currentCount = managingSet.practice_set_questions?.length || 0;
-    const needed = Math.max(0, managingSet.total_questions - currentCount);
+    const needed = target - currentCount;
 
-    if (needed === 0) {
-      showNotification('This practice set already has all required questions!');
+    if (needed <= 0) {
+      showNotification('Practice set is already full!');
       return;
     }
 
@@ -552,7 +553,7 @@ export default function AdminPracticeSetsClient() {
       const existingIds = new Set((managingSet.practice_set_questions || []).map((q) => q.question_id));
 
       // Query candidate questions matching this set's exam + section/subject
-      let query = supabase.from('questions').select('*').limit(200);
+      let query = supabase.from('questions').select('id, question_text, question_text_hi, difficulty, marks, negative_marks, exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(200);
 
       if (managingSet.exam_id) {
         query = query.eq('exam_id', managingSet.exam_id);
@@ -593,7 +594,7 @@ export default function AdminPracticeSetsClient() {
       const { data: inserted, error: insErr } = await supabase
         .from('practice_set_questions')
         .insert(linkages)
-        .select('*, question:questions(*)');
+        .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks)');
 
       if (insErr) throw insErr;
 

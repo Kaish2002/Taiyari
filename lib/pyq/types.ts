@@ -14,9 +14,12 @@ export interface ExtractedQuestionData {
   section: string;
   question_number: number;
   question_text: string;
+  question_text_hi?: string | null;
   options: Record<string, string>; // { A: "...", B: "...", C: "...", D: "..." }
+  options_hi?: Record<string, string> | null;
   correct_option: 'A' | 'B' | 'C' | 'D' | 'E';
   explanation: string;
+  explanation_hi?: string | null;
   topic: string;
   subtopic?: string;
   difficulty: 'easy' | 'medium' | 'hard';

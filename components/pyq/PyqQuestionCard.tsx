@@ -7,28 +7,41 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 export interface PyqQuestionCardProps {
   questionNumber: number;
   questionText: string;
+  questionTextHi?: string | null;
   options: Record<string, string>; // { A: "...", B: "...", C: "...", D: "..." }
+  optionsHi?: Record<string, string> | null;
   correctOption: 'A' | 'B' | 'C' | 'D' | 'E';
   explanation: string;
+  explanationHi?: string | null;
   subject?: string;
   topic?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
   showSolutionDefault?: boolean;
+  language?: 'en' | 'hi';
 }
 
 export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
   questionNumber,
   questionText,
+  questionTextHi,
   options,
+  optionsHi,
   correctOption,
   explanation,
+  explanationHi,
   subject,
   topic,
   difficulty = 'medium',
   showSolutionDefault = true,
+  language = 'en',
 }) => {
   const [showSolution, setShowSolution] = useState(showSolutionDefault);
   const [selectedUserOption, setSelectedUserOption] = useState<string | null>(null);
+
+  const isHindi = language === 'hi';
+  const displayQuestionText = isHindi && questionTextHi?.trim() ? questionTextHi : questionText;
+  const isFallback = isHindi && (!questionTextHi || !questionTextHi.trim());
+  const displayExplanation = isHindi && explanationHi?.trim() ? explanationHi : explanation;
 
   const optionKeys = Object.keys(options).sort();
 
@@ -67,15 +80,22 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
         </div>
       </div>
 
+      {/* Hindi Fallback Notice */}
+      {isFallback && (
+        <div className="mb-3 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl print:hidden">
+          ℹ️ इस प्रश्न का हिंदी अनुवाद उपलब्ध नहीं है (अंग्रेजी में प्रदर्शित)।
+        </div>
+      )}
+
       {/* 2. Question Text Body */}
       <div className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5 print:text-sm print:mb-3">
-        <MathRenderer content={questionText} />
+        <MathRenderer content={displayQuestionText} />
       </div>
 
       {/* 3. Options Grid (A, B, C, D) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 print:grid-cols-2 print:gap-2 print:mb-3">
         {optionKeys.map((key) => {
-          const optText = options[key];
+          const optText = isHindi && optionsHi && optionsHi[key]?.trim() ? optionsHi[key] : options[key];
           const isCorrect = key === correctOption;
           const isUserSelected = key === selectedUserOption;
 
@@ -136,8 +156,10 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
             </div>
 
             <div className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium print:text-xs">
-              <div className="font-bold text-slate-900 text-xs mb-1 uppercase tracking-wider">Detailed Step-by-Step Solution:</div>
-              <MathRenderer content={explanation} />
+              <div className="font-bold text-slate-900 text-xs mb-1 uppercase tracking-wider">
+                {isHindi ? 'विस्तृत चरणबद्ध हल:' : 'Detailed Step-by-Step Solution:'}
+              </div>
+              <MathRenderer content={displayExplanation} />
             </div>
           </div>
         )}

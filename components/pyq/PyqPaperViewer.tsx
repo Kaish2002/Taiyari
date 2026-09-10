@@ -30,6 +30,7 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [showAllSolutions, setShowAllSolutions] = useState<boolean>(true);
+  const [paperLanguage, setPaperLanguage] = useState<'en' | 'hi'>('en');
 
   // Extract unique subjects
   const subjects = Array.from(new Set(questions.map((q) => q.subject || 'General Knowledge').filter(Boolean)));
@@ -80,15 +81,41 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
           ))}
         </div>
 
-        {/* Display & Print Actions */}
+        {/* Display, Language & Print Actions */}
         <div className="flex items-center space-x-2 shrink-0 text-xs font-bold">
+          {/* CBT Language Switcher */}
+          <div className="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setPaperLanguage('en')}
+              className={`px-2.5 py-1.5 rounded-lg transition-all ${
+                paperLanguage === 'en'
+                  ? 'bg-white shadow-xs text-slate-900 font-extrabold'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaperLanguage('hi')}
+              className={`px-2.5 py-1.5 rounded-lg transition-all ${
+                paperLanguage === 'hi'
+                  ? 'bg-white shadow-xs text-teal-700 font-extrabold'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              HI (हिंदी)
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowAllSolutions(!showAllSolutions)}
             className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center space-x-1.5 transition-all"
           >
             {showAllSolutions ? <EyeOff className="w-4 h-4 text-amber-600" /> : <Eye className="w-4 h-4 text-brand-600" />}
-            <span className="hidden sm:inline">{showAllSolutions ? 'Hide All Solutions' : 'Show All Solutions'}</span>
+            <span className="hidden sm:inline">{showAllSolutions ? 'Hide Solutions' : 'Show Solutions'}</span>
           </button>
 
           {hasPdf && paperId && (
@@ -99,7 +126,7 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
               className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white flex items-center space-x-2 shadow-md shadow-brand-500/20 transition-all font-bold text-xs"
             >
               <Download className="w-4 h-4" />
-              <span>Download Solved PDF</span>
+              <span>Download PDF</span>
             </a>
           )}
 
@@ -109,7 +136,7 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
             className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center space-x-2 shadow-md shadow-slate-900/10 transition-all"
           >
             <Printer className="w-4 h-4 text-brand-400" />
-            <span>Print / Save PDF</span>
+            <span>Print</span>
           </button>
         </div>
 
@@ -124,6 +151,7 @@ export const PyqPaperViewer: React.FC<PyqPaperViewerProps> = ({
           date={date}
           shift={shift}
           questions={filteredQuestions}
+          language={paperLanguage}
         />
       </div>
 

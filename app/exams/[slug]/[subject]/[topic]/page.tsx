@@ -39,7 +39,34 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
           .order('display_order', { ascending: true }),
         supabase
           .from('questions')
-          .select('*, options:question_options(*)')
+          .select(`
+            id,
+            question_number,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            question_type,
+            subject_id,
+            topic_id,
+            exam_id,
+            section_id,
+            exam_topic_id,
+            year,
+            shift,
+            marks,
+            negative_marks,
+            language,
+            source,
+            is_pyq,
+            status,
+            created_at,
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `)
           .eq('exam_id', exam.id)
           .eq('exam_topic_id', topic.id)
           .order('created_at', { ascending: false }),
@@ -56,7 +83,34 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
       if (rawQuestions.length === 0 && legacyTopicRes.data?.id) {
         const { data: legacyQuestions } = await supabase
           .from('questions')
-          .select('*, options:question_options(*)')
+          .select(`
+            id,
+            question_number,
+            question_text,
+            question_text_hi,
+            question_image,
+            explanation,
+            explanation_hi,
+            explanation_image_path,
+            correct_option,
+            difficulty,
+            question_type,
+            subject_id,
+            topic_id,
+            exam_id,
+            section_id,
+            exam_topic_id,
+            year,
+            shift,
+            marks,
+            negative_marks,
+            language,
+            source,
+            is_pyq,
+            status,
+            created_at,
+            options:question_options(id, option_key, option_text, option_text_hi, option_image)
+          `)
           .eq('exam_id', exam.id)
           .eq('topic_id', legacyTopicRes.data.id)
           .is('exam_topic_id', null)
@@ -134,7 +188,34 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
       .order('name', { ascending: true }),
     supabase
       .from('questions')
-      .select('*, options:question_options(*)')
+      .select(`
+        id,
+        question_number,
+        question_text,
+        question_text_hi,
+        question_image,
+        explanation,
+        explanation_hi,
+        explanation_image_path,
+        correct_option,
+        difficulty,
+        question_type,
+        subject_id,
+        topic_id,
+        exam_id,
+        section_id,
+        exam_topic_id,
+        year,
+        shift,
+        marks,
+        negative_marks,
+        language,
+        source,
+        is_pyq,
+        status,
+        created_at,
+        options:question_options(id, option_key, option_text, option_text_hi, option_image)
+      `)
       .eq('exam_id', exam.id)
       .eq('subject_id', subject.id)
       .eq('topic_id', topic.id)

@@ -148,10 +148,13 @@ export default function AdminMockTestsClient() {
       const [tRes, eRes, qRes, sRes, topRes, attRes] = await Promise.all([
         supabase
           .from('mock_tests')
-          .select('*, exam:exams(*), test_questions:mock_test_questions(*, question:questions(*))')
+          .select('*, exam:exams(*), test_questions:mock_test_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, marks, negative_marks, difficulty, question_type))')
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
-        supabase.from('questions').select('*, subject:subjects(*), topic:topics(*)').order('created_at', { ascending: false }),
+        supabase
+          .from('questions')
+          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, question_type, subject_id, topic_id, exam_id, is_pyq, year, subject:subjects(*), topic:topics(*)')
+          .order('created_at', { ascending: false }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
         supabase.from('topics').select('*').order('name', { ascending: true }),
         supabase.from('test_attempts').select('id', { count: 'exact' }),
@@ -162,7 +165,7 @@ export default function AdminMockTestsClient() {
         setExams(eRes.data);
         if (!formExamId && eRes.data.length > 0) setFormExamId(eRes.data[0].id);
       }
-      if (qRes.data) setAllQuestions(qRes.data);
+      if (qRes.data) setAllQuestions(qRes.data as Question[]);
       if (sRes.data) setSubjects(sRes.data);
       if (topRes.data) setTopics(topRes.data);
       if (attRes.count !== null) setAttemptsCount(attRes.count || 0);
