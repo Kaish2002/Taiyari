@@ -139,7 +139,10 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
     }
   };
 
-  const handlePublish = async (allowForcePublish = false, confirmReplacements = false) => {
+  const handlePublish = async (forceParam?: boolean | unknown, confirmReplParam?: boolean | unknown) => {
+    const allowForcePublish = typeof forceParam === 'boolean' ? forceParam : false;
+    const confirmReplacements = typeof confirmReplParam === 'boolean' ? confirmReplParam : false;
+
     if (questions.length === 0) {
       alert('No structured questions available to publish.');
       return;
@@ -186,7 +189,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
     }
   };
 
-  const handleGeneratePdf = async (allowIncomplete = false) => {
+  const handleGeneratePdf = async (allowIncompleteParam?: boolean | unknown) => {
+    const allowIncomplete = typeof allowIncompleteParam === 'boolean' ? allowIncompleteParam : false;
     setGeneratingPdf(true);
     try {
       const res = await fetch('/api/admin/pdf/generate', {
@@ -319,7 +323,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
 
           <button
             type="button"
-            onClick={handlePublish}
+            onClick={() => handlePublish()}
             disabled={publishing || questions.length === 0}
             className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all"
           >
