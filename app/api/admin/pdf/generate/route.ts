@@ -13,6 +13,8 @@ import {
 import { PdfRenderOptions } from '../../../../../lib/pdf/types';
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 /**
  * POST /api/admin/pdf/generate

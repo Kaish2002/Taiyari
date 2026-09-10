@@ -101,6 +101,52 @@ function getInlineKaTexCss(): string {
   return '';
 }
 
+let cachedDevanagariCss: string | null = null;
+
+function getInlineDevanagariFontFace(): string {
+  if (cachedDevanagariCss !== null) {
+    return cachedDevanagariCss;
+  }
+  try {
+    const regularFontPath = path.join(process.cwd(), 'fonts', 'NotoSansDevanagari-Regular.ttf');
+    const boldFontPath = path.join(process.cwd(), 'fonts', 'NotoSansDevanagari-Bold.ttf');
+    let css = '';
+
+    if (fs.existsSync(regularFontPath)) {
+      const regBuf = fs.readFileSync(regularFontPath);
+      css += `
+        @font-face {
+          font-family: 'Noto Sans Devanagari';
+          font-style: normal;
+          font-weight: 400;
+          font-display: swap;
+          src: url('data:font/truetype;charset=utf-8;base64,${regBuf.toString('base64')}') format('truetype');
+        }
+      `;
+    }
+
+    if (fs.existsSync(boldFontPath)) {
+      const boldBuf = fs.readFileSync(boldFontPath);
+      css += `
+        @font-face {
+          font-family: 'Noto Sans Devanagari';
+          font-style: normal;
+          font-weight: 700;
+          font-display: swap;
+          src: url('data:font/truetype;charset=utf-8;base64,${boldBuf.toString('base64')}') format('truetype');
+        }
+      `;
+    }
+
+    cachedDevanagariCss = css;
+    return css;
+  } catch (err) {
+    console.warn('Could not read local Devanagari fonts for inlining:', err);
+    cachedDevanagariCss = '';
+    return '';
+  }
+}
+
 /**
  * Builds a 100% standalone, self-contained commercial A4 HTML document
  */
@@ -119,6 +165,7 @@ export function buildStandalonePdfHtml(data: PdfDocumentData, options: PdfRender
   const theme = defaultPdfTheme;
   const logoDataUri = getEmbeddedLogoDataUri();
   const katexCss = getInlineKaTexCss();
+  const devanagariCss = getInlineDevanagariFontFace();
   const globalCss = getPdfGlobalCss(theme);
 
   // Flatten all questions for the Answer Key
@@ -385,6 +432,16 @@ export function buildStandalonePdfHtml(data: PdfDocumentData, options: PdfRender
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(meta.examName)} ${escapeHtml(meta.tier || '')} ${meta.year} ${escapeHtml(meta.shift || '')} Solved Paper — ${theme.brandName}</title>
 
+  <!-- Google Fonts for Hindi (Devanagari) and Commercial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Inlined Devanagari Font-Face (Zero-latency offline fallback) -->
+  <style>
+    ${devanagariCss}
+  </style>
+
   <!-- Inlined KaTeX Styling -->
   <style>
     ${katexCss}
@@ -444,24 +501,38 @@ function renderFooter(): string {
 function renderQuestionHtml(q: PdfQuestionItem, includeExplanation: boolean): string {
   const theme = defaultPdfTheme;
   const formattedQNum = `Q.${q.questionNumber.toString().padStart(2, '0')}`;
-  const isLongOption = q.options.some((opt) => (opt.text && opt.text.length > 55) || opt.imageUrl);
+  const isLongOption = q.options.some((opt) => (opt.text && opt.text.length > 55) || (opt.textHi && opt.textHi.length > 55) || opt.imageUrl);
 
   const optionsHtml = q.options
     .map((opt) => `
       <div style="display: flex; align-items: flex-start; gap: 6px; padding: 3px 6px; font-size: ${theme.typography.optionTextSize}; line-height: 1.35;">
         <span style="font-weight: 800; color: ${theme.colors.slateHeader}; min-width: 22px; font-size: 8.5pt; flex-shrink: 0;">(${opt.key})</span>
-        <div style="flex: 1; color: ${theme.colors.slateBody};">${formatMathAndText(opt.text)}</div>
+        <div style="flex: 1; color: ${theme.colors.slateBody};">
+          <div>${formatMathAndText(opt.text)}</div>
+          ${opt.textHi ? `<div style="color: #475569; font-size: 8.5pt; font-family: 'Noto Sans Devanagari', ${theme.typography.fontFamily}; margin-top: 2px;">${formatMathAndText(opt.textHi)}</div>` : ''}
+          ${opt.imageUrl ? `
+            <div style="margin-top: 4px;">
+              <img src="${escapeHtml(opt.imageUrl)}" alt="Option ${opt.key}" style="max-width: 100%; max-height: 90px; object-fit: contain; border-radius: 3px;" />
+            </div>
+          ` : ''}
+        </div>
       </div>
     `)
     .join('');
 
-  const explanationHtml = includeExplanation && q.explanation
+  const explanationHtml = includeExplanation && (q.explanation || q.explanationHi || q.explanationImageUrl)
     ? `
       <div class="pdf-explanation-block" style="margin-top: 6px; padding: 6px 10px; background-color: #f8fafc; border-left: 2.5px solid ${theme.colors.brandPrimary}; border-radius: 0 4px 4px 0; font-size: ${theme.typography.explanationTextSize}; line-height: 1.45; color: ${theme.colors.slateBody};">
         <div style="display: flex; align-items: center; gap: 4px; font-size: 7.5pt; font-weight: 800; color: ${theme.colors.brandPrimary}; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px;">
           <span>EXPLANATION:</span>
         </div>
-        <div style="color: ${theme.colors.slateBody};">${formatMathAndText(q.explanation)}</div>
+        ${q.explanation ? `<div>${formatMathAndText(q.explanation)}</div>` : ''}
+        ${q.explanationHi ? `<div style="margin-top: 4px; color: #334155; font-family: 'Noto Sans Devanagari', ${theme.typography.fontFamily};">${formatMathAndText(q.explanationHi)}</div>` : ''}
+        ${q.explanationImageUrl ? `
+          <div style="margin-top: 6px;">
+            <img src="${escapeHtml(q.explanationImageUrl)}" alt="Explanation diagram" style="max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 4px; border: 1px solid ${theme.colors.cardBorder};" />
+          </div>
+        ` : ''}
       </div>
     `
     : '';
@@ -475,9 +546,21 @@ function renderQuestionHtml(q: PdfQuestionItem, includeExplanation: boolean): st
           ${q.marks ? `<span style="margin-left: auto; font-size: 7pt; font-weight: 600; color: ${theme.colors.slateMuted};">[${q.marks}M]</span>` : ''}
         </div>
 
-        <div style="font-size: ${theme.typography.questionTextSize}; font-weight: 600; color: ${theme.colors.navyPrimary}; line-height: 1.45; margin-bottom: 6px;">
+        <div style="font-size: ${theme.typography.questionTextSize}; font-weight: 600; color: ${theme.colors.navyPrimary}; line-height: 1.45; margin-bottom: 4px;">
           ${formatMathAndText(q.questionText)}
         </div>
+
+        ${q.questionTextHi ? `
+          <div style="font-size: ${theme.typography.questionTextSize}; font-weight: 500; color: #334155; line-height: 1.5; margin-bottom: 6px; font-family: 'Noto Sans Devanagari', ${theme.typography.fontFamily};">
+            ${formatMathAndText(q.questionTextHi)}
+          </div>
+        ` : ''}
+
+        ${q.imageUrl ? `
+          <div style="margin: 6px 0;">
+            <img src="${escapeHtml(q.imageUrl)}" alt="Question diagram" style="max-width: 100%; max-height: 200px; object-fit: contain; border-radius: 4px; border: 1px solid ${theme.colors.cardBorder};" />
+          </div>
+        ` : ''}
 
         <div class="pdf-options-container" style="display: grid; grid-template-columns: ${isLongOption ? '1fr' : '1fr 1fr'}; gap: 4px 12px; margin-top: 6px; margin-bottom: 8px;">
           ${optionsHtml}

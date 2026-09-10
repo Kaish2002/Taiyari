@@ -34,7 +34,7 @@ export const defaultPdfTheme: PdfThemeTokens = {
     footerHeight: '8mm',
   },
   typography: {
-    fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
+    fontFamily: "'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
     titleSize: '24pt',
     subtitleSize: '13pt',
     sectionHeadingSize: '11pt',

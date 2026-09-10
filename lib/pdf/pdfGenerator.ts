@@ -1,21 +1,28 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import { spawn } from 'child_process';
-import { randomUUID } from 'crypto';
+
+export interface PdfGenerationOptions {
+  timeoutMs?: number;
+}
+
+export interface ChromiumLaunchConfig {
+  executablePath: string;
+  args: string[];
+  headless: boolean | 'shell';
+  defaultViewport?: { width: number; height: number; deviceScaleFactor?: number };
+}
 
 /**
- * Discovers the Chromium or Google Chrome binary on the current system
- * Prioritizes environment variables (CHROME_PATH, CHROME_BIN, PUPPETEER_EXECUTABLE_PATH)
- * with robust platform fallbacks. Never relies on a hardcoded path.
+ * Discovers the local Chromium/Chrome binary for development environments (macOS, Windows, Linux host).
+ * Prioritizes environment variables, then common system install locations.
  */
-export function getChromiumExecutablePath(): string {
-  // 1. Check user/production configured environment variables
+export function getLocalChromiumExecutablePath(): string {
   const envCandidates = [
+    process.env.PUPPETEER_EXECUTABLE_PATH,
     process.env.CHROME_PATH,
     process.env.CHROME_BIN,
     process.env.CHROMIUM_PATH,
-    process.env.PUPPETEER_EXECUTABLE_PATH,
   ].filter((p): p is string => Boolean(p && p.trim()));
 
   for (const candidate of envCandidates) {
@@ -24,29 +31,31 @@ export function getChromiumExecutablePath(): string {
     }
   }
 
-  // 2. Standard system locations by platform
   const platform = os.platform();
   const systemCandidates: string[] = [];
 
-  if (platform === 'linux') {
-    systemCandidates.push(
-      '/usr/bin/google-chrome',
-      '/usr/bin/google-chrome-stable',
-      '/usr/bin/chromium',
-      '/usr/bin/chromium-browser',
-      '/snap/bin/chromium'
-    );
-  } else if (platform === 'darwin') {
+  if (platform === 'darwin') {
     systemCandidates.push(
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
       '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
       `${os.homedir()}/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
     );
   } else if (platform === 'win32') {
     systemCandidates.push(
       'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
       'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-      `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`
+      `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`,
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+    );
+  } else if (platform === 'linux') {
+    systemCandidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium'
     );
   }
 
@@ -57,13 +66,82 @@ export function getChromiumExecutablePath(): string {
   }
 
   throw new Error(
-    `Chromium executable not found on host (${platform}). ` +
-      `Please configure the CHROME_PATH or PUPPETEER_EXECUTABLE_PATH environment variable in your production environment.`
+    `Local Chromium executable not found on host (${platform}). ` +
+      `Please configure the CHROME_PATH or PUPPETEER_EXECUTABLE_PATH environment variable for local development.`
   );
 }
 
-export interface PdfGenerationOptions {
-  timeoutMs?: number;
+// Backward compatibility alias for any existing code
+export const getChromiumExecutablePath = getLocalChromiumExecutablePath;
+
+/**
+ * Discovers and prepares the Chromium launch configuration.
+ * - In Vercel / serverless / Linux containers: uses bundled @sparticuz/chromium
+ * - In local dev (macOS/Windows): uses local browser executable
+ */
+export async function getChromiumLaunchConfig(): Promise<ChromiumLaunchConfig> {
+  // 1. Explicit valid executable path override (if provided and file exists)
+  const envPath = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH || process.env.CHROME_BIN;
+  if (envPath && fs.existsSync(envPath)) {
+    return {
+      executablePath: envPath,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--font-render-hinting=none',
+      ],
+      headless: true,
+      defaultViewport: { width: 1200, height: 800 },
+    };
+  }
+
+  // 2. Serverless / Linux / Production (e.g. Vercel, AWS Lambda, Linux containers)
+  const isServerlessOrLinux = Boolean(
+    process.env.VERCEL ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    os.platform() === 'linux'
+  );
+
+  if (isServerlessOrLinux) {
+    const chromiumModule = await import('@sparticuz/chromium');
+    const chromium = (chromiumModule as any).default || chromiumModule;
+
+    // Register bundled Devanagari font if present in /fonts
+    try {
+      const fontPath = path.join(process.cwd(), 'fonts', 'NotoSansDevanagari-Regular.ttf');
+      if (fs.existsSync(fontPath)) {
+        await chromium.font(fontPath);
+      }
+    } catch (fontErr) {
+      console.warn('[pdfGenerator] Non-blocking font registration warning:', fontErr);
+    }
+
+    const execPath = await chromium.executablePath();
+    return {
+      executablePath: execPath,
+      args: chromium.args,
+      headless: chromium.headless,
+      defaultViewport: chromium.defaultViewport,
+    };
+  }
+
+  // 3. Local Development (macOS / Windows / developer host)
+  const localExecPath = getLocalChromiumExecutablePath();
+  return {
+    executablePath: localExecPath,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--font-render-hinting=none',
+    ],
+    headless: true,
+    defaultViewport: { width: 1200, height: 800 },
+  };
 }
 
 /**
@@ -98,146 +176,71 @@ export function generatePdfFilename(meta: {
 
 /**
  * Compiles a self-contained HTML document string into a production A4 PDF buffer
- * using managed headless Chromium.
+ * using puppeteer-core and serverless @sparticuz/chromium.
  */
 export async function generatePdfFromHtml(
   htmlContent: string,
   options: PdfGenerationOptions = {}
 ): Promise<Buffer> {
-  const { timeoutMs = 30000 } = options;
-  const chromePath = getChromiumExecutablePath();
+  const { timeoutMs = 60000 } = options;
+  const config = await getChromiumLaunchConfig();
 
-  // Create isolated temp workspace for this generation request
-  const runId = randomUUID();
-  const tmpDir = path.join(os.tmpdir(), `taiyari-pdf-${runId}`);
-  await fs.promises.mkdir(tmpDir, { recursive: true });
+  const puppeteerModule = await import('puppeteer-core');
+  const puppeteer = (puppeteerModule as any).default || puppeteerModule;
 
-  const inputHtmlPath = path.join(tmpDir, 'input.html');
-  const outputPdfPath = path.join(tmpDir, 'output.pdf');
-  const profileDir = path.join(tmpDir, 'chrome-profile');
-  await fs.promises.mkdir(profileDir, { recursive: true });
-
-  // Write standalone HTML to disk
-  await fs.promises.writeFile(inputHtmlPath, htmlContent, 'utf8');
-
-  // Chromium launch arguments tailored for headless server environments
-  const chromeArgs = [
-    '--headless=new',
-    '--disable-gpu',
-    '--no-sandbox',
-    '--disable-setuid-sandbox',
-    '--disable-dev-shm-usage',
-    '--no-pdf-header-footer',
-    '--run-all-compositor-stages-before-draw',
-    `--user-data-dir=${profileDir}`,
-    `--print-to-pdf=${outputPdfPath}`,
-    `file://${inputHtmlPath}`,
-  ];
+  const browser = await puppeteer.launch({
+    executablePath: config.executablePath,
+    args: config.args,
+    headless: config.headless,
+    defaultViewport: config.defaultViewport,
+  });
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      let isSettled = false;
-      let stderrBuffer = '';
+    const page = await browser.newPage();
 
-      const proc = spawn(chromePath, chromeArgs, {
-        stdio: ['ignore', 'ignore', 'pipe'],
-      });
+    // Configure timeouts
+    page.setDefaultTimeout(timeoutMs);
+    page.setDefaultNavigationTimeout(timeoutMs);
 
-      if (proc.stderr) {
-        proc.stderr.on('data', (data) => {
-          stderrBuffer += data.toString();
-        });
-      }
-
-      // Check periodically if PDF has already been flushed to disk
-      const checkInterval = setInterval(async () => {
-        try {
-          if (fs.existsSync(outputPdfPath)) {
-            const stat = await fs.promises.stat(outputPdfPath);
-            if (stat.size > 1000) {
-              // File is written and non-empty
-              cleanupAndResolve();
-            }
-          }
-        } catch {
-          // Continue polling
-        }
-      }, 350);
-
-      const timer = setTimeout(() => {
-        if (!isSettled) {
-          isSettled = true;
-          clearInterval(checkInterval);
-          proc.kill('SIGKILL');
-          // If file was written despite timeout, succeed
-          if (fs.existsSync(outputPdfPath)) {
-            resolve();
-          } else {
-            reject(
-              new Error(
-                `PDF generation timed out after ${timeoutMs}ms. Chromium stderr: ${stderrBuffer.slice(-400)}`
-              )
-            );
-          }
-        }
-      }, timeoutMs);
-
-      function cleanupAndResolve() {
-        if (isSettled) return;
-        isSettled = true;
-        clearInterval(checkInterval);
-        clearTimeout(timer);
-        proc.kill('SIGTERM');
-        resolve();
-      }
-
-      proc.on('error', (err) => {
-        if (isSettled) return;
-        isSettled = true;
-        clearInterval(checkInterval);
-        clearTimeout(timer);
-        reject(new Error(`Failed to spawn Chromium process: ${err.message}`));
-      });
-
-      proc.on('close', (code) => {
-        if (isSettled) return;
-        isSettled = true;
-        clearInterval(checkInterval);
-        clearTimeout(timer);
-
-        if (fs.existsSync(outputPdfPath)) {
-          resolve();
-        } else {
-          reject(
-            new Error(
-              `Chromium exited with code ${code} without creating PDF. Error details: ${stderrBuffer.slice(-400)}`
-            )
-          );
-        }
-      });
+    // Load HTML document string and wait for DOM layout and fonts
+    await page.setContent(htmlContent, {
+      waitUntil: 'domcontentloaded',
+      timeout: timeoutMs,
     });
 
-    // Verify output PDF
-    if (!fs.existsSync(outputPdfPath)) {
-      throw new Error('PDF generation completed but output file was not found.');
+    // Ensure document fonts have completed layout
+    try {
+      await page.evaluateHandle('document.fonts.ready');
+    } catch {
+      // Non-blocking if fonts.ready is unsupported in specific test mock
     }
 
-    const pdfBuffer = await fs.promises.readFile(outputPdfPath);
-    if (pdfBuffer.length === 0) {
-      throw new Error('Generated PDF buffer is empty (0 bytes).');
+    // Generate commercial-grade A4 PDF buffer
+    const uint8Pdf = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      preferCSSPageSize: true,
+      margin: {
+        top: '0mm',
+        right: '0mm',
+        bottom: '0mm',
+        left: '0mm',
+      },
+      timeout: timeoutMs,
+    });
+
+    const pdfBuffer = Buffer.from(uint8Pdf);
+
+    if (!pdfBuffer || pdfBuffer.length === 0) {
+      throw new Error('PDF generator produced an empty buffer (0 bytes).');
     }
 
     return pdfBuffer;
   } finally {
-    // Clean up temporary workspace with a brief delay to ensure Chrome file locks are released
-    setTimeout(async () => {
-      try {
-        if (fs.existsSync(tmpDir)) {
-          await fs.promises.rm(tmpDir, { recursive: true, force: true });
-        }
-      } catch (cleanupErr) {
-        // Suppress background lock warnings
-      }
-    }, 500);
+    try {
+      await browser.close();
+    } catch (closeErr) {
+      console.warn('[pdfGenerator] Warning during browser cleanup:', closeErr);
+    }
   }
 }

@@ -50,7 +50,7 @@ export async function getPdfDocumentDataForPyq(paperId: string): Promise<PdfDocu
       storage_bucket,
       status,
       exam:exams(id, name, slug, short_code, exam_pattern),
-      stage:exam_stages(id, name, slug)
+      stage:exam_stages(id, name, code)
     `)
     .eq('id', paperId)
     .maybeSingle();
@@ -106,16 +106,18 @@ async function assembleFromPublishedPaper(paper: any, supabase: any): Promise<Pd
       id,
       question_number,
       question_text,
+      question_text_hi,
       question_image,
       explanation,
-      explanation_image,
+      explanation_hi,
+      explanation_image_path,
       correct_option,
       difficulty,
       marks,
       negative_marks,
-      options:question_options(option_key, option_text, option_image),
-      subject:exam_subjects(name),
-      topic:exam_topics(name)
+      options:question_options(option_key, option_text, option_text_hi, option_image),
+      subject:subjects(name),
+      topic:topics(name)
     `)
     .eq('pyq_paper_id', paper.id)
     .order('question_number', { ascending: true });
@@ -136,6 +138,7 @@ async function assembleFromPublishedPaper(paper: any, supabase: any): Promise<Pd
           .map((opt: any) => ({
             key: opt.option_key || '',
             text: opt.option_text || '',
+            textHi: opt.option_text_hi || null,
             imageUrl: opt.option_image || null,
           }))
       : [];
@@ -143,11 +146,13 @@ async function assembleFromPublishedPaper(paper: any, supabase: any): Promise<Pd
     return {
       questionNumber: qNum,
       questionText: q.question_text || '',
+      questionTextHi: q.question_text_hi || null,
       imageUrl: q.question_image || null,
       options: optionsArray,
       correctOption: q.correct_option || '',
       explanation: q.explanation || '',
-      explanationImageUrl: q.explanation_image || null,
+      explanationHi: q.explanation_hi || null,
+      explanationImageUrl: q.explanation_image_path || null,
       subject: q.subject?.name || paper.exam?.name || 'General',
       topic: q.topic?.name || '',
       difficulty: q.difficulty || 'medium',
@@ -228,11 +233,15 @@ function assembleFromProcessingJob(job: any): PdfDocumentData {
   const questionItems: PdfQuestionItem[] = sortedQuestions.map((q: any, idx: number) => {
     const qNum = parseInt(q.question_number || String(idx + 1), 10);
 
-    const optionsArray: { key: string; text: string; imageUrl?: string | null }[] = [];
+    const optionsArray: { key: string; text: string; textHi?: string | null; imageUrl?: string | null }[] = [];
     if (q.options && typeof q.options === 'object') {
       ['A', 'B', 'C', 'D', 'E'].forEach((k) => {
         if (q.options[k] !== undefined) {
-          optionsArray.push({ key: k, text: String(q.options[k]) });
+          optionsArray.push({
+            key: k,
+            text: String(q.options[k]),
+            textHi: q.options_hi && q.options_hi[k] ? String(q.options_hi[k]) : null,
+          });
         }
       });
     }
@@ -240,10 +249,12 @@ function assembleFromProcessingJob(job: any): PdfDocumentData {
     return {
       questionNumber: qNum,
       questionText: q.question_text || '',
+      questionTextHi: q.question_text_hi || null,
       imageUrl: q.question_image || null,
       options: optionsArray,
       correctOption: q.correct_option || 'A',
       explanation: q.explanation || 'Official verified solution.',
+      explanationHi: q.explanation_hi || null,
       explanationImageUrl: q.explanation_image || null,
       subject: q.subject || 'General Knowledge',
       sectionName: q.section || '',

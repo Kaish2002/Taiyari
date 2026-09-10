@@ -6,16 +6,19 @@
 export interface PdfOptionItem {
   key: 'A' | 'B' | 'C' | 'D' | 'E' | string;
   text: string;
+  textHi?: string | null;
   imageUrl?: string | null;
 }
 
 export interface PdfQuestionItem {
   questionNumber: number;
   questionText: string;
+  questionTextHi?: string | null;
   imageUrl?: string | null;
   options: PdfOptionItem[];
   correctOption: 'A' | 'B' | 'C' | 'D' | 'E' | string;
   explanation: string;
+  explanationHi?: string | null;
   explanationImageUrl?: string | null;
   subject?: string;
   sectionName?: string;
