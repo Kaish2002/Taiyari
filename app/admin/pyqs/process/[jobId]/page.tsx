@@ -93,6 +93,16 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
   const [deleting, setDeleting] = useState(false);
   const [isValidationExpanded, setIsValidationExpanded] = useState(false);
 
+  // Post-publish live result banner state
+  const [publishResult, setPublishResult] = useState<{
+    liveUrl: string;
+    paperSlug: string;
+    liveQuestionsCount: number;
+    insertedQuestions: number;
+    updatedQuestions: number;
+    verifiedLive: boolean;
+  } | null>(null);
+
   // Active question being edited
   const [editingIndex, setEditingIndex] = useState<number | null>(0);
 
@@ -219,8 +229,16 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
 
       if (!res.ok) throw new Error(data?.error || `Publish failed (HTTP ${res.status})`);
 
-      alert(`Published! ${data.insertedQuestions ?? 0} questions inserted, ${data.updatedQuestions ?? 0} updated.`);
-      router.push('/admin/pyqs');
+      // Show the ✓ LIVE banner and reload job data instead of navigating away
+      setPublishResult({
+        liveUrl: data.liveUrl || `/pyqs/${data.paperSlug}`,
+        paperSlug: data.paperSlug || '',
+        liveQuestionsCount: data.liveQuestionsCount || 0,
+        insertedQuestions: data.insertedQuestions ?? 0,
+        updatedQuestions: data.updatedQuestions ?? 0,
+        verifiedLive: Boolean(data.verifiedLive),
+      });
+      await loadJobDetails();
     } catch (err: any) {
       alert(`Error: ${err.message}`);
     } finally {
@@ -485,6 +503,60 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
           </button>
         </div>
       </div>
+
+      {/* ✓ LIVE Banner — shown immediately after a successful publish */}
+      {publishResult && (
+        <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-5 shadow-sm space-y-3">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div>
+              <div className="font-black text-emerald-900 text-sm flex items-center space-x-2">
+                <span>✓ Successfully Published to Live Site</span>
+                {publishResult.verifiedLive && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-200 border border-emerald-400 text-emerald-900 text-[10px] font-extrabold uppercase">Verified Live</span>
+                )}
+              </div>
+              <p className="text-xs text-emerald-700 mt-0.5">
+                {publishResult.insertedQuestions} questions inserted · {publishResult.updatedQuestions} updated · {publishResult.liveQuestionsCount} total live
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-emerald-200">
+            <a
+              href={publishResult.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 flex items-center space-x-1.5 transition-all"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>View Live PYQ ↗</span>
+            </a>
+
+            <Link
+              href="/admin/pyqs/manage"
+              className="px-4 py-2 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 font-bold text-xs flex items-center space-x-1.5 transition-all"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>PYQ Content Management</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setPublishResult(null)}
+              className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs transition-all"
+            >
+              Dismiss
+            </button>
+          </div>
+
+          <div className="text-[11px] text-emerald-600 font-mono bg-emerald-100/60 rounded-xl px-3 py-1.5 break-all">
+            {typeof window !== 'undefined' ? `${window.location.origin}${publishResult.liveUrl}` : publishResult.liveUrl}
+          </div>
+        </div>
+      )}
 
       {/* Solved PDF Production Studio Card (Streamlined & Compact) */}
       {(() => {

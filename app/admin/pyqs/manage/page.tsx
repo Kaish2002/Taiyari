@@ -148,11 +148,15 @@ export default function AdminPyqContentManagementPage() {
       const examName = exam?.name || 'Competitive Exam';
       const examSlug = exam?.slug || 'exam';
 
-      // Match linked paper by pyq_paper_id, job_id, ID, exact PDF storage path, or exam+year+tier+shift
+      // Match linked paper by pyq_paper_id (most reliable), then job_id, then exact id, then exact PDF path.
+      // NEVER fall back to exam+year+tier+shift — that would merge two separate sessions for the same exam.
       const linkedPaper =
         (job.pyq_paper_id ? papers.find((p) => p.id === job.pyq_paper_id) : null) ||
-        papers.find((p) => p.job_id === job.id || p.id === job.id || (p.pdf_storage_path && p.pdf_storage_path === job.pdf_storage_path)) ||
-        papers.find((p) => p.exam_id === job.exam_id && p.year === job.year && p.tier === job.tier && p.shift === job.shift) ||
+        papers.find((p) => p.job_id === job.id) ||
+        papers.find((p) => p.id === job.id) ||
+        (job.pdf_storage_path && job.pdf_storage_path.trim() !== ''
+          ? papers.find((p) => p.pdf_storage_path && p.pdf_storage_path === job.pdf_storage_path)
+          : null) ||
         null;
 
       const isPublished = job.status === 'published' || linkedPaper?.status === 'published';

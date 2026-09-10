@@ -49,6 +49,7 @@ export default function AdminPyqJobsPage() {
   const [jobs, setJobs] = useState<PYQProcessingJob[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showRemovedSessions, setShowRemovedSessions] = useState(false);
 
   // Upload Modal State
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -79,7 +80,7 @@ export default function AdminPyqJobsPage() {
           .order('name', { ascending: true }),
         supabase
           .from('pyq_processing_jobs')
-          .select('id, exam_id, year, tier, shift, exam_date, pdf_filename, pdf_storage_path, status, created_at, updated_at, validation_report, error_message, structured_questions')
+          .select('id, exam_id, year, tier, shift, exam_date, pdf_filename, pdf_storage_path, status, created_at, updated_at, validation_report, error_message, structured_questions, is_source_removed, source_removed_at, pyq_paper_id')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -247,124 +248,172 @@ export default function AdminPyqJobsPage() {
             <p className="text-sm font-bold text-slate-700">No PYQ papers processed yet</p>
             <p className="text-xs text-slate-400">Click &quot;Upload PYQ PDF&quot; or &quot;Import JSON&quot; to process your first exam paper.</p>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 uppercase font-extrabold border-b border-slate-200/80">
-                <tr>
-                  <th className="p-4">PDF / Source Document</th>
-                  <th className="p-4">Exam Session</th>
-                  <th className="p-4">Questions</th>
-                  <th className="p-4">Validation Status</th>
-                  <th className="p-4">Uploaded At</th>
-                  <th className="p-4">PDF Status</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-semibold text-slate-800">
-                {jobs.map((job) => {
-                  const examName = exams.find((e) => e.id === job.exam_id)?.name || 'Exam';
-                  const qCount = job.structured_questions?.length || 0;
-                  const formattedTime = formatPyqTimestamp(job.created_at);
-                  const isPublished = job.status === 'published';
-                  const isSourceRemoved = job.error_message?.includes('Source document removed');
-                  const hasPdf = Boolean(job.pdf_storage_path && job.pdf_storage_path.startsWith('exam-pdfs/')) || isPublished;
+        ) : (() => {
+          const activeJobs = jobs.filter((j) => !j.is_source_removed);
+          const removedJobs = jobs.filter((j) => j.is_source_removed);
+          const displayedJobs = showRemovedSessions ? jobs : activeJobs;
 
-                  return (
-                    <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4">
-                        <div className="font-bold text-slate-900 flex items-center space-x-2">
-                          <FileText className="w-4 h-4 text-brand-600 shrink-0" />
-                          <span className="truncate max-w-[180px]">{job.pdf_filename}</span>
-                        </div>
-                        {isSourceRemoved && (
-                          <div className="text-[10px] text-slate-400 font-medium mt-0.5">Source removed · Paper active</div>
-                        )}
-                      </td>
+          return (
+            <>
+              {/* Filter toggle bar */}
+              <div className="px-5 py-2.5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-semibold">
+                  Showing <strong className="text-slate-900">{displayedJobs.length}</strong> session{displayedJobs.length !== 1 ? 's' : ''}
+                  {removedJobs.length > 0 && !showRemovedSessions && (
+                    <span className="ml-1 text-slate-400">({removedJobs.length} source-removed hidden)</span>
+                  )}
+                </span>
+                {removedJobs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRemovedSessions((v) => !v)}
+                    className="px-3 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold transition-all"
+                  >
+                    {showRemovedSessions ? 'Hide Removed Sessions' : `Show Removed (${removedJobs.length})`}
+                  </button>
+                )}
+              </div>
 
-                      <td className="p-4">
-                        <div className="space-y-0.5">
-                          <div className="font-extrabold text-slate-900">{examName}</div>
-                          <div className="text-[11px] text-slate-400">
-                            {job.year} • {job.tier} • {job.shift}
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="p-4 font-bold text-slate-900">
-                        {qCount > 0 
-                          ? `${qCount} MCQs` 
-                          : job.status === 'uploaded' 
-                          ? 'Ready for Extraction' 
-                          : job.status === 'extracting' 
-                          ? 'Extracting...' 
-                          : '0 MCQs'}
-                      </td>
-
-                      <td className="p-4">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${statusBadges[job.status] || 'bg-slate-100'}`}>
-                          {job.status.replace('_', ' ')}
-                        </span>
-                      </td>
-
-                      <td className="p-4 text-slate-600 text-[11px] font-medium whitespace-nowrap">
-                        <div className="font-bold text-slate-900">{formattedTime.date}</div>
-                        <div className="text-[10px] text-slate-400">{formattedTime.time}</div>
-                      </td>
-
-                      <td className="p-4">
-                        {hasPdf ? (
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-[10px] uppercase inline-flex items-center space-x-1">
-                            <CheckCircle2 className="w-2.5 h-2.5" />
-                            <span>Attached</span>
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-500 font-bold text-[10px] uppercase">
-                            Not Generated
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="p-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end space-x-1.5">
-                          {isPublished && hasPdf && (
-                            <a
-                              href={`/api/admin/pdf/download?jobId=${job.id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center space-x-1 transition-all"
-                              title="View Solved PDF"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                              <span>View PDF</span>
-                            </a>
-                          )}
-
-                          <Link
-                            href={`/admin/pyqs/process/${job.id}`}
-                            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center space-x-1 transition-all"
-                          >
-                            <span>{isPublished ? 'Review' : 'Review & Publish'}</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => setSelectedJobToRemove(job)}
-                            className="p-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 transition-colors"
-                            title="Remove uploaded source document"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                          </button>
-                        </div>
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-extrabold border-b border-slate-200/80">
+                    <tr>
+                      <th className="p-4">PDF / Source Document</th>
+                      <th className="p-4">Exam Session</th>
+                      <th className="p-4">Questions</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4">Uploaded At</th>
+                      <th className="p-4">PDF Status</th>
+                      <th className="p-4 text-right">Actions</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-semibold text-slate-800">
+                    {displayedJobs.map((job) => {
+                      const examName = exams.find((e) => e.id === job.exam_id)?.name || 'Exam';
+                      const qCount = job.structured_questions?.length || 0;
+                      const formattedTime = formatPyqTimestamp(job.created_at);
+                      const isPublished = job.status === 'published';
+                      // Use the DB column — no longer rely on error_message text matching
+                      const isSourceRemoved = Boolean(job.is_source_removed);
+                      const hasPdf = Boolean(job.pdf_storage_path && job.pdf_storage_path.startsWith('exam-pdfs/')) || isPublished;
+
+                      return (
+                        <tr
+                          key={job.id}
+                          className={`hover:bg-slate-50/80 transition-colors ${isSourceRemoved ? 'opacity-60' : ''}`}
+                        >
+                          <td className="p-4">
+                            <div className="font-bold text-slate-900 flex items-center space-x-2">
+                              <FileText className="w-4 h-4 text-brand-600 shrink-0" />
+                              <span className="truncate max-w-[180px]">{job.pdf_filename}</span>
+                            </div>
+                            {isSourceRemoved && (
+                              <div className="text-[10px] text-slate-400 font-medium mt-0.5">Source removed · Paper active</div>
+                            )}
+                          </td>
+
+                          <td className="p-4">
+                            <div className="space-y-0.5">
+                              <div className="font-extrabold text-slate-900">{examName}</div>
+                              <div className="text-[11px] text-slate-400">
+                                {job.year} • {job.tier} • {job.shift}
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="p-4 font-bold text-slate-900">
+                            {qCount > 0 
+                              ? `${qCount} MCQs` 
+                              : job.status === 'uploaded' 
+                              ? 'Ready for Extraction' 
+                              : job.status === 'extracting' 
+                              ? 'Extracting...' 
+                              : '0 MCQs'}
+                          </td>
+
+                          <td className="p-4">
+                            {isSourceRemoved ? (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border bg-slate-100 text-slate-600 border-slate-300">
+                                Source Removed
+                              </span>
+                            ) : (
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${statusBadges[job.status] || 'bg-slate-100'}`}>
+                                {job.status.replace('_', ' ')}
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="p-4 text-slate-600 text-[11px] font-medium whitespace-nowrap">
+                            <div className="font-bold text-slate-900">{formattedTime.date}</div>
+                            <div className="text-[10px] text-slate-400">{formattedTime.time}</div>
+                          </td>
+
+                          <td className="p-4">
+                            {hasPdf ? (
+                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-[10px] uppercase inline-flex items-center space-x-1">
+                                <CheckCircle2 className="w-2.5 h-2.5" />
+                                <span>Attached</span>
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-500 font-bold text-[10px] uppercase">
+                                Not Generated
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="p-4 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end space-x-1.5">
+                              {isPublished && hasPdf && (
+                                <a
+                                  href={`/api/admin/pdf/download?jobId=${job.id}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs inline-flex items-center space-x-1 transition-all"
+                                  title="View Solved PDF"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>View PDF</span>
+                                </a>
+                              )}
+
+                              {isPublished && (
+                                <Link
+                                  href={`/admin/pyqs/process/${job.id}`}
+                                  className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs inline-flex items-center space-x-1 transition-all"
+                                  title="Open live student page via Review Console"
+                                >
+                                  <Eye className="w-3 h-3 text-emerald-600" />
+                                  <span>Live ↗</span>
+                                </Link>
+                              )}
+
+                              <Link
+                                href={`/admin/pyqs/process/${job.id}`}
+                                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs inline-flex items-center space-x-1 transition-all"
+                              >
+                                <span>{isPublished ? 'Review' : 'Review & Publish'}</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </Link>
+
+                              <button
+                                type="button"
+                                onClick={() => setSelectedJobToRemove(job)}
+                                className="p-1.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 transition-colors"
+                                title="Remove uploaded source document"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       {/* Remove Source Confirmation Modal */}
