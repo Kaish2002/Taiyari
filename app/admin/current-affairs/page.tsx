@@ -746,7 +746,7 @@ export default function AdminCurrentAffairsPage() {
               </table>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs text-slate-400">No daily packages created yet. Click "Create Date Capsule".</div>
+            <div className="p-8 text-center text-xs text-slate-400">No daily packages created yet. Click &quot;Create Date Capsule&quot;.</div>
           )}
         </div>
       )}
@@ -797,7 +797,7 @@ export default function AdminCurrentAffairsPage() {
             </div>
           ) : (
             <div className="p-8 text-center text-xs text-slate-400">
-              No date-specific quizzes published yet. Click "Create / Edit Quiz for Date" above to add your first 10-Q set.
+              No date-specific quizzes published yet. Click &quot;Create / Edit Quiz for Date&quot; above to add your first 10-Q set.
             </div>
           )}
         </div>

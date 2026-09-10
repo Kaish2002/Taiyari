@@ -676,7 +676,7 @@ export default function AdminExamsClient() {
             </div>
           ) : (
             <div className="text-center py-12 bg-slate-50 rounded-2xl text-xs text-slate-400">
-              No exams found. Click "Add New Exam" to create one.
+              No exams found. Click &quot;Add New Exam&quot; to create one.
             </div>
           )}
         </div>

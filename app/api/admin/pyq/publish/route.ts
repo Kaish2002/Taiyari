@@ -220,6 +220,8 @@ export async function POST(req: NextRequest) {
             shift: job.shift,
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
             updated_at: new Date().toISOString(),
           })
@@ -228,12 +230,14 @@ export async function POST(req: NextRequest) {
         if (q.options) {
           for (const [optKey, optVal] of Object.entries(q.options)) {
             const optValHi = q.options_hi ? q.options_hi[optKey] : null;
+            const optImg = q.option_images ? q.option_images[optKey] || null : null;
             await supabase.from('question_options').upsert(
               {
                 question_id: existing.id,
                 option_key: optKey,
                 option_text: optVal,
                 option_text_hi: optValHi || null,
+                option_image: optImg,
               },
               { onConflict: 'question_id, option_key' }
             );
@@ -271,6 +275,8 @@ export async function POST(req: NextRequest) {
             is_pyq: true,
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
           })
           .select('id, admin_code')
@@ -282,6 +288,7 @@ export async function POST(req: NextRequest) {
             option_key: optKey,
             option_text: optVal,
             option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+            option_image: q.option_images ? q.option_images[optKey] || null : null,
           }));
           await supabase.from('question_options').insert(optionRows);
         }
@@ -305,6 +312,8 @@ export async function POST(req: NextRequest) {
             is_pyq: true,
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || q.explanation_image_path || null,
             status: 'published',
           })
           .select('id, admin_code')
@@ -316,6 +325,7 @@ export async function POST(req: NextRequest) {
             option_key: optKey,
             option_text: optVal,
             option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+            option_image: q.option_images ? q.option_images[optKey] || null : null,
           }));
           await supabase.from('question_options').insert(optionRows);
         }

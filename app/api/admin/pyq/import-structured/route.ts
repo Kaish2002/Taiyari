@@ -1,0 +1,688 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
+import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { parseZipArchive } from '@/lib/pyq/zipUtils';
+import {
+  validateStructuredPyqImport,
+  parseCsvQuestions,
+  isSafeExternalUrl,
+  fetchAndValidateExternalImage,
+  StructuredImportResult,
+} from '@/lib/pyq/structuredImportValidator';
+import { ExtractedQuestionData } from '@/lib/pyq/types';
+
+export const dynamic = 'force-dynamic';
+
+// Helper: Word overlap similarity for replacement detection (supporting signal only)
+function computeWordOverlap(a: string, b: string): number {
+  const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+  const wordsA = new Set(clean(a).split(/\s+/).filter(Boolean));
+  const wordsB = new Set(clean(b).split(/\s+/).filter(Boolean));
+  if (wordsA.size === 0 || wordsB.size === 0) return 0;
+  let matches = 0;
+  for (const w of wordsA) if (wordsB.has(w)) matches++;
+  const union = new Set([...wordsA, ...wordsB]).size;
+  return union === 0 ? 0 : matches / union;
+}
+
+// Helper: Get MIME type from filename (safe raster only)
+function getMimeType(filename: string): string {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'application/octet-stream';
+}
+
+export async function POST(req: NextRequest) {
+  const supabase = getPyqServerSupabase();
+
+  try {
+    // 1. Authenticate Admin
+    const { authorized } = await verifyAdminRequest();
+    if (!authorized) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Admin privileges required.' },
+        { status: 403 }
+      );
+    }
+
+    const contentType = req.headers.get('content-type') || '';
+    let examId = '';
+    let year = 2024;
+    let tier = 'Tier 1';
+    let shift = 'Shift 1';
+    let examDate = '';
+    let action: 'validate' | 'publish' = 'validate';
+    let confirmReplacements = false;
+    let allowForcePublish = false;
+
+    let rawQuestionsData: any = null;
+    let zipFilesMap: Map<string, Buffer> | undefined;
+    let originalFilename = 'structured-import.json';
+
+    // 2. Parse Incoming Request (Multipart or JSON)
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await req.formData();
+      const file = formData.get('file') as File | null;
+      examId = (formData.get('exam_id') as string) || '';
+      year = parseInt((formData.get('year') as string) || '2024', 10);
+      tier = (formData.get('tier') as string) || 'Tier 1';
+      shift = (formData.get('shift') as string) || 'Shift 1';
+      examDate = (formData.get('exam_date') as string) || '';
+      action = ((formData.get('action') as string) || 'validate') as 'validate' | 'publish';
+      confirmReplacements = formData.get('confirmReplacements') === 'true';
+      allowForcePublish = formData.get('allowForcePublish') === 'true';
+
+      if (!file) {
+        return NextResponse.json({ error: 'No file provided.' }, { status: 400 });
+      }
+
+      originalFilename = file.name;
+      const fileBuffer = Buffer.from(await file.arrayBuffer());
+      const lowerName = file.name.toLowerCase();
+
+      if (lowerName.endsWith('.zip')) {
+        try {
+          zipFilesMap = parseZipArchive(fileBuffer);
+        } catch (zipErr: any) {
+          return NextResponse.json({ error: `ZIP extraction failed: ${zipErr.message}` }, { status: 400 });
+        }
+
+        // Search for questions.json or pyq.json or questions.csv in ZIP root
+        let mainFile = '';
+        for (const candidate of ['questions.json', 'pyq.json', 'data.json', 'questions.csv', 'data.csv']) {
+          if (zipFilesMap.has(candidate)) {
+            mainFile = candidate;
+            break;
+          }
+        }
+
+        if (!mainFile) {
+          return NextResponse.json(
+            { error: 'questions.json (or questions.csv) was not found in the ZIP archive root.' },
+            { status: 400 }
+          );
+        }
+
+        const mainBuffer = zipFilesMap.get(mainFile)!;
+        if (mainFile.endsWith('.json')) {
+          try {
+            rawQuestionsData = JSON.parse(mainBuffer.toString('utf-8'));
+          } catch {
+            return NextResponse.json({ error: 'Malformed JSON inside questions.json.' }, { status: 400 });
+          }
+        } else {
+          rawQuestionsData = parseCsvQuestions(mainBuffer.toString('utf-8'));
+        }
+      } else if (lowerName.endsWith('.json')) {
+        try {
+          rawQuestionsData = JSON.parse(fileBuffer.toString('utf-8'));
+        } catch {
+          return NextResponse.json({ error: 'Malformed JSON file uploaded.' }, { status: 400 });
+        }
+      } else if (lowerName.endsWith('.csv')) {
+        rawQuestionsData = parseCsvQuestions(fileBuffer.toString('utf-8'));
+      } else {
+        return NextResponse.json(
+          { error: 'Unsupported file format. Please upload .json, .zip, or .csv.' },
+          { status: 400 }
+        );
+      }
+    } else {
+      // Direct JSON Body
+      const body = await req.json();
+      examId = body.exam_id || '';
+      year = parseInt(body.year || '2024', 10);
+      tier = body.tier || 'Tier 1';
+      shift = body.shift || 'Shift 1';
+      examDate = body.exam_date || '';
+      action = body.action || 'validate';
+      confirmReplacements = Boolean(body.confirmReplacements);
+      allowForcePublish = Boolean(body.allowForcePublish);
+
+      if (body.questions && Array.isArray(body.questions)) {
+        rawQuestionsData = body.questions;
+      } else if (body.json_content) {
+        if (typeof body.json_content === 'string') {
+          try {
+            rawQuestionsData = JSON.parse(body.json_content);
+          } catch {
+            return NextResponse.json({ error: 'Malformed JSON provided in paste area.' }, { status: 400 });
+          }
+        } else {
+          rawQuestionsData = body.json_content;
+        }
+      } else {
+        return NextResponse.json(
+          { error: 'Missing questions or json_content in request body.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (!examId) {
+      return NextResponse.json({ error: 'Target exam must be selected.' }, { status: 400 });
+    }
+
+    // 3. Fetch Exam record for naming and conflict checks
+    const { data: exam, error: examErr } = await supabase
+      .from('exams')
+      .select('id, name, slug')
+      .eq('id', examId)
+      .single();
+
+    if (examErr || !exam) {
+      return NextResponse.json({ error: 'Selected target exam not found.' }, { status: 404 });
+    }
+
+    const formMeta = {
+      examName: exam.name,
+      year,
+      tier,
+      shift,
+      examDate,
+    };
+
+    // 4. Validate and Normalize Questions
+    const validationResult: StructuredImportResult = validateStructuredPyqImport(
+      rawQuestionsData,
+      zipFilesMap,
+      formMeta
+    );
+
+    // If ZIP contains images and action is 'validate', enrich preview with data URLs so admin can preview thumbnails
+    if (action === 'validate') {
+      if (zipFilesMap && zipFilesMap.size > 0) {
+        for (const q of validationResult.questions) {
+          if (q.question_image && !q.question_image.startsWith('http') && !q.question_image.startsWith('data:')) {
+            const cleanPath = q.question_image.replace(/\\/g, '/').replace(/^\.?\//, '');
+            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+            if (buf) {
+              q.question_image = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+            }
+          }
+
+          if (q.explanation_image && !q.explanation_image.startsWith('http') && !q.explanation_image.startsWith('data:')) {
+            const cleanPath = q.explanation_image.replace(/\\/g, '/').replace(/^\.?\//, '');
+            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+            if (buf) {
+              q.explanation_image = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+            }
+          }
+
+          if (q.option_images) {
+            for (const [k, optImg] of Object.entries(q.option_images)) {
+              if (optImg && !optImg.startsWith('http') && !optImg.startsWith('data:')) {
+                const cleanPath = optImg.replace(/\\/g, '/').replace(/^\.?\//, '');
+                const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+                const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+                if (buf) {
+                  q.option_images[k] = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        validation: validationResult.summary,
+        paperMetadata: validationResult.paperMetadata,
+        metadataConflict: validationResult.metadataConflict,
+        questions: validationResult.questions,
+      });
+    }
+
+    // ==========================================
+    // ACTION: PUBLISH & RECONCILE
+    // ==========================================
+    if (!validationResult.summary.isValid && !allowForcePublish) {
+      return NextResponse.json(
+        {
+          error: `Publishing blocked: ${validationResult.summary.errors.length} critical errors found.`,
+          validation: validationResult.summary,
+        },
+        { status: 422 }
+      );
+    }
+
+    const reviewedQuestions = validationResult.questions;
+    if (reviewedQuestions.length === 0) {
+      return NextResponse.json({ error: 'No valid questions to publish.' }, { status: 400 });
+    }
+
+    const examSlug = exam.slug || 'exam';
+    const examName = exam.name || 'Competitive Exam';
+    const shiftSlug = (shift || 'shift-1').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const tierSlug = (tier || 'tier-1').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const dateSlug = (examDate || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    const paperSlug = `${examSlug}-pyq-${year}-${tierSlug}-${shiftSlug}${dateSlug ? `-${dateSlug}` : ''}`;
+    const paperTitle = `${examName} ${year} ${tier} (${shift}) Solved Paper`;
+
+    // 5. Upload and Normalize Images to Permanent Supabase Storage ('documents' bucket)
+    const uploadedStoragePaths: string[] = [];
+    const storageBucket = 'documents';
+
+    try {
+      for (const q of reviewedQuestions) {
+        // Question Image
+        if (q.question_image) {
+          if (zipFilesMap && !q.question_image.startsWith('http')) {
+            const cleanPath = q.question_image.replace(/\\/g, '/').replace(/^\.?\//, '');
+            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+            if (buf) {
+              const ext = cleanPath.split('.').pop() || 'png';
+              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_q_${Date.now()}.${ext}`;
+              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
+                contentType: getMimeType(cleanPath),
+                upsert: true,
+              });
+              if (!upErr) {
+                uploadedStoragePaths.push(targetPath);
+                q.question_image = targetPath;
+              }
+            }
+          } else if (q.question_image.startsWith('http')) {
+            try {
+              const { buffer, mimeType, extension } = await fetchAndValidateExternalImage(q.question_image);
+              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_q_${Date.now()}.${extension}`;
+              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buffer, {
+                contentType: mimeType,
+                upsert: true,
+              });
+              if (!upErr) {
+                uploadedStoragePaths.push(targetPath);
+                q.question_image = targetPath;
+              }
+            } catch (fetchErr: any) {
+              console.warn(`Failed to fetch external image for Q#${q.question_number}:`, fetchErr.message);
+            }
+          }
+        }
+
+        // Explanation Image
+        if (q.explanation_image) {
+          if (zipFilesMap && !q.explanation_image.startsWith('http')) {
+            const cleanPath = q.explanation_image.replace(/\\/g, '/').replace(/^\.?\//, '');
+            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+            if (buf) {
+              const ext = cleanPath.split('.').pop() || 'png';
+              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_exp_${Date.now()}.${ext}`;
+              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
+                contentType: getMimeType(cleanPath),
+                upsert: true,
+              });
+              if (!upErr) {
+                uploadedStoragePaths.push(targetPath);
+                q.explanation_image = targetPath;
+                q.explanation_image_path = targetPath;
+              }
+            }
+          } else if (q.explanation_image.startsWith('http')) {
+            try {
+              const { buffer, mimeType, extension } = await fetchAndValidateExternalImage(q.explanation_image);
+              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_exp_${Date.now()}.${extension}`;
+              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buffer, {
+                contentType: mimeType,
+                upsert: true,
+              });
+              if (!upErr) {
+                uploadedStoragePaths.push(targetPath);
+                q.explanation_image = targetPath;
+                q.explanation_image_path = targetPath;
+              }
+            } catch (fetchErr: any) {
+              console.warn(`Failed to fetch external explanation image for Q#${q.question_number}:`, fetchErr.message);
+            }
+          }
+        }
+
+        // Option Images
+        if (q.option_images && zipFilesMap) {
+          for (const [optKey, optImg] of Object.entries(q.option_images)) {
+            if (optImg && !optImg.startsWith('http')) {
+              const cleanPath = optImg.replace(/\\/g, '/').replace(/^\.?\//, '');
+              const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+              const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
+              if (buf) {
+                const ext = cleanPath.split('.').pop() || 'png';
+                const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_opt_${optKey}_${Date.now()}.${ext}`;
+                const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
+                  contentType: getMimeType(cleanPath),
+                  upsert: true,
+                });
+                if (!upErr) {
+                  uploadedStoragePaths.push(targetPath);
+                  q.option_images[optKey] = targetPath;
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (imgUploadErr: any) {
+      // Rollback newly uploaded storage files on error
+      if (uploadedStoragePaths.length > 0) {
+        await supabase.storage.from(storageBucket).remove(uploadedStoragePaths);
+      }
+      return NextResponse.json(
+        { error: `Image upload processing failed: ${imgUploadErr.message}` },
+        { status: 500 }
+      );
+    }
+
+    // 6. Upsert PYQ Paper into pyq_papers table
+    const { data: pyqPaper, error: paperErr } = await supabase
+      .from('pyq_papers')
+      .upsert(
+        {
+          exam_id: examId,
+          title: paperTitle,
+          slug: paperSlug,
+          year: Number(year),
+          shift: shift || 'Shift 1',
+          tier: tier || 'Tier 1',
+          exam_date: examDate || '',
+          total_questions: reviewedQuestions.length,
+          has_answer_key: true,
+          status: 'published',
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'slug' }
+      )
+      .select('*')
+      .single();
+
+    if (paperErr) {
+      if (uploadedStoragePaths.length > 0) {
+        await supabase.storage.from(storageBucket).remove(uploadedStoragePaths);
+      }
+      return NextResponse.json({ error: `Paper Upsert Failed: ${paperErr.message}` }, { status: 500 });
+    }
+
+    // 7. Track / Create Job in pyq_processing_jobs so it reflects in Admin Extraction Studio
+    const { data: jobRecord } = await supabase
+      .from('pyq_processing_jobs')
+      .insert({
+        exam_id: examId,
+        year,
+        tier,
+        exam_date: examDate,
+        shift,
+        pdf_filename: originalFilename,
+        pdf_storage_path: `pyq_imports/${originalFilename}`,
+        storage_bucket: storageBucket,
+        raw_extracted_text: `Structured import of ${reviewedQuestions.length} questions.`,
+        structured_questions: reviewedQuestions,
+        validation_report: {
+          totalQuestions: reviewedQuestions.length,
+          validQuestions: reviewedQuestions.length,
+          reviewRequiredCount: 0,
+          issues: [],
+          passed: true,
+        },
+        status: 'publishing',
+      })
+      .select('id')
+      .single();
+
+    const currentJobId = jobRecord?.id;
+
+    // 8. Positional Reconciliation Engine (Phase 1 Compliant)
+    const { data: existingQuestions, error: fetchErr } = await supabase
+      .from('questions')
+      .select('id, question_number, admin_code, question_text, explanation')
+      .eq('pyq_paper_id', pyqPaper.id);
+
+    if (fetchErr) {
+      if (uploadedStoragePaths.length > 0) {
+        await supabase.storage.from(storageBucket).remove(uploadedStoragePaths);
+      }
+      return NextResponse.json(
+        { error: `Failed to fetch existing questions: ${fetchErr.message}` },
+        { status: 500 }
+      );
+    }
+
+    const existingMap = new Map<number, any>();
+    existingQuestions?.forEach((eq) => {
+      if (typeof eq.question_number === 'number') {
+        existingMap.set(eq.question_number, eq);
+      }
+    });
+
+    // Check for replacement flags
+    const flaggedReplacements: any[] = [];
+    for (const q of reviewedQuestions) {
+      const qNum = q.question_number;
+      const existing = existingMap.get(qNum);
+      if (existing) {
+        const sim = computeWordOverlap(existing.question_text || '', q.question_text || '');
+        if (sim < 0.60) {
+          flaggedReplacements.push({
+            question_number: qNum,
+            existing_admin_code: existing.admin_code,
+            existing_text: existing.question_text,
+            incoming_text: q.question_text,
+            similarity_score: Math.round(sim * 100),
+          });
+        }
+      }
+    }
+
+    if (flaggedReplacements.length > 0 && !confirmReplacements && !allowForcePublish) {
+      if (currentJobId) {
+        await supabase
+          .from('pyq_processing_jobs')
+          .update({ status: 'in_review', updated_at: new Date().toISOString() })
+          .eq('id', currentJobId);
+      }
+      return NextResponse.json(
+        {
+          requiresConfirmation: true,
+          error: `Re-publish review required: ${flaggedReplacements.length} question(s) appear to be completely replaced. Confirming will archive the old question(s) with their historical student attempts and assign new A-codes.`,
+          flaggedReplacements,
+        },
+        { status: 409 }
+      );
+    }
+
+    let updatedCount = 0;
+    let insertedCount = 0;
+    let replacedCount = 0;
+    const incomingNumbers = new Set<number>();
+
+    // Execute Reconciliation Updates and Inserts
+    for (const q of reviewedQuestions) {
+      const qNum = q.question_number;
+      incomingNumbers.add(qNum);
+      const existing = existingMap.get(qNum);
+      const isFlagged = flaggedReplacements.some((f) => f.question_number === qNum);
+
+      if (existing && (!isFlagged || (!confirmReplacements && !allowForcePublish))) {
+        // CASE A: Same Question / Minor Correction -> Preserve UUID & A-Code
+        await supabase
+          .from('questions')
+          .update({
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: examId,
+            year,
+            shift,
+            source_page: q.source_page || 1,
+            ai_confidence: 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || null,
+            status: 'published',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existing.id);
+
+        if (q.options) {
+          for (const [optKey, optVal] of Object.entries(q.options)) {
+            const optValHi = q.options_hi ? q.options_hi[optKey] : null;
+            const optImg = q.option_images ? q.option_images[optKey] || null : null;
+            await supabase.from('question_options').upsert(
+              {
+                question_id: existing.id,
+                option_key: optKey,
+                option_text: optVal,
+                option_text_hi: optValHi || null,
+                option_image: optImg,
+              },
+              { onConflict: 'question_id, option_key' }
+            );
+          }
+        }
+        updatedCount++;
+      } else if (existing && isFlagged && (confirmReplacements || allowForcePublish)) {
+        // CASE B: Explicitly Approved Replacement -> Archive old question, generate brand new question with new A-code
+        await supabase
+          .from('questions')
+          .update({
+            status: 'archived',
+            pyq_paper_id: null,
+            source: `Replaced in ${pyqPaper.slug} Q#${qNum} during structured import`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existing.id);
+
+        const { data: newQ } = await supabase
+          .from('questions')
+          .insert({
+            pyq_paper_id: pyqPaper.id,
+            question_number: qNum,
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: examId,
+            year,
+            shift,
+            is_pyq: true,
+            source_page: q.source_page || 1,
+            ai_confidence: 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || null,
+            status: 'published',
+          })
+          .select('id, admin_code')
+          .single();
+
+        if (newQ && q.options) {
+          const optionRows = Object.entries(q.options).map(([optKey, optVal]) => ({
+            question_id: newQ.id,
+            option_key: optKey,
+            option_text: optVal,
+            option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+            option_image: q.option_images ? q.option_images[optKey] || null : null,
+          }));
+          await supabase.from('question_options').insert(optionRows);
+        }
+        replacedCount++;
+      } else {
+        // CASE C: Fresh Insert -> Insert new question (DB generates sequence A-code)
+        const { data: newQ } = await supabase
+          .from('questions')
+          .insert({
+            pyq_paper_id: pyqPaper.id,
+            question_number: qNum,
+            question_text: q.question_text,
+            question_text_hi: q.question_text_hi || null,
+            explanation: q.explanation || 'Official verified solution.',
+            explanation_hi: q.explanation_hi || null,
+            correct_option: q.correct_option || 'A',
+            difficulty: q.difficulty || 'medium',
+            exam_id: examId,
+            year,
+            shift,
+            is_pyq: true,
+            source_page: q.source_page || 1,
+            ai_confidence: 1.0,
+            question_image: q.question_image || null,
+            explanation_image_path: q.explanation_image || null,
+            status: 'published',
+          })
+          .select('id, admin_code')
+          .single();
+
+        if (newQ && q.options) {
+          const optionRows = Object.entries(q.options).map(([optKey, optVal]) => ({
+            question_id: newQ.id,
+            option_key: optKey,
+            option_text: optVal,
+            option_text_hi: q.options_hi ? q.options_hi[optKey] || null : null,
+            option_image: q.option_images ? q.option_images[optKey] || null : null,
+          }));
+          await supabase.from('question_options').insert(optionRows);
+        }
+        insertedCount++;
+      }
+    }
+
+    // 9. Soft-Archive Questions that disappeared from the paper
+    let archivedCount = 0;
+    for (const [qNum, eq] of existingMap.entries()) {
+      if (!incomingNumbers.has(qNum)) {
+        await supabase
+          .from('questions')
+          .update({
+            status: 'archived',
+            pyq_paper_id: null,
+            source: `Detached from paper ${pyqPaper.slug} during structured import`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', eq.id);
+        archivedCount++;
+      }
+    }
+
+    // 10. Finalize Job Status
+    if (currentJobId) {
+      await supabase
+        .from('pyq_processing_jobs')
+        .update({
+          status: 'published',
+          structured_questions: reviewedQuestions,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', currentJobId);
+    }
+
+    // Return Admin Success Summary (B-Code included for admin eyes only)
+    return NextResponse.json({
+      success: true,
+      paperId: pyqPaper.id,
+      paperSlug,
+      paperTitle,
+      paperAdminCode: pyqPaper.admin_code,
+      jobId: currentJobId,
+      totalProcessed: reviewedQuestions.length,
+      updatedQuestions: updatedCount,
+      insertedQuestions: insertedCount,
+      replacedQuestions: replacedCount,
+      archivedQuestions: archivedCount,
+      uploadedImagesCount: uploadedStoragePaths.length,
+      message: `Successfully imported ${reviewedQuestions.length} questions for ${paperTitle}: ${insertedCount} new, ${updatedCount} updated, ${replacedCount} replaced, ${archivedCount} archived.`,
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err.message || 'An unexpected error occurred during structured import.' },
+      { status: 500 }
+    );
+  }
+}

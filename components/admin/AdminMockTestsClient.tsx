@@ -1279,7 +1279,7 @@ export default function AdminMockTestsClient() {
                         })
                       ) : (
                         <div className="text-center py-8 text-slate-400 text-xs space-y-1 bg-white rounded-xl border border-dashed border-slate-200">
-                          <p className="font-semibold text-slate-600">No questions in "{activeSectionTab}" yet.</p>
+                          <p className="font-semibold text-slate-600">No questions in &quot;{activeSectionTab}&quot; yet.</p>
                           <p className="text-[11px] text-slate-400">
                             Click <strong>+ Bulk Upload Questions</strong> above to import an Excel sheet or paste questions directly.
                           </p>

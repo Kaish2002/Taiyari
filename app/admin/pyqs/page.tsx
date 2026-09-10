@@ -16,11 +16,13 @@ import {
   Search,
   ChevronRight,
   Eye,
-  FileCheck
+  FileCheck,
+  FileCode
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Exam } from '@/lib/types';
 import { PYQProcessingJob } from '@/lib/pyq/types';
+import { StructuredImportModal } from '@/components/admin/pyq/StructuredImportModal';
 
 export default function AdminPyqJobsPage() {
   const router = useRouter();
@@ -30,6 +32,7 @@ export default function AdminPyqJobsPage() {
 
   // Upload Modal State
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isStructuredModalOpen, setIsStructuredModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedExamId, setSelectedExamId] = useState('');
   const [year, setYear] = useState(2024);
@@ -134,14 +137,25 @@ export default function AdminPyqJobsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsUploadModalOpen(true)}
-          className="px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 shrink-0 transition-all"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Upload PYQ PDF</span>
-        </button>
+        <div className="flex items-center space-x-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsStructuredModalOpen(true)}
+            className="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs border border-slate-300 shadow-sm flex items-center space-x-2 transition-all"
+          >
+            <FileCode className="w-4 h-4 text-brand-600" />
+            <span>Import Questions JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Upload PYQ PDF</span>
+          </button>
+        </div>
       </div>
 
       {/* Processing Jobs Table */}
@@ -161,7 +175,7 @@ export default function AdminPyqJobsPage() {
           <div className="p-12 text-center space-y-3">
             <FileText className="w-10 h-10 text-slate-300 mx-auto" />
             <p className="text-sm font-bold text-slate-700">No PYQ papers processed yet</p>
-            <p className="text-xs text-slate-400">Click "Upload PYQ PDF" to extract and process your first exam paper.</p>
+            <p className="text-xs text-slate-400">Click &quot;Upload PYQ PDF&quot; or &quot;Import Questions JSON&quot; to process your first exam paper.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -339,6 +353,14 @@ export default function AdminPyqJobsPage() {
           </form>
         </div>
       )}
+
+      {/* Structured / ZIP Questions Import Modal */}
+      <StructuredImportModal
+        isOpen={isStructuredModalOpen}
+        onClose={() => setIsStructuredModalOpen(false)}
+        exams={exams}
+        onImportComplete={loadData}
+      />
 
     </div>
   );

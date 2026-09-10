@@ -686,7 +686,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                         key={topicName}
                         className="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-xs text-xs font-semibold text-slate-800"
                       >
-                        <span>"{topicName}"</span>
+                        <span>&quot;{topicName}&quot;</span>
                         <div className="flex items-center space-x-1">
                           <button
                             type="button"

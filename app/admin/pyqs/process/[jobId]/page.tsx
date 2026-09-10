@@ -673,7 +673,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
                 placeholder="Raw PDF text stream content..."
               />
               <p className="text-[11px] text-slate-400">
-                You can edit raw text above and click "Re-run AI Structuring" to re-extract questions.
+                You can edit raw text above and click &quot;Re-run AI Structuring&quot; to re-extract questions.
               </p>
             </div>
           ) : activeTab === 'validation' ? (

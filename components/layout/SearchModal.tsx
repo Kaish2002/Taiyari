@@ -202,7 +202,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose }) => 
         {/* Search Footer */}
         <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
           <span>Press <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono">ESC</kbd> to close</span>
-          <span>Tip: Type exam names like "SSC" or "Banking"</span>
+          <span>Tip: Type exam names like &quot;SSC&quot; or &quot;Banking&quot;</span>
         </div>
 
       </div>

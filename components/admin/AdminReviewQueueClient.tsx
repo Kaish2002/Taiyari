@@ -454,7 +454,7 @@ export function AdminReviewQueueClient() {
           <CheckSquare className="w-10 h-10 text-slate-300 mx-auto" />
           <h3 className="text-sm font-bold text-slate-700">Queue is Clear</h3>
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            No items currently found matching the status filter "{activeTab.replace('_', ' ')}".
+            No items currently found matching the status filter &quot;{activeTab.replace('_', ' ')}&quot;.
           </p>
         </div>
       )}
@@ -575,7 +575,7 @@ export function AdminReviewQueueClient() {
                         <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-extrabold uppercase bg-slate-200 text-slate-700">
                           {rev.action.replace('_', ' ')}
                         </span>
-                        {rev.comment && <p className="text-slate-600 italic">"{rev.comment}"</p>}
+                        {rev.comment && <p className="text-slate-600 italic">&quot;{rev.comment}&quot;</p>}
                       </div>
                     ))}
                   </div>

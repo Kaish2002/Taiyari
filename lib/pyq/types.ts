@@ -26,6 +26,10 @@ export interface ExtractedQuestionData {
   source_page: number;
   confidence: number; // 0.00 to 1.00
   requires_review?: boolean;
+  question_image?: string | null;
+  explanation_image?: string | null;
+  explanation_image_path?: string | null;
+  option_images?: Record<string, string | null> | null;
 }
 
 export interface ValidationIssue {

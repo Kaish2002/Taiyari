@@ -470,8 +470,8 @@ export function GlobalCommandPalette() {
           ) : (
             <div className="text-center py-10 text-xs text-slate-400 space-y-1">
               <Search className="w-8 h-8 mx-auto text-slate-300" />
-              <p className="font-bold text-slate-600">No results found for "{query}"</p>
-              <p>Try typing "SSC", "NEET", "UPSC", or "Current Affairs".</p>
+              <p className="font-bold text-slate-600">No results found for &quot;{query}&quot;</p>
+              <p>Try typing &quot;SSC&quot;, &quot;NEET&quot;, &quot;UPSC&quot;, or &quot;Current Affairs&quot;.</p>
             </div>
           )}
         </div>

@@ -424,7 +424,7 @@ export const TaxonomyStepSelector: React.FC<TaxonomyStepSelectorProps> = ({
 
             {filteredExams.length === 0 && (
               <div className="col-span-full py-12 text-center text-slate-400 text-xs">
-                No examinations found matching "{searchQuery}".
+                No examinations found matching &quot;{searchQuery}&quot;.
               </div>
             )}
           </div>
@@ -611,7 +611,7 @@ export const TaxonomyStepSelector: React.FC<TaxonomyStepSelectorProps> = ({
 
               {filteredTopics.length === 0 && topics.length > 0 && (
                 <div className="py-8 text-center text-slate-400 text-xs">
-                  No topics found matching "{searchQuery}".
+                  No topics found matching &quot;{searchQuery}&quot;.
                 </div>
               )}
             </div>

@@ -483,7 +483,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         <Clock className="w-4 h-4 text-amber-600" />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        Auto-creates sections based on 'section' column and attaches questions.
+                        Auto-creates sections based on &apos;section&apos; column and attaches questions.
                       </p>
                     </div>
                   </div>

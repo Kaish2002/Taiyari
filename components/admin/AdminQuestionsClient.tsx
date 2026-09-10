@@ -727,7 +727,7 @@ export default function AdminQuestionsClient() {
               <span>Unclassified Questions Backlog</span>
             </div>
             <p className="text-xs text-amber-800">
-              These questions are missing an Exam, Subject/Section, or Topic assignment. Select questions below and click <strong>"Assign Selected to Taxonomy"</strong> to classify them into the structured curriculum.
+              These questions are missing an Exam, Subject/Section, or Topic assignment. Select questions below and click <strong>&quot;Assign Selected to Taxonomy&quot;</strong> to classify them into the structured curriculum.
             </p>
           </div>
         </div>
