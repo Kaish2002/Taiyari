@@ -1,13 +1,36 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Award, Calendar, CheckCircle2, ArrowRight, ExternalLink } from 'lucide-react';
 import { getLatestDeclaredResults } from '@/lib/data/resultsData';
+import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
+
+export const metadata: Metadata = constructMetadata({
+  title: 'Latest Declared Examination Results, Cut-off Marks & Merit Lists',
+  description:
+    'Check official declared competitive exam results, category-wise cut-off percentiles, scorecards, and roll-number wise qualified candidate merit lists for SSC, Banking, Railways, and UPSC on TaiyariBook.',
+  canonicalPath: '/results',
+  keywords: [
+    'Government Exam Results 2026',
+    'Sarkari Result',
+    'SSC CGL Result',
+    'IBPS PO Prelims Result',
+    'RRB NTPC CBT 1 Result',
+    'Cut-off Marks and Merit List',
+  ],
+});
 
 export default function ResultsIndexPage() {
   const declaredResults = getLatestDeclaredResults(10);
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Results', url: '/results' },
+  ]);
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
+    <>
+      <JsonLdScript data={breadcrumbJsonLd} />
+      <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-8">
         <div>
           <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
@@ -59,5 +82,6 @@ export default function ResultsIndexPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

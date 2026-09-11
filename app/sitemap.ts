@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
+import { getLatestDeclaredResults } from '@/lib/data/resultsData';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -53,12 +54,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${SITE_URL}/pyqs/practice`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-    {
       url: `${SITE_URL}/current-affairs`,
       lastModified: currentDate,
       changeFrequency: 'daily',
@@ -78,6 +73,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${SITE_URL}/mock-tests`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/results`,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
@@ -123,10 +124,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
       supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),
-      supabase.from('questions').select('exam_id, year').eq('is_pyq', true),
+      supabase.from('questions').select('exam_id, year').eq('is_pyq', true).limit(5000),
       supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
       supabase.from('topics').select('id, subject_id, slug, name'),
-      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id'),
+      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(5000),
       supabase.from('exam_sections').select('id, exam_id, slug, is_active').eq('is_active', true),
       supabase.from('exam_topics').select('id, section_id, slug, is_active').eq('is_active', true).is('parent_topic_id', null),
     ]);
@@ -193,30 +194,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
       if (sectionsForExam.length > 0) {
         sectionsForExam.forEach((sec: any) => {
-          // Exam Section Hub
-          dynamicRoutes.push({
-            url: `${SITE_URL}/exams/${examSlug}/${sec.slug}`,
-            lastModified: lastMod,
-            changeFrequency: 'weekly',
-            priority: 0.8,
-          });
-
-          // Exam Section Topic Banks
           const secTopics = examTopics.filter((t: any) => t.section_id === sec.id && t.slug);
-          secTopics.forEach((topic: any) => {
-            const hasQuestions = topicQuestions.some(
-              (q: any) => q.exam_id === exam.id && (q.exam_topic_id === topic.id || q.section_id === sec.id)
-            );
+          const hasAnyQuestions = topicQuestions.some(
+            (q: any) => q.exam_id === exam.id && q.section_id === sec.id
+          );
+          const hasSectionContent = secTopics.length > 0 || hasAnyQuestions;
 
-            if (hasQuestions) {
-              dynamicRoutes.push({
-                url: `${SITE_URL}/exams/${examSlug}/${sec.slug}/${topic.slug}`,
-                lastModified: lastMod,
-                changeFrequency: 'weekly',
-                priority: 0.75,
-              });
-            }
-          });
+          // Only include section hub if it has substantive content (topics or questions)
+          if (hasSectionContent) {
+            dynamicRoutes.push({
+              url: `${SITE_URL}/exams/${examSlug}/${sec.slug}`,
+              lastModified: lastMod,
+              changeFrequency: 'weekly',
+              priority: 0.8,
+            });
+
+            // Exam Section Topic Banks: Only include if the topic has verified questions
+            secTopics.forEach((topic: any) => {
+              const hasQuestions = topicQuestions.some(
+                (q: any) => q.exam_id === exam.id && (q.exam_topic_id === topic.id || q.topic_id === topic.id)
+              );
+
+              if (hasQuestions) {
+                dynamicRoutes.push({
+                  url: `${SITE_URL}/exams/${examSlug}/${sec.slug}/${topic.slug}`,
+                  lastModified: lastMod,
+                  changeFrequency: 'weekly',
+                  priority: 0.75,
+                });
+              }
+            });
+          }
         });
       } else {
         // Fallback: Legacy subjects for unmigrated exams
@@ -225,28 +233,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           .map((es: any) => es.subject);
 
         subjectsForExam.forEach((subj: any) => {
-          dynamicRoutes.push({
-            url: `${SITE_URL}/exams/${examSlug}/${subj.slug}`,
-            lastModified: lastMod,
-            changeFrequency: 'weekly',
-            priority: 0.8,
-          });
-
           const subjTopics = topics.filter((t: any) => t.subject_id === subj.id);
-          subjTopics.forEach((topic: any) => {
-            const hasQuestions = topicQuestions.some(
-              (tq: any) => tq.exam_id === exam.id && tq.topic_id === topic.id
-            );
+          const hasAnyLegacyQuestions = topicQuestions.some(
+            (tq: any) => tq.exam_id === exam.id && tq.subject_id === subj.id
+          );
+          const hasSubjectContent = subjTopics.length > 0 || hasAnyLegacyQuestions;
 
-            if (hasQuestions) {
-              dynamicRoutes.push({
-                url: `${SITE_URL}/exams/${examSlug}/${subj.slug}/${topic.slug}`,
-                lastModified: lastMod,
-                changeFrequency: 'weekly',
-                priority: 0.75,
-              });
-            }
-          });
+          if (hasSubjectContent) {
+            dynamicRoutes.push({
+              url: `${SITE_URL}/exams/${examSlug}/${subj.slug}`,
+              lastModified: lastMod,
+              changeFrequency: 'weekly',
+              priority: 0.8,
+            });
+
+            subjTopics.forEach((topic: any) => {
+              const hasQuestions = topicQuestions.some(
+                (tq: any) => tq.exam_id === exam.id && (tq.topic_id === topic.id || tq.exam_topic_id === topic.id)
+              );
+
+              if (hasQuestions) {
+                dynamicRoutes.push({
+                  url: `${SITE_URL}/exams/${examSlug}/${subj.slug}/${topic.slug}`,
+                  lastModified: lastMod,
+                  changeFrequency: 'weekly',
+                  priority: 0.75,
+                });
+              }
+            });
+          }
         });
       }
     });
@@ -271,13 +286,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     });
 
-    // 7. Mock Tests
+    // 7. Mock Tests (prefer slug over ID for clean URLs)
     mockTests.forEach((test: any) => {
+      const testSlugOrId = test.slug || test.id;
       dynamicRoutes.push({
-        url: `${SITE_URL}/mock-tests/${test.id}`,
+        url: `${SITE_URL}/mock-tests/${testSlugOrId}`,
         lastModified: test.published_at || currentDate,
         changeFrequency: 'weekly',
         priority: 0.75,
+      });
+    });
+
+    // 8. Declared Examination Results
+    const declaredResults = getLatestDeclaredResults();
+    declaredResults.forEach((result) => {
+      dynamicRoutes.push({
+        url: `${SITE_URL}/results/${result.slug}`,
+        lastModified: result.declaredDate ? `${result.declaredDate}T00:00:00.000Z` : currentDate,
+        changeFrequency: 'weekly',
+        priority: 0.85,
       });
     });
 

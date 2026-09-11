@@ -202,9 +202,39 @@ export async function POST(req: NextRequest) {
         topic_id: isValidUuid(targetConfig.topic_id) ? targetConfig.topic_id : null,
       };
 
-      // Create Practice Set or Mock Test if needed on first chunk
+      // Pre-fetch active sections for the target exam to resolve section names/slugs dynamically
+      const examSectionsMap = new Map<string, string>();
+      if (taxDefaults.exam_id) {
+        const { data: dbSecs } = await supabase
+          .from('exam_sections')
+          .select('id, name, slug')
+          .eq('exam_id', taxDefaults.exam_id)
+          .eq('is_active', true);
+        (dbSecs || []).forEach((s) => {
+          const norm = (str: string) => str.toLowerCase().replace(/[^a-z0-9]/g, '');
+          examSectionsMap.set(norm(s.name), s.id);
+          examSectionsMap.set(norm(s.slug), s.id);
+          examSectionsMap.set(s.id, s.id);
+        });
+      }
+
+      const resolveSectionId = (secName?: string): string | null => {
+        if (!secName) return null;
+        if (isValidUuid(secName)) return secName;
+        const norm = secName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (examSectionsMap.has(norm)) return examSectionsMap.get(norm)!;
+        for (const [key, id] of examSectionsMap.entries()) {
+          if (key.length > 3 && (norm.includes(key) || key.includes(norm))) {
+            return id;
+          }
+        }
+        return null;
+      };
+
+      // Create Practice Set, Mock Test, or PYQ Paper if needed on first chunk
       const psTitle = targetConfig.practice_set_title || targetConfig.container_title || targetConfig.title;
       const mtTitle = targetConfig.mock_test_title || targetConfig.container_title || targetConfig.title;
+      const pyqTitle = targetConfig.pyq_paper_title || targetConfig.container_title || targetConfig.title;
 
       if (target === 'practice_set' && !targetId && psTitle) {
         const slug = `${psTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now()}`;
@@ -253,10 +283,42 @@ export async function POST(req: NextRequest) {
 
         if (testErr) throw testErr;
         targetId = newTest.id;
+      } else if (target === 'pyq' && !targetId && pyqTitle) {
+        const slug = `${pyqTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now()}`;
+        const { data: newPaper, error: paperErr } = await supabase
+          .from('pyq_papers')
+          .insert({
+            title: pyqTitle,
+            slug,
+            exam_id: taxDefaults.exam_id,
+            year: targetConfig.year || 2025,
+            shift: targetConfig.shift || 'Shift 1',
+            tier: targetConfig.tier || 'Tier 1',
+            total_questions: targetConfig.total_questions || chunk.length,
+            status: 'published',
+            has_answer_key: true,
+          })
+          .select('id')
+          .single();
+
+        if (paperErr) throw paperErr;
+        targetId = newPaper.id;
       }
 
       for (const row of chunk) {
         try {
+          if (target === 'pyq' && targetId) {
+            row.pyq_paper_id = targetId;
+            row.is_pyq = true;
+            row.origin_type = 'pyq';
+          }
+
+          const resolvedDefaults = {
+            ...taxDefaults,
+            origin_type: target === 'pyq' ? ('pyq' as const) : (targetConfig.origin_type || 'imported'),
+            section_resolver: resolveSectionId,
+          };
+
           // 1. Existing PYQ Reconciliation check
           if (row.pyq_paper_id && row.question_number) {
             const { data: pyqMatch } = await supabase
@@ -268,7 +330,7 @@ export async function POST(req: NextRequest) {
 
             if (pyqMatch) {
               // Update in place preserving UUID and admin_code
-              const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
+              const updatePayload: any = buildQuestionDbPayload(row, resolvedDefaults);
               delete updatePayload.created_at;
               delete updatePayload.admin_code;
               delete updatePayload.id;
@@ -322,7 +384,7 @@ export async function POST(req: NextRequest) {
               }
               continue;
             } else if (duplicateStrategy === 'replace' && row.duplicate_existing_id) {
-              const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
+              const updatePayload: any = buildQuestionDbPayload(row, resolvedDefaults);
               delete updatePayload.created_at;
               delete updatePayload.admin_code;
               delete updatePayload.id;
@@ -346,7 +408,7 @@ export async function POST(req: NextRequest) {
           }
 
           // 3. New Question Insert (Sequence generates admin_code, id is gen_random_uuid())
-          const payload = buildQuestionDbPayload(row, taxDefaults);
+          const payload = buildQuestionDbPayload(row, resolvedDefaults);
           const { data: createdQ, error: qErr } = await supabase
             .from('questions')
             .insert([payload])
@@ -357,7 +419,10 @@ export async function POST(req: NextRequest) {
 
           const optionsPayload = buildOptionsDbPayload(createdQ.id, row);
           const { error: optErr } = await supabase.from('question_options').insert(optionsPayload);
-          if (optErr) throw optErr;
+          if (optErr) {
+            await supabase.from('questions').delete().eq('id', createdQ.id);
+            throw optErr;
+          }
 
           // Link to target container if practice set or mock test
           if (target === 'practice_set' && targetId) {

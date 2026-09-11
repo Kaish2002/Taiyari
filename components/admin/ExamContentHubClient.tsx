@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, ExamSection, ExamTopic, Question, MockTest, PracticeSet, PYQPaper, Subject, Topic } from '@/lib/types';
-import { getExamSections, getExamTopics } from '@/lib/taxonomy';
+import { getExamSections, getExamTopics, getPracticeEligibleCount } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
@@ -49,6 +49,7 @@ interface ExamStats {
   totalQuestions: number;
   publishedQuestions: number;
   draftQuestions: number;
+  practiceEligible: number;
   questionsByDifficulty: { easy: number; medium: number; hard: number };
   questionsByOrigin: { pyq: number; mock: number; practice_set: number; manual: number; imported: number };
   totalMockTests: number;
@@ -69,6 +70,7 @@ const initialStats: ExamStats = {
   totalQuestions: 0,
   publishedQuestions: 0,
   draftQuestions: 0,
+  practiceEligible: 0,
   questionsByDifficulty: { easy: 0, medium: 0, hard: 0 },
   questionsByOrigin: { pyq: 0, mock: 0, practice_set: 0, manual: 0, imported: 0 },
   totalMockTests: 0,
@@ -214,15 +216,19 @@ export function ExamContentHubClient() {
           hardQRes,
           pyqOriginQRes,
           manualOriginQRes,
+          importedOriginQRes,
+          practiceEligibleCount,
         ] = await Promise.all([
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).eq('status', 'published'),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).neq('status', 'published'),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).eq('difficulty', 'easy'),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).in('difficulty', ['medium', 'moderate']),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).eq('difficulty', 'hard'),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).eq('origin_type', 'pyq'),
-          supabase.from('questions').select('*', { count: 'exact', head: true }).eq('exam_id', examId).eq('origin_type', 'manual'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).eq('status', 'published'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).neq('status', 'published'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).eq('difficulty', 'easy'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).in('difficulty', ['medium', 'moderate']),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).eq('difficulty', 'hard'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).or('origin_type.eq.pyq,is_pyq.eq.true'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).eq('origin_type', 'manual'),
+          supabase.from('questions').select('id', { count: 'exact', head: true }).eq('exam_id', examId).eq('origin_type', 'imported'),
+          getPracticeEligibleCount({ examId }),
         ]);
 
         // 2. Mock Tests Stats
@@ -239,7 +245,7 @@ export function ExamContentHubClient() {
         if (mockIds.length > 0) {
           const { count } = await supabase
             .from('mock_test_questions')
-            .select('*', { count: 'exact', head: true })
+            .select('id', { count: 'exact', head: true })
             .in('test_id', mockIds);
           mockQuestionsCount = count || 0;
         }
@@ -258,7 +264,7 @@ export function ExamContentHubClient() {
         if (practiceIds.length > 0) {
           const { count } = await supabase
             .from('practice_set_questions')
-            .select('*', { count: 'exact', head: true })
+            .select('id', { count: 'exact', head: true })
             .in('practice_set_id', practiceIds);
           practiceQuestionsCount = count || 0;
         }
@@ -275,7 +281,7 @@ export function ExamContentHubClient() {
 
         const { count: pyqQuestionsCount } = await supabase
           .from('questions')
-          .select('*', { count: 'exact', head: true })
+          .select('id', { count: 'exact', head: true })
           .eq('exam_id', examId)
           .not('pyq_paper_id', 'is', null);
 
@@ -284,6 +290,7 @@ export function ExamContentHubClient() {
             totalQuestions: allQuestionsRes.count || 0,
             publishedQuestions: publishedQuestionsRes.count || 0,
             draftQuestions: draftQuestionsRes.count || 0,
+            practiceEligible: practiceEligibleCount || 0,
             questionsByDifficulty: {
               easy: easyQRes.count || 0,
               medium: medQRes.count || 0,
@@ -294,7 +301,7 @@ export function ExamContentHubClient() {
               manual: manualOriginQRes.count || 0,
               mock: 0,
               practice_set: 0,
-              imported: 0,
+              imported: importedOriginQRes.count || 0,
             },
             totalMockTests: totalMockCount || 0,
             publishedMockTests: publishedMocks,
@@ -839,7 +846,7 @@ export function ExamContentHubClient() {
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
-            <span>{loadingStats ? '...' : stats.totalQuestions} Canonical Qs</span>
+            <span>{loadingStats ? '...' : stats.totalQuestions} Canonical Qs • {loadingStats ? '...' : stats.practiceEligible} Practice Eligible</span>
             <div className="flex items-center space-x-1">
               <span>Manage Questions</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -1026,10 +1033,10 @@ export function ExamContentHubClient() {
                 </button>
                 <Link
                   href={`/admin/questions/import?examId=${selectedExamId}`}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
-                  <span>Bulk Import</span>
+                  <span>Upload Questions</span>
                 </Link>
               </>
             )}

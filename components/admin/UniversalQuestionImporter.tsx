@@ -64,6 +64,7 @@ interface UniversalQuestionImporterProps {
   contextExam?: Exam | null;
   contextSection?: ExamSection | null;
   contextTopic?: ExamTopic | null;
+  isModal?: boolean;
 }
 
 type WizardStep = 'upload' | 'mapping' | 'preview';
@@ -86,6 +87,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   contextExam,
   contextSection,
   contextTopic,
+  isModal = true,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,10 +105,17 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const [columnMapping, setColumnMapping] = useState<ColumnMappingConfig>({});
   const [sampleRawRows, setSampleRawRows] = useState<Record<string, string>[]>([]);
 
+  // Upload Package Type ('standard' = CSV/JSON, 'zip_images' = ZIP with images, 'pyq' = Previous Year Paper)
+  const [uploadPackageType, setUploadPackageType] = useState<'standard' | 'zip_images' | 'pyq'>('standard');
+
   // Target Destination
   const [targetType, setTargetType] = useState<ImportTarget>(defaultTarget);
   const [practiceSetName, setPracticeSetName] = useState(targetPracticeSetTitle || 'New Practice Set #01');
   const [mockTestName, setMockTestName] = useState(targetMockTestTitle || 'New Full Mock Examination');
+  const [pyqPaperName, setPyqPaperName] = useState('New PYQ Paper 2025');
+  const [pyqYear, setPyqYear] = useState<number>(2025);
+  const [pyqShift, setPyqShift] = useState('Shift 1');
+  const [pyqTier, setPyqTier] = useState('Tier 1');
 
   // Established Taxonomy Context
   const [selectedExam, setSelectedExam] = useState<Exam | null>(
@@ -422,6 +431,10 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             target_config: {
               practice_set_title: practiceSetName,
               mock_test_title: mockTestName,
+              pyq_paper_title: pyqPaperName,
+              year: pyqYear,
+              shift: pyqShift,
+              tier: pyqTier,
               exam_id: taxDefaults.exam_id,
               section_id: taxDefaults.section_id,
               exam_topic_id: taxDefaults.exam_topic_id,
@@ -492,8 +505,8 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const duplicateOnlyRows = parsedRows.filter((r) => r.is_duplicate);
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-slate-100 rounded-3xl p-6 sm:p-8 max-w-6xl w-full shadow-2xl space-y-6 my-8 max-h-[92vh] flex flex-col border border-slate-200">
+    <div className={isModal ? "fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" : "w-full max-w-6xl mx-auto py-6 px-3 sm:px-6 space-y-6"}>
+      <div className={`bg-slate-100 rounded-3xl p-6 sm:p-8 w-full border border-slate-200 flex flex-col ${isModal ? 'max-w-6xl shadow-2xl space-y-6 my-8 max-h-[92vh]' : 'shadow-md space-y-6'}`}>
         
         {/* Wizard Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4 shrink-0">
@@ -501,11 +514,14 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             <div className="flex items-center space-x-2 text-xs font-black uppercase text-brand-600 mb-0.5">
               <span>Universal Question Importer</span>
               <span>•</span>
-              <span>Step {currentStep === 'upload' ? '1: Upload' : currentStep === 'mapping' ? '2: Map Columns' : '3: Verification & Ingest'}</span>
+              <span>Step {currentStep === 'upload' ? '1: Choose Type & Source' : currentStep === 'mapping' ? '2: Map Columns' : '3: Verification & Ingest'}</span>
             </div>
-            <h2 className="text-xl font-black text-slate-900">
-              Bulk Question Import Wizard
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+              Upload Questions to TaiyariBook
             </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Ingest questions in bulk into the Question Bank, Practice Sets, Mock Tests, or PYQ Papers with automatic section resolution.
+            </p>
           </div>
 
           {/* Template Download Chips & Close */}
@@ -534,7 +550,11 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               <Archive className="w-3.5 h-3.5 text-amber-600" />
               <span>Sample ZIP</span>
             </button>
-            <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-700">
+            <button 
+              onClick={onClose} 
+              className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
+              title="Close and return"
+            >
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -546,18 +566,135 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           {/* --- STEP 1: UPLOAD & DESTINATION CONFIG --- */}
           {currentStep === 'upload' && (
             <div className="space-y-6">
+              {/* Choice 1: High-Level Upload Package Type */}
+              <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                <div>
+                  <h3 className="text-xs font-black uppercase text-slate-900 tracking-wider">
+                    What do you want to upload?
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Select the format and structure of your incoming question package:
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                  {/* Option 1: Questions (JSON / CSV) */}
+                  <div
+                    onClick={() => {
+                      setUploadPackageType('standard');
+                      if (targetType === 'pyq') setTargetType('bank');
+                      setFileAcceptFilter('.csv,.json');
+                    }}
+                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
+                      uploadPackageType === 'standard'
+                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
+                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black">
+                        <FileCode className="w-4 h-4" />
+                      </div>
+                      {uploadPackageType === 'standard' && (
+                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">1. Questions (JSON / CSV)</h4>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Direct questions into Question Bank or test sets. Ideal for standard text questions or spreadsheets.
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
+                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">CSV</span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800">JSON</span>
+                    </div>
+                  </div>
+
+                  {/* Option 2: Questions with Images (ZIP) */}
+                  <div
+                    onClick={() => {
+                      setUploadPackageType('zip_images');
+                      setFileAcceptFilter('.zip');
+                    }}
+                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
+                      uploadPackageType === 'zip_images'
+                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
+                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-black">
+                        <Archive className="w-4 h-4" />
+                      </div>
+                      {uploadPackageType === 'zip_images' && (
+                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">2. Questions with Images (ZIP)</h4>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Package containing questions + diagrams/options folder. Auto-uploads images to cloud storage.
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">ZIP</span>
+                      <span className="text-[11px] text-amber-700 font-medium">JSON + images/</span>
+                    </div>
+                  </div>
+
+                  {/* Option 3: PYQ Paper (Previous Year) */}
+                  <div
+                    onClick={() => {
+                      setUploadPackageType('pyq');
+                      setTargetType('pyq');
+                      setFileAcceptFilter('.json,.zip,.csv');
+                    }}
+                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
+                      uploadPackageType === 'pyq'
+                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
+                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">
+                        <Layers className="w-4 h-4" />
+                      </div>
+                      {uploadPackageType === 'pyq' && (
+                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">3. PYQ Paper (Previous Year)</h4>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Full exam paper with sections, shifts, and years. Automatically reconciles sections for student practice.
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
+                      <span className="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-800">JSON/ZIP/CSV</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Destination Target Selector */}
               {!contextSection && (
                 <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
                   <label className="font-extrabold text-slate-900 text-xs uppercase block">
                     Select Import Destination Target:
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div
                       onClick={() => setTargetType('bank')}
                       className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
                         targetType === 'bank'
-                          ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                          ? 'border-brand-600 bg-brand-50/50 shadow-sm ring-2 ring-brand-500/20'
                           : 'border-slate-200 bg-slate-50 hover:bg-white'
                       }`}
                     >
@@ -566,7 +703,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         <Layers className="w-4 h-4 text-brand-600" />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        Import questions directly into master pool with exam/subject tags.
+                        Import questions directly into master pool with exam/section tags.
                       </p>
                     </div>
 
@@ -574,7 +711,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                       onClick={() => setTargetType('practice_set')}
                       className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
                         targetType === 'practice_set'
-                          ? 'border-brand-600 bg-brand-50/50 shadow-sm'
+                          ? 'border-brand-600 bg-brand-50/50 shadow-sm ring-2 ring-brand-500/20'
                           : 'border-slate-200 bg-slate-50 hover:bg-white'
                       }`}
                     >
@@ -583,7 +720,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         <FolderPlus className="w-4 h-4 text-brand-600" />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        Package questions into a 10-Q subject-wise practice drill.
+                        Package questions into a topic practice drill.
                       </p>
                     </div>
 
@@ -591,7 +728,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                       onClick={() => setTargetType('mock_test')}
                       className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
                         targetType === 'mock_test'
-                          ? 'border-amber-500 bg-amber-50/50 shadow-sm'
+                          ? 'border-amber-500 bg-amber-50/50 shadow-sm ring-2 ring-amber-500/20'
                           : 'border-slate-200 bg-slate-50 hover:bg-white'
                       }`}
                     >
@@ -600,12 +737,29 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         <Clock className="w-4 h-4 text-amber-600" />
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        Auto-creates sections based on &apos;section&apos; column and attaches questions.
+                        Multi-section timed mock exam test.
+                      </p>
+                    </div>
+
+                    <div
+                      onClick={() => setTargetType('pyq')}
+                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
+                        targetType === 'pyq'
+                          ? 'border-blue-600 bg-blue-50/50 shadow-sm ring-2 ring-blue-500/20'
+                          : 'border-slate-200 bg-slate-50 hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-bold text-slate-900">
+                        <span>PYQ Paper</span>
+                        <FileSpreadsheet className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Official previous year exam paper container.
                       </p>
                     </div>
                   </div>
 
-                  {/* Practice Set / Mock Test Title Name Input */}
+                  {/* Practice Set Title Name Input */}
                   {targetType === 'practice_set' && !targetPracticeSetId && (
                     <div className="pt-2">
                       <label className="font-bold text-slate-700 text-xs block mb-1">
@@ -621,6 +775,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                     </div>
                   )}
 
+                  {/* Mock Test Title Name Input */}
                   {targetType === 'mock_test' && !targetMockTestId && (
                     <div className="pt-2">
                       <label className="font-bold text-slate-700 text-xs block mb-1">
@@ -633,6 +788,47 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
                         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                       />
+                    </div>
+                  )}
+
+                  {/* PYQ Paper Metadata Inputs */}
+                  {targetType === 'pyq' && (
+                    <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-blue-50/40 p-4 rounded-2xl border border-blue-100">
+                      <div className="md:col-span-2">
+                        <label className="font-bold text-slate-700 text-xs block mb-1">
+                          PYQ Paper Title:
+                        </label>
+                        <input
+                          type="text"
+                          value={pyqPaperName}
+                          onChange={(e) => setPyqPaperName(e.target.value)}
+                          placeholder="e.g. SSC CGL 2024 Tier 1 Official Paper (Shift 1)"
+                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 text-xs block mb-1">
+                          Exam Year:
+                        </label>
+                        <input
+                          type="number"
+                          value={pyqYear}
+                          onChange={(e) => setPyqYear(parseInt(e.target.value) || 2024)}
+                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 text-xs block mb-1">
+                          Shift / Session:
+                        </label>
+                        <input
+                          type="text"
+                          value={pyqShift}
+                          onChange={(e) => setPyqShift(e.target.value)}
+                          placeholder="e.g. Shift 1"
+                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>

@@ -74,7 +74,7 @@ export function HeroSlideMock({
         ) : null}
 
         {/* Mobile Heading (Clean, Compact, readable) */}
-        <h1 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-white">
+        <h2 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-white">
           {hasCmsTitle ? (
             <>
               {cmsSlide?.title}{' '}
@@ -97,7 +97,7 @@ export function HeroSlideMock({
               with Verified PYQs
             </>
           )}
-        </h1>
+        </h2>
 
         {/* Mobile Subtitle (Concise 1 line) */}
         <p className="text-[11px] sm:text-xs text-slate-300 max-w-xs sm:max-w-md mx-auto leading-relaxed line-clamp-1">

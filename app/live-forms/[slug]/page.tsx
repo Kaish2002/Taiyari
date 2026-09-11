@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
@@ -24,9 +25,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!form) {
     return constructMetadata({
-      title: 'Government Exam Application Details — TaiyariBook',
-      description: 'Check active government recruitment eligibility, application fee, last dates, and official apply links.',
+      title: 'Recruitment Notice Not Found — TaiyariBook',
+      description: 'The requested government recruitment notification was not found on TaiyariBook.',
       canonicalPath: `/live-forms/${slug}`,
+      noIndex: true,
     });
   }
 
@@ -54,6 +56,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LiveFormDetailPage({ params }: Props) {
   const { slug } = await params;
   const form = await getLiveForm(slug);
+
+  if (!form) {
+    notFound();
+  }
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },

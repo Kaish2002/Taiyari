@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { CurrentAffairsDetailClient } from '@/components/current-affairs/CurrentAffairsDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
@@ -24,9 +25,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!article) {
     return constructMetadata({
-      title: 'Current Affairs Analysis — TaiyariBook',
-      description: 'Daily exam-oriented current affairs editorial breakdown and static GK linkages.',
+      title: 'Article Not Found — TaiyariBook',
+      description: 'The requested current affairs article was not found on TaiyariBook.',
       canonicalPath: `/current-affairs/${slug}`,
+      noIndex: true,
     });
   }
 
@@ -55,6 +57,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CurrentAffairsDetailPage({ params }: Props) {
   const { slug } = await params;
   const article = await getArticle(slug);
+
+  if (!article) {
+    notFound();
+  }
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },

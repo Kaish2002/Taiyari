@@ -70,17 +70,24 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     {
       label: 'Content Management',
       items: [
+        { name: 'Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
+        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, badge: 'Universal', requiredPermission: 'manage_questions' },
+        { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
+        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
+        { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
+        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
+        { name: 'Current Affairs', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
+      ],
+    },
+    {
+      label: 'Advanced & Specialized Tools',
+      items: [
         { name: 'Exam Content Hub', href: '/admin/content/exams', icon: Layers, badge: 'Hub', requiredPermission: 'manage_content' },
         { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, badge: 'Queue', requiredPermission: 'manage_content' },
-        { name: 'General Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
-        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
-        { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
-        { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'Bulk Import Wizard', href: '/admin/questions/import', icon: UploadCloud, badge: 'Wizard', requiredPermission: 'manage_questions' },
         { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
         { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
-        { name: 'Current Affairs & Quizzes', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
+        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, badge: 'Media', requiredPermission: 'manage_hero' },
+        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
       ],
     },
     {
@@ -94,7 +101,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       label: 'Website & Home CMS',
       items: [
         { name: 'Hero Section CMS', href: '/admin/website/hero', icon: LayoutTemplate, badge: 'CMS', requiredPermission: 'manage_hero' },
-        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, badge: 'Media', requiredPermission: 'manage_hero' },
         { name: 'Site Customization', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
       ],
     },
@@ -114,7 +120,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     {
       label: 'Operations & Inquiries',
       items: [
-        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
         { name: 'Support & Question Reports', href: '/admin/support', icon: HelpCircle, requiredPermission: 'manage_support' },
       ],
     },

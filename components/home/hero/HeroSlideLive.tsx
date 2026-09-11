@@ -28,12 +28,12 @@ export function HeroSlideLive({ data }: HeroSlideLiveProps) {
         </div>
 
         {/* Heading */}
-        <h1 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-white">
+        <h2 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-white">
           {data.headlinePrefix}{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-indigo-200">
             {data.headlineAccent}
           </span>
-        </h1>
+        </h2>
 
         {/* Compact Description (1 line) */}
         <p className="text-[11px] sm:text-xs text-slate-300 max-w-xs sm:max-w-md mx-auto leading-relaxed line-clamp-1">

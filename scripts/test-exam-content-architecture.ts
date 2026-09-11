@@ -57,7 +57,7 @@ async function runExamContentArchitectureTests() {
   // =========================================================================
   console.log('\n--- 3. NO DUPLICATE QUESTION REPOSITORIES ---');
   {
-    const initMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260826_init_taiyaribook.sql');
+    const initMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260825000001_init_taiyaribook.sql');
     const initContent = fs.readFileSync(initMigrationPath, 'utf-8');
     assert(initContent.includes('CREATE TABLE IF NOT EXISTS public.mock_test_questions'), '3.1 mock_test_questions junction table defined');
 
@@ -65,7 +65,7 @@ async function runExamContentArchitectureTests() {
     const typesContent = fs.readFileSync(typesFilePath, 'utf-8');
     assert(typesContent.includes('export interface PracticeSetQuestion'), '3.2 practice_set_questions mapped via PracticeSetQuestion interface');
 
-    const hardeningMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260914_exam_content_architecture_hardening.sql');
+    const hardeningMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260910193424_exam_content_architecture_hardening.sql');
     const hardeningContent = fs.readFileSync(hardeningMigrationPath, 'utf-8');
     assert(hardeningContent.includes('ON DELETE SET NULL'), '3.3 pyq_paper_id foreign key hardened to ON DELETE SET NULL');
     assert(hardeningContent.includes('source_removed'), '3.4 pyq_processing_jobs status constraint expanded to include source_removed');
@@ -119,7 +119,7 @@ async function runExamContentArchitectureTests() {
     const apiContent = fs.readFileSync(apiQuestionsPath, 'utf-8');
 
     assert(apiContent.includes("const examId = searchParams.get('examId') || searchParams.get('exam');"), '7.1 First-class examId filter without requiring sectionId');
-    assert(apiContent.includes("query = query.eq('exam_id', examId);"), '7.2 Direct query.eq(exam_id, examId) applied');
+    assert(apiContent.includes("query = query.eq('exam_id', examId);") || apiContent.includes("query = query.eq('exam_id', resolvedExamId);"), '7.2 Direct query.eq(exam_id, examId) applied');
     assert(apiContent.includes("count: 'exact'"), '7.3 Exact pagination count returned');
   }
 
@@ -201,7 +201,7 @@ async function runExamContentArchitectureTests() {
     const safetyContent = fs.readFileSync(safetyMigrationPath, 'utf-8');
     assert(safetyContent.includes('REVOKE SELECT ON public.questions FROM anon, authenticated;'), '13.1 Table-level SELECT on questions revoked from student roles');
 
-    const hardeningMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260914_exam_content_architecture_hardening.sql');
+    const hardeningMigrationPath = path.join(process.cwd(), 'supabase/migrations/20260910193424_exam_content_architecture_hardening.sql');
     const hardeningContent = fs.readFileSync(hardeningMigrationPath, 'utf-8');
     assert(hardeningContent.includes('GRANT SELECT (origin_type) ON public.questions TO anon, authenticated;'), '13.2 origin_type granted safely while admin_code remains sealed');
   }

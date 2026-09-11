@@ -10,6 +10,13 @@ function createRedirect(url: URL | string, sourceResponse: NextResponse) {
 }
 
 export async function middleware(request: NextRequest) {
+  // Enforce canonical domain (redirect non-www taiyaribook.in to www.taiyaribook.in)
+  const host = request.headers.get('host') || '';
+  if (host === 'taiyaribook.in') {
+    const canonicalUrl = new URL(request.nextUrl.pathname + request.nextUrl.search, 'https://www.taiyaribook.in');
+    return NextResponse.redirect(canonicalUrl, 301);
+  }
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,

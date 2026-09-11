@@ -1,7 +1,7 @@
 import { supabase } from '../supabase/client';
-import { Subject, Topic, Exam, Question, ExamSection, ExamTopic } from '../types';
+import { Subject, Topic, Exam, Question, ExamSection, ExamTopic, QuestionOriginType } from '../types';
 
-export type ImportTarget = 'bank' | 'practice_set' | 'mock_test';
+export type ImportTarget = 'bank' | 'practice_set' | 'mock_test' | 'pyq';
 export type DuplicateStrategy = 'skip' | 'replace' | 'import_anyway';
 
 export interface ImportErrorDetail {
@@ -56,6 +56,19 @@ export interface ImportQuestionRow {
   option_e?: string;
   option_e_hi?: string | null;
   option_e_image?: string | null;
+  options?: Array<{
+    option_key?: string;
+    label?: string;
+    key?: string;
+    option_text?: string;
+    text?: string;
+    value?: string;
+    option_text_hi?: string | null;
+    text_hi?: string | null;
+    option_image?: string | null;
+    image?: string | null;
+    is_correct?: boolean;
+  }>;
   correct_option: 'A' | 'B' | 'C' | 'D' | 'E' | string;
   explanation: string;
   explanation_hi?: string | null;
@@ -74,6 +87,7 @@ export interface ImportQuestionRow {
   marks: number;
   negative_marks: number;
   is_pyq: boolean;
+  origin_type?: QuestionOriginType;
   question_image?: string | null;
   explanation_image?: string | null;
   source?: string | null;
@@ -1073,13 +1087,25 @@ export function buildQuestionDbPayload(
     exam_topic_id?: string;
     subject_id?: string;
     topic_id?: string;
+    origin_type?: 'manual' | 'pyq' | 'mock' | 'practice_set' | 'imported';
+    section_resolver?: (nameOrSlug?: string) => string | null;
   }
 ) {
   const examId = isValidUuid(r.exam_id) ? r.exam_id : (isValidUuid(taxDefaults?.exam_id) ? taxDefaults!.exam_id : null);
-  const sectionId = isValidUuid(r.section_id) ? r.section_id : (isValidUuid(taxDefaults?.section_id) ? taxDefaults!.section_id : null);
+  
+  let sectionId = isValidUuid(r.section_id) ? r.section_id : null;
+  if (!sectionId && r.section_name && taxDefaults?.section_resolver) {
+    sectionId = taxDefaults.section_resolver(r.section_name);
+  }
+  if (!sectionId && isValidUuid(taxDefaults?.section_id)) {
+    sectionId = taxDefaults!.section_id!;
+  }
+
   const examTopicId = isValidUuid(r.exam_topic_id) ? r.exam_topic_id : (isValidUuid(taxDefaults?.exam_topic_id) ? taxDefaults!.exam_topic_id : null);
   const subjectId = isValidUuid(r.subject_id) ? r.subject_id : (isValidUuid(taxDefaults?.subject_id) ? taxDefaults!.subject_id : null);
   const topicId = isValidUuid(r.topic_id) ? r.topic_id : (isValidUuid(taxDefaults?.topic_id) ? taxDefaults!.topic_id : null);
+
+  const originType = r.origin_type || (r.is_pyq || r.pyq_paper_id ? 'pyq' : (taxDefaults?.origin_type || 'imported'));
 
   return {
     question_text: r.question_text,
@@ -1095,6 +1121,7 @@ export function buildQuestionDbPayload(
     exam_id: examId,
     section_id: sectionId,
     exam_topic_id: examTopicId,
+    origin_type: originType,
     year: r.year || 2024,
     shift: r.shift || 'Shift 1',
     marks: r.marks || 2.0,
@@ -1111,6 +1138,25 @@ export function buildQuestionDbPayload(
 }
 
 export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
+  if (Array.isArray(r.options) && r.options.length > 0) {
+    return r.options.map((opt: any, idx: number) => {
+      const defaultKey = String.fromCharCode(65 + idx); // 'A', 'B', 'C', 'D'
+      const key = (opt.option_key || opt.label || opt.key || defaultKey).toUpperCase();
+      const text = opt.option_text || opt.text || opt.value || '';
+      const textHi = opt.option_text_hi || opt.text_hi || null;
+      const img = opt.option_image || opt.image || null;
+      const isCorrect = opt.is_correct !== undefined ? Boolean(opt.is_correct) : (r.correct_option === key);
+      return {
+        question_id: qId,
+        option_key: key,
+        option_text: text,
+        option_text_hi: textHi,
+        option_image: img,
+        is_correct: isCorrect,
+      };
+    });
+  }
+
   const opts = [
     { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, option_image: r.option_a_image || null, is_correct: r.correct_option === 'A' },
     { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, option_image: r.option_b_image || null, is_correct: r.correct_option === 'B' },

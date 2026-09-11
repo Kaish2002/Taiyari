@@ -12,8 +12,12 @@ export async function verifyAdminRequest(): Promise<{ authorized: boolean; userI
         return { authorized: true, userId: user.id };
       }
 
-      // 2. Active record in admin_users table
-      const { data: adminUser } = await serverSupabase
+      // 2. Query admin permissions using privileged server client to bypass client RLS context
+      const { getPyqServerSupabase, isServiceRoleConfigured } = await import('@/lib/supabase/pyqServerClient');
+      const dbClient = isServiceRoleConfigured() ? getPyqServerSupabase() : serverSupabase;
+
+      // Active record in admin_users table
+      const { data: adminUser } = await dbClient
         .from('admin_users')
         .select('role_id, status')
         .eq('user_id', user.id)
@@ -25,7 +29,7 @@ export async function verifyAdminRequest(): Promise<{ authorized: boolean; userI
       }
 
       // 3. profiles table role check
-      const { data: profile } = await serverSupabase
+      const { data: profile } = await dbClient
         .from('profiles')
         .select('role')
         .eq('id', user.id)

@@ -30,7 +30,8 @@ import {
   ArrowRight,
   ShieldCheck,
   Archive,
-  ExternalLink
+  ExternalLink,
+  AlertTriangle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -89,6 +90,9 @@ export function AdminReviewQueueClient() {
   const [bulkProcessing, setBulkProcessing] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [bulkFeedbackText, setBulkFeedbackText] = useState('');
+  const [validationIssues, setValidationIssues] = useState<{ itemId: string; title: string; adminCode?: string; issues: string[] }[]>([]);
+  const [pendingBulkAction, setPendingBulkAction] = useState<'approve' | 'publish' | 'approve_and_publish' | null>(null);
+  const [showPreFlightModal, setShowPreFlightModal] = useState(false);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({
     in_review: 0,
     changes_requested: 0,
@@ -243,6 +247,63 @@ export function AdminReviewQueueClient() {
       paginatedItems.forEach((item) => next.add(item.id));
     }
     setSelectedItemIds(next);
+  };
+
+  const handleSelectAllQueue = () => {
+    if (items.length === 0) return;
+    const allSelected = items.length > 0 && items.every((item) => selectedItemIds.has(item.id));
+    if (allSelected) {
+      setSelectedItemIds(new Set());
+    } else {
+      setSelectedItemIds(new Set(items.map((i) => i.id)));
+    }
+  };
+
+  const handleInitiateBulkAction = (action: 'approve' | 'publish' | 'approve_and_publish') => {
+    if (selectedItemIds.size === 0) return;
+
+    // Run Pre-Flight Validation across selected items
+    const detectedIssues: { itemId: string; title: string; adminCode?: string; issues: string[] }[] = [];
+    selectedItemIds.forEach((id) => {
+      const item = items.find((i) => i.id === id);
+      if (!item) return;
+
+      const itemIssues: string[] = [];
+      const raw = item.rawItem;
+
+      if (item.contentType === 'questions') {
+        if (!raw?.correct_option || String(raw.correct_option).trim() === '') {
+          itemIssues.push('Missing correct answer option (Key)');
+        }
+        if (!raw?.explanation || String(raw.explanation).trim() === '') {
+          itemIssues.push('Missing explanation');
+        }
+        if (!item.title || item.title.trim().length < 5) {
+          itemIssues.push('Incomplete or missing question text');
+        }
+      } else {
+        if (!item.title || item.title.trim().length < 3) {
+          itemIssues.push('Title is missing or too short');
+        }
+      }
+
+      if (itemIssues.length > 0) {
+        detectedIssues.push({
+          itemId: item.id,
+          title: item.title,
+          adminCode: raw?.admin_code,
+          issues: itemIssues,
+        });
+      }
+    });
+
+    if (detectedIssues.length > 0) {
+      setValidationIssues(detectedIssues);
+      setPendingBulkAction(action);
+      setShowPreFlightModal(true);
+    } else {
+      handleExecuteBulkAction(action);
+    }
   };
 
   const handleExecuteBulkAction = async (action: 'approve' | 'publish' | 'approve_and_publish' | 'request_changes') => {
@@ -590,6 +651,23 @@ export function AdminReviewQueueClient() {
         <div className="flex items-center space-x-2 shrink-0 self-end md:self-center">
           <button
             type="button"
+            onClick={handleSelectAllQueue}
+            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all bg-white shadow-2xs"
+          >
+            {items.length > 0 && items.every((item) => selectedItemIds.has(item.id)) ? (
+              <CheckSquare className="w-4 h-4 text-brand-600" />
+            ) : (
+              <Square className="w-4 h-4 text-slate-400" />
+            )}
+            <span>
+              {items.length > 0 && items.every((item) => selectedItemIds.has(item.id))
+                ? `Deselect All (${items.length})`
+                : `Select All in Queue (${items.length})`}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleSelectAllCurrentPage}
             className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all bg-white shadow-2xs"
           >
@@ -913,7 +991,7 @@ export function AdminReviewQueueClient() {
           <div className="flex items-center space-x-2 flex-wrap gap-y-1">
             <button
               type="button"
-              onClick={() => handleExecuteBulkAction('approve')}
+              onClick={() => handleInitiateBulkAction('approve')}
               disabled={bulkProcessing}
               className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
             >
@@ -923,7 +1001,7 @@ export function AdminReviewQueueClient() {
 
             <button
               type="button"
-              onClick={() => handleExecuteBulkAction('publish')}
+              onClick={() => handleInitiateBulkAction('publish')}
               disabled={bulkProcessing}
               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
             >
@@ -933,7 +1011,7 @@ export function AdminReviewQueueClient() {
 
             <button
               type="button"
-              onClick={() => handleExecuteBulkAction('approve_and_publish')}
+              onClick={() => handleInitiateBulkAction('approve_and_publish')}
               disabled={bulkProcessing}
               className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs flex items-center space-x-1 transition-all"
             >
@@ -1002,6 +1080,83 @@ export function AdminReviewQueueClient() {
                 className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition-all"
               >
                 {bulkProcessing ? 'Submitting...' : 'Submit Feedback'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Flight Validation Warning Modal */}
+      {showPreFlightModal && pendingBulkAction && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-start space-x-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                  Pre-Flight Quality Warning
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <span className="font-bold text-amber-700">{validationIssues.length}</span> out of{' '}
+                  <span className="font-bold text-slate-900">{selectedItemIds.size}</span> selected items have potential quality issues:
+                </p>
+              </div>
+            </div>
+
+            {/* List of issues */}
+            <div className="max-h-60 overflow-y-auto space-y-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              {validationIssues.map((v) => (
+                <div key={v.itemId} className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                    <span className="truncate max-w-[280px]">{v.title}</span>
+                    {v.adminCode && (
+                      <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-black shrink-0">
+                        {v.adminCode}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {v.issues.map((iss, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-bold">
+                        ⚠️ {iss}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-[11px] text-slate-500">
+              Publishing items with missing answers or explanations may lead to student error reports. Do you want to proceed anyway or review them first?
+            </p>
+
+            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPreFlightModal(false);
+                  setPendingBulkAction(null);
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-all"
+              >
+                Review Items First
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = pendingBulkAction;
+                  setShowPreFlightModal(false);
+                  setPendingBulkAction(null);
+                  if (action) {
+                    handleExecuteBulkAction(action);
+                  }
+                }}
+                disabled={bulkProcessing}
+                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-md shadow-amber-600/20 transition-all"
+              >
+                {bulkProcessing ? 'Processing...' : `Proceed & ${pendingBulkAction.replace('_', ' ')} Anyway`}
               </button>
             </div>
           </div>

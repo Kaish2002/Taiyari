@@ -14,7 +14,7 @@ const UniversalQuestionImporter = dynamic(
     loading: () => (
       <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
         <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
-        <p className="text-xs font-bold text-slate-500">Loading Bulk Question Import Wizard...</p>
+        <p className="text-xs font-bold text-slate-500">Loading Universal Question Importer...</p>
       </div>
     ),
   }
@@ -53,6 +53,7 @@ export default function BulkImportPage() {
   return (
     <UniversalQuestionImporter
       isOpen={true}
+      isModal={false}
       onClose={() => router.push('/admin/questions')}
       onSuccess={() => router.push('/admin/questions')}
       subjects={subjects}

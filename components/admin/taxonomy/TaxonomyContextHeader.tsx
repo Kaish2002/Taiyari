@@ -117,7 +117,7 @@ export const TaxonomyContextHeader: React.FC<TaxonomyContextHeaderProps> = ({
               className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold shadow-sm flex items-center space-x-1.5 transition-all"
             >
               <Upload className="w-4 h-4" />
-              <span>Bulk Import</span>
+              <span>Upload Questions</span>
             </button>
           )}
 

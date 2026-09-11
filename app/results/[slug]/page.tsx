@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { 
@@ -15,6 +16,7 @@ import {
   Clock 
 } from 'lucide-react';
 import { getResultBySlug, examResultsData } from '@/lib/data/resultsData';
+import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 interface ResultPageProps {
   params: Promise<{ slug: string }>;
@@ -26,6 +28,37 @@ export async function generateStaticParams() {
   }));
 }
 
+export async function generateMetadata({ params }: ResultPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const result = getResultBySlug(slug);
+
+  if (!result) {
+    return constructMetadata({
+      title: 'Result Not Found — TaiyariBook',
+      description: 'The requested examination result was not found on TaiyariBook.',
+      canonicalPath: `/results/${slug}`,
+      noIndex: true,
+    });
+  }
+
+  const title = `${result.resultTitle} Declared — Cut-offs, Scorecard & Merit List`;
+  const description = `${result.resultTitle} declared on ${result.declaredDateFormatted}. Check official qualifying cut-offs, download result notification PDF, and check scorecard for ${result.examName} on TaiyariBook.`;
+
+  return constructMetadata({
+    title,
+    description,
+    canonicalPath: `/results/${slug}`,
+    keywords: [
+      result.resultTitle,
+      result.examName,
+      `${result.examName} Result ${result.stage}`,
+      'Cut-off Marks PDF',
+      'Merit List Roll Number',
+      'Scorecard Download',
+    ],
+  });
+}
+
 export default async function ResultDetailPage({ params }: ResultPageProps) {
   const { slug } = await params;
   const result = getResultBySlug(slug);
@@ -34,8 +67,16 @@ export default async function ResultDetailPage({ params }: ResultPageProps) {
     notFound();
   }
 
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: 'Home', url: '/' },
+    { name: 'Results', url: '/results' },
+    { name: result.resultTitle, url: `/results/${slug}` },
+  ]);
+
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <>
+      <JsonLdScript data={breadcrumbJsonLd} />
+      <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         
         {/* Back navigation */}
@@ -217,5 +258,6 @@ export default async function ResultDetailPage({ params }: ResultPageProps) {
 
       </div>
     </div>
+    </>
   );
 }

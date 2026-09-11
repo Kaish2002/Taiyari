@@ -149,7 +149,7 @@ export default function AdminOverviewPage() {
             className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm flex items-center space-x-1.5 transition-all"
           >
             <UploadCloud className="w-3.5 h-3.5" />
-            <span>Bulk Import</span>
+            <span>Upload Questions</span>
           </Link>
         </div>
       </div>
@@ -276,10 +276,10 @@ export default function AdminOverviewPage() {
 
           <Link
             href="/admin/questions/import"
-            className="p-3 rounded-2xl bg-white hover:bg-purple-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+            className="p-3 rounded-2xl bg-white hover:bg-brand-50/50 border border-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
           >
-            <UploadCloud className="w-4 h-4 text-purple-600 shrink-0" />
-            <span className="truncate">Bulk Import</span>
+            <UploadCloud className="w-4 h-4 text-brand-600 shrink-0" />
+            <span className="truncate">Upload Questions</span>
           </Link>
 
           <Link

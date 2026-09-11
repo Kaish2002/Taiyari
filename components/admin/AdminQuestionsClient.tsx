@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { Question, Subject, Topic, Exam, ExamSection, ExamTopic, PracticeSet, MockTest } from '@/lib/types';
-import { getExamSections, getExamTopics } from '@/lib/taxonomy';
+import { getExamSections, getExamTopics, getQuestionBankStats, QuestionBankStats } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { BulkActionToolbar } from '@/components/admin/BulkActionToolbar';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
@@ -71,6 +71,21 @@ export default function AdminQuestionsClient() {
   const [activeSection, setActiveSection] = useState<ExamSection | null>(null);
   const [activeTopic, setActiveTopic] = useState<ExamTopic | null>(null);
   const [contextLoading, setContextLoading] = useState(true);
+
+  // Question Bank Stats
+  const [bankStats, setBankStats] = useState<QuestionBankStats | null>(null);
+
+  useEffect(() => {
+    async function loadStats() {
+      try {
+        const stats = await getQuestionBankStats(activeExam?.id);
+        setBankStats(stats);
+      } catch (err) {
+        console.error('Failed to load bank stats:', err);
+      }
+    }
+    loadStats();
+  }, [activeExam?.id]);
 
   // Scoped Questions Data
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -778,6 +793,24 @@ export default function AdminQuestionsClient() {
             </div>
 
             <div className="flex items-center gap-2">
+              <Link
+                href="/admin/questions/import"
+                className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Questions</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingQuestion(null);
+                  setIsEditorOpen(true);
+                }}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Question</span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigateToTaxonomy(undefined, undefined, undefined, 'unclassified')}
@@ -788,6 +821,53 @@ export default function AdminQuestionsClient() {
               </button>
             </div>
           </div>
+
+          {/* Question Bank Diagnostic Metrics Bar (Overview) */}
+          {bankStats && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Pool</p>
+                <p className="text-xl font-black text-slate-900 mt-0.5">{bankStats.totalQuestions}</p>
+                <p className="text-[10px] text-slate-500 font-medium">Canonical questions</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Published</p>
+                <p className="text-xl font-black text-emerald-700 mt-0.5">{bankStats.publishedQuestions}</p>
+                <p className="text-[10px] text-emerald-600/80 font-medium">Active for tests</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-brand-100 bg-brand-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-brand-600">Practice Ready</p>
+                <p className="text-xl font-black text-brand-700 mt-0.5">{bankStats.practiceEligible}</p>
+                <p className="text-[10px] text-brand-600/80 font-medium">Student discoverable</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-blue-100 bg-blue-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600">PYQ Sourced</p>
+                <p className="text-xl font-black text-blue-700 mt-0.5">{bankStats.pyqQuestions}</p>
+                <p className="text-[10px] text-blue-600/80 font-medium">From past papers</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-amber-100 bg-amber-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">With Images</p>
+                <p className="text-xl font-black text-amber-700 mt-0.5">{bankStats.questionsWithImages}</p>
+                <p className="text-[10px] text-amber-600/80 font-medium">Diagrams / figures</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Drafts</p>
+                <p className="text-xl font-black text-slate-600 mt-0.5">{bankStats.draftQuestions}</p>
+                <p className="text-[10px] text-slate-400 font-medium">Unpublished</p>
+              </div>
+
+              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Needs Review</p>
+                <p className="text-xl font-black text-slate-600 mt-0.5">{bankStats.needsReview}</p>
+                <p className="text-[10px] text-slate-400 font-medium">Flagged items</p>
+              </div>
+            </div>
+          )}
 
           {/* Hierarchical Step Selector */}
           <TaxonomyStepSelector
@@ -904,22 +984,22 @@ export default function AdminQuestionsClient() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => setIsImporterOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Questions</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setEditingQuestion(null);
                       setIsEditorOpen(true);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Question</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsImporterOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Bulk Import</span>
                   </button>
                   <Link
                     href={`/admin/content/exams?exam=${activeExam.id}`}
@@ -935,6 +1015,53 @@ export default function AdminQuestionsClient() {
                     <span>Change Exam</span>
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* Question Bank Diagnostic Metrics Bar (Active Exam / Scope) */}
+          {bankStats && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Pool</p>
+                <p className="text-lg font-black text-slate-900 mt-0.5">{bankStats.totalQuestions}</p>
+                <p className="text-[10px] text-slate-500 font-medium truncate">{activeExam?.name ? activeExam.name : 'All exams'}</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Published</p>
+                <p className="text-lg font-black text-emerald-700 mt-0.5">{bankStats.publishedQuestions}</p>
+                <p className="text-[10px] text-emerald-600/80 font-medium">Active for tests</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-brand-100 bg-brand-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-brand-600">Practice Ready</p>
+                <p className="text-lg font-black text-brand-700 mt-0.5">{bankStats.practiceEligible}</p>
+                <p className="text-[10px] text-brand-600/80 font-medium">Student discoverable</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-blue-100 bg-blue-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600">PYQ Sourced</p>
+                <p className="text-lg font-black text-blue-700 mt-0.5">{bankStats.pyqQuestions}</p>
+                <p className="text-[10px] text-blue-600/80 font-medium">From past papers</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-amber-100 bg-amber-50/20 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">With Images</p>
+                <p className="text-lg font-black text-amber-700 mt-0.5">{bankStats.questionsWithImages}</p>
+                <p className="text-[10px] text-amber-600/80 font-medium">Diagrams / figures</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Drafts</p>
+                <p className="text-lg font-black text-slate-600 mt-0.5">{bankStats.draftQuestions}</p>
+                <p className="text-[10px] text-slate-400 font-medium">Unpublished</p>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Needs Review</p>
+                <p className="text-lg font-black text-slate-600 mt-0.5">{bankStats.needsReview}</p>
+                <p className="text-[10px] text-slate-400 font-medium">Flagged items</p>
               </div>
             </div>
           )}
@@ -1558,6 +1685,7 @@ export default function AdminQuestionsClient() {
           onSuccess={() => {
             showNotification('Questions imported successfully!');
             loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+            getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
           }}
           subjects={subjects}
           topics={topics}

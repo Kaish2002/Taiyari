@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { MockTestOverviewClient } from '@/components/mock-tests/MockTestOverviewClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
@@ -26,12 +27,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!test) {
     return constructMetadata({
-      title: 'Online CBT Mock Test — TaiyariBook',
-      description: 'Practice free full-length online CBT mock test with timer and instant result analytics.',
+      title: 'Mock Test Not Found — TaiyariBook',
+      description: 'The requested mock test was not found on TaiyariBook.',
       canonicalPath: `/mock-tests/${testId}`,
+      noIndex: true,
     });
   }
 
+  const canonicalPath = `/mock-tests/${test.slug || test.id}`;
   const title = `${test.title} — Online CBT Mock Test (${test.duration_minutes} Mins, ${test.total_marks} Marks)`;
   const description =
     test.description ||
@@ -40,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return constructMetadata({
     title,
     description,
-    canonicalPath: `/mock-tests/${testId}`,
+    canonicalPath,
     keywords: [
       test.title,
       test.exam?.name || 'Mock Test',
@@ -55,20 +58,23 @@ export default async function MockTestOverviewPage({ params }: Props) {
   const { testId } = await params;
   const test = await getMockTest(testId);
 
+  if (!test) {
+    notFound();
+  }
+
+  const canonicalPath = `/mock-tests/${test.slug || test.id}`;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
     { name: 'Mock Tests', url: '/mock-tests' },
-    { name: test?.title || 'Mock Test', url: `/mock-tests/${testId}` },
+    { name: test.title, url: canonicalPath },
   ]);
 
-  const quizJsonLd = test
-    ? getQuizJsonLd({
-        name: test.title,
-        description: test.description || `Online mock test with ${test.total_marks} marks and ${test.duration_minutes} minutes duration.`,
-        educationalLevel: test.exam?.name || 'Competitive Exams',
-        url: `/mock-tests/${testId}`,
-      })
-    : null;
+  const quizJsonLd = getQuizJsonLd({
+    name: test.title,
+    description: test.description || `Online mock test with ${test.total_marks} marks and ${test.duration_minutes} minutes duration.`,
+    educationalLevel: test.exam?.name || 'Competitive Exams',
+    url: canonicalPath,
+  });
 
   return (
     <>

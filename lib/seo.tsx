@@ -1,7 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://taiyari-kaish2002s-projects.vercel.app';
+export const CANONICAL_DOMAIN = 'https://www.taiyaribook.in';
+export const SITE_URL = CANONICAL_DOMAIN;
 export const SITE_NAME = 'Taiyari Book';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
@@ -111,7 +112,7 @@ export function constructMetadata({
   const resolvedTitle = title ?? (defaultMetadata.title as { default: string })?.default ?? SITE_NAME;
   const resolvedDescription = description ?? (defaultMetadata.description as string) ?? '';
   const targetPath = path ?? canonicalPath;
-  const url = targetPath ? `${SITE_URL}${targetPath.startsWith('/') ? targetPath : `/${targetPath}`}` : SITE_URL;
+  const url = sanitizeCanonicalUrl(targetPath);
   const resolvedImage = image ?? ogImage ?? DEFAULT_OG_IMAGE;
   const resolvedType = ogType ?? type;
 
@@ -128,7 +129,17 @@ export function constructMetadata({
     },
     robots: noIndex
       ? { index: false, follow: false }
-      : { index: true, follow: true },
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            'max-video-preview': -1,
+            'max-image-preview': 'large',
+            'max-snippet': -1,
+          },
+        },
     openGraph: {
       type: resolvedType,
       locale: 'en_IN',
@@ -198,7 +209,7 @@ export function getBreadcrumbJsonLd(items: BreadcrumbItem[]) {
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,
-      item: item.url.startsWith('http') ? item.url : `${SITE_URL}${item.url.startsWith('/') ? item.url : `/${item.url}`}`,
+      item: item.url.startsWith('http') ? item.url : sanitizeCanonicalUrl(item.url),
     })),
   };
 }
@@ -216,7 +227,10 @@ export function getOrganizationJsonLd() {
     logo: `${SITE_URL}/logo.png`,
     description:
       "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
-    sameAs: [] as string[],
+    sameAs: [
+      'https://www.instagram.com/taiyaribook',
+      'https://www.youtube.com/@Taiyaribookofficial',
+    ],
   };
 }
 
@@ -280,7 +294,7 @@ export function getArticleJsonLd({
     dateModified: finalModified,
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
+      '@id': url.startsWith('http') ? url : sanitizeCanonicalUrl(url),
     },
     author: {
       '@type': 'Organization',
@@ -324,7 +338,7 @@ export function getCourseJsonLd({
       name: providerName || provider,
       sameAs: SITE_URL,
     },
-    url: url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
+    url: url.startsWith('http') ? url : sanitizeCanonicalUrl(url),
     isAccessibleForFree: true,
   };
 }
@@ -350,7 +364,7 @@ export function getQuizJsonLd({
     '@type': 'Quiz',
     name,
     description,
-    url: url.startsWith('http') ? url : `${SITE_URL}${url.startsWith('/') ? url : `/${url}`}`,
+    url: url.startsWith('http') ? url : sanitizeCanonicalUrl(url),
     isAccessibleForFree: true,
     ...(educationalLevel ? { educationalLevel } : {}),
     ...(questionsCount ? { numberOfQuestions: questionsCount } : {}),

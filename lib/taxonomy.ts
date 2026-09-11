@@ -506,3 +506,214 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
     return [];
   }
 }
+
+/**
+ * Authoritative Practice Question Count Fetcher:
+ * Uses the exact same hierarchy and filter rules as getPracticeQuestions,
+ * querying only 'id' with head: true to guarantee safe anon-role execution.
+ */
+export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): Promise<number> {
+  const {
+    examId,
+    stageId,
+    sectionId,
+    topicId,
+    subtopicId,
+    difficulty = 'all',
+  } = filter;
+
+  if (!examId) return 0;
+
+  try {
+    // 1. SUBTOPIC LEVEL
+    if (subtopicId && subtopicId !== 'all') {
+      let q = supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', examId)
+        .eq('status', 'published')
+        .eq('exam_topic_id', subtopicId);
+
+      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
+      const { count } = await q;
+      return count || 0;
+    }
+
+    // 2. TOPIC LEVEL
+    if (topicId && topicId !== 'all') {
+      const subtopics = await getExamTopicChildren(topicId);
+      const targetTopicIds = [topicId, ...subtopics.map((s) => s.id)];
+
+      let q = supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', examId)
+        .eq('status', 'published')
+        .in('exam_topic_id', targetTopicIds);
+
+      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
+      const { count } = await q;
+      return count || 0;
+    }
+
+    // 3. SECTION LEVEL
+    if (sectionId) {
+      let q = supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', examId)
+        .eq('status', 'published')
+        .eq('section_id', sectionId);
+
+      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
+      const { count } = await q;
+      return count || 0;
+    }
+
+    // 4. STAGE LEVEL
+    if (stageId && stageId !== 'all') {
+      const stageSections = await getExamSections(examId, stageId);
+      const stageSecIds = stageSections.map((s) => s.id);
+      if (stageSecIds.length > 0) {
+        let sq = supabase
+          .from('questions')
+          .select('id', { count: 'exact', head: true })
+          .eq('exam_id', examId)
+          .eq('status', 'published')
+          .in('section_id', stageSecIds);
+
+        if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
+        const { count } = await sq;
+        return count || 0;
+      }
+    }
+
+    // 5. EXAM LEVEL
+    let eq = supabase
+      .from('questions')
+      .select('id', { count: 'exact', head: true })
+      .eq('exam_id', examId)
+      .eq('status', 'published');
+
+    if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
+    const { count } = await eq;
+    return count || 0;
+  } catch (err) {
+    console.error('Error in getPracticeEligibleCount:', err);
+    return 0;
+  }
+}
+
+export interface QuestionBankStats {
+  totalQuestions: number;
+  publishedQuestions: number;
+  draftQuestions: number;
+  practiceEligible: number;
+  questionsWithImages: number;
+  needsReview: number;
+  pyqQuestions: number;
+  questionsByDifficulty: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  questionsByOrigin: {
+    pyq: number;
+    manual: number;
+    mock: number;
+    practice_set: number;
+    imported: number;
+  };
+}
+
+export async function getQuestionBankStats(
+  examId?: string,
+  filter?: { sectionId?: string; difficulty?: string }
+): Promise<QuestionBankStats> {
+  const emptyStats: QuestionBankStats = {
+    totalQuestions: 0,
+    publishedQuestions: 0,
+    draftQuestions: 0,
+    practiceEligible: 0,
+    questionsWithImages: 0,
+    needsReview: 0,
+    pyqQuestions: 0,
+    questionsByDifficulty: { easy: 0, medium: 0, hard: 0 },
+    questionsByOrigin: { pyq: 0, manual: 0, mock: 0, practice_set: 0, imported: 0 },
+  };
+
+  try {
+    const buildBase = () => {
+      let q = supabase.from('questions').select('id', { count: 'exact', head: true });
+      if (examId && examId !== 'all') {
+        q = q.eq('exam_id', examId);
+      }
+      if (filter?.sectionId && filter.sectionId !== 'all') {
+        q = q.eq('section_id', filter.sectionId);
+      }
+      return q;
+    };
+
+    const [
+      allRes,
+      publishedRes,
+      draftRes,
+      imagesRes,
+      reviewRes,
+      easyRes,
+      medRes,
+      hardRes,
+      pyqRes,
+      manualRes,
+      mockRes,
+      practiceSetRes,
+      importedRes,
+      eligibleCount,
+    ] = await Promise.all([
+      buildBase(),
+      buildBase().eq('status', 'published'),
+      buildBase().neq('status', 'published'),
+      buildBase().not('question_image', 'is', null),
+      buildBase().or('requires_review.eq.true,status.eq.in_review'),
+      buildBase().eq('difficulty', 'easy'),
+      buildBase().in('difficulty', ['medium', 'moderate']),
+      buildBase().eq('difficulty', 'hard'),
+      buildBase().or('origin_type.eq.pyq,is_pyq.eq.true'),
+      buildBase().eq('origin_type', 'manual'),
+      buildBase().eq('origin_type', 'mock'),
+      buildBase().eq('origin_type', 'practice_set'),
+      buildBase().eq('origin_type', 'imported'),
+      getPracticeEligibleCount({
+        examId: examId || '',
+        sectionId: filter?.sectionId !== 'all' ? filter?.sectionId : null,
+        difficulty: filter?.difficulty || 'all',
+      }),
+    ]);
+
+    return {
+      totalQuestions: allRes.count || 0,
+      publishedQuestions: publishedRes.count || 0,
+      draftQuestions: draftRes.count || 0,
+      practiceEligible: eligibleCount,
+      questionsWithImages: imagesRes.count || 0,
+      needsReview: reviewRes.count || 0,
+      pyqQuestions: pyqRes.count || 0,
+      questionsByDifficulty: {
+        easy: easyRes.count || 0,
+        medium: medRes.count || 0,
+        hard: hardRes.count || 0,
+      },
+      questionsByOrigin: {
+        pyq: pyqRes.count || 0,
+        manual: manualRes.count || 0,
+        mock: mockRes.count || 0,
+        practice_set: practiceSetRes.count || 0,
+        imported: importedRes.count || 0,
+      },
+    };
+  } catch (err) {
+    console.error('Error fetching question bank stats:', err);
+    return emptyStats;
+  }
+}
+
