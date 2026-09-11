@@ -1,11 +1,24 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { Subject, Topic, Exam } from '@/lib/types';
-import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { Loader2 } from 'lucide-react';
+
+const UniversalQuestionImporter = dynamic(
+  () => import('@/components/admin/UniversalQuestionImporter').then((m) => m.UniversalQuestionImporter),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
+        <Loader2 className="w-8 h-8 text-brand-600 animate-spin" />
+        <p className="text-xs font-bold text-slate-500">Loading Bulk Question Import Wizard...</p>
+      </div>
+    ),
+  }
+);
 
 export default function BulkImportPage() {
   const router = useRouter();

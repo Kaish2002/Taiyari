@@ -157,7 +157,7 @@ export interface Question {
   explanation_hi?: string | null;
   explanation_image_path?: string | null;
   correct_option: 'A' | 'B' | 'C' | 'D' | 'E';
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty?: 'easy' | 'medium' | 'hard' | null;
   question_type?: 'single_choice' | 'multiple_choice' | 'numerical';
   subject_id?: string | null;
   topic_id?: string | null;

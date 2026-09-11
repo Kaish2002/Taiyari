@@ -250,10 +250,11 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                   {/* Difficulty */}
                   <td className="py-3 px-3">
                     <select
-                      value={row.difficulty}
-                      onChange={(e) => onRowChange(originalIdx, 'difficulty', e.target.value)}
+                      value={row.difficulty || ''}
+                      onChange={(e) => onRowChange(originalIdx, 'difficulty', (e.target.value as any) || null)}
                       className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
                     >
+                      <option value="">Unrated</option>
                       <option value="easy">Easy</option>
                       <option value="medium">Medium</option>
                       <option value="hard">Hard</option>

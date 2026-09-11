@@ -1,5 +1,5 @@
-import { supabase } from '@/lib/supabase/client';
-import { Subject, Topic, Exam, Question, ExamSection, ExamTopic } from '@/lib/types';
+import { supabase } from '../supabase/client';
+import { Subject, Topic, Exam, Question, ExamSection, ExamTopic } from '../types';
 
 export type ImportTarget = 'bank' | 'practice_set' | 'mock_test';
 export type DuplicateStrategy = 'skip' | 'replace' | 'import_anyway';
@@ -43,15 +43,20 @@ export interface ImportQuestionRow {
   question_text_hi?: string | null;
   option_a: string;
   option_a_hi?: string | null;
+  option_a_image?: string | null;
   option_b: string;
   option_b_hi?: string | null;
+  option_b_image?: string | null;
   option_c: string;
   option_c_hi?: string | null;
+  option_c_image?: string | null;
   option_d: string;
   option_d_hi?: string | null;
+  option_d_image?: string | null;
   option_e?: string;
   option_e_hi?: string | null;
-  correct_option: 'A' | 'B' | 'C' | 'D' | 'E';
+  option_e_image?: string | null;
+  correct_option: 'A' | 'B' | 'C' | 'D' | 'E' | string;
   explanation: string;
   explanation_hi?: string | null;
   subject_slug?: string;
@@ -63,7 +68,7 @@ export interface ImportQuestionRow {
   section_id?: string | null;
   exam_topic_id?: string | null;
   section_name?: string;
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty?: 'easy' | 'medium' | 'hard' | null;
   year: number;
   shift: string;
   marks: number;
@@ -73,6 +78,8 @@ export interface ImportQuestionRow {
   explanation_image?: string | null;
   source?: string | null;
   status: 'draft' | 'published';
+  pyq_paper_id?: string | null;
+  question_number?: number | null;
   // Validation flags
   is_valid: boolean;
   is_duplicate: boolean;
@@ -87,8 +94,20 @@ export interface BulkValidationResult {
   rows: ImportQuestionRow[];
   total_count: number;
   valid_count: number;
+  warning_count: number;
   error_count: number;
   duplicate_count: number;
+  hindi_available_count: number;
+  hindi_missing_count: number;
+  question_images_count: number;
+  option_images_count: number;
+  explanation_images_count: number;
+  difficulty_counts: {
+    easy: number;
+    medium: number;
+    hard: number;
+    unrated: number;
+  };
 }
 
 export interface BulkImportProgress {
@@ -155,38 +174,54 @@ export const SAMPLE_MOCK_TEST_CSV_TEMPLATE = `section,question,option_a,option_b
 "English Comprehension","Select the synonym of 'BENEVOLENT':","Kind","Cruel","Selfish","Lazy","A","Benevolent means kind and well-meaning.","English","Vocabulary","easy"`;
 
 export const SAMPLE_JSON_TEMPLATE = JSON.stringify(
-  [
-    {
-      question: "Which of the following is known as the powerhouse of the cell?",
-      option_a: "Ribosome",
-      option_b: "Mitochondria",
-      option_c: "Nucleus",
-      option_d: "Golgi Apparatus",
-      correct_option: "B",
-      solution: "Mitochondria generate most of the chemical energy needed to power the cell's biochemical reactions (ATP).",
-      subject: "Biology",
-      topic: "Genetics",
-      exam: "NEET",
-      difficulty: "easy",
+  {
+    paper: {
+      exam: "SSC CGL",
       year: 2024,
+      tier: "Tier 1",
       shift: "Shift 1"
     },
-    {
-      question: "What phenotypic ratio is obtained in a Mendelian monohybrid cross in F2 generation?",
-      option_a: "3:1",
-      option_b: "1:2:1",
-      option_c: "9:3:3:1",
-      option_d: "1:1",
-      correct_option: "A",
-      solution: "The phenotypic ratio in the F2 generation of a monohybrid cross is 3 dominant : 1 recessive (3:1).",
-      subject: "Biology",
-      topic: "Genetics",
-      exam: "NEET",
-      difficulty: "medium",
-      year: 2023,
-      shift: "Shift 2"
-    }
-  ],
+    questions: [
+      {
+        question_number: 1,
+        question_text: "Who was appointed as the Chairman of the Drafting Committee of the Constituent Assembly?",
+        question_text_hi: "संविधान सभा की प्रारूप समिति के अध्यक्ष के रूप में किसे नियुक्त किया गया था?",
+        question_image: "images/q001.png",
+        options: [
+          { label: "A", text: "Dr. Rajendra Prasad", text_hi: "डॉ. राजेंद्र प्रसाद", option_image: null },
+          { label: "B", text: "Dr. B. R. Ambedkar", text_hi: "डॉ. बी. आर. अम्बेडकर", option_image: null },
+          { label: "C", text: "Jawaharlal Nehru", text_hi: "जवाहरलाल नेहरू", option_image: null },
+          { label: "D", text: "Sardar Vallabhbhai Patel", text_hi: "सरदार वल्लभभाई पटेल", option_image: null }
+        ],
+        correct_answer: "B",
+        explanation: "Dr. B. R. Ambedkar was appointed Chairman of the Drafting Committee on August 29, 1947.",
+        explanation_hi: "डॉ. बी. आर. अम्बेडकर को 29 अगस्त 1947 को प्रारूप समिति का अध्यक्ष नियुक्त किया गया था।",
+        explanation_image: null,
+        subject: "General Awareness",
+        topic: "Indian Polity",
+        difficulty: "easy"
+      },
+      {
+        question_number: 2,
+        question_text: "Which cell organelle is known as the powerhouse of the cell?",
+        question_text_hi: "किस कोशिकांग को कोशिका का पावरहाउस कहा जाता है?",
+        question_image: null,
+        options: [
+          { label: "A", text: "Ribosome", text_hi: "राइबोसोम", option_image: null },
+          { label: "B", text: "Mitochondria", text_hi: "माइटोकॉन्ड्रिया", option_image: null },
+          { label: "C", text: "Golgi Complex", text_hi: "गॉल्जी कॉम्प्लेक्स", option_image: null },
+          { label: "D", text: "Lysosome", text_hi: "लाइसोसोम", option_image: null }
+        ],
+        correct_answer: "B",
+        explanation: "Mitochondria are known as the powerhouses of the cell because they generate ATP.",
+        explanation_hi: "माइटोकॉन्ड्रिया को कोशिका का पावरहाउस कहा जाता है क्योंकि वे ATP उत्पन्न करते हैं।",
+        explanation_image: null,
+        subject: "General Science",
+        topic: "Biology",
+        difficulty: "medium"
+      }
+    ]
+  },
   null,
   2
 );
@@ -196,7 +231,19 @@ export const SAMPLE_CSV_CONTENT = SAMPLE_CSV_TEMPLATE;
 export const SAMPLE_JSON_CONTENT = SAMPLE_JSON_TEMPLATE;
 
 // Download Templates
-export function downloadTemplateFile(type: 'csv' | 'mock_csv' | 'json', filename?: string) {
+export function downloadTemplateFile(type: 'csv' | 'mock_csv' | 'json' | 'zip', filename?: string) {
+  if (type === 'zip') {
+    if (typeof window !== 'undefined') {
+      const link = document.createElement('a');
+      link.href = '/api/admin/pyq/sample-zip';
+      link.download = filename || 'taiyarii-questions-sample.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    return;
+  }
+
   let content = SAMPLE_CSV_TEMPLATE;
   let mimeType = 'text/csv;charset=utf-8;';
   let defaultName = 'taiyaribook_practice_questions_template.csv';
@@ -357,7 +404,7 @@ export function parseRawInputWithMapping(
     section_name?: string;
     year?: number;
     shift?: string;
-    difficulty?: 'easy' | 'medium' | 'hard';
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
     marks?: number;
     negative_marks?: number;
   } = {}
@@ -367,9 +414,26 @@ export function parseRawInputWithMapping(
   if (isJson) {
     try {
       const parsed = JSON.parse(rawContent);
-      const list = Array.isArray(parsed) ? parsed : parsed.questions || [parsed];
-      const headers = list.length > 0 ? Object.keys(list[0]) : [];
-      const rows = list.map((item: any, idx: number) => normalizeRowObject(item, idx + 1, defaults));
+      let list = Array.isArray(parsed)
+        ? parsed
+        : (parsed.questions || parsed.items || parsed.data || parsed.results || [parsed]);
+      if (!Array.isArray(list)) list = [list];
+
+      // Extract paper-level defaults if provided in structured format
+      const paperMeta = (!Array.isArray(parsed) && parsed.paper && typeof parsed.paper === 'object') ? parsed.paper : {};
+      const mergedDefaults = {
+        ...defaults,
+        year: paperMeta.year ? (parseInt(String(paperMeta.year), 10) || defaults.year) : defaults.year,
+        shift: paperMeta.shift ? String(paperMeta.shift).trim() : defaults.shift,
+      };
+
+      const headers = list.length > 0 && typeof list[0] === 'object' && list[0] !== null ? Object.keys(list[0]) : [];
+      const rows = list.map((item: any, idx: number) => {
+        if (paperMeta.exam && !item.exam && !item.exam_slug) item.exam = paperMeta.exam;
+        if (paperMeta.year && item.year === undefined) item.year = paperMeta.year;
+        if (paperMeta.shift && !item.shift) item.shift = paperMeta.shift;
+        return normalizeRowObject(item, idx + 1, mergedDefaults);
+      });
       return { rows, headers };
     } catch (e: any) {
       throw new Error(`JSON Syntax Error: ${e.message}`);
@@ -421,14 +485,14 @@ export function parseRawInput(
     topic_id?: string;
     year?: number;
     shift?: string;
-    difficulty?: 'easy' | 'medium' | 'hard';
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
   } = {}
 ): ImportQuestionRow[] {
   const res = parseRawInputWithMapping(rawContent, isJson, undefined, defaults);
   return res.rows;
 }
 
-function normalizeRowObject(
+export function normalizeRowObject(
   item: any,
   rowNum: number,
   defaults: {
@@ -440,40 +504,196 @@ function normalizeRowObject(
     section_name?: string;
     year?: number;
     shift?: string;
-    difficulty?: 'easy' | 'medium' | 'hard';
+    difficulty?: 'easy' | 'medium' | 'hard' | null;
     marks?: number;
     negative_marks?: number;
   } = {}
 ): ImportQuestionRow {
-  const qText = (item.question || item.question_text || item.statement || '').trim();
-  const qTextHi = (item.question_text_hi || item.question_hi || item.statement_hi || item.hindi_question || item.q_hi || '').trim() || null;
-  const optA = (item.option_a || item.optionA || item.a || item.options?.A || '').trim();
-  const optAHi = (item.option_a_hi || item.optionA_hi || item.a_hi || item.options_hi?.A || '').trim() || null;
-  const optB = (item.option_b || item.optionB || item.b || item.options?.B || '').trim();
-  const optBHi = (item.option_b_hi || item.optionB_hi || item.b_hi || item.options_hi?.B || '').trim() || null;
-  const optC = (item.option_c || item.optionC || item.c || item.options?.C || '').trim();
-  const optCHi = (item.option_c_hi || item.optionC_hi || item.c_hi || item.options_hi?.C || '').trim() || null;
-  const optD = (item.option_d || item.optionD || item.d || item.options?.D || '').trim();
-  const optDHi = (item.option_d_hi || item.optionD_hi || item.d_hi || item.options_hi?.D || '').trim() || null;
-  const optE = (item.option_e || item.optionE || item.e || item.options?.E || '').trim();
-  const optEHi = (item.option_e_hi || item.optionE_hi || item.e_hi || item.options_hi?.E || '').trim() || null;
+  // Question statements (including Format A: question_text_en, question_en, etc.)
+  const qText = (
+    item.question ||
+    item.question_text ||
+    item.question_text_en ||
+    item.question_en ||
+    item.statement ||
+    item.statement_en ||
+    item.text ||
+    item.text_en ||
+    item.questionstatement ||
+    item.problem ||
+    ''
+  ).toString().trim();
+  const qTextHi = (
+    item.question_text_hi ||
+    item.question_hi ||
+    item.statement_hi ||
+    item.text_hi ||
+    item.hindi_question ||
+    item.q_hi ||
+    ''
+  ).toString().trim() || null;
 
-  let correct = (item.correct_option || item.correct_answer || item.answer || item.key || 'A')
+  // Options: support structured array [{ label, text/text_en, text_hi, option_image }], object, or flat fields
+  let optA = (item.option_a || item.optionA || item.option_a_en || item.optionA_en || item.a || '').toString().trim();
+  let optAHi = (item.option_a_hi || item.optionA_hi || item.a_hi || '').toString().trim() || null;
+  let optAImg: string | null = item.option_a_image || item.option_a_img || item.option_a_image_url || null;
+
+  let optB = (item.option_b || item.optionB || item.option_b_en || item.optionB_en || item.b || '').toString().trim();
+  let optBHi = (item.option_b_hi || item.optionB_hi || item.b_hi || '').toString().trim() || null;
+  let optBImg: string | null = item.option_b_image || item.option_b_img || item.option_b_image_url || null;
+
+  let optC = (item.option_c || item.optionC || item.option_c_en || item.optionC_en || item.c || '').toString().trim();
+  let optCHi = (item.option_c_hi || item.optionC_hi || item.c_hi || '').toString().trim() || null;
+  let optCImg: string | null = item.option_c_image || item.option_c_img || item.option_c_image_url || null;
+
+  let optD = (item.option_d || item.optionD || item.option_d_en || item.optionD_en || item.d || '').toString().trim();
+  let optDHi = (item.option_d_hi || item.optionD_hi || item.d_hi || '').toString().trim() || null;
+  let optDImg: string | null = item.option_d_image || item.option_d_img || item.option_d_image_url || null;
+
+  let optE = (item.option_e || item.optionE || item.option_e_en || item.optionE_en || item.e || '').toString().trim();
+  let optEHi = (item.option_e_hi || item.optionE_hi || item.e_hi || '').toString().trim() || null;
+  let optEImg: string | null = item.option_e_image || item.option_e_img || item.option_e_image_url || null;
+
+  if (Array.isArray(item.options)) {
+    for (let optIndex = 0; optIndex < item.options.length; optIndex++) {
+      const opt = item.options[optIndex];
+      if (opt === undefined || opt === null) continue;
+
+      let lbl = '';
+      let txt = '';
+      let txtHi: string | null = null;
+      let img: string | null = null;
+
+      if (typeof opt === 'string') {
+        lbl = String.fromCharCode(65 + optIndex);
+        txt = opt.trim();
+      } else if (typeof opt === 'object') {
+        lbl = String(opt.label || opt.key || opt.option || opt.id || '').toUpperCase().trim();
+        if (!lbl) {
+          lbl = String.fromCharCode(65 + optIndex);
+        }
+        txt = String(opt.text || opt.option_text || opt.text_en || opt.option_text_en || opt.value || '').trim();
+        txtHi = (opt.text_hi || opt.option_text_hi || '').toString().trim() || null;
+        img = opt.option_image || opt.image || opt.option_image_url || null;
+      }
+
+      if (lbl === 'A' || lbl === '1') { optA = txt; if (txtHi) optAHi = txtHi; if (img) optAImg = img; }
+      else if (lbl === 'B' || lbl === '2') { optB = txt; if (txtHi) optBHi = txtHi; if (img) optBImg = img; }
+      else if (lbl === 'C' || lbl === '3') { optC = txt; if (txtHi) optCHi = txtHi; if (img) optCImg = img; }
+      else if (lbl === 'D' || lbl === '4') { optD = txt; if (txtHi) optDHi = txtHi; if (img) optDImg = img; }
+      else if (lbl === 'E' || lbl === '5') { optE = txt; if (txtHi) optEHi = txtHi; if (img) optEImg = img; }
+    }
+  } else if (item.options && typeof item.options === 'object') {
+    const extractOpt = (v: any) => {
+      if (typeof v === 'object' && v !== null) {
+        return {
+          text: String(v.text || v.text_en || v.option_text || v.value || '').trim(),
+          textHi: (v.text_hi || v.option_text_hi || '').toString().trim() || null,
+          img: v.image || v.option_image || v.option_image_url || null,
+        };
+      }
+      return { text: String(v || '').trim(), textHi: null, img: null };
+    };
+
+    if (item.options.A !== undefined || item.options.a !== undefined) {
+      const parsed = extractOpt(item.options.A ?? item.options.a);
+      optA = parsed.text;
+      if (parsed.textHi) optAHi = parsed.textHi;
+      if (parsed.img) optAImg = parsed.img;
+    }
+    if (item.options.B !== undefined || item.options.b !== undefined) {
+      const parsed = extractOpt(item.options.B ?? item.options.b);
+      optB = parsed.text;
+      if (parsed.textHi) optBHi = parsed.textHi;
+      if (parsed.img) optBImg = parsed.img;
+    }
+    if (item.options.C !== undefined || item.options.c !== undefined) {
+      const parsed = extractOpt(item.options.C ?? item.options.c);
+      optC = parsed.text;
+      if (parsed.textHi) optCHi = parsed.textHi;
+      if (parsed.img) optCImg = parsed.img;
+    }
+    if (item.options.D !== undefined || item.options.d !== undefined) {
+      const parsed = extractOpt(item.options.D ?? item.options.d);
+      optD = parsed.text;
+      if (parsed.textHi) optDHi = parsed.textHi;
+      if (parsed.img) optDImg = parsed.img;
+    }
+    if (item.options.E !== undefined || item.options.e !== undefined) {
+      const parsed = extractOpt(item.options.E ?? item.options.e);
+      optE = parsed.text;
+      if (parsed.textHi) optEHi = parsed.textHi;
+      if (parsed.img) optEImg = parsed.img;
+    }
+
+    if (item.options_hi && typeof item.options_hi === 'object') {
+      if (item.options_hi.A !== undefined) optAHi = String(item.options_hi.A).trim() || null;
+      if (item.options_hi.B !== undefined) optBHi = String(item.options_hi.B).trim() || null;
+      if (item.options_hi.C !== undefined) optCHi = String(item.options_hi.C).trim() || null;
+      if (item.options_hi.D !== undefined) optDHi = String(item.options_hi.D).trim() || null;
+      if (item.options_hi.E !== undefined) optEHi = String(item.options_hi.E).trim() || null;
+    }
+    if (item.option_images && typeof item.option_images === 'object') {
+      if (item.option_images.A) optAImg = item.option_images.A;
+      if (item.option_images.B) optBImg = item.option_images.B;
+      if (item.option_images.C) optCImg = item.option_images.C;
+      if (item.option_images.D) optDImg = item.option_images.D;
+      if (item.option_images.E) optEImg = item.option_images.E;
+    }
+  }
+
+  // Correct answer
+  let correct = (item.correct_option ?? item.correct_answer ?? item.answer ?? item.key ?? '')
     .toString()
     .toUpperCase()
     .trim();
 
-  const explanation = (item.solution || item.explanation || item.exp || '').trim();
-  const explanationHi = (item.explanation_hi || item.solution_hi || item.sol_hi || item.hindi_solution || item.rationale_hi || item.exp_hi || '').trim() || null;
-
-  let difficulty: 'easy' | 'medium' | 'hard' = defaults.difficulty || 'medium';
-  if (item.difficulty && typeof item.difficulty === 'string') {
-    const d = item.difficulty.trim().toLowerCase();
-    if (d === 'easy') difficulty = 'easy';
-    else if (d === 'hard') difficulty = 'hard';
-    else if (d === 'medium' || d === 'moderate') difficulty = 'medium';
+  // Normalize numeric or "Option X" / "(X)" formats
+  if (['1', '2', '3', '4', '5'].includes(correct)) {
+    correct = String.fromCharCode(64 + parseInt(correct, 10)); // '1'->'A', '2'->'B', etc.
+  } else {
+    const optMatch = correct.match(/^(?:OPTION\s+)?\(?([A-E])\)?$/i);
+    if (optMatch) {
+      correct = optMatch[1].toUpperCase();
+    }
   }
 
+  // Explanations (including Format A: explanation_en, explanation_hi)
+  const explanation = (
+    item.solution ||
+    item.explanation ||
+    item.explanation_en ||
+    item.solution_en ||
+    item.exp ||
+    item.rationale ||
+    item.detailed_solution ||
+    ''
+  ).toString().trim();
+  const explanationHi = (
+    item.explanation_hi ||
+    item.solution_hi ||
+    item.sol_hi ||
+    item.hindi_solution ||
+    item.rationale_hi ||
+    item.exp_hi ||
+    ''
+  ).toString().trim() || null;
+
+  // Difficulty: strictly optional (easy, medium, hard, or null for unrated)
+  let difficulty: 'easy' | 'medium' | 'hard' | null = defaults.difficulty ?? null;
+  const rawDiff = (item.difficulty || item.difficulty_level || item.level || '').toString().trim().toLowerCase();
+  let invalidDifficultyWarning: string | null = null;
+  if (rawDiff) {
+    if (rawDiff === 'easy') difficulty = 'easy';
+    else if (rawDiff === 'hard') difficulty = 'hard';
+    else if (rawDiff === 'medium' || rawDiff === 'moderate') difficulty = 'medium';
+    else {
+      invalidDifficultyWarning = `Invalid difficulty "${rawDiff}"; treated as unrated.`;
+      difficulty = null;
+    }
+  }
+
+  // Year & Shift
   let year = defaults.year || 2024;
   if (item.year !== undefined && item.year !== null && item.year !== '') {
     const parsedYear = parseInt(String(item.year).trim(), 10);
@@ -492,7 +712,7 @@ function normalizeRowObject(
   const isPyq = item.is_pyq !== undefined ? String(item.is_pyq).toLowerCase() === 'true' || item.is_pyq === 1 || item.is_pyq === true : true;
   const sectionName = (item.section || item.section_name || defaults.section_name || 'General Section').trim();
 
-  // If IDs provided are non-UUID strings (e.g. display names), route them to slug for lookup
+  // Taxonomy slugs and UUIDs
   const subjectSlug = (item.subject || item.subject_slug || (!isValidUuid(item.subject_id) ? item.subject_id : undefined) || '').trim() || undefined;
   const topicSlug = (item.topic || item.topic_slug || (!isValidUuid(item.topic_id) ? item.topic_id : undefined) || '').trim() || undefined;
   const examSlug = (item.exam || item.exam_slug || (!isValidUuid(item.exam_id) ? item.exam_id : undefined) || '').trim() || undefined;
@@ -503,21 +723,37 @@ function normalizeRowObject(
   const sectionId = isValidUuid(item.section_id) ? item.section_id : null;
   const examTopicId = isValidUuid(item.exam_topic_id) ? item.exam_topic_id : null;
 
+  // PYQ Reconciliation
+  const qNum = item.question_number !== undefined && item.question_number !== null && !isNaN(parseInt(String(item.question_number), 10))
+    ? parseInt(String(item.question_number), 10)
+    : (rowNum || null);
+  const pyqPaperId = isValidUuid(item.pyq_paper_id) ? item.pyq_paper_id : null;
+
+  const warnings: string[] = [];
+  if (invalidDifficultyWarning) {
+    warnings.push(invalidDifficultyWarning);
+  }
+
   return {
     row_number: rowNum,
     question_text: qText,
     question_text_hi: qTextHi,
     option_a: optA,
     option_a_hi: optAHi,
+    option_a_image: optAImg || null,
     option_b: optB,
     option_b_hi: optBHi,
+    option_b_image: optBImg || null,
     option_c: optC,
     option_c_hi: optCHi,
+    option_c_image: optCImg || null,
     option_d: optD,
     option_d_hi: optDHi,
+    option_d_image: optDImg || null,
     option_e: optE || undefined,
     option_e_hi: optEHi || undefined,
-    correct_option: (['A', 'B', 'C', 'D', 'E'].includes(correct) ? (correct as 'A' | 'B' | 'C' | 'D' | 'E') : 'A'),
+    option_e_image: optEImg || null,
+    correct_option: correct,
     explanation,
     explanation_hi: explanationHi,
     subject_slug: subjectSlug,
@@ -536,13 +772,15 @@ function normalizeRowObject(
     negative_marks: negMarks,
     is_pyq: isPyq,
     question_image: item.image_url || item.question_image || null,
-    explanation_image: item.explanation_image || null,
+    explanation_image: item.explanation_image || item.explanation_image_path || item.solution_image || null,
     source: item.source || null,
     status: 'published',
+    pyq_paper_id: pyqPaperId,
+    question_number: qNum,
     is_valid: true,
     is_duplicate: false,
     errors: [],
-    warnings: [],
+    warnings,
   };
 }
 
@@ -565,13 +803,14 @@ export async function validateImportRows(
   }
 ): Promise<BulkValidationResult> {
   const seenTexts = new Map<string, number>(); // Normalized text -> first row number
+  const seenQNumbers = new Map<number, number>(); // question_number -> first row number
   const questionTextsToCheck: string[] = [];
   const norm = (s?: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // 1. Initial field and answer key validation
   for (const row of rows) {
     row.errors = [];
-    row.warnings = [];
+    row.warnings = Array.isArray(row.warnings) ? [...row.warnings] : [];
 
     // Sanitize any non-UUID values in ID fields
     if (row.subject_id && !isValidUuid(row.subject_id)) {
@@ -635,6 +874,14 @@ export async function validateImportRows(
       } else {
         seenTexts.set(normalized, row.row_number);
         questionTextsToCheck.push(row.question_text);
+      }
+    }
+
+    if (row.question_number !== undefined && row.question_number !== null) {
+      if (seenQNumbers.has(row.question_number)) {
+        row.warnings.push(`Duplicate question number #${row.question_number} in upload (matches Row #${seenQNumbers.get(row.question_number)}).`);
+      } else {
+        seenQNumbers.set(row.question_number, row.row_number);
       }
     }
 
@@ -762,12 +1009,59 @@ export async function validateImportRows(
   const errorCount = rows.filter((r) => !r.is_valid).length;
   const duplicateCount = rows.filter((r) => r.is_duplicate).length;
 
+  let hindiAvailableCount = 0;
+  let hindiMissingCount = 0;
+  let qImagesCount = 0;
+  let optImagesCount = 0;
+  let expImagesCount = 0;
+  const diffCounts = { easy: 0, medium: 0, hard: 0, unrated: 0 };
+  let warningCount = 0;
+
+  for (const row of rows) {
+    // Non-blocking Hindi check
+    if (row.question_text_hi && row.question_text_hi.trim().length > 0) {
+      hindiAvailableCount++;
+    } else {
+      hindiMissingCount++;
+      row.warnings.push('Hindi translation is missing (optional, non-blocking).');
+    }
+
+    // Images check
+    if (row.question_image) qImagesCount++;
+    if (row.option_a_image) optImagesCount++;
+    if (row.option_b_image) optImagesCount++;
+    if (row.option_c_image) optImagesCount++;
+    if (row.option_d_image) optImagesCount++;
+    if (row.option_e_image) optImagesCount++;
+    if (row.explanation_image) expImagesCount++;
+
+    // Difficulty check
+    if (row.difficulty === 'easy') diffCounts.easy++;
+    else if (row.difficulty === 'hard') diffCounts.hard++;
+    else if (row.difficulty === 'medium') diffCounts.medium++;
+    else {
+      diffCounts.unrated++;
+      row.warnings.push('Missing difficulty rating (unrated).');
+    }
+
+    if (row.warnings.length > 0) {
+      warningCount++;
+    }
+  }
+
   return {
     rows,
     total_count: rows.length,
     valid_count: validCount,
+    warning_count: warningCount,
     error_count: errorCount,
     duplicate_count: duplicateCount,
+    hindi_available_count: hindiAvailableCount,
+    hindi_missing_count: hindiMissingCount,
+    question_images_count: qImagesCount,
+    option_images_count: optImagesCount,
+    explanation_images_count: expImagesCount,
+    difficulty_counts: diffCounts,
   };
 }
 
@@ -795,7 +1089,7 @@ export function buildQuestionDbPayload(
     explanation_hi: r.explanation_hi || null,
     explanation_image_path: r.explanation_image || null,
     correct_option: r.correct_option,
-    difficulty: r.difficulty || 'medium',
+    difficulty: r.difficulty ?? null,
     subject_id: subjectId,
     topic_id: topicId,
     exam_id: examId,
@@ -807,6 +1101,8 @@ export function buildQuestionDbPayload(
     negative_marks: r.negative_marks || 0.5,
     is_pyq: r.is_pyq !== false,
     source: r.source || null,
+    pyq_paper_id: r.pyq_paper_id || null,
+    question_number: r.question_number || null,
     question_type: 'single_choice' as const,
     status: 'published' as const,
     created_at: new Date().toISOString(),
@@ -816,13 +1112,13 @@ export function buildQuestionDbPayload(
 
 export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
   const opts = [
-    { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, is_correct: r.correct_option === 'A' },
-    { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, is_correct: r.correct_option === 'B' },
-    { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, is_correct: r.correct_option === 'C' },
-    { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, is_correct: r.correct_option === 'D' },
+    { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, option_image: r.option_a_image || null, is_correct: r.correct_option === 'A' },
+    { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, option_image: r.option_b_image || null, is_correct: r.correct_option === 'B' },
+    { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, option_image: r.option_c_image || null, is_correct: r.correct_option === 'C' },
+    { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, option_image: r.option_d_image || null, is_correct: r.correct_option === 'D' },
   ];
   if (r.option_e) {
-    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, is_correct: r.correct_option === 'E' });
+    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, option_image: r.option_e_image || null, is_correct: r.correct_option === 'E' });
   }
   return opts;
 }
@@ -873,6 +1169,103 @@ export async function executeUniversalBatchImport(
   const errorLogs: string[] = [];
   const detailedErrorList: ImportErrorDetail[] = [];
   const strategy = targetConfig.duplicate_strategy || 'skip';
+
+  // In client browser, delegate directly to privileged /api/admin/questions/import to prevent RLS blocks
+  if (typeof window !== 'undefined') {
+    let resolvedTargetId = targetConfig.practice_set_id || targetConfig.mock_test_id;
+
+    for (let b = 0; b < totalBatches; b++) {
+      const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+      const processedBefore = b * BATCH_SIZE;
+
+      if (onProgress) {
+        onProgress({
+          total: totalRows,
+          processed: processedBefore,
+          successful: successfulCount,
+          failed: failedCount,
+          skipped: skippedCount,
+          replaced: replacedCount,
+          current_batch: b + 1,
+          total_batches: totalBatches,
+          current_step: `Importing batch ${b + 1} of ${totalBatches}...`,
+          status: 'saving',
+        });
+      }
+
+      const res = await fetch('/api/admin/questions/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'import-chunk',
+          chunk,
+          chunk_index: b,
+          total_chunks: totalBatches,
+          target,
+          target_id: resolvedTargetId,
+          target_config: {
+            practice_set_title: targetConfig.practice_set_title,
+            mock_test_title: targetConfig.mock_test_title,
+            exam_id: targetConfig.practice_set_exam_id || targetConfig.mock_test_exam_id || targetConfig.taxonomy_defaults?.exam_id,
+            section_id: targetConfig.practice_set_section_id || targetConfig.taxonomy_defaults?.section_id,
+            exam_topic_id: targetConfig.practice_set_exam_topic_id || targetConfig.taxonomy_defaults?.exam_topic_id,
+            subject_id: targetConfig.practice_set_subject_id || targetConfig.taxonomy_defaults?.subject_id,
+            topic_id: targetConfig.practice_set_topic_id || targetConfig.taxonomy_defaults?.topic_id,
+            total_questions: totalRows,
+          },
+          duplicate_strategy: strategy,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+
+      successfulCount += data.successful || 0;
+      failedCount += data.failed || 0;
+      skippedCount += data.skipped || 0;
+      replacedCount += data.replaced || 0;
+      if (data.createdTargetId && !resolvedTargetId) {
+        resolvedTargetId = data.createdTargetId;
+      }
+      if (data.createdQuestionIds) {
+        createdQuestionIds.push(...data.createdQuestionIds);
+      }
+      if (data.detailedErrors) {
+        detailedErrorList.push(...data.detailedErrors);
+      }
+      if (data.errors) {
+        errorLogs.push(...data.errors);
+      }
+    }
+
+    if (onProgress) {
+      onProgress({
+        total: totalRows,
+        processed: totalRows,
+        successful: successfulCount,
+        failed: failedCount,
+        skipped: skippedCount,
+        replaced: replacedCount,
+        current_batch: totalBatches,
+        total_batches: totalBatches,
+        current_step: 'Import Complete',
+        status: 'completed',
+      });
+    }
+
+    return {
+      successfulCount,
+      failedCount,
+      skippedCount,
+      replacedCount,
+      createdTargetId: resolvedTargetId,
+      createdQuestionIds,
+      errors: errorLogs,
+      detailedErrors: detailedErrorList,
+    };
+  }
   const taxDefaults = targetConfig.taxonomy_defaults || {
     exam_id: targetConfig.practice_set_exam_id || targetConfig.mock_test_exam_id,
     section_id: targetConfig.practice_set_section_id,
@@ -969,6 +1362,43 @@ export async function executeUniversalBatchImport(
     const rowsToInsert: ImportQuestionRow[] = [];
 
     for (const row of chunk) {
+      // 0. PYQ In-Place Reconciliation (match existing question by pyq_paper_id & question_number)
+      if (row.pyq_paper_id && row.question_number) {
+        try {
+          const { data: existingPyq } = await supabase
+            .from('questions')
+            .select('id, admin_code')
+            .eq('pyq_paper_id', row.pyq_paper_id)
+            .eq('question_number', row.question_number)
+            .maybeSingle();
+
+          if (existingPyq) {
+            const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
+            delete updatePayload.created_at;
+            delete updatePayload.admin_code;
+            delete updatePayload.id;
+
+            const { error: updErr } = await supabase
+              .from('questions')
+              .update(updatePayload)
+              .eq('id', existingPyq.id);
+
+            if (updErr) throw updErr;
+
+            await supabase.from('question_options').delete().eq('question_id', existingPyq.id);
+            const opts = buildOptionsDbPayload(existingPyq.id, row);
+            const { error: optErr } = await supabase.from('question_options').insert(opts);
+            if (optErr) throw optErr;
+
+            replacedCount++;
+            createdQuestionIds.push(existingPyq.id);
+            continue;
+          }
+        } catch (pyqErr: any) {
+          console.warn(`PYQ reconciliation error for Q#${row.question_number}:`, pyqErr);
+        }
+      }
+
       if (row.is_duplicate) {
         if (strategy === 'skip') {
           skippedCount++;

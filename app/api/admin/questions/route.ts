@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
         pyq_paper_id,
         options:question_options(id, question_id, option_key, option_text, option_text_hi, option_image),
         exam:exams(id, name, slug),
-        section:exam_sections(id, name, slug, stage_id, stage:exam_stages(id, name, slug)),
+        section:exam_sections(id, name, slug, stage_id, stage:exam_stages(id, name, code)),
         exam_topic:exam_topics(id, name, slug),
         subject:subjects(id, name, slug),
         topic:topics(id, name, slug)
@@ -75,7 +75,12 @@ export async function GET(req: NextRequest) {
     if (unclassified) {
       query = query.or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
     } else if (examId) {
-      query = query.eq('exam_id', examId);
+      let resolvedExamId = examId;
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(examId)) {
+        const { data: ex } = await supabase.from('exams').select('id').or(`slug.eq.${examId},short_code.eq.${examId}`).limit(1).maybeSingle();
+        if (ex) resolvedExamId = ex.id;
+      }
+      query = query.eq('exam_id', resolvedExamId);
 
       if (sectionId) {
         query = query.eq('section_id', sectionId);

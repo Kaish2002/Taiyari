@@ -95,6 +95,55 @@ export const ImportValidationPanel: React.FC<ImportValidationPanelProps> = ({
 
       </div>
 
+      {/* Secondary Metrics Breakdown Ribbon: Hindi, Images, Difficulty */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Hindi Availability */}
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-xs shadow-2xs space-y-1">
+          <div className="text-[10px] font-black uppercase text-indigo-600 flex items-center justify-between">
+            <span>Bilingual / Hindi Coverage</span>
+            <span className="font-extrabold text-slate-500">
+              {summary.total_count > 0 ? Math.round(((summary.hindi_available_count || 0) / summary.total_count) * 100) : 0}%
+            </span>
+          </div>
+          <div className="flex items-center space-x-3 text-[11px]">
+            <span className="text-emerald-700 font-bold">
+              ✓ Hindi Available: {summary.hindi_available_count || 0}
+            </span>
+            <span className="text-slate-400 font-semibold">
+              • Missing: {summary.hindi_missing_count || 0}
+            </span>
+          </div>
+        </div>
+
+        {/* Diagram & Image References */}
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-xs shadow-2xs space-y-1">
+          <div className="text-[10px] font-black uppercase text-cyan-600">
+            Image & Diagram Counts
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-600 font-semibold">
+            <span>Question: <strong className="text-slate-900">{summary.question_images_count || 0}</strong></span>
+            <span>• Options: <strong className="text-slate-900">{summary.option_images_count || 0}</strong></span>
+            <span>• Solution: <strong className="text-slate-900">{summary.explanation_images_count || 0}</strong></span>
+          </div>
+        </div>
+
+        {/* Difficulty Breakdown */}
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200 text-xs shadow-2xs space-y-1">
+          <div className="text-[10px] font-black uppercase text-amber-600">
+            Difficulty Breakdown
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold">
+            <span className="text-emerald-700">Easy: {summary.difficulty_counts?.easy || 0}</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-amber-700">Med: {summary.difficulty_counts?.medium || 0}</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-rose-700">Hard: {summary.difficulty_counts?.hard || 0}</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-slate-500">Unrated: {summary.difficulty_counts?.unrated || 0}</span>
+          </div>
+        </div>
+      </div>
+
       {/* Action and Filter Ribbon */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
         

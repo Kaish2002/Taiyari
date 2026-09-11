@@ -92,7 +92,8 @@ export function ExamContentHubClient() {
   const initialTabParam = (searchParams.get('tab') as HubTab) || 'questions';
 
   const [exams, setExams] = useState<Exam[]>([]);
-  const [selectedExamId, setSelectedExamId] = useState<string>(initialExamParam);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(initialExamParam);
+  const [selectedExamId, setSelectedExamId] = useState<string>(isUuid ? initialExamParam : '');
   const [activeTab, setActiveTab] = useState<HubTab>(
     ['questions', 'mocks', 'practice', 'pyqs'].includes(initialTabParam) ? initialTabParam : 'questions'
   );
@@ -1182,6 +1183,16 @@ export function ExamContentHubClient() {
                       <div className="text-xs font-semibold text-slate-900 line-clamp-2">
                         <MathRenderer text={q.question_text || ''} />
                       </div>
+                      {q.question_image && (
+                        <div className="mt-2">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={q.question_image}
+                            alt="Question Diagram"
+                            className="max-h-24 rounded-lg border border-slate-200 object-contain bg-white p-1"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center space-x-2 shrink-0">

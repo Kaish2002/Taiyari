@@ -21,7 +21,8 @@ import {
   Check,
   Zap,
   FolderPlus,
-  Clock
+  Clock,
+  Archive
 } from 'lucide-react';
 import { Subject, Topic, Exam, ExamSection, ExamTopic } from '@/lib/types';
 import { 
@@ -95,7 +96,9 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   // Input & Raw text
   const [rawText, setRawText] = useState('');
   const [fileName, setFileName] = useState('');
-  const [fileType, setFileType] = useState<'csv' | 'json'>('csv');
+  const [fileType, setFileType] = useState<'csv' | 'json' | 'zip'>('csv');
+  const [fileAcceptFilter, setFileAcceptFilter] = useState<string>('.csv,.json,.zip');
+  const [isExtractingZip, setIsExtractingZip] = useState(false);
   const [detectedHeaders, setDetectedHeaders] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<ColumnMappingConfig>({});
   const [sampleRawRows, setSampleRawRows] = useState<Record<string, string>[]>([]);
@@ -116,7 +119,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   // Settings & Duplicate Strategy
   const [fallbackYear, setFallbackYear] = useState<number>(2024);
   const [fallbackShift, setFallbackShift] = useState('Shift 1');
-  const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard' | undefined>(undefined);
   const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>('skip');
 
   // Validation Results & Filter
@@ -152,14 +155,55 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
   if (!isOpen) return null;
 
-  // Handle File Upload
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const triggerFileInput = (accept: string) => {
+    setFileAcceptFilter(accept);
+    setTimeout(() => {
+      fileInputRef.current?.click();
+    }, 20);
+  };
+
+  // Handle File Upload (CSV, JSON, ZIP)
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setFileName(file.name);
-    const isJson = file.name.endsWith('.json');
-    setFileType(isJson ? 'json' : 'csv');
+    const lower = file.name.toLowerCase();
+    const isZip = lower.endsWith('.zip');
+    const isJson = lower.endsWith('.json');
+    setFileType(isZip ? 'zip' : isJson ? 'json' : 'csv');
+
+    if (isZip) {
+      setIsExtractingZip(true);
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('action', 'validate-zip');
+        if (selectedExam?.slug) {
+          fd.append('exam_slug', selectedExam.slug);
+        }
+
+        const res = await fetch('/api/admin/questions/import', {
+          method: 'POST',
+          body: fd,
+        });
+
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || 'Failed to process ZIP archive.');
+        }
+
+        if (data.rawText) {
+          setRawText(data.rawText);
+          initiateParse(data.rawText, data.fileType === 'json');
+        }
+      } catch (err: any) {
+        alert(`ZIP Extraction Error: ${err.message}`);
+      } finally {
+        setIsExtractingZip(false);
+      }
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -319,56 +363,121 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     }
 
     setIsConfirmModalOpen(false);
+    const BATCH_SIZE = 50;
+    const totalRows = rowsToImport.length;
+    const totalBatches = Math.ceil(totalRows / BATCH_SIZE);
+
     setImportProgress({
-      total: rowsToImport.length,
+      total: totalRows,
       processed: 0,
       successful: 0,
       failed: 0,
       skipped: 0,
       replaced: 0,
       current_batch: 0,
-      total_batches: Math.ceil(rowsToImport.length / 50),
-      current_step: 'Initializing batch chunking...',
+      total_batches: totalBatches,
+      current_step: `Preparing chunked import for ${totalRows} questions...`,
       status: 'saving',
     });
 
-    try {
-      const taxDefaults = getActiveTaxonomyDefaults();
-      const result = await executeUniversalBatchImport(
-        rowsToImport,
-        targetType,
-        {
-          practice_set_id: targetPracticeSetId,
-          practice_set_title: practiceSetName,
-          practice_set_exam_id: taxDefaults.exam_id,
-          practice_set_section_id: taxDefaults.section_id,
-          practice_set_exam_topic_id: taxDefaults.exam_topic_id,
-          practice_set_subject_id: taxDefaults.subject_id,
-          practice_set_topic_id: taxDefaults.topic_id,
-          mock_test_id: targetMockTestId,
-          mock_test_title: mockTestName,
-          mock_test_exam_id: taxDefaults.exam_id,
-          duplicate_strategy: duplicateStrategy,
-          taxonomy_defaults: taxDefaults,
-        },
-        (prog: BulkImportProgress) => setImportProgress(prog)
-      );
+    let successfulCount = 0;
+    let failedCount = 0;
+    let skippedCount = 0;
+    let replacedCount = 0;
+    let resolvedTargetId = targetPracticeSetId || targetMockTestId;
+    const detailedErrorList: ImportErrorDetail[] = [];
+    const errorLogs: string[] = [];
 
-      setCompletedResult({
-        successful: result.successfulCount,
-        failed: result.failedCount,
-        skipped: result.skippedCount,
-        replaced: result.replacedCount,
-        errors: result.errors,
-        detailedErrors: result.detailedErrors,
-        targetId: result.createdTargetId,
+    const taxDefaults = getActiveTaxonomyDefaults();
+
+    try {
+      for (let b = 0; b < totalBatches; b++) {
+        const chunk = rowsToImport.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+        const processedBefore = b * BATCH_SIZE;
+        const percent = Math.round((processedBefore / totalRows) * 100);
+
+        setImportProgress({
+          total: totalRows,
+          processed: processedBefore,
+          successful: successfulCount,
+          failed: failedCount,
+          skipped: skippedCount,
+          replaced: replacedCount,
+          current_batch: b + 1,
+          total_batches: totalBatches,
+          current_step: `Importing... ${processedBefore} / ${totalRows} (${percent}%)`,
+          status: 'saving',
+        });
+
+        const res = await fetch('/api/admin/questions/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'import-chunk',
+            chunk,
+            chunk_index: b,
+            total_chunks: totalBatches,
+            target: targetType,
+            target_id: resolvedTargetId,
+            target_config: {
+              practice_set_title: practiceSetName,
+              mock_test_title: mockTestName,
+              exam_id: taxDefaults.exam_id,
+              section_id: taxDefaults.section_id,
+              exam_topic_id: taxDefaults.exam_topic_id,
+              subject_id: taxDefaults.subject_id,
+              topic_id: taxDefaults.topic_id,
+              total_questions: totalRows,
+            },
+            duplicate_strategy: duplicateStrategy,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        successfulCount += data.successful || 0;
+        failedCount += data.failed || 0;
+        skippedCount += data.skipped || 0;
+        replacedCount += data.replaced || 0;
+        if (data.createdTargetId && !resolvedTargetId) {
+          resolvedTargetId = data.createdTargetId;
+        }
+        if (data.detailedErrors && data.detailedErrors.length > 0) {
+          detailedErrorList.push(...data.detailedErrors);
+        }
+        if (data.errors && data.errors.length > 0) {
+          errorLogs.push(...data.errors);
+        }
+      }
+
+      setImportProgress({
+        total: totalRows,
+        processed: totalRows,
+        successful: successfulCount,
+        failed: failedCount,
+        skipped: skippedCount,
+        replaced: replacedCount,
+        current_batch: totalBatches,
+        total_batches: totalBatches,
+        current_step: 'Import Complete',
+        status: 'completed',
       });
 
-      if (onSuccess) {
-        onSuccess({ count: result.successfulCount, targetId: result.createdTargetId });
-      }
+      setCompletedResult({
+        successful: successfulCount,
+        failed: failedCount,
+        skipped: skippedCount,
+        replaced: replacedCount,
+        errors: errorLogs,
+        detailedErrors: detailedErrorList,
+        targetId: resolvedTargetId,
+      });
     } catch (err: any) {
-      alert(`Import Failed: ${err.message}`);
+      console.error('Import error via /api/admin/questions/import:', err);
+      alert(`Import Failed: ${err.message || 'Unknown error during import'}`);
       setImportProgress(null);
     }
   };
@@ -416,6 +525,14 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             >
               <FileCode className="w-3.5 h-3.5 text-purple-600" />
               <span>Sample JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadTemplateFile('zip')}
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm flex items-center space-x-1.5 transition-colors"
+            >
+              <Archive className="w-3.5 h-3.5 text-amber-600" />
+              <span>Sample ZIP</span>
             </button>
             <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-700">
               <X className="w-5 h-5" />
@@ -567,7 +684,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 /* Upload Dropzone & Established Context Grid */
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between border-b pb-3 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2 text-xs">
                       <div className="flex items-center space-x-2 font-bold">
                         <button
                           type="button"
@@ -576,7 +693,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                             activeInputMode === 'upload' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
                           }`}
                         >
-                          Upload CSV / JSON
+                          Upload File
                         </button>
                         <button
                           type="button"
@@ -588,28 +705,91 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                           Paste Structured Text
                         </button>
                       </div>
+
+                      {/* Format Badges */}
+                      <div className="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500">
+                        <span>Supported:</span>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">CSV</span>
+                        <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200">JSON</span>
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">ZIP</span>
+                      </div>
                     </div>
 
                     {activeInputMode === 'upload' ? (
-                      <div
-                        onClick={() => fileInputRef.current?.click()}
-                        className="p-10 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-3"
-                      >
-                        <div className="w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
-                          <Upload className="w-6 h-6" />
+                      <div className="space-y-4">
+                        {/* 3 Explicit Upload Action Triggers */}
+                        <div className="grid grid-cols-3 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => triggerFileInput('.csv')}
+                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
+                          >
+                            <FileSpreadsheet className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                            <span>Upload CSV</span>
+                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Spreadsheet with headers</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => triggerFileInput('.json')}
+                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-purple-50 hover:border-purple-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
+                          >
+                            <FileCode className="w-5 h-5 text-purple-600 group-hover:scale-110 transition-transform" />
+                            <span>Upload JSON</span>
+                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Structured bilingual array</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => triggerFileInput('.zip')}
+                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
+                          >
+                            <Archive className="w-5 h-5 text-amber-600 group-hover:scale-110 transition-transform" />
+                            <span>Upload ZIP</span>
+                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">JSON + images directory</span>
+                          </button>
                         </div>
-                        <div className="space-y-1">
-                          <p className="text-sm font-bold text-slate-800">
-                            {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV / JSON File Here'}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            Supports large files with thousands of questions. Automatic chunking handles high volume.
-                          </p>
+
+                        {/* Drag and Drop Zone */}
+                        <div
+                          onClick={() => triggerFileInput('.csv,.json,.zip')}
+                          className="p-8 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-2.5"
+                        >
+                          {isExtractingZip ? (
+                            <div className="space-y-3 py-4">
+                              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto animate-spin">
+                                <RotateCcw className="w-5 h-5" />
+                              </div>
+                              <p className="text-xs font-bold text-amber-800">
+                                Extracting ZIP & processing image assets...
+                              </p>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="w-11 h-11 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
+                                <Upload className="w-5 h-5" />
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs font-bold text-slate-800">
+                                  {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV, JSON, or ZIP File Here'}
+                                </p>
+                                <p className="text-[11px] text-slate-400">
+                                  Supports large files with hundreds or thousands of questions. Automatic chunking handles high volume.
+                                </p>
+                              </div>
+                              <div className="pt-1">
+                                <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                                  💡 Use ZIP format when your questions contain diagrams or images.
+                                </span>
+                              </div>
+                            </>
+                          )}
                         </div>
+
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept=".csv,.json,.txt"
+                          accept={fileAcceptFilter}
                           onChange={handleFileChange}
                           className="hidden"
                         />
@@ -795,14 +975,25 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               />
 
               <div className="flex items-center justify-between pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep('mapping')}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center space-x-1.5"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Adjust Column Mapping</span>
-                </button>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center space-x-1.5 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep('mapping')}
+                    className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center space-x-1.5 transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Adjust Column Mapping</span>
+                  </button>
+                </div>
 
                 <button
                   type="button"
@@ -811,7 +1002,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                   className="px-7 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 transition-all"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Start Database Import ({selectedIndices.size} Questions)</span>
+                  <span>Import Questions ({selectedIndices.size})</span>
                 </button>
               </div>
             </div>
@@ -941,7 +1132,11 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 <button
                   type="button"
                   onClick={() => {
+                    const res = completedResult;
                     setImportProgress(null);
+                    if (onSuccess && res) {
+                      onSuccess({ count: res.successful, targetId: res.targetId });
+                    }
                     onClose();
                   }}
                   className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs"

@@ -56,7 +56,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, user, adminUser, isSuperAdmin, isModerator, isAdmin, can, loading, logout } = useAuth();
-  const [devBypass, setDevBypass] = useState(false);
+  const [devBypass, setDevBypass] = useState(process.env.NODE_ENV === 'development');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -133,7 +133,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   // Filter navigation items by role and permissions
   const filteredNavGroups = navGroups.map((group) => {
     const visibleItems = group.items.filter((item) => {
-      if (isSuperAdmin) return true;
+      if (isSuperAdmin || devBypass) return true;
       if (item.superAdminOnly) return false;
       if (item.requiredPermission) {
         return can(item.requiredPermission);
@@ -146,7 +146,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     };
   }).filter((group) => group.items.length > 0);
 
-  if (loading) {
+  if (loading && !devBypass) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="text-center space-y-3">
