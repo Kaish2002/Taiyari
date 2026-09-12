@@ -197,9 +197,13 @@ export default function AdminLiveFormsClient() {
     }
   };
 
-  const openCreateModal = () => {
+  // Overall Cutoff Feature Status Toggle in form
+  const [cutoffGlobalEnabled, setCutoffGlobalEnabled] = useState(true);
+  const [editingDatasetIndex, setEditingDatasetIndex] = useState<number | null>(null);
+
+  const openCreateModal = (initialTab: 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz' = 'general') => {
     setEditingForm(null);
-    setModalTab('general');
+    setModalTab(initialTab);
     setFormTitle('');
     setFormSlug('');
     setFormOrg('');
@@ -227,6 +231,8 @@ export default function AdminLiveFormsClient() {
     setFormUpdates([]);
     setFormCutoffDatasets([]);
     setActiveDatasetIndex(0);
+    setEditingDatasetIndex(null);
+    setCutoffGlobalEnabled(true);
     setFormExamGuide(null);
     setFormQuiz({
       enabled: true,
@@ -241,9 +247,9 @@ export default function AdminLiveFormsClient() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (f: LiveForm) => {
+  const openEditModal = (f: LiveForm, initialTab: 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz' = 'general') => {
     setEditingForm(f);
-    setModalTab('general');
+    setModalTab(initialTab);
     setFormTitle(f.title);
     setFormSlug(f.slug);
     setFormOrg(f.organization);
@@ -269,8 +275,12 @@ export default function AdminLiveFormsClient() {
     setFormFeatured(f.featured);
     setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
-    setFormCutoffDatasets(Array.isArray(f.cutoff_datasets) ? f.cutoff_datasets : []);
+    const datasets = Array.isArray(f.cutoff_datasets) ? f.cutoff_datasets : [];
+    setFormCutoffDatasets(datasets);
+    const hasActiveDatasets = datasets.length > 0 ? datasets.some(ds => ds.is_enabled !== false) : true;
+    setCutoffGlobalEnabled(hasActiveDatasets);
     setActiveDatasetIndex(0);
+    setEditingDatasetIndex(null);
     setFormExamGuide(f.exam_guide || null);
     setFormQuiz(f.quiz || {
       enabled: true,
@@ -328,7 +338,7 @@ export default function AdminLiveFormsClient() {
   const handleAddCutoffDataset = () => {
     const newDs: LiveFormCutoffDataset = {
       id: `ds-${Date.now()}`,
-      title: `${formCategory} CBT 1 Cut Off Marks`,
+      title: `${formOrg || formCategory} CBT 1 Cutoff Marks`,
       stage: 'CBT 1',
       max_marks: 100,
       cutoff_type: 'Normalized Marks',
@@ -343,8 +353,12 @@ export default function AdminLiveFormsClient() {
       notes: '',
       is_enabled: true,
     };
-    setFormCutoffDatasets((prev) => [...prev, newDs]);
-    setActiveDatasetIndex(formCutoffDatasets.length);
+    const nextList = [...formCutoffDatasets, newDs];
+    setFormCutoffDatasets(nextList);
+    setActiveDatasetIndex(nextList.length - 1);
+    setEditingDatasetIndex(nextList.length - 1);
+    setCutoffGlobalEnabled(true);
+    showNotification('New cutoff dataset created! Configure details and add year scores below.');
   };
 
   const handleUpdateDataset = (index: number, field: keyof LiveFormCutoffDataset, value: any) => {
@@ -358,7 +372,13 @@ export default function AdminLiveFormsClient() {
   const handleRemoveDataset = (index: number) => {
     if (!confirm('Are you sure you want to delete this cutoff dataset and all its records?')) return;
     setFormCutoffDatasets((prev) => prev.filter((_, idx) => idx !== index));
+    if (editingDatasetIndex === index) {
+      setEditingDatasetIndex(null);
+    } else if (editingDatasetIndex !== null && editingDatasetIndex > index) {
+      setEditingDatasetIndex(editingDatasetIndex - 1);
+    }
     setActiveDatasetIndex((prev) => Math.max(0, prev - 1));
+    showNotification('Cutoff dataset removed.');
   };
 
   // Add matrix row of scores (e.g. Year: 2024, UR: 72.5, OBC: 68.2, etc.)
@@ -619,7 +639,10 @@ export default function AdminLiveFormsClient() {
         official_application_url: formAppUrl.trim(),
         documents: formDocuments,
         updates: formUpdates,
-        cutoff_datasets: formCutoffDatasets,
+        cutoff_datasets: formCutoffDatasets.map((ds) => ({
+          ...ds,
+          is_enabled: cutoffGlobalEnabled ? (ds.is_enabled ?? true) : false,
+        })),
         exam_guide: formExamGuide,
         quiz: formQuiz,
         status: formStatus,
@@ -720,7 +743,7 @@ export default function AdminLiveFormsClient() {
         </div>
 
         <button
-          onClick={openCreateModal}
+          onClick={() => openCreateModal()}
           className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -765,8 +788,8 @@ export default function AdminLiveFormsClient() {
                   <th className="py-3 px-4">Exam & Organization</th>
                   <th className="py-3 px-3">Category</th>
                   <th className="py-3 px-3">Vacancies</th>
-                  <th className="py-3 px-3">Cutoff Trends</th>
-                  <th className="py-3 px-3">Exam Guide</th>
+                  <th className="py-3 px-3">📊 Cutoff Trends</th>
+                  <th className="py-3 px-3">📘 Exam Guide</th>
                   <th className="py-3 px-3">Status</th>
                   <th className="py-3 px-3 text-center">Featured</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -778,7 +801,7 @@ export default function AdminLiveFormsClient() {
                   const cutoffCount = Array.isArray(f.cutoff_datasets) 
                     ? f.cutoff_datasets.reduce((sum, ds) => sum + (ds.records?.length || 0), 0)
                     : 0;
-                  const hasGuide = f.exam_guide && f.exam_guide.is_published !== false;
+                  const hasGuide = Boolean(f.exam_guide && f.exam_guide.is_published !== false);
 
                   return (
                     <tr key={f.id} className="hover:bg-slate-50/80 transition-colors">
@@ -800,27 +823,53 @@ export default function AdminLiveFormsClient() {
                         {f.vacancies || 'N/A'}
                       </td>
 
-                      {/* Cutoff Trends Indicator */}
+                      {/* Cutoff Trends Clickable Badge */}
                       <td className="py-3 px-3">
                         {cutoffCount > 0 ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">
-                            <TrendingUp className="w-3 h-3 text-indigo-600" />
-                            <span>{f.cutoff_datasets?.length} Datasets ({cutoffCount} Recs)</span>
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(f, 'cutoffs')}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold border border-indigo-200 transition-all hover:shadow-xs group cursor-pointer"
+                            title="Click to manage Previous Year Cutoffs"
+                          >
+                            <TrendingUp className="w-3.5 h-3.5 text-indigo-600 group-hover:scale-110 transition-transform" />
+                            <span>{f.cutoff_datasets?.length} Sets ({cutoffCount} Recs)</span>
+                          </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400">None</span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(f, 'cutoffs')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50/70 border border-dashed border-slate-300 hover:border-indigo-300 text-[10px] font-semibold transition-colors cursor-pointer"
+                            title="Click to add Cutoff Trends"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Add Cutoffs</span>
+                          </button>
                         )}
                       </td>
 
-                      {/* Exam Guide Indicator */}
+                      {/* Exam Guide Clickable Badge */}
                       <td className="py-3 px-3">
                         {hasGuide ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-                            <BookOpen className="w-3 h-3 text-emerald-600" />
-                            <span>Guide Ready</span>
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(f, 'guide')}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition-all hover:shadow-xs group cursor-pointer"
+                            title="Click to manage Complete Exam Guide"
+                          >
+                            <BookOpen className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                            <span>Guide: {f.exam_guide?.version || 'Ready'}</span>
+                          </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400">None</span>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(f, 'guide')}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50/70 border border-dashed border-slate-300 hover:border-emerald-300 text-[10px] font-semibold transition-colors cursor-pointer"
+                            title="Click to attach Complete Exam Guide"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Upload Guide</span>
+                          </button>
                         )}
                       </td>
 
@@ -855,11 +904,25 @@ export default function AdminLiveFormsClient() {
                           <Eye className="w-4 h-4" />
                         </Link>
                         <button
-                          onClick={() => openEditModal(f)}
-                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg inline-flex"
-                          title="Edit Form"
+                          onClick={() => openEditModal(f, 'general')}
+                          className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg inline-flex"
+                          title="Edit General Info"
                         >
                           <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openEditModal(f, 'cutoffs')}
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg inline-flex"
+                          title="Edit Cutoff Trends"
+                        >
+                          <TrendingUp className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openEditModal(f, 'guide')}
+                          className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg inline-flex"
+                          title="Edit Exam Guide"
+                        >
+                          <BookOpen className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => handleDeleteForm(f.id)}
@@ -900,46 +963,58 @@ export default function AdminLiveFormsClient() {
               </button>
             </div>
 
-            {/* Tab Navigation */}
-            <div className="flex items-center space-x-1 p-1 bg-slate-100 rounded-2xl text-xs font-bold overflow-x-auto">
+            {/* Tab Navigation Bar */}
+            <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl text-xs font-bold overflow-x-auto border border-slate-200/60">
               <button
                 type="button"
                 onClick={() => setModalTab('general')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'general' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'general' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>General</span>
+                <span>Overview</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('cutoffs')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'cutoffs' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'cutoffs' ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20' : 'text-slate-700 hover:text-indigo-900 hover:bg-white/50'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>Cutoff Trends ({formCutoffDatasets.length})</span>
+                <span>Cutoff Trends</span>
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                  modalTab === 'cutoffs' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-800'
+                }`}>
+                  {formCutoffDatasets.length}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('guide')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'guide' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'guide' ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20' : 'text-slate-700 hover:text-emerald-900 hover:bg-white/50'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Exam Guide {formExamGuide ? '✓' : ''}</span>
+                <span>Exam Guide</span>
+                {formExamGuide && (
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                    modalTab === 'guide' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {formExamGuide.version || 'Ready'}
+                  </span>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('documents')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'documents' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'documents' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -949,8 +1024,8 @@ export default function AdminLiveFormsClient() {
               <button
                 type="button"
                 onClick={() => setModalTab('updates')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'updates' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'updates' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5" />
@@ -960,8 +1035,8 @@ export default function AdminLiveFormsClient() {
               <button
                 type="button"
                 onClick={() => setModalTab('quiz')}
-                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'quiz' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'quiz' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                 }`}
               >
                 <Brain className="w-3.5 h-3.5" />
@@ -1159,305 +1234,413 @@ export default function AdminLiveFormsClient() {
               {/* TAB 2: PREVIOUS YEAR CUTOFF TRENDS */}
               {modalTab === 'cutoffs' && (
                 <div className="space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div>
-                      <h4 className="font-bold text-slate-900 flex items-center space-x-1.5">
-                        <TrendingUp className="w-4 h-4 text-indigo-600" />
-                        <span>Previous Year Cutoff Datasets Manager</span>
-                      </h4>
-                      <p className="text-[11px] text-slate-500">
-                        Create structured historical datasets with multi-dimensional filters (Stage, Discipline, Zone) and category scores.
+                  {/* Top Header Card with Status & Action */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center space-x-2">
+                        <TrendingUp className="w-5 h-5 text-indigo-600" />
+                        <h4 className="text-base font-black text-slate-900">
+                          Previous Year Cutoff Trends
+                        </h4>
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
+                        Publish recruitment cutoff benchmarks, category thresholds (UR, OBC, EWS, SC, ST), and interactive historical trend graphs for this exam.
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleAddCutoffDataset}
-                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl flex items-center space-x-1 text-xs self-start sm:self-auto"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Dataset</span>
-                    </button>
-                  </div>
+                    {/* Section Status & Add Button */}
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      <label className="flex items-center space-x-2 p-2 bg-white rounded-xl border border-indigo-200 shadow-2xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={cutoffGlobalEnabled}
+                          onChange={(e) => setCutoffGlobalEnabled(e.target.checked)}
+                          className="rounded text-indigo-600 w-4 h-4"
+                        />
+                        <span className="font-bold text-xs text-slate-800">
+                          {cutoffGlobalEnabled ? '✓ Enabled on Live Page' : '⊘ Section Disabled'}
+                        </span>
+                      </label>
 
-                  {formCutoffDatasets.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
-                      <TrendingUp className="w-8 h-8 text-slate-400 mx-auto" />
-                      <p className="text-slate-700 font-bold">No Cutoff Datasets Attached</p>
-                      <p className="text-slate-500 text-[11px] max-w-sm mx-auto">
-                        Add a dataset (e.g. CBT 1 or Tier 1 Cutoff) to enable interactive charts and historical comparison tables on the public page.
-                      </p>
                       <button
                         type="button"
                         onClick={handleAddCutoffDataset}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs"
+                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl flex items-center space-x-1.5 text-xs shadow-md shadow-indigo-600/20 transition-all"
                       >
-                        + Create First Dataset
+                        <Plus className="w-4 h-4" />
+                        <span>Add Cutoff Dataset</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {!cutoffGlobalEnabled && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-semibold text-amber-800 flex items-center space-x-2">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Cutoff Trends is currently disabled. All dataset information and scores remain safely saved in the database, but will not render on the public live form page until enabled.</span>
+                    </div>
+                  )}
+
+                  {/* Datasets List & Management */}
+                  {formCutoffDatasets.length === 0 ? (
+                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                        <TrendingUp className="w-6 h-6" />
+                      </div>
+                      <div className="space-y-1 max-w-sm mx-auto">
+                        <p className="text-slate-800 font-bold text-xs">No Cutoff Datasets Created Yet</p>
+                        <p className="text-slate-500 text-[11px]">
+                          Create a dataset (e.g. CBT 1 or Tier 1 Cutoff) to populate category-wise historical scores and interactive charts.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddCutoffDataset}
+                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs inline-flex items-center space-x-1.5 shadow-sm"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Create First Cutoff Dataset</span>
                       </button>
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {/* Dataset Tabs */}
-                      <div className="flex items-center space-x-2 border-b border-slate-200 pb-2 overflow-x-auto">
-                        {formCutoffDatasets.map((ds, idx) => (
-                          <div
-                            key={ds.id || idx}
-                            className={`flex items-center space-x-1 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                              activeDatasetIndex === idx
-                                ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                            }`}
-                            onClick={() => setActiveDatasetIndex(idx)}
-                          >
-                            <span>{ds.title || ds.stage || `Dataset #${idx + 1}`}</span>
-                            <span className="text-[10px] bg-indigo-200/60 text-indigo-800 px-1.5 py-0.2 rounded-full">
-                              {ds.records?.length || 0}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRemoveDataset(idx);
-                              }}
-                              className="p-0.5 text-slate-400 hover:text-rose-600 ml-1"
-                              title="Delete dataset"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Active Dataset Editor */}
-                      {activeDataset && (
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-                          
-                          {/* Dataset Configuration */}
-                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                            <div className="sm:col-span-2">
-                              <label className="font-bold text-slate-700 block mb-0.5">Dataset Title *</label>
-                              <input
-                                type="text"
-                                value={activeDataset.title}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'title', e.target.value)}
-                                placeholder="e.g. RRB JE CBT 1 Cutoff Marks"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Stage *</label>
-                              <input
-                                type="text"
-                                value={activeDataset.stage}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'stage', e.target.value)}
-                                placeholder="e.g. CBT 1 / Prelims / Tier 1"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Max Marks</label>
-                              <input
-                                type="number"
-                                value={activeDataset.max_marks || ''}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'max_marks', e.target.value ? parseFloat(e.target.value) : undefined)}
-                                placeholder="e.g. 100"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Cutoff Score Type</label>
-                              <select
-                                value={activeDataset.cutoff_type || 'Normalized Marks'}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'cutoff_type', e.target.value)}
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-medium"
-                              >
-                                <option value="Normalized Marks">Normalized Marks</option>
-                                <option value="Raw Score">Raw Score</option>
-                                <option value="Percentile">Percentile</option>
-                                <option value="Closing Rank">Closing Rank</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Source Name</label>
-                              <input
-                                type="text"
-                                value={activeDataset.source_name || ''}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'source_name', e.target.value)}
-                                placeholder="e.g. Official RRB Gazette"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Source URL</label>
-                              <input
-                                type="url"
-                                value={activeDataset.source_url || ''}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'source_url', e.target.value)}
-                                placeholder="https://..."
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80">
-                            <div className="flex items-center space-x-4">
-                              <label className="flex items-center space-x-2 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={activeDataset.is_verified ?? true}
-                                  onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'is_verified', e.target.checked)}
-                                  className="rounded text-emerald-600"
-                                />
-                                <span className="font-bold text-slate-700 text-xs">Official Verified Source</span>
-                              </label>
-
-                              <label className="flex items-center space-x-2 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={activeDataset.is_enabled ?? true}
-                                  onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'is_enabled', e.target.checked)}
-                                  className="rounded text-indigo-600"
-                                />
-                                <span className="font-bold text-slate-700 text-xs">Enable Public Display</span>
-                              </label>
-                            </div>
-
-                            <div className="flex items-center space-x-2">
-                              <span className="text-[11px] text-slate-500 font-semibold">Verification Date:</span>
-                              <input
-                                type="date"
-                                value={activeDataset.verified_date || ''}
-                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'verified_date', e.target.value)}
-                                className="p-1 bg-white rounded-lg border border-slate-200 text-xs"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Quick Year Matrix Entry */}
-                          <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2.5">
-                            <span className="font-bold text-indigo-950 text-xs flex items-center space-x-1.5">
-                              <Plus className="w-3.5 h-3.5 text-indigo-600" />
-                              <span>Quick Add Yearly Category Cutoff Row</span>
-                            </span>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-                              <div>
-                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
-                                <input
-                                  type="number"
-                                  value={matrixYear}
-                                  onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
-                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200 font-black text-slate-900"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
-                                <input
-                                  type="text"
-                                  value={matrixDiscipline}
-                                  onChange={(e) => setMatrixDiscipline(e.target.value)}
-                                  placeholder="e.g. Civil"
-                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200"
-                                />
-                              </div>
-
-                              <div>
-                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
-                                <input
-                                  type="text"
-                                  value={matrixZone}
-                                  onChange={(e) => setMatrixZone(e.target.value)}
-                                  placeholder="e.g. Chandigarh"
-                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200"
-                                />
-                              </div>
-
-                              {STANDARD_CATEGORIES.map((cat) => (
-                                <div key={cat}>
-                                  <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
-                                  <input
-                                    type="number"
-                                    step="0.01"
-                                    value={matrixScores[cat] || ''}
-                                    onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
-                                    placeholder="Score"
-                                    className="w-full p-1.5 bg-white rounded-lg border border-slate-200 font-bold"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleAddMatrixRecord(activeDatasetIndex)}
-                              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add Year Data Row</span>
-                            </button>
-                          </div>
-
-                          {/* Existing Records Table */}
-                          <div className="space-y-2">
-                            <span className="font-bold text-slate-800 text-xs block">
-                              Recorded Cutoff Values ({activeDataset.records?.length || 0} Entries)
-                            </span>
-
-                            {(!activeDataset.records || activeDataset.records.length === 0) ? (
-                              <div className="p-4 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">
-                                No records added yet for this dataset. Use the quick entry row above.
-                              </div>
-                            ) : (
-                              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-56 overflow-y-auto">
-                                <table className="w-full text-left text-[11px] border-collapse">
-                                  <thead className="bg-slate-100 sticky top-0 font-bold text-slate-700">
-                                    <tr>
-                                      <th className="p-2">Year</th>
-                                      <th className="p-2">Stage</th>
-                                      <th className="p-2">Discipline</th>
-                                      <th className="p-2">Zone</th>
-                                      <th className="p-2">Category</th>
-                                      <th className="p-2">Cutoff Score</th>
-                                      <th className="p-2 text-right">Action</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100">
-                                    {activeDataset.records.map((rec, rIdx) => (
-                                      <tr key={rIdx} className="hover:bg-slate-50">
-                                        <td className="p-2 font-bold text-slate-900">{rec.year}</td>
-                                        <td className="p-2 text-slate-600">{rec.stage || activeDataset.stage}</td>
-                                        <td className="p-2 text-slate-600">{rec.discipline || '—'}</td>
-                                        <td className="p-2 text-slate-600">{rec.zone || rec.region || '—'}</td>
-                                        <td className="p-2 font-extrabold text-indigo-700">{rec.category}</td>
-                                        <td className="p-2 font-black text-slate-900">{rec.cutoff_value}</td>
-                                        <td className="p-2 text-right">
-                                          <button
-                                            type="button"
-                                            onClick={() => handleRemoveCutoffRecord(activeDatasetIndex, rIdx)}
-                                            className="p-1 text-slate-400 hover:text-rose-600"
-                                            title="Delete record"
-                                          >
-                                            <Trash2 className="w-3.5 h-3.5" />
-                                          </button>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                          </div>
-
+                      
+                      {/* Dataset Summary Cards List */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-black text-slate-800 text-xs">
+                            Recruitment Cutoff Datasets ({formCutoffDatasets.length})
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            Click &quot;Edit Dataset&quot; to configure year-wise category scores
+                          </span>
                         </div>
-                      )}
+
+                        <div className="grid grid-cols-1 gap-2.5">
+                          {formCutoffDatasets.map((ds, idx) => {
+                            const isEditingThis = editingDatasetIndex === idx;
+                            const totalScores = ds.records?.length || 0;
+                            const yearsList = Array.from(new Set((ds.records || []).map(r => r.year))).sort((a, b) => b - a);
+
+                            return (
+                              <div
+                                key={ds.id || idx}
+                                className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
+                                  isEditingThis
+                                    ? 'bg-indigo-50/70 border-indigo-300 shadow-sm'
+                                    : 'bg-white border-slate-200 hover:border-slate-300'
+                                }`}
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-black text-slate-900 text-sm">
+                                        {ds.title || `${formCategory} Cutoff Marks`}
+                                      </span>
+                                      <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase">
+                                        {ds.stage || 'Stage 1'}
+                                      </span>
+                                      {ds.is_verified ? (
+                                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center gap-1">
+                                          <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                          <span>Verified Source</span>
+                                        </span>
+                                      ) : (
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                                          Historical Archive
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                                      <span>Score Type: <strong className="text-slate-700">{ds.cutoff_type || 'Normalized Marks'}</strong></span>
+                                      {ds.max_marks && <span>Max Marks: <strong className="text-slate-700">{ds.max_marks}</strong></span>}
+                                      <span>Recorded Data: <strong className="text-indigo-700">{totalScores} Scores across {yearsList.length} Years ({yearsList.join(', ') || 'None'})</strong></span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (isEditingThis) {
+                                          setEditingDatasetIndex(null);
+                                        } else {
+                                          setActiveDatasetIndex(idx);
+                                          setEditingDatasetIndex(idx);
+                                        }
+                                      }}
+                                      className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors flex items-center space-x-1 ${
+                                        isEditingThis
+                                          ? 'bg-indigo-600 text-white shadow-xs'
+                                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                      }`}
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                      <span>{isEditingThis ? 'Collapse' : 'Edit Dataset & Scores'}</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveDataset(idx)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                                      title="Delete dataset"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Active Dataset Inline Editor */}
+                                {isEditingThis && (
+                                  <div className="mt-4 pt-4 border-t border-indigo-200/80 space-y-4">
+                                    
+                                    {/* Dataset Metadata Fields */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                      <div className="sm:col-span-2">
+                                        <label className="font-bold text-slate-700 block mb-0.5">Dataset Title *</label>
+                                        <input
+                                          type="text"
+                                          value={ds.title}
+                                          onChange={(e) => handleUpdateDataset(idx, 'title', e.target.value)}
+                                          placeholder="e.g. RRB JE CBT 1 Cutoff Marks"
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold text-slate-900"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="font-bold text-slate-700 block mb-0.5">Stage *</label>
+                                        <input
+                                          type="text"
+                                          value={ds.stage}
+                                          onChange={(e) => handleUpdateDataset(idx, 'stage', e.target.value)}
+                                          placeholder="e.g. CBT 1 / Prelims / Tier 1"
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="font-bold text-slate-700 block mb-0.5">Max Marks</label>
+                                        <input
+                                          type="number"
+                                          value={ds.max_marks || ''}
+                                          onChange={(e) => handleUpdateDataset(idx, 'max_marks', e.target.value ? parseFloat(e.target.value) : undefined)}
+                                          placeholder="e.g. 100"
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                      <div>
+                                        <label className="font-bold text-slate-700 block mb-0.5">Cutoff Score Type</label>
+                                        <select
+                                          value={ds.cutoff_type || 'Normalized Marks'}
+                                          onChange={(e) => handleUpdateDataset(idx, 'cutoff_type', e.target.value)}
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-medium"
+                                        >
+                                          <option value="Normalized Marks">Normalized Marks</option>
+                                          <option value="Raw Score">Raw Score</option>
+                                          <option value="Percentile">Percentile</option>
+                                          <option value="Closing Rank">Closing Rank</option>
+                                        </select>
+                                      </div>
+
+                                      <div>
+                                        <label className="font-bold text-slate-700 block mb-0.5">Source Name / Gazette</label>
+                                        <input
+                                          type="text"
+                                          value={ds.source_name || ''}
+                                          onChange={(e) => handleUpdateDataset(idx, 'source_name', e.target.value)}
+                                          placeholder="e.g. Official Gazette CEN 03/2024"
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                        />
+                                      </div>
+
+                                      <div>
+                                        <label className="font-bold text-slate-700 block mb-0.5">Source URL</label>
+                                        <input
+                                          type="url"
+                                          value={ds.source_url || ''}
+                                          onChange={(e) => handleUpdateDataset(idx, 'source_url', e.target.value)}
+                                          placeholder="https://..."
+                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80">
+                                      <div className="flex items-center space-x-4">
+                                        <label className="flex items-center space-x-2 cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={ds.is_verified ?? true}
+                                            onChange={(e) => handleUpdateDataset(idx, 'is_verified', e.target.checked)}
+                                            className="rounded text-emerald-600"
+                                          />
+                                          <span className="font-bold text-slate-700 text-xs">Verified Official Source</span>
+                                        </label>
+
+                                        <label className="flex items-center space-x-2 cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={ds.is_enabled ?? true}
+                                            onChange={(e) => handleUpdateDataset(idx, 'is_enabled', e.target.checked)}
+                                            className="rounded text-indigo-600"
+                                          />
+                                          <span className="font-bold text-slate-700 text-xs">Dataset Publicly Active</span>
+                                        </label>
+                                      </div>
+
+                                      <div className="flex items-center space-x-2">
+                                        <span className="text-[11px] text-slate-500 font-semibold">Verification Date:</span>
+                                        <input
+                                          type="date"
+                                          value={ds.verified_date || ''}
+                                          onChange={(e) => handleUpdateDataset(idx, 'verified_date', e.target.value)}
+                                          className="p-1 bg-white rounded-lg border border-slate-200 text-xs"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* YEAR-WISE CATEGORY MATRIX ENTRY */}
+                                    <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-indigo-200 space-y-3">
+                                      <div className="flex items-center justify-between">
+                                        <span className="font-black text-indigo-950 text-xs flex items-center space-x-1.5">
+                                          <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                                          <span>Add Year-Wise Category Cutoff Row</span>
+                                        </span>
+                                        <span className="text-[10px] text-slate-400">
+                                          Enter scores for UR, OBC, EWS, SC, ST for a target year
+                                        </span>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 sm:grid-cols-8 gap-2">
+                                        <div>
+                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
+                                          <input
+                                            type="number"
+                                            value={matrixYear}
+                                            onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
+                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-black text-slate-900 text-xs"
+                                          />
+                                        </div>
+
+                                        <div>
+                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
+                                          <input
+                                            type="text"
+                                            value={matrixDiscipline}
+                                            onChange={(e) => setMatrixDiscipline(e.target.value)}
+                                            placeholder="e.g. Civil"
+                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
+                                          />
+                                        </div>
+
+                                        <div>
+                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
+                                          <input
+                                            type="text"
+                                            value={matrixZone}
+                                            onChange={(e) => setMatrixZone(e.target.value)}
+                                            placeholder="e.g. Chandigarh"
+                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
+                                          />
+                                        </div>
+
+                                        {STANDARD_CATEGORIES.map((cat) => (
+                                          <div key={cat}>
+                                            <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
+                                            <input
+                                              type="number"
+                                              step="0.01"
+                                              value={matrixScores[cat] || ''}
+                                              onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
+                                              placeholder="Score"
+                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-bold text-xs"
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAddMatrixRecord(idx)}
+                                        className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
+                                      >
+                                        <Plus className="w-3.5 h-3.5" />
+                                        <span>+ Add Year Scores Row</span>
+                                      </button>
+                                    </div>
+
+                                    {/* Existing Records Table */}
+                                    <div className="space-y-2">
+                                      <span className="font-bold text-slate-800 text-xs block">
+                                        Recorded Cutoff Values ({ds.records?.length || 0} Entries)
+                                      </span>
+
+                                      {(!ds.records || ds.records.length === 0) ? (
+                                        <div className="p-4 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-200 text-xs">
+                                          No records added yet for this dataset. Use the quick entry row above to add scores.
+                                        </div>
+                                      ) : (
+                                        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-56 overflow-y-auto">
+                                          <table className="w-full text-left text-[11px] border-collapse">
+                                            <thead className="bg-slate-100 sticky top-0 font-bold text-slate-700">
+                                              <tr>
+                                                <th className="p-2">Year</th>
+                                                <th className="p-2">Stage</th>
+                                                <th className="p-2">Discipline</th>
+                                                <th className="p-2">Zone</th>
+                                                <th className="p-2">Category</th>
+                                                <th className="p-2">Cutoff Score</th>
+                                                <th className="p-2 text-right">Action</th>
+                                              </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                              {ds.records.map((rec, rIdx) => (
+                                                <tr key={rIdx} className="hover:bg-slate-50">
+                                                  <td className="p-2 font-bold text-slate-900">{rec.year}</td>
+                                                  <td className="p-2 text-slate-600">{rec.stage || ds.stage}</td>
+                                                  <td className="p-2 text-slate-600">{rec.discipline || '—'}</td>
+                                                  <td className="p-2 text-slate-600">{rec.zone || rec.region || '—'}</td>
+                                                  <td className="p-2 font-extrabold text-indigo-700">{rec.category}</td>
+                                                  <td className="p-2 font-black text-slate-900">{rec.cutoff_value}</td>
+                                                  <td className="p-2 text-right">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleRemoveCutoffRecord(idx, rIdx)}
+                                                      className="p-1 text-slate-400 hover:text-rose-600"
+                                                      title="Delete record"
+                                                    >
+                                                      <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                  </td>
+                                                </tr>
+                                              ))}
+                                            </tbody>
+                                          </table>
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    <div className="flex justify-end pt-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingDatasetIndex(null)}
+                                        className="px-4 py-1.5 bg-slate-800 text-white rounded-xl font-bold text-xs hover:bg-slate-900"
+                                      >
+                                        ✓ Done Editing Dataset
+                                      </button>
+                                    </div>
+
+                                  </div>
+                                )}
+
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
 
                     </div>
                   )}
@@ -1466,26 +1649,29 @@ export default function AdminLiveFormsClient() {
 
               {/* TAB 3: TAIYARIBOOK COMPLETE EXAM GUIDE */}
               {modalTab === 'guide' && (
-                <div className="space-y-4">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h4 className="font-bold text-slate-900 flex items-center space-x-1.5">
-                      <BookOpen className="w-4 h-4 text-indigo-600" />
-                      <span>TaiyariBook Complete Exam Guide PDF</span>
-                    </h4>
-                    <p className="text-[11px] text-slate-500">
-                      Attach a curated TaiyariBook preparation guide covering eligibility, syllabus, exam pattern, cutoff trends, and roadmap.
+                <div className="space-y-5">
+                  {/* Header Card */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1">
+                    <div className="flex items-center space-x-2">
+                      <BookOpen className="w-5 h-5 text-emerald-600" />
+                      <h4 className="text-base font-black text-slate-900">
+                        TaiyariBook Complete Exam Guide PDF
+                      </h4>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
+                      Upload and attach a dedicated TaiyariBook preparation guide covering eligibility, detailed syllabus, exam scheme, cutoff trends, and roadmap.
                     </p>
                   </div>
 
                   {!formExamGuide ? (
                     <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
                         <Upload className="w-6 h-6" />
                       </div>
                       <div className="space-y-1 max-w-sm mx-auto">
-                        <p className="text-slate-800 font-bold text-xs">Upload Complete Exam Guide PDF</p>
+                        <p className="text-slate-800 font-bold text-xs">Current Status: No Guide Uploaded</p>
                         <p className="text-slate-500 text-[11px]">
-                          Select a PDF file (max 25MB) to attach to this recruitment.
+                          Upload a comprehensive PDF dossier (max 25MB) to provide candidates with in-app preview and download.
                         </p>
                       </div>
 
@@ -1501,20 +1687,29 @@ export default function AdminLiveFormsClient() {
                         type="button"
                         disabled={isUploadingGuide}
                         onClick={() => guideFileInputRef.current?.click()}
-                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-600/20 inline-flex items-center space-x-1.5"
+                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 inline-flex items-center space-x-1.5 transition-all"
                       >
                         <Upload className="w-4 h-4" />
-                        <span>{isUploadingGuide ? 'Uploading PDF to Storage...' : 'Select & Upload PDF'}</span>
+                        <span>{isUploadingGuide ? 'Uploading PDF to Storage...' : 'Upload Complete Exam Guide PDF'}</span>
                       </button>
                     </div>
                   ) : (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-indigo-600 text-white">
-                            Attached Guide
-                          </span>
-                          <span className="text-xs text-indigo-900 font-bold">{formExamGuide.file_size}</span>
+                    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-emerald-200 shadow-2xs space-y-4">
+                      
+                      {/* Status & Actions Header */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center space-x-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-600 text-white">
+                              {formExamGuide.is_published ? '✓ Published Guide' : 'Draft / Unpublished'}
+                            </span>
+                            <span className="text-xs text-slate-700 font-bold">
+                              Size: {formExamGuide.file_size || 'N/A'}
+                            </span>
+                            <span className="text-xs text-slate-500">
+                              Version: {formExamGuide.version || 'v1.0'}
+                            </span>
+                          </div>
                         </div>
 
                         <div className="flex items-center space-x-2">
@@ -1526,11 +1721,21 @@ export default function AdminLiveFormsClient() {
                             className="hidden"
                           />
 
+                          <a
+                            href={formExamGuide.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs inline-flex items-center space-x-1 transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Preview</span>
+                          </a>
+
                           <button
                             type="button"
                             onClick={() => guideFileInputRef.current?.click()}
                             disabled={isUploadingGuide}
-                            className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 font-bold rounded-xl border border-indigo-200 text-xs"
+                            className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-xl border border-emerald-200 text-xs transition-colors"
                           >
                             {isUploadingGuide ? 'Replacing...' : 'Replace PDF'}
                           </button>
@@ -1538,13 +1743,14 @@ export default function AdminLiveFormsClient() {
                           <button
                             type="button"
                             onClick={handleDeleteGuide}
-                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs"
+                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs transition-colors"
                           >
                             Delete
                           </button>
                         </div>
                       </div>
 
+                      {/* Guide Editable Form Fields */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="sm:col-span-2">
                           <label className="font-bold text-slate-700 block mb-0.5">Guide Title *</label>
@@ -1552,7 +1758,8 @@ export default function AdminLiveFormsClient() {
                             type="text"
                             value={formExamGuide.title}
                             onChange={(e) => setFormExamGuide({ ...formExamGuide, title: e.target.value })}
-                            className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
+                            placeholder="e.g. RRB JE 2026 Complete Exam Guide & Preparation Blueprint"
+                            className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 font-bold text-slate-900"
                           />
                         </div>
 
@@ -1562,44 +1769,37 @@ export default function AdminLiveFormsClient() {
                             type="text"
                             value={formExamGuide.version || 'v1.0'}
                             onChange={(e) => setFormExamGuide({ ...formExamGuide, version: e.target.value })}
-                            className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
+                            placeholder="e.g. v1.0 or 2026 Edition"
+                            className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 font-semibold"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="font-bold text-slate-700 block mb-0.5">Guide Description</label>
+                        <label className="font-bold text-slate-700 block mb-0.5">Guide Description & Blueprint Highlights</label>
                         <textarea
-                          rows={2}
+                          rows={3}
                           value={formExamGuide.description || ''}
                           onChange={(e) => setFormExamGuide({ ...formExamGuide, description: e.target.value })}
-                          placeholder="Summary of syllabus, selection criteria, cutoff trends, and roadmap..."
-                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                          placeholder="Comprehensive preparation guide covering eligibility criteria, syllabus breakdown, examination pattern, historical cutoff benchmarks, and structured roadmap..."
+                          className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-indigo-100 text-xs">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-semibold text-slate-600">Storage URL:</span>
-                          <a
-                            href={formExamGuide.file_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-indigo-600 hover:underline font-bold inline-flex items-center space-x-1 truncate max-w-xs"
-                          >
-                            <span>Preview Uploaded File</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+                        <div className="flex items-center space-x-2 text-slate-500">
+                          <span className="font-semibold">Storage URL:</span>
+                          <span className="font-mono text-[10px] text-slate-600 truncate max-w-xs">{formExamGuide.file_url}</span>
                         </div>
 
-                        <label className="flex items-center space-x-2 cursor-pointer">
+                        <label className="flex items-center space-x-2 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
                           <input
                             type="checkbox"
                             checked={formExamGuide.is_published}
                             onChange={(e) => setFormExamGuide({ ...formExamGuide, is_published: e.target.checked })}
-                            className="rounded text-indigo-600"
+                            className="rounded text-emerald-600 w-4 h-4"
                           />
-                          <span className="font-bold text-slate-700">Published & Visible to Public</span>
+                          <span className="font-bold text-slate-800">Publish to Live Form Page</span>
                         </label>
                       </div>
 

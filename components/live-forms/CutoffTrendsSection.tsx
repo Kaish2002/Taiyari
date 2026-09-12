@@ -50,7 +50,10 @@ const CATEGORY_COLORS: Record<string, { stroke: string; bg: string; text: string
 const DEFAULT_COLOR = { stroke: '#64748b', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' };
 
 export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }) => {
-  // 1. Extract and validate datasets
+  // Check if cutoff trends is enabled for this recruitment
+  const hasEnabledDatasets = Array.isArray(form.cutoff_datasets) && form.cutoff_datasets.some((ds) => ds.is_enabled !== false);
+
+  // 1. Extract and validate active datasets with records
   const activeDatasets: LiveFormCutoffDataset[] = useMemo(() => {
     if (!Array.isArray(form.cutoff_datasets) || form.cutoff_datasets.length === 0) {
       return [];
@@ -228,7 +231,12 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     };
   }, [primaryCategory, chartData]);
 
-  // Graceful empty state when no datasets are attached
+  // 1. If Cutoff Trends is disabled or no datasets configured, hide entire section
+  if (!hasEnabledDatasets) {
+    return null;
+  }
+
+  // 2. Graceful state when enabled by admin but records are still being curated
   if (!currentDataset || activeDatasets.length === 0 || filteredRecords.length === 0) {
     return (
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
