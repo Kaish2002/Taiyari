@@ -33,6 +33,7 @@ import {
   Lock,
   CheckSquare,
   FileText,
+  Bell,
   Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -101,6 +102,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       label: 'Website & Home CMS',
       items: [
         { name: 'Hero Section CMS', href: '/admin/website/hero', icon: LayoutTemplate, badge: 'CMS', requiredPermission: 'manage_hero' },
+        { name: 'Live Notifications', href: '/admin/website/notifications', icon: Bell, badge: 'Live', requiredPermission: 'manage_hero' },
         { name: 'Site Customization', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
       ],
     },

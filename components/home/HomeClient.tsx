@@ -13,6 +13,7 @@ import {
   CatalogContentData
 } from '@/lib/utils/personalization';
 import { HeroCarousel } from '@/components/home/hero/HeroCarousel';
+import { LiveNotificationStrip } from '@/components/home/notifications/LiveNotificationStrip';
 import { MobilePreparationLauncher } from '@/components/home/mobile/MobilePreparationLauncher';
 import { DesktopPreparationDashboard } from '@/components/home/desktop/DesktopPreparationDashboard';
 import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketingHomepage';
@@ -336,17 +337,22 @@ export function HomeClient() {
 
   return (
     <div className="space-y-8 sm:space-y-12 lg:space-y-20 pb-20">
-      {/* 0. HERO SECTION */}
-      <HeroCarousel
-        showTargetBadge={showTargetBadge}
-        targetExamName={targetExamName || 'SSC CGL'}
-        targetExamSlug={targetExamSlug || 'ssc-cgl'}
-        isPersonalizedMode={isPersonalizedMode}
-        hasTargetMocks={hasTargetMocks}
-        heroMockCandidate={heroMockCandidate}
-        setIsProfileModalOpen={setIsProfileModalOpen}
-        isAdmin={isAdmin}
-      />
+      {/* 0. HERO SECTION & LIVE NOTIFICATION STRIP */}
+      <div>
+        <HeroCarousel
+          showTargetBadge={showTargetBadge}
+          targetExamName={targetExamName || 'SSC CGL'}
+          targetExamSlug={targetExamSlug || 'ssc-cgl'}
+          isPersonalizedMode={isPersonalizedMode}
+          hasTargetMocks={hasTargetMocks}
+          heroMockCandidate={heroMockCandidate}
+          setIsProfileModalOpen={setIsProfileModalOpen}
+          isAdmin={isAdmin}
+        />
+
+        {/* Live Notification Strip (Immediately below Hero/CMS Section) */}
+        <LiveNotificationStrip />
+      </div>
 
       {/* AUTHENTICATED STATE: Render Personalized Preparation Workspace */}
       {isAuthenticated ? (

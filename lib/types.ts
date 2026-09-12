@@ -848,6 +848,49 @@ export interface WebsiteSettings {
   updated_at: string;
 }
 
+export interface NotificationItem {
+  id: string;
+  text: string;
+  url: string;
+  isExternal?: boolean;
+  enabled: boolean;
+  important?: boolean;
+  order: number;
+  startDate?: string | null; // ISO string or YYYY-MM-DDTHH:mm
+  endDate?: string | null;   // ISO string or YYYY-MM-DDTHH:mm
+}
+
+export interface NotificationBadgeConfig {
+  visible: boolean;
+  text: string;
+  icon: string; // 'zap' | 'bell' | 'flame' | 'sparkles' | 'radio' | 'shield' | 'alert' | 'none'
+  bgColor: string;
+  textColor: string;
+  pulse: boolean;
+}
+
+export interface NotificationStripConfig {
+  enabled: boolean;
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+  accentColor: string;
+  borderRadius: 'none' | 'sm' | 'md' | 'lg' | 'full';
+  height: 'compact' | 'normal' | 'spacious';
+  animationSpeed: 'slow' | 'normal' | 'fast';
+  animationDirection: 'left' | 'right';
+  pauseOnHover: boolean;
+  showViewAll: boolean;
+  viewAllLabel: string;
+  viewAllUrl: string;
+}
+
+export interface LiveNotificationSettings {
+  strip: NotificationStripConfig;
+  badge: NotificationBadgeConfig;
+  items: NotificationItem[];
+}
+
 export type ContentStatus = 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'published' | 'archived';
 
 export interface ContentReview {
