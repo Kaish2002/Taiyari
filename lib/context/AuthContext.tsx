@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { UserProfile, AdminUser, AdminPermissionId } from '@/lib/types';
 import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
+import { getAdminMfaStatus } from '@/lib/admin/mfa';
 
 interface AuthContextType {
   user: any | null;
@@ -36,6 +37,9 @@ interface AuthContextType {
   skipOnboarding: () => Promise<void>;
   incrementStreak: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  mfaLevel: 'aal1' | 'aal2' | null;
+  isMfaEnrolled: boolean;
+  refreshMfa: () => Promise<{ currentLevel: 'aal1' | 'aal2' | null; isEnrolled: boolean }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -75,6 +79,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isSuperAdminState, setIsSuperAdminState] = useState(false);
   const [isAdminState, setIsAdminState] = useState(false);
   const [isModeratorState, setIsModeratorState] = useState(false);
+  const [mfaLevel, setMfaLevel] = useState<'aal1' | 'aal2' | null>(null);
+  const [isMfaEnrolled, setIsMfaEnrolled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -89,6 +95,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
     setAuthModalConfig(null);
+  };
+
+  const resolveMfaStatus = async () => {
+    try {
+      const { data } = await getAdminMfaStatus(supabase);
+      if (data) {
+        setMfaLevel(data.currentLevel);
+        setIsMfaEnrolled(data.isEnrolled);
+        return { currentLevel: data.currentLevel, isEnrolled: data.isEnrolled };
+      }
+    } catch (err) {
+      console.error('Error resolving MFA status:', err);
+    }
+    return { currentLevel: null, isEnrolled: false };
   };
 
   // Fetch user profile from public.profiles
@@ -150,6 +170,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsSuperAdminState(false);
     setIsAdminState(false);
     setIsModeratorState(false);
+    setMfaLevel(null);
+    setIsMfaEnrolled(false);
   };
 
   const refreshSession = async () => {
@@ -158,6 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         const p = await fetchProfile(session.user.id, session.user.email);
         await resolveAdminData(session.user.id, session.user.email);
+        await resolveMfaStatus();
         setUser(session.user);
         setProfile(p);
       } else {
@@ -182,6 +205,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (session?.user) {
           const p = await fetchProfile(session.user.id, session.user.email);
           await resolveAdminData(session.user.id, session.user.email);
+          await resolveMfaStatus();
           if (isMounted) {
             setUser(session.user);
             setProfile(p);
@@ -221,6 +245,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (session?.user) {
         const p = await fetchProfile(session.user.id, session.user.email);
         await resolveAdminData(session.user.id, session.user.email);
+        await resolveMfaStatus();
         if (isMounted) {
           setUser(session.user);
           setProfile(p);
@@ -499,6 +524,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         skipOnboarding,
         incrementStreak,
         refreshSession,
+        mfaLevel,
+        isMfaEnrolled,
+        refreshMfa: resolveMfaStatus,
       }}
     >
       {children}

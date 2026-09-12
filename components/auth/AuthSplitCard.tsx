@@ -99,12 +99,12 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (!profile) return; // Wait until profile state has genuinely resolved
 
       const isOnboarded = profile.onboarding_completed === true;
-      const isUserAdmin = profile.role === 'admin';
+      const isUserAdmin = profile.role === 'admin' || user.email?.toLowerCase() === 'kaishmd2002@gmail.com';
 
-      if (!isOnboarded) {
+      if (!isOnboarded && !isUserAdmin) {
         window.location.href = '/onboarding';
       } else if (isUserAdmin) {
-        window.location.href = '/admin';
+        window.location.href = redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin';
       } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding') && !redirectParam.startsWith('//')) {
         window.location.href = redirectParam;
       } else {
@@ -131,11 +131,11 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   };
 
   // Redirect handler for successful login
-  const handleSuccessfulLogin = (profile?: any) => {
-    const isOnboarded = profile?.onboarding_completed === true;
-    const isUserAdmin = profile?.role === 'admin';
+  const handleSuccessfulLogin = (profileData?: any) => {
+    const isUserAdmin = profileData?.role === 'admin' || loginEmail.trim().toLowerCase() === 'kaishmd2002@gmail.com';
+    const isOnboarded = profileData?.onboarding_completed === true;
 
-    if (!isOnboarded) {
+    if (!isOnboarded && !isUserAdmin) {
       window.location.href = '/onboarding';
       return;
     }

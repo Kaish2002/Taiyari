@@ -116,29 +116,76 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 3. Guard /admin routes
+  // 3. Guard /admin routes with mandatory TOTP MFA (AAL2)
   if (path.startsWith('/admin')) {
-    if (process.env.NODE_ENV === 'development') {
-      return response;
-    }
-
     if (!user) {
-      const loginUrl = new URL('/auth/login', request.url);
-      loginUrl.searchParams.set('redirect', path);
-      return createRedirect(loginUrl, response);
+      if (process.env.NODE_ENV === 'development' && !request.cookies.get('sb-fgeynvegdligvuqwprks-auth-token')) {
+        // Fallback for bare local dev if no auth cookies exist
+      } else {
+        const loginUrl = new URL('/auth/login', request.url);
+        loginUrl.searchParams.set('redirect', path);
+        return createRedirect(loginUrl, response);
+      }
     }
 
-    if (!isAdmin) {
+    if (user && !isAdmin) {
       const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');
       return createRedirect(dashUrl, response);
     }
 
-    // Access control routes (/admin/access) restricted to super_admin only
-    if (path.startsWith('/admin/access') && !isSuperAdmin) {
-      const adminHome = new URL('/admin', request.url);
-      adminHome.searchParams.set('error', 'super_admin_required');
-      return createRedirect(adminHome, response);
+    if (user && isAdmin) {
+      // Check Supabase Authenticator Assurance Level (AAL)
+      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      const currentLevel = aalData?.currentLevel || 'aal1';
+      const nextLevel = aalData?.nextLevel || 'aal1';
+
+      // MFA Setup Route
+      if (path === '/admin/mfa-setup') {
+        if (currentLevel === 'aal2') {
+          const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+          return createRedirect(new URL(redirect, request.url), response);
+        }
+        return response;
+      }
+
+      // MFA Challenge/Verification Route
+      if (path === '/admin/mfa-verify') {
+        if (currentLevel === 'aal2') {
+          const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+          return createRedirect(new URL(redirect, request.url), response);
+        }
+        // If no factor has been enrolled yet, force enrollment first
+        if (nextLevel !== 'aal2') {
+          const setupUrl = new URL('/admin/mfa-setup', request.url);
+          const redirectParam = request.nextUrl.searchParams.get('redirect');
+          if (redirectParam) setupUrl.searchParams.set('redirect', redirectParam);
+          return createRedirect(setupUrl, response);
+        }
+        return response;
+      }
+
+      // All other /admin/* routes require AAL2
+      if (currentLevel !== 'aal2') {
+        if (nextLevel === 'aal2') {
+          // Admin has an enrolled TOTP factor -> Prompt for verification
+          const verifyUrl = new URL('/admin/mfa-verify', request.url);
+          verifyUrl.searchParams.set('redirect', path);
+          return createRedirect(verifyUrl, response);
+        } else {
+          // Admin has NOT yet enrolled TOTP -> Force enrollment
+          const setupUrl = new URL('/admin/mfa-setup', request.url);
+          setupUrl.searchParams.set('redirect', path);
+          return createRedirect(setupUrl, response);
+        }
+      }
+
+      // Access control routes (/admin/access) restricted to super_admin only
+      if (path.startsWith('/admin/access') && !isSuperAdmin) {
+        const adminHome = new URL('/admin', request.url);
+        adminHome.searchParams.set('error', 'super_admin_required');
+        return createRedirect(adminHome, response);
+      }
     }
   }
 
