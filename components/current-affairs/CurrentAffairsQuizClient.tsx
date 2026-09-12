@@ -19,6 +19,7 @@ import confetti from 'canvas-confetti';
 import { supabase } from '@/lib/supabase/client';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { useAuth } from '@/lib/context/AuthContext';
+import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 
 function CurrentAffairsQuizContent() {
   const searchParams = useSearchParams();
@@ -89,7 +90,9 @@ function CurrentAffairsQuizContent() {
               };
             });
           if (loadedQuestions.length > 0) {
-            setQuestions(loadedQuestions);
+            const quizSeed = `quiz_${dateParam}_${Date.now()}`;
+            const randomized = randomizeQuestionsOptions(loadedQuestions, quizSeed);
+            setQuestions(randomized);
             return;
           }
         }
@@ -112,11 +115,9 @@ function CurrentAffairsQuizContent() {
 
         if (error) throw error;
         if (fallbackData && fallbackData.length > 0) {
-          const normalized = fallbackData.map((q: any) => ({
-            ...q,
-            options: (q.options || []).sort((a: any, b: any) => a.option_key.localeCompare(b.option_key)),
-          }));
-          setQuestions(normalized);
+          const fallbackSeed = `quiz_fallback_${dateParam}_${Date.now()}`;
+          const randomized = randomizeQuestionsOptions(fallbackData, fallbackSeed);
+          setQuestions(randomized);
         }
       } catch (err) {
         console.error('Error fetching quiz questions:', err);
@@ -195,6 +196,8 @@ function CurrentAffairsQuizContent() {
   };
 
   const handleRestart = () => {
+    const retrySeed = `quiz_retry_${dateParam}_${Date.now()}`;
+    setQuestions((prev) => randomizeQuestionsOptions(prev, retrySeed));
     setCurrentIndex(0);
     setSelectedOption(null);
     setIsAnswerChecked(false);
@@ -281,8 +284,10 @@ function CurrentAffairsQuizContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   {q.options?.map((opt: any) => {
-                    const isCorrectOpt = opt.option_key === q.correct_option;
-                    const isSelectedOpt = userChoice === opt.option_key;
+                    const canonicalKey = opt.canonical_key || opt.option_key;
+                    const displayLabel = opt.display_label || opt.option_key;
+                    const isCorrectOpt = canonicalKey === q.correct_option;
+                    const isSelectedOpt = userChoice === canonicalKey;
 
                     let optBg = 'bg-slate-50 border-slate-200 text-slate-700';
                     if (isCorrectOpt) {
@@ -292,8 +297,8 @@ function CurrentAffairsQuizContent() {
                     }
 
                     return (
-                      <div key={opt.option_key} className={`p-3 rounded-xl border flex items-start space-x-2 ${optBg}`}>
-                        <span className="font-black">{opt.option_key}.</span>
+                      <div key={opt.id || canonicalKey} className={`p-3 rounded-xl border flex items-start space-x-2 ${optBg}`}>
+                        <span className="font-black">{displayLabel}.</span>
                         <div className="flex-1"><MathRenderer text={opt.option_text} /></div>
                       </div>
                     );
@@ -442,8 +447,10 @@ function CurrentAffairsQuizContent() {
 
         <div className="space-y-3">
           {currentQ.options?.map((opt: any) => {
-            const isSelected = selectedOption === opt.option_key;
-            const isCorrectKey = opt.option_key === currentQ.correct_option;
+            const canonicalKey = opt.canonical_key || opt.option_key;
+            const displayLabel = opt.display_label || opt.option_key;
+            const isSelected = selectedOption === canonicalKey;
+            const isCorrectKey = canonicalKey === currentQ.correct_option;
 
             let optStyle = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900';
             let badgeStyle = 'bg-slate-100 text-slate-800 font-black border border-slate-200';
@@ -463,13 +470,13 @@ function CurrentAffairsQuizContent() {
 
             return (
               <button
-                key={opt.option_key}
+                key={opt.id || canonicalKey}
                 disabled={isAnswerChecked}
-                onClick={() => setSelectedOption(opt.option_key)}
+                onClick={() => setSelectedOption(canonicalKey)}
                 className={`w-full p-4 rounded-2xl border text-left flex items-start space-x-3.5 transition-all ${optStyle}`}
               >
                 <span className={`w-6 h-6 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${badgeStyle}`}>
-                  {opt.option_key}
+                  {displayLabel}
                 </span>
                 <div className="flex-1 text-xs sm:text-sm pt-0.5 leading-relaxed">
                   <MathRenderer text={opt.option_text} />

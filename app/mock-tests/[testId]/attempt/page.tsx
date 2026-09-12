@@ -27,13 +27,14 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { formatSecondsToTime } from '@/lib/utils/formatters';
 import { evaluateTestSubmission } from '@/lib/utils/analytics';
 import { useAuth } from '@/lib/context/AuthContext';
+import { randomizeQuestionsOptions, DisplayOption } from '@/lib/utils/randomizeOptions';
 
 type ExamQuestionItem = Question & {
   section_name: string;
   question_order: number;
   test_marks: number;
   test_negative_marks: number;
-  options: QuestionOption[];
+  options: (QuestionOption & { display_label?: string; canonical_key?: string })[];
 };
 
 function MockTestAttemptInner() {
@@ -135,10 +136,7 @@ function MockTestAttemptInner() {
           return;
         }
 
-        loadedQuestions = qData.questions.map((q: any) => ({
-          ...q,
-          options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
-        }));
+        loadedQuestions = randomizeQuestionsOptions(qData.questions, activeAttemptId || undefined) as ExamQuestionItem[];
 
         setQuestions(loadedQuestions);
 
@@ -660,11 +658,13 @@ function MockTestAttemptInner() {
             {/* Options List */}
             <div className="space-y-3 pt-2">
               {currentQ.options?.map((opt) => {
-                const isSelected = currentAnswer?.selectedOption === opt.option_key;
+                const canonicalKey = (opt as any).canonical_key || opt.option_key;
+                const displayLabel = (opt as any).display_label || opt.option_key;
+                const isSelected = currentAnswer?.selectedOption === canonicalKey;
                 return (
                   <button
-                    key={opt.option_key}
-                    onClick={() => handleSelectOption(opt.option_key)}
+                    key={opt.id || canonicalKey}
+                    onClick={() => handleSelectOption(canonicalKey)}
                     className={`w-full p-4 rounded-2xl border text-left flex items-start space-x-3.5 transition-all ${
                       isSelected
                         ? 'border-brand-600 bg-brand-50/70 ring-2 ring-brand-500/20 text-brand-950 font-semibold'
@@ -674,7 +674,7 @@ function MockTestAttemptInner() {
                     <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                       isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'
                     }`}>
-                      {opt.option_key}
+                      {displayLabel}
                     </span>
                     <div className="flex-1 text-sm pt-0.5">
                       <MathRenderer content={opt.option_text} />

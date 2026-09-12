@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Exam, Subject, Topic, Question } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 
 interface Props {
   exam: Exam;
@@ -38,6 +39,10 @@ export function ExamTopicClient({
 }: Props) {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
+
+  const displayQuestions = React.useMemo(() => {
+    return randomizeQuestionsOptions(questions, `topic_${topic.id}`);
+  }, [questions, topic.id]);
 
   const handleOptionSelect = (qId: string, optKey: string) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optKey }));
@@ -194,7 +199,7 @@ export function ExamTopicClient({
           </div>
         ) : (
           <div className="space-y-5">
-            {questions.map((q, idx) => {
+            {displayQuestions.map((q, idx) => {
               const isSolutionRevealed = !!revealedSolutions[q.id];
 
               return (
@@ -232,9 +237,11 @@ export function ExamTopicClient({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    {q.options?.map((opt) => {
-                      const isSelected = selectedAnswers[q.id] === (opt.id || opt.option_key);
-                      const isCorrect = opt.option_key === q.correct_option;
+                    {q.options?.map((opt: any) => {
+                      const canonicalKey = opt.canonical_key || opt.option_key;
+                      const displayLabel = opt.display_label || opt.option_key;
+                      const isSelected = selectedAnswers[q.id] === canonicalKey;
+                      const isCorrect = canonicalKey === q.correct_option;
                       const showCorrect = isSolutionRevealed && isCorrect;
                       const showIncorrect = isSolutionRevealed && isSelected && !isCorrect;
 
@@ -247,12 +254,12 @@ export function ExamTopicClient({
 
                       return (
                         <button
-                          key={opt.id || opt.option_key}
-                          onClick={() => handleOptionSelect(q.id, opt.id || opt.option_key)}
+                          key={opt.id || canonicalKey}
+                          onClick={() => handleOptionSelect(q.id, canonicalKey)}
                           className={`p-3 rounded-xl border text-left text-xs flex items-center space-x-2 transition-all ${btnStyle}`}
                         >
                           <span className="w-5 h-5 rounded-md bg-white/80 border border-slate-200 flex items-center justify-center font-bold text-[10px] shrink-0">
-                            {opt.option_key}
+                            {displayLabel}
                           </span>
                           <span className="flex-1"><MathRenderer text={opt.option_text} /></span>
                         </button>
@@ -260,13 +267,13 @@ export function ExamTopicClient({
                     })}
                   </div>
 
-                  {isSolutionRevealed && q.explanation && (
+                  {isSolutionRevealed && (
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 animate-in fade-in duration-150">
                       <span className="font-extrabold text-brand-700 uppercase tracking-wider block">
                         Official Solution & Concept Breakdown:
                       </span>
                       <div className="text-slate-700 leading-relaxed">
-                        <MathRenderer text={q.explanation} />
+                        <MathRenderer text={q.explanation?.trim() || 'Solution will be added soon.'} />
                       </div>
                     </div>
                   )}

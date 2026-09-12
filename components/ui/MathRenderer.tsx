@@ -31,11 +31,11 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
             <span
               key={partIdx}
               dangerouslySetInnerHTML={{ __html: html }}
-              className="my-3 block text-center overflow-x-auto text-slate-900 font-medium"
+              className="my-3 block text-center overflow-x-auto text-current font-medium"
             />
           );
         } catch {
-          return <span key={partIdx} className="font-mono text-slate-900">{part}</span>;
+          return <span key={partIdx} className="font-mono text-current">{part}</span>;
         }
       }
 
@@ -48,11 +48,11 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
             <span
               key={partIdx}
               dangerouslySetInnerHTML={{ __html: html }}
-              className="inline-block px-1 text-slate-900 font-medium"
+              className="inline-block px-1 text-current font-medium"
             />
           );
         } catch {
-          return <span key={partIdx} className="font-mono text-slate-900">{part}</span>;
+          return <span key={partIdx} className="font-mono text-current">{part}</span>;
         }
       }
 
@@ -69,7 +69,7 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
       if (boldChunk.startsWith('**') && boldChunk.endsWith('**') && boldChunk.length > 4) {
         const boldText = boldChunk.slice(2, -2);
         return (
-          <strong key={`${parentIdx}-${boldIdx}`} className="font-black text-slate-950">
+          <strong key={`${parentIdx}-${boldIdx}`} className="font-black text-current">
             {boldText}
           </strong>
         );
@@ -81,14 +81,14 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
         if (italicChunk.startsWith('*') && italicChunk.endsWith('*') && italicChunk.length > 2) {
           const italicText = italicChunk.slice(1, -1);
           return (
-            <em key={`${parentIdx}-${boldIdx}-${italicIdx}`} className="italic text-slate-900 font-semibold">
+            <em key={`${parentIdx}-${boldIdx}-${italicIdx}`} className="italic font-semibold text-current">
               {italicText}
             </em>
           );
         }
 
         return (
-          <span key={`${parentIdx}-${boldIdx}-${italicIdx}`} className="whitespace-pre-line text-slate-900 font-medium">
+          <span key={`${parentIdx}-${boldIdx}-${italicIdx}`} className="whitespace-pre-line text-current font-medium">
             {italicChunk}
           </span>
         );
@@ -97,7 +97,7 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
   };
 
   return (
-    <div className={`leading-relaxed text-slate-900 font-medium ${className}`}>
+    <div className={`leading-relaxed text-current font-medium ${className}`}>
       {renderFormattedText(raw)}
     </div>
   );

@@ -9,8 +9,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { MathRenderer } from "@/components/ui/MathRenderer";
 import { supabase } from "@/lib/supabase";
-import { formatSecondsToTime } from "@shared/utils/formatters";
-import { TestAttempt, Question } from "@shared/types";
+import { formatTimeFriendly } from "@shared/utils/formatters";
+import { randomizeQuestionOptions } from "@shared/utils/randomizeOptions";
+import { TestAttempt } from "@shared/types";
 import { 
   Award, 
   CheckCircle2, 
@@ -80,7 +81,10 @@ export default function TestResultScreen() {
         `)
         .eq("attempt_id", attemptId);
       if (error) throw error;
-      return data || [];
+      return (data || []).map((ans: any) => ({
+        ...ans,
+        question: ans.question ? randomizeQuestionOptions(ans.question, attemptId) : ans.question,
+      }));
     }
   });
 
@@ -232,11 +236,12 @@ export default function TestResultScreen() {
 
                   {/* Options Comparison */}
                   <View className="space-y-1.5 pt-1">
-                    {(["A", "B", "C", "D"] as const).map((optKey) => {
-                      const optObj = q.options?.find((o: any) => o.option_key === optKey);
-                      const optText = optObj?.option_text || `Option ${optKey}`;
-                      const isOptionCorrect = q.correct_option === optKey;
-                      const isOptionSelected = ansRow.selected_option === optKey;
+                    {q.options?.map((opt: any) => {
+                      const canonicalKey = opt.canonical_key || opt.option_key;
+                      const displayLabel = opt.display_label || opt.option_key;
+                      const optText = opt.option_text || `Option ${displayLabel}`;
+                      const isOptionCorrect = q.correct_option === canonicalKey;
+                      const isOptionSelected = ansRow.selected_option === canonicalKey;
 
                       let rowStyle = "bg-slate-50 border-slate-200";
                       if (isOptionCorrect) {
@@ -247,10 +252,10 @@ export default function TestResultScreen() {
 
                       return (
                         <View
-                          key={optKey}
+                          key={opt.id || canonicalKey}
                           className={`p-3 rounded-xl border flex-row items-center space-x-2.5 ${rowStyle}`}
                         >
-                          <Text variant="bodyStrong" className="text-xs font-bold w-5">{optKey}.</Text>
+                          <Text variant="bodyStrong" className="text-xs font-bold w-5">{displayLabel}.</Text>
                           <Text variant="body" className="flex-1 text-xs text-slate-800">
                             <MathRenderer content={optText} />
                           </Text>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { MathRenderer } from "@/components/ui/MathRenderer";
 import { supabase } from "@/lib/supabase";
 import { formatIndianDate } from "@shared/utils/deadlineHelper";
+import { randomizeQuestionsOptions } from "@shared/utils/randomizeOptions";
 import { Question } from "@shared/types";
 import { ChevronLeft, CheckCircle2, XCircle, ArrowRight, Zap, Award } from "lucide-react-native";
 
@@ -29,7 +30,8 @@ export default function CAQuizScreen() {
         .from("questions")
         .select("*, options:question_options(*)")
         .limit(10);
-      return (data || []) as Question[];
+      const quizSeed = `ca_quiz_${date}`;
+      return randomizeQuestionsOptions((data || []) as Question[], quizSeed) as Question[];
     }
   });
 
@@ -96,21 +98,22 @@ export default function CAQuizScreen() {
             </Card>
 
             <View className="space-y-2.5">
-              {(["A", "B", "C", "D"] as const).map((key) => {
-                const optObj = currentQ.options?.find((o) => o.option_key === key);
-                const optText = optObj?.option_text || `Option ${key}`;
-                const isSelected = selectedAnswers[currentQ.id] === key;
+              {currentQ.options?.map((opt: any) => {
+                const canonicalKey = opt.canonical_key || opt.option_key;
+                const displayLabel = opt.display_label || opt.option_key;
+                const optText = opt.option_text || `Option ${displayLabel}`;
+                const isSelected = selectedAnswers[currentQ.id] === canonicalKey;
 
                 return (
                   <TouchableOpacity
-                    key={key}
+                    key={opt.id || canonicalKey}
                     activeOpacity={0.7}
-                    onPress={() => handleSelectOption(key)}
+                    onPress={() => handleSelectOption(canonicalKey)}
                     className={`p-4 rounded-2xl border flex-row items-center space-x-3 ${
                       isSelected ? "bg-brand-50 border-brand-600" : "bg-white border-slate-200"
                     }`}
                   >
-                    <Text variant="bodyStrong" className="text-xs">{key}.</Text>
+                    <Text variant="bodyStrong" className="text-xs">{displayLabel}.</Text>
                     <Text variant="body" className="flex-1 text-sm text-slate-800">
                       <MathRenderer content={optText} />
                     </Text>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { randomizeQuestionOptions } from '@/lib/utils/randomizeOptions';
 import { 
   RevisionStats, 
   RevisionDueItem, 
@@ -86,6 +87,14 @@ export function RevisionCenterClient() {
 
   const handleStartDrill = () => {
     if (dueQuestions.length === 0) return;
+    const revisionSeed = `revision_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const randomized = dueQuestions.map((item) => ({
+      ...item,
+      question: item.question
+        ? (randomizeQuestionOptions(item.question as any, revisionSeed) as any)
+        : item.question,
+    }));
+    setDueQuestions(randomized);
     setIsDrilling(true);
     setCurrentIndex(0);
     setSelectedOption(null);
@@ -216,17 +225,19 @@ export function RevisionCenterClient() {
 
             {/* Options List */}
             <div className="space-y-3 pt-2">
-              {(currentQuestion.options || []).map((opt) => {
-                const isSelected = selectedOption === opt.option_key;
-                const isCorrectOpt = isSubmitted && opt.option_key === evalResult?.correct_option;
+              {(currentQuestion.options || []).map((opt: any) => {
+                const canonicalKey = opt.canonical_key || opt.option_key;
+                const displayLabel = opt.display_label || opt.option_key;
+                const isSelected = selectedOption === canonicalKey;
+                const isCorrectOpt = isSubmitted && canonicalKey === evalResult?.correct_option;
                 const isWrongSelection = isSubmitted && isSelected && !evalResult?.is_correct;
 
                 return (
                   <button
-                    key={opt.option_key}
+                    key={opt.id || canonicalKey}
                     type="button"
                     disabled={isSubmitted}
-                    onClick={() => setSelectedOption(opt.option_key)}
+                    onClick={() => setSelectedOption(canonicalKey)}
                     className={`w-full p-4 rounded-2xl border text-left text-xs sm:text-sm font-semibold flex items-start space-x-3 transition-all ${
                       isCorrectOpt
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold'
@@ -248,7 +259,7 @@ export function RevisionCenterClient() {
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {opt.option_key}
+                      {displayLabel}
                     </span>
                     <span className="flex-1 pt-0.5">
                       <MathRenderer text={opt.option_text} />

@@ -44,6 +44,7 @@ import {
   getExamTopicChildren,
   getPracticeQuestions,
 } from '@/lib/taxonomy';
+import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 
 type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -350,16 +351,14 @@ function TopicPracticeContent() {
       }
 
       if (data && data.length > 0) {
-        const sorted = data.map((q: any) => ({
-          ...q,
-          options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
-        }));
-        setQuestions(sorted);
+        const sessionSeed = `drill_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        const randomized = randomizeQuestionsOptions(data, sessionSeed);
+        setQuestions(randomized as any);
         setCurrentIndex(0);
         setIsSessionSubmitted(false);
 
         const initialAnswers: Record<number, UserAnswerState> = {};
-        sorted.forEach((_, idx) => {
+        randomized.forEach((_, idx) => {
           initialAnswers[idx] = {
             selectedOption: null,
             isSubmitted: false,
@@ -576,8 +575,12 @@ function TopicPracticeContent() {
   };
 
   const handleRetakeDrill = () => {
+    const retakeSeed = `drill_retake_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const randomized = randomizeQuestionsOptions(questions, retakeSeed);
+    setQuestions(randomized as any);
+
     const initialAnswers: Record<number, UserAnswerState> = {};
-    questions.forEach((_, idx) => {
+    randomized.forEach((_, idx) => {
       initialAnswers[idx] = {
         selectedOption: null,
         isSubmitted: false,
@@ -1238,8 +1241,10 @@ function TopicPracticeContent() {
                         {/* Options */}
                         <div className="space-y-2.5">
                           {q.options?.map((opt: any) => {
-                            const isThisCorrect = opt.option_key === q.correct_option;
-                            const isUserChosen = ans?.selectedOption === opt.option_key;
+                            const canonicalKey = opt.canonical_key || opt.option_key;
+                            const displayLabel = opt.display_label || opt.option_key;
+                            const isThisCorrect = canonicalKey === q.correct_option;
+                            const isUserChosen = ans?.selectedOption === canonicalKey;
                             const optText =
                               drillLanguage === 'hi' && opt.option_text_hi?.trim()
                                 ? opt.option_text_hi
@@ -1258,11 +1263,11 @@ function TopicPracticeContent() {
 
                             return (
                               <div
-                                key={opt.option_key}
+                                key={opt.id || canonicalKey}
                                 className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left flex items-start space-x-3 transition-all ${optBorder}`}
                               >
                                 <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
-                                  {opt.option_key}
+                                  {displayLabel}
                                 </span>
                                 <div className="flex-1 text-sm pt-0.5">
                                   <MathRenderer text={optText} />
@@ -1298,9 +1303,9 @@ function TopicPracticeContent() {
                           <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
                             <MathRenderer
                               text={
-                                drillLanguage === 'hi' && (q as any).explanation_hi?.trim()
-                                  ? (q as any).explanation_hi
-                                  : (q.explanation || 'Step-by-step formula analysis and verified answer key.')
+                                drillLanguage === 'hi'
+                                  ? ((q as any).explanation_hi?.trim() || q.explanation?.trim() || 'Solution will be added soon.')
+                                  : (q.explanation?.trim() || (q as any).explanation_hi?.trim() || 'Solution will be added soon.')
                               }
                             />
                           </div>
@@ -1453,8 +1458,10 @@ function TopicPracticeContent() {
                 {/* Options */}
                 <div className="space-y-3 pt-2">
                   {currentQuestion.options?.map((opt) => {
-                    const isSelected = currentAnswer.selectedOption === opt.option_key;
-                    const isCorrect = opt.option_key === currentQuestion.correct_option;
+                    const canonicalKey = (opt as any).canonical_key || opt.option_key;
+                    const displayLabel = (opt as any).display_label || opt.option_key;
+                    const isSelected = currentAnswer.selectedOption === canonicalKey;
+                    const isCorrect = canonicalKey === currentQuestion.correct_option;
                     const optText =
                       drillLanguage === 'hi' && (opt as any).option_text_hi?.trim()
                         ? (opt as any).option_text_hi
@@ -1478,12 +1485,12 @@ function TopicPracticeContent() {
 
                     return (
                       <button
-                        key={opt.option_key}
-                        onClick={() => handleSelectOption(opt.option_key as OptionKey)}
+                        key={opt.id || canonicalKey}
+                        onClick={() => handleSelectOption(canonicalKey as OptionKey)}
                         className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start space-x-3.5 ${btnStyle}`}
                       >
                         <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
-                          {opt.option_key}
+                          {displayLabel}
                         </span>
                         <div className="flex-1 text-sm pt-0.5">
                           <MathRenderer text={optText} />
@@ -1542,9 +1549,9 @@ function TopicPracticeContent() {
                     <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
                       <MathRenderer
                         text={
-                          drillLanguage === 'hi' && currentQuestion.explanation_hi?.trim()
-                            ? currentQuestion.explanation_hi
-                            : (currentQuestion.explanation || 'Step-by-step formula analysis.')
+                          drillLanguage === 'hi'
+                            ? (currentQuestion.explanation_hi?.trim() || currentQuestion.explanation?.trim() || 'Solution will be added soon.')
+                            : (currentQuestion.explanation?.trim() || currentQuestion.explanation_hi?.trim() || 'Solution will be added soon.')
                         }
                       />
                     </div>

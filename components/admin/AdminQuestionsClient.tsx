@@ -39,6 +39,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { BulkActionToolbar } from '@/components/admin/BulkActionToolbar';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
+import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
 import { TaxonomyStepSelector } from '@/components/admin/taxonomy/TaxonomyStepSelector';
 import { TaxonomyBreadcrumbs } from '@/components/admin/taxonomy/TaxonomyBreadcrumbs';
 import { TaxonomyContextHeader } from '@/components/admin/taxonomy/TaxonomyContextHeader';
@@ -95,6 +96,7 @@ export default function AdminQuestionsClient() {
   // Notifications
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [isClearBankModalOpen, setIsClearBankModalOpen] = useState(false);
 
   // Dependency Warning State (Checking Container References)
   const [dependencyModalOpen, setDependencyModalOpen] = useState(false);
@@ -818,6 +820,15 @@ export default function AdminQuestionsClient() {
               >
                 <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
                 <span>Unclassified Backlog ({unclassifiedCount})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsClearBankModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center space-x-1.5 transition-all shadow-2xs"
+                title="Clear all question content across all exams"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <span>Clear Bank</span>
               </button>
             </div>
           </div>
@@ -1696,6 +1707,18 @@ export default function AdminQuestionsClient() {
           contextTopic={activeTopic || undefined}
         />
       )}
+
+      {/* --- CLEAR QUESTION BANK MODAL --- */}
+      <ClearQuestionBankModal
+        isOpen={isClearBankModalOpen}
+        onClose={() => setIsClearBankModalOpen(false)}
+        currentQuestionCount={bankStats?.totalQuestions}
+        onSuccess={() => {
+          showNotification('Question bank cleared successfully!');
+          loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+          getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
+        }}
+      />
 
       {/* --- PUBLISHED CONTAINER DEPENDENCY WARNING MODAL --- */}
       {dependencyModalOpen && (

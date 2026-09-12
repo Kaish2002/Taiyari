@@ -42,6 +42,7 @@ import { getExamSections, getExamTopics, getPracticeEligibleCount } from '@/lib/
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
+import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
 
 type HubTab = 'questions' | 'mocks' | 'practice' | 'pyqs';
 
@@ -130,6 +131,9 @@ export function ExamContentHubClient() {
   // Question Editor Modal
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+
+  // Clear Question Bank Modal
+  const [isClearBankModalOpen, setIsClearBankModalOpen] = useState(false);
 
   // PDF Viewer Modal
   const [previewPaper, setPreviewPaper] = useState<PYQPaper | null>(null);
@@ -751,6 +755,15 @@ export function ExamContentHubClient() {
         </div>
 
         <div className="flex items-center space-x-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsClearBankModalOpen(true)}
+            className="px-4 py-2.5 rounded-2xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center space-x-2 transition-all hover:scale-[1.02] shadow-2xs"
+            title="Clear all questions across all exams"
+          >
+            <Trash2 className="w-4 h-4 text-rose-600" />
+            <span>Clear Bank</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -1695,6 +1708,23 @@ export function ExamContentHubClient() {
           }}
         />
       )}
+
+      {/* ========================================================================= */}
+      {/* CLEAR QUESTION BANK MODAL                                                 */}
+      {/* ========================================================================= */}
+      <ClearQuestionBankModal
+        isOpen={isClearBankModalOpen}
+        onClose={() => setIsClearBankModalOpen(false)}
+        currentQuestionCount={stats.totalQuestions}
+        onSuccess={() => {
+          showNotification('Question bank cleared successfully!');
+          setStats(initialStats);
+          loadQuestionsTab();
+          loadMocksTab();
+          loadPracticeTab();
+          loadPyqsTab();
+        }}
+      />
 
       {/* ========================================================================= */}
       {/* DEPENDENCY WARNING MODAL                                                  */}

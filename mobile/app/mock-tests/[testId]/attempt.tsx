@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { MathRenderer } from "@/components/ui/MathRenderer";
 import { supabase } from "@/lib/supabase";
 import { formatSecondsToTime } from "@shared/utils/formatters";
+import { randomizeQuestionsOptions } from "@shared/utils/randomizeOptions";
 import { Question, QuestionStatus } from "@shared/types";
 import { CBT_STATUS_COLORS } from "@shared/constants";
 import { 
@@ -45,12 +46,16 @@ export default function AttemptRunnerScreen() {
         p_attempt_id: attemptId
       });
       if (error) throw error;
-      return data as {
+      const rawData = data as {
         attempt_id: string;
         deadline_at: string;
         duration_minutes: number;
         test_title: string;
         questions: (Question & { section_name?: string })[];
+      };
+      return {
+        ...rawData,
+        questions: randomizeQuestionsOptions(rawData.questions || [], attemptId),
       };
     },
     staleTime: Infinity // Never refetch mid-attempt
@@ -291,16 +296,17 @@ export default function AttemptRunnerScreen() {
 
             {/* Options List */}
             <View className="space-y-2.5">
-              {(["A", "B", "C", "D"] as const).map((key) => {
-                const optObj = currentQuestion.options?.find((o) => o.option_key === key);
-                const optText = optObj?.option_text || `Option ${key}`;
-                const isSelected = currentAnswer?.selectedOption === key;
+              {currentQuestion.options?.map((opt: any) => {
+                const canonicalKey = opt.canonical_key || opt.option_key;
+                const displayLabel = opt.display_label || opt.option_key;
+                const optText = opt.option_text || `Option ${displayLabel}`;
+                const isSelected = currentAnswer?.selectedOption === canonicalKey;
 
                 return (
                   <TouchableOpacity
-                    key={key}
+                    key={opt.id || canonicalKey}
                     activeOpacity={0.7}
-                    onPress={() => handleSelectOption(key)}
+                    onPress={() => handleSelectOption(canonicalKey)}
                     className={`p-4 rounded-2xl border flex-row items-center space-x-3 transition-all ${
                       isSelected
                         ? "bg-brand-50 border-brand-600 shadow-2xs"
@@ -316,7 +322,7 @@ export default function AttemptRunnerScreen() {
                         variant="bodyStrong"
                         className={`text-xs ${isSelected ? "text-white" : "text-slate-700"}`}
                       >
-                        {key}
+                        {displayLabel}
                       </Text>
                     </View>
 

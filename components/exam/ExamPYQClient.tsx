@@ -271,13 +271,13 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                           })}
                         </div>
 
-                        {isSolutionRevealed && q.explanation && (
+                        {isSolutionRevealed && (
                           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 animate-in fade-in duration-150">
                             <span className="font-extrabold text-brand-700 uppercase tracking-wider block">
                               Official Solution & Concept Breakdown:
                             </span>
                             <div className="text-slate-700 leading-relaxed">
-                              <MathRenderer text={q.explanation} />
+                              <MathRenderer text={q.explanation?.trim() || 'Solution will be added soon.'} />
                             </div>
                           </div>
                         )}

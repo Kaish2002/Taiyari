@@ -874,9 +874,17 @@ export async function validateImportRows(
     }
 
     // Explanation check
-    if (!row.explanation) {
+    const trimmedExp = (row.explanation || '').trim();
+    const trimmedExpHi = (row.explanation_hi || '').trim();
+    if (!trimmedExp && !trimmedExpHi) {
       row.warnings.push('Explanation is empty; a default solution note will be used.');
       row.explanation = 'Official step-by-step verified solution.';
+    } else if (!trimmedExp && trimmedExpHi) {
+      row.explanation = trimmedExpHi;
+      row.explanation_hi = trimmedExpHi;
+    } else {
+      row.explanation = trimmedExp;
+      row.explanation_hi = trimmedExpHi || null;
     }
 
     // Intra-file duplicate check
@@ -1111,8 +1119,8 @@ export function buildQuestionDbPayload(
     question_text: r.question_text,
     question_text_hi: r.question_text_hi || null,
     question_image: r.question_image || null,
-    explanation: r.explanation || 'Official step-by-step verified solution.',
-    explanation_hi: r.explanation_hi || null,
+    explanation: (r.explanation || '').trim() || (r.explanation_hi || '').trim() || 'Official step-by-step verified solution.',
+    explanation_hi: (r.explanation_hi || '').trim() || null,
     explanation_image_path: r.explanation_image || null,
     correct_option: r.correct_option,
     difficulty: r.difficulty ?? null,

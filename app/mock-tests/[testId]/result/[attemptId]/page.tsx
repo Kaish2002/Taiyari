@@ -31,6 +31,7 @@ import { MockTest, Question, QuestionOption, UserTestAnswer } from '@/lib/types'
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { formatTimeFriendly } from '@/lib/utils/formatters';
 import { useAuth } from '@/lib/context/AuthContext';
+import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 
 export default function MockTestResultPage() {
   const params = useParams();
@@ -144,7 +145,8 @@ export default function MockTestResultPage() {
               }
             });
 
-            setQuestions(mappedQ);
+            const randomizedQ = randomizeQuestionsOptions(mappedQ, attemptId);
+            setQuestions(randomizedQ);
             setAnswers(mappedAns);
           }
         }
@@ -479,8 +481,10 @@ export default function MockTestResultPage() {
 
           <div className="space-y-2.5">
             {retryCurrentQ.options?.map((opt: any) => {
-              const isSelected = retrySelection === opt.option_key;
-              const isCorrectKey = opt.option_key === retryCurrentQ.correct_option;
+              const canonicalKey = opt.canonical_key || opt.option_key;
+              const displayLabel = opt.display_label || opt.option_key;
+              const isSelected = retrySelection === canonicalKey;
+              const isCorrectKey = canonicalKey === retryCurrentQ.correct_option;
 
               let style = 'border-slate-200 bg-white hover:border-amber-400 text-slate-800';
               if (retrySubmitted) {
@@ -492,13 +496,13 @@ export default function MockTestResultPage() {
 
               return (
                 <button
-                  key={opt.option_key}
+                  key={opt.id || canonicalKey}
                   disabled={retrySubmitted}
-                  onClick={() => setRetrySelection(opt.option_key)}
+                  onClick={() => setRetrySelection(canonicalKey)}
                   className={`w-full p-3.5 rounded-2xl border text-left flex items-start space-x-3 text-xs sm:text-sm transition-all ${style}`}
                 >
                   <span className="w-6 h-6 rounded-lg bg-slate-100 font-bold flex items-center justify-center shrink-0">
-                    {opt.option_key}
+                    {displayLabel}
                   </span>
                   <div className="flex-1 pt-0.5">
                     <MathRenderer content={opt.option_text} />
@@ -623,8 +627,10 @@ export default function MockTestResultPage() {
                 {/* Options List */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                   {q.options?.map((opt: any) => {
-                    const isCandidateChoice = ans?.selectedOption === opt.option_key;
-                    const isCorrectAnswerKey = opt.option_key === q.correct_option;
+                    const canonicalKey = opt.canonical_key || opt.option_key;
+                    const displayLabel = opt.display_label || opt.option_key;
+                    const isCandidateChoice = ans?.selectedOption === canonicalKey;
+                    const isCorrectAnswerKey = canonicalKey === q.correct_option;
 
                     let optBg = 'bg-slate-50 border-slate-200 text-slate-700';
                     if (isCorrectAnswerKey) optBg = 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold';
@@ -632,11 +638,11 @@ export default function MockTestResultPage() {
 
                     return (
                       <div
-                        key={opt.option_key}
+                        key={opt.id || canonicalKey}
                         className={`p-3 rounded-xl border flex items-center justify-between text-xs ${optBg}`}
                       >
                         <div className="flex items-center space-x-2">
-                          <span className="font-bold">{opt.option_key}:</span>
+                          <span className="font-bold">{displayLabel}:</span>
                           <span><MathRenderer content={opt.option_text} /></span>
                         </div>
                         {isCorrectAnswerKey && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
