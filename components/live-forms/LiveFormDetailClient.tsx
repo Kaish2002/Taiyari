@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { DocumentsSection } from './DocumentsSection';
 import { ResultsUpdatesSection } from './ResultsUpdatesSection';
+import { CutoffTrendsSection } from './CutoffTrendsSection';
 import { ApplicationQuizSection } from './ApplicationQuizSection';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
@@ -414,7 +415,10 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
         {/* 7. RESULTS & EXAM UPDATES */}
         <ResultsUpdatesSection form={form} />
 
-        {/* 8. TEST YOUR PREPARATION */}
+        {/* 8. PREVIOUS YEAR CUTOFF TRENDS */}
+        <CutoffTrendsSection form={form} />
+
+        {/* 9. TEST YOUR PREPARATION */}
         <ApplicationQuizSection form={form} />
 
         {/* 9. IMPORTANT OFFICIAL LINKS & DOWNLOADS */}

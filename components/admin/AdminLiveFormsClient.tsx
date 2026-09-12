@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { 
   FileCheck, 
@@ -28,7 +28,15 @@ import {
   ArrowUp,
   ArrowDown,
   Globe,
-  Download
+  Download,
+  TrendingUp,
+  BookOpen,
+  Upload,
+  HardDrive,
+  Sparkles,
+  MapPin,
+  Briefcase,
+  Award
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { 
@@ -38,7 +46,10 @@ import {
   LiveFormUpdateItem, 
   LiveFormQuizConfig,
   LiveFormUpdateStatus,
-  LiveFormDocumentType 
+  LiveFormDocumentType,
+  LiveFormCutoffDataset,
+  LiveFormCutoffRecord,
+  LiveFormExamGuide
 } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
 
@@ -81,6 +92,8 @@ const DEFAULT_LIFECYCLE_STAGES = [
   'Final Result'
 ];
 
+const STANDARD_CATEGORIES = ['UR', 'OBC', 'EWS', 'SC', 'ST'];
+
 export default function AdminLiveFormsClient() {
   const [forms, setForms] = useState<LiveForm[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +103,7 @@ export default function AdminLiveFormsClient() {
 
   // Form Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<'general' | 'documents' | 'updates' | 'quiz'>('general');
+  const [modalTab, setModalTab] = useState<'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz'>('general');
   const [editingForm, setEditingForm] = useState<LiveForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -124,6 +137,27 @@ export default function AdminLiveFormsClient() {
 
   // Results & Lifecycle Updates State
   const [formUpdates, setFormUpdates] = useState<LiveFormUpdateItem[]>([]);
+
+  // Previous Year Cutoff Trends State
+  const [formCutoffDatasets, setFormCutoffDatasets] = useState<LiveFormCutoffDataset[]>([]);
+  const [activeDatasetIndex, setActiveDatasetIndex] = useState<number>(0);
+
+  // Quick Year-Matrix input row state
+  const [matrixYear, setMatrixYear] = useState<number>(new Date().getFullYear() - 1);
+  const [matrixDiscipline, setMatrixDiscipline] = useState<string>('');
+  const [matrixZone, setMatrixZone] = useState<string>('');
+  const [matrixScores, setMatrixScores] = useState<Record<string, string>>({
+    UR: '',
+    OBC: '',
+    EWS: '',
+    SC: '',
+    ST: '',
+  });
+
+  // TaiyariBook Complete Exam Guide State
+  const [formExamGuide, setFormExamGuide] = useState<LiveFormExamGuide | null>(null);
+  const [isUploadingGuide, setIsUploadingGuide] = useState(false);
+  const guideFileInputRef = useRef<HTMLInputElement>(null);
 
   // Quiz Configuration State
   const [formQuiz, setFormQuiz] = useState<LiveFormQuizConfig>({
@@ -191,6 +225,9 @@ export default function AdminLiveFormsClient() {
     setFormFeatured(false);
     setFormDocuments([]);
     setFormUpdates([]);
+    setFormCutoffDatasets([]);
+    setActiveDatasetIndex(0);
+    setFormExamGuide(null);
     setFormQuiz({
       enabled: true,
       title: 'Test Your Preparation',
@@ -232,6 +269,9 @@ export default function AdminLiveFormsClient() {
     setFormFeatured(f.featured);
     setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
+    setFormCutoffDatasets(Array.isArray(f.cutoff_datasets) ? f.cutoff_datasets : []);
+    setActiveDatasetIndex(0);
+    setFormExamGuide(f.exam_guide || null);
     setFormQuiz(f.quiz || {
       enabled: true,
       title: 'Test Your Preparation',
@@ -282,6 +322,200 @@ export default function AdminLiveFormsClient() {
       copy[targetIdx] = temp;
       return copy;
     });
+  };
+
+  // --- Cutoff Datasets Actions ---
+  const handleAddCutoffDataset = () => {
+    const newDs: LiveFormCutoffDataset = {
+      id: `ds-${Date.now()}`,
+      title: `${formCategory} CBT 1 Cut Off Marks`,
+      stage: 'CBT 1',
+      max_marks: 100,
+      cutoff_type: 'Normalized Marks',
+      available_disciplines: [],
+      available_zones: [],
+      available_categories: ['UR', 'OBC', 'EWS', 'SC', 'ST'],
+      records: [],
+      source_name: `Official ${formOrg || formCategory} Results Notification`,
+      source_url: formWebsite || '',
+      is_verified: true,
+      verified_date: new Date().toISOString().split('T')[0],
+      notes: '',
+      is_enabled: true,
+    };
+    setFormCutoffDatasets((prev) => [...prev, newDs]);
+    setActiveDatasetIndex(formCutoffDatasets.length);
+  };
+
+  const handleUpdateDataset = (index: number, field: keyof LiveFormCutoffDataset, value: any) => {
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], [field]: value };
+      return copy;
+    });
+  };
+
+  const handleRemoveDataset = (index: number) => {
+    if (!confirm('Are you sure you want to delete this cutoff dataset and all its records?')) return;
+    setFormCutoffDatasets((prev) => prev.filter((_, idx) => idx !== index));
+    setActiveDatasetIndex((prev) => Math.max(0, prev - 1));
+  };
+
+  // Add matrix row of scores (e.g. Year: 2024, UR: 72.5, OBC: 68.2, etc.)
+  const handleAddMatrixRecord = (dsIndex: number) => {
+    if (!matrixYear || isNaN(matrixYear)) {
+      showNotification('Please enter a valid numeric year (e.g. 2024)', true);
+      return;
+    }
+
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+
+    const newRecords: LiveFormCutoffRecord[] = [];
+
+    Object.entries(matrixScores).forEach(([cat, valStr]) => {
+      const trimmed = valStr.trim();
+      if (trimmed !== '') {
+        const numVal = parseFloat(trimmed);
+        if (!isNaN(numVal)) {
+          newRecords.push({
+            year: Number(matrixYear),
+            category: cat.toUpperCase(),
+            cutoff_value: numVal,
+            stage: ds.stage,
+            discipline: matrixDiscipline.trim() || undefined,
+            zone: matrixZone.trim() || undefined,
+            max_marks: ds.max_marks,
+            cutoff_type: ds.cutoff_type,
+          });
+        }
+      }
+    });
+
+    if (newRecords.length === 0) {
+      showNotification('Please enter at least one cutoff score value.', true);
+      return;
+    }
+
+    // Filter out existing records for this year + discipline + zone + category combo to avoid duplicate collision
+    const existingFiltered = (ds.records || []).filter((r) => {
+      const isSameYear = r.year === Number(matrixYear);
+      const isSameDisc = (r.discipline || '').toLowerCase() === (matrixDiscipline || '').toLowerCase();
+      const isSameZone = (r.zone || '').toLowerCase() === (matrixZone || '').toLowerCase();
+      const isSameCat = newRecords.some((nr) => nr.category === r.category);
+      return !(isSameYear && isSameDisc && isSameZone && isSameCat);
+    });
+
+    const updatedList = [...existingFiltered, ...newRecords].sort((a, b) => b.year - a.year);
+
+    // Update disciplines & zones lists if needed
+    const discSet = new Set(ds.available_disciplines || []);
+    if (matrixDiscipline.trim()) discSet.add(matrixDiscipline.trim());
+
+    const zoneSet = new Set(ds.available_zones || []);
+    if (matrixZone.trim()) zoneSet.add(matrixZone.trim());
+
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = {
+        ...copy[dsIndex],
+        records: updatedList,
+        available_disciplines: Array.from(discSet),
+        available_zones: Array.from(zoneSet),
+      };
+      return copy;
+    });
+
+    // Reset scores input
+    setMatrixScores({ UR: '', OBC: '', EWS: '', SC: '', ST: '' });
+    showNotification(`Added ${newRecords.length} cutoff records for year ${matrixYear}!`);
+  };
+
+  const handleRemoveCutoffRecord = (dsIndex: number, recIndex: number) => {
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      const targetDs = copy[dsIndex];
+      if (!targetDs) return copy;
+      const updatedRecs = targetDs.records.filter((_, idx) => idx !== recIndex);
+      copy[dsIndex] = { ...targetDs, records: updatedRecs };
+      return copy;
+    });
+  };
+
+  // --- TaiyariBook Complete Exam Guide PDF Actions ---
+  const handleUploadGuideFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      showNotification('Please select a valid PDF file.', true);
+      return;
+    }
+
+    if (file.size > 25 * 1024 * 1024) {
+      showNotification('File size exceeds maximum 25MB limit.', true);
+      return;
+    }
+
+    setIsUploadingGuide(true);
+    try {
+      const cleanSlug = formSlug.trim() || formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'recruitment';
+      const storagePath = `live-forms/guides/${cleanSlug}-${Date.now()}.pdf`;
+
+      // Upload to Supabase 'documents' bucket
+      const { error: uploadError } = await supabase.storage
+        .from('documents')
+        .upload(storagePath, file, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: 'application/pdf',
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrlData } = supabase.storage
+        .from('documents')
+        .getPublicUrl(storagePath);
+
+      const publicUrl = publicUrlData?.publicUrl || '';
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+
+      // Remove old file from storage if one existed
+      if (formExamGuide?.file_storage_path && formExamGuide.file_storage_path !== storagePath) {
+        await supabase.storage.from('documents').remove([formExamGuide.file_storage_path]);
+      }
+
+      setFormExamGuide({
+        title: formExamGuide?.title || `${formTitle || 'Recruitment'} Complete Exam Guide`,
+        description: formExamGuide?.description || 'Comprehensive TaiyariBook preparation guide covering eligibility, syllabus, CBT pattern, previous cutoff benchmarks, and step-by-step strategy.',
+        file_url: publicUrl,
+        file_storage_path: storagePath,
+        file_size: `${sizeMB} MB`,
+        updated_date: new Date().toISOString().split('T')[0],
+        version: formExamGuide?.version || 'v1.0',
+        is_published: true,
+      });
+
+      showNotification('Complete Exam Guide PDF uploaded successfully!');
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to upload Exam Guide PDF', true);
+    } finally {
+      setIsUploadingGuide(false);
+      if (guideFileInputRef.current) guideFileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteGuide = async () => {
+    if (!confirm('Are you sure you want to delete this Complete Exam Guide PDF?')) return;
+    try {
+      if (formExamGuide?.file_storage_path) {
+        await supabase.storage.from('documents').remove([formExamGuide.file_storage_path]);
+      }
+      setFormExamGuide(null);
+      showNotification('Complete Exam Guide PDF removed.');
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to remove guide PDF', true);
+    }
   };
 
   // --- Lifecycle Updates Manager Actions ---
@@ -385,6 +619,8 @@ export default function AdminLiveFormsClient() {
         official_application_url: formAppUrl.trim(),
         documents: formDocuments,
         updates: formUpdates,
+        cutoff_datasets: formCutoffDatasets,
+        exam_guide: formExamGuide,
         quiz: formQuiz,
         status: formStatus,
         featured: formFeatured,
@@ -397,13 +633,13 @@ export default function AdminLiveFormsClient() {
           .update(payload)
           .eq('id', editingForm.id);
         if (error) throw error;
-        showNotification('Recruitment form updated successfully with documents and lifecycle updates!');
+        showNotification('Recruitment form updated with cutoff trends and exam guide!');
       } else {
         const { error } = await supabase
           .from('live_forms')
           .insert([payload]);
         if (error) throw error;
-        showNotification('New recruitment form published with documents and lifecycle tracking!');
+        showNotification('New recruitment form published successfully!');
       }
 
       setIsModalOpen(false);
@@ -451,6 +687,8 @@ export default function AdminLiveFormsClient() {
     return matchCat && matchSearch;
   });
 
+  const activeDataset = formCutoffDatasets[activeDatasetIndex] || null;
+
   return (
     <div className="space-y-6">
       
@@ -477,7 +715,7 @@ export default function AdminLiveFormsClient() {
             <span>Live Government Forms Manager</span>
           </h1>
           <p className="text-xs text-slate-500">
-            Publish and manage central & state exam recruitment alerts, official documents, exam lifecycle updates, and preparation quizzes.
+            Publish and manage central & state exam recruitment alerts, official documents, cutoff trends, exam guides, and lifecycle trackers.
           </p>
         </div>
 
@@ -527,8 +765,8 @@ export default function AdminLiveFormsClient() {
                   <th className="py-3 px-4">Exam & Organization</th>
                   <th className="py-3 px-3">Category</th>
                   <th className="py-3 px-3">Vacancies</th>
-                  <th className="py-3 px-3">Last Date</th>
-                  <th className="py-3 px-3">Documents</th>
+                  <th className="py-3 px-3">Cutoff Trends</th>
+                  <th className="py-3 px-3">Exam Guide</th>
                   <th className="py-3 px-3">Status</th>
                   <th className="py-3 px-3 text-center">Featured</th>
                   <th className="py-3 px-4 text-right">Actions</th>
@@ -537,7 +775,10 @@ export default function AdminLiveFormsClient() {
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {filteredForms.map((f) => {
                   const deadline = calculateFormDeadline(f.application_start_date, f.application_last_date);
-                  const docCount = Array.isArray(f.documents) ? f.documents.length : 0;
+                  const cutoffCount = Array.isArray(f.cutoff_datasets) 
+                    ? f.cutoff_datasets.reduce((sum, ds) => sum + (ds.records?.length || 0), 0)
+                    : 0;
+                  const hasGuide = f.exam_guide && f.exam_guide.is_published !== false;
 
                   return (
                     <tr key={f.id} className="hover:bg-slate-50/80 transition-colors">
@@ -559,15 +800,28 @@ export default function AdminLiveFormsClient() {
                         {f.vacancies || 'N/A'}
                       </td>
 
+                      {/* Cutoff Trends Indicator */}
                       <td className="py-3 px-3">
-                        <div className="font-bold text-slate-900">{formatIndianDate(f.application_last_date)}</div>
-                        <div className="text-[10px] text-slate-400">{deadline.timeRemainingText}</div>
+                        {cutoffCount > 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold border border-indigo-200">
+                            <TrendingUp className="w-3 h-3 text-indigo-600" />
+                            <span>{f.cutoff_datasets?.length} Datasets ({cutoffCount} Recs)</span>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">None</span>
+                        )}
                       </td>
 
+                      {/* Exam Guide Indicator */}
                       <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                          {docCount} {docCount === 1 ? 'Doc' : 'Docs'}
-                        </span>
+                        {hasGuide ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
+                            <BookOpen className="w-3 h-3 text-emerald-600" />
+                            <span>Guide Ready</span>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">None</span>
+                        )}
                       </td>
 
                       <td className="py-3 px-3">
@@ -629,7 +883,7 @@ export default function AdminLiveFormsClient() {
       {/* --- CREATE / EDIT MODAL WITH TABS --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl p-5 sm:p-7 max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
+          <div className="bg-white rounded-3xl p-5 sm:p-7 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
             
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -637,7 +891,9 @@ export default function AdminLiveFormsClient() {
                 <h3 className="text-lg font-black text-slate-900">
                   {editingForm ? 'Edit Recruitment Form' : 'Post New Live Government Form'}
                 </h3>
-                <p className="text-[11px] text-slate-500">Configure recruitment overview, official documents, exam lifecycle, and preparation quiz.</p>
+                <p className="text-[11px] text-slate-500">
+                  Configure recruitment overview, official documents, cutoff trends, complete exam guide, lifecycle tracker, and quiz.
+                </p>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400">
                 <X className="w-5 h-5" />
@@ -645,44 +901,66 @@ export default function AdminLiveFormsClient() {
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex items-center space-x-1 p-1 bg-slate-100 rounded-2xl text-xs font-bold">
+            <div className="flex items-center space-x-1 p-1 bg-slate-100 rounded-2xl text-xs font-bold overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setModalTab('general')}
-                className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
                   modalTab === 'general' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>General Details</span>
+                <span>General</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModalTab('cutoffs')}
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'cutoffs' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>Cutoff Trends ({formCutoffDatasets.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModalTab('guide')}
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
+                  modalTab === 'guide' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Exam Guide {formExamGuide ? '✓' : ''}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('documents')}
-                className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
                   modalTab === 'documents' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Documents ({formDocuments.length})</span>
+                <span>Official Docs ({formDocuments.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('updates')}
-                className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
                   modalTab === 'updates' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Activity className="w-3.5 h-3.5" />
-                <span>Lifecycle Updates ({formUpdates.length})</span>
+                <span>Lifecycle ({formUpdates.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setModalTab('quiz')}
-                className={`flex-1 py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 ${
+                className={`py-2 px-3 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
                   modalTab === 'quiz' ? 'bg-white text-brand-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -704,7 +982,7 @@ export default function AdminLiveFormsClient() {
                         required
                         value={formTitle}
                         onChange={(e) => setFormTitle(e.target.value)}
-                        placeholder="e.g. SSC CGL 2026 Recruitment"
+                        placeholder="e.g. RRB JE Recruitment 2026"
                         className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-900"
                       />
                     </div>
@@ -716,7 +994,7 @@ export default function AdminLiveFormsClient() {
                         required
                         value={formOrg}
                         onChange={(e) => setFormOrg(e.target.value)}
-                        placeholder="e.g. Staff Selection Commission"
+                        placeholder="e.g. Railway Recruitment Boards"
                         className="w-full p-2.5 rounded-xl border border-slate-200"
                       />
                     </div>
@@ -742,7 +1020,7 @@ export default function AdminLiveFormsClient() {
                         type="text"
                         value={formVacancies}
                         onChange={(e) => setFormVacancies(e.target.value)}
-                        placeholder="e.g. 14,582 Posts"
+                        placeholder="e.g. 7,951 Posts"
                         className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
                       />
                     </div>
@@ -753,7 +1031,7 @@ export default function AdminLiveFormsClient() {
                         type="text"
                         value={formExamDate}
                         onChange={(e) => setFormExamDate(e.target.value)}
-                        placeholder="e.g. Dec 2026"
+                        placeholder="e.g. Dec 2026 (CBT 1)"
                         className="w-full p-2.5 rounded-xl border border-slate-200"
                       />
                     </div>
@@ -791,7 +1069,7 @@ export default function AdminLiveFormsClient() {
                       required
                       value={formEligibility}
                       onChange={(e) => setFormEligibility(e.target.value)}
-                      placeholder="e.g. Graduation in any stream"
+                      placeholder="e.g. Diploma / Degree in Engineering"
                       className="w-full p-2.5 rounded-xl border border-slate-200"
                     />
                   </div>
@@ -835,7 +1113,7 @@ export default function AdminLiveFormsClient() {
                         rows={2}
                         value={formSelectionProcess}
                         onChange={(e) => setFormSelectionProcess(e.target.value)}
-                        placeholder="e.g. Tier-1 CBT, Tier-2 CBT, Document Verification"
+                        placeholder="e.g. 1st Stage CBT, 2nd Stage CBT, Document Verification & Medical"
                         className="w-full p-2.5 rounded-xl border border-slate-200"
                       />
                     </div>
@@ -845,7 +1123,7 @@ export default function AdminLiveFormsClient() {
                         rows={2}
                         value={formExamPattern}
                         onChange={(e) => setFormExamPattern(e.target.value)}
-                        placeholder="e.g. 100 MCQs (200 Marks) in 60 Minutes"
+                        placeholder="e.g. CBT 1: 100 MCQs (100 Marks) in 90 Minutes"
                         className="w-full p-2.5 rounded-xl border border-slate-200"
                       />
                     </div>
@@ -878,7 +1156,459 @@ export default function AdminLiveFormsClient() {
                 </div>
               )}
 
-              {/* TAB 2: DOCUMENTS CENTER */}
+              {/* TAB 2: PREVIOUS YEAR CUTOFF TRENDS */}
+              {modalTab === 'cutoffs' && (
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                      <h4 className="font-bold text-slate-900 flex items-center space-x-1.5">
+                        <TrendingUp className="w-4 h-4 text-indigo-600" />
+                        <span>Previous Year Cutoff Datasets Manager</span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Create structured historical datasets with multi-dimensional filters (Stage, Discipline, Zone) and category scores.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddCutoffDataset}
+                      className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl flex items-center space-x-1 text-xs self-start sm:self-auto"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Dataset</span>
+                    </button>
+                  </div>
+
+                  {formCutoffDatasets.length === 0 ? (
+                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
+                      <TrendingUp className="w-8 h-8 text-slate-400 mx-auto" />
+                      <p className="text-slate-700 font-bold">No Cutoff Datasets Attached</p>
+                      <p className="text-slate-500 text-[11px] max-w-sm mx-auto">
+                        Add a dataset (e.g. CBT 1 or Tier 1 Cutoff) to enable interactive charts and historical comparison tables on the public page.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleAddCutoffDataset}
+                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs"
+                      >
+                        + Create First Dataset
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {/* Dataset Tabs */}
+                      <div className="flex items-center space-x-2 border-b border-slate-200 pb-2 overflow-x-auto">
+                        {formCutoffDatasets.map((ds, idx) => (
+                          <div
+                            key={ds.id || idx}
+                            className={`flex items-center space-x-1 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                              activeDatasetIndex === idx
+                                ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
+                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                            }`}
+                            onClick={() => setActiveDatasetIndex(idx)}
+                          >
+                            <span>{ds.title || ds.stage || `Dataset #${idx + 1}`}</span>
+                            <span className="text-[10px] bg-indigo-200/60 text-indigo-800 px-1.5 py-0.2 rounded-full">
+                              {ds.records?.length || 0}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveDataset(idx);
+                              }}
+                              className="p-0.5 text-slate-400 hover:text-rose-600 ml-1"
+                              title="Delete dataset"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Active Dataset Editor */}
+                      {activeDataset && (
+                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                          
+                          {/* Dataset Configuration */}
+                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <div className="sm:col-span-2">
+                              <label className="font-bold text-slate-700 block mb-0.5">Dataset Title *</label>
+                              <input
+                                type="text"
+                                value={activeDataset.title}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'title', e.target.value)}
+                                placeholder="e.g. RRB JE CBT 1 Cutoff Marks"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="font-bold text-slate-700 block mb-0.5">Stage *</label>
+                              <input
+                                type="text"
+                                value={activeDataset.stage}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'stage', e.target.value)}
+                                placeholder="e.g. CBT 1 / Prelims / Tier 1"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="font-bold text-slate-700 block mb-0.5">Max Marks</label>
+                              <input
+                                type="number"
+                                value={activeDataset.max_marks || ''}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'max_marks', e.target.value ? parseFloat(e.target.value) : undefined)}
+                                placeholder="e.g. 100"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                              <label className="font-bold text-slate-700 block mb-0.5">Cutoff Score Type</label>
+                              <select
+                                value={activeDataset.cutoff_type || 'Normalized Marks'}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'cutoff_type', e.target.value)}
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-medium"
+                              >
+                                <option value="Normalized Marks">Normalized Marks</option>
+                                <option value="Raw Score">Raw Score</option>
+                                <option value="Percentile">Percentile</option>
+                                <option value="Closing Rank">Closing Rank</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="font-bold text-slate-700 block mb-0.5">Source Name</label>
+                              <input
+                                type="text"
+                                value={activeDataset.source_name || ''}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'source_name', e.target.value)}
+                                placeholder="e.g. Official RRB Gazette"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="font-bold text-slate-700 block mb-0.5">Source URL</label>
+                              <input
+                                type="url"
+                                value={activeDataset.source_url || ''}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'source_url', e.target.value)}
+                                placeholder="https://..."
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80">
+                            <div className="flex items-center space-x-4">
+                              <label className="flex items-center space-x-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={activeDataset.is_verified ?? true}
+                                  onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'is_verified', e.target.checked)}
+                                  className="rounded text-emerald-600"
+                                />
+                                <span className="font-bold text-slate-700 text-xs">Official Verified Source</span>
+                              </label>
+
+                              <label className="flex items-center space-x-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={activeDataset.is_enabled ?? true}
+                                  onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'is_enabled', e.target.checked)}
+                                  className="rounded text-indigo-600"
+                                />
+                                <span className="font-bold text-slate-700 text-xs">Enable Public Display</span>
+                              </label>
+                            </div>
+
+                            <div className="flex items-center space-x-2">
+                              <span className="text-[11px] text-slate-500 font-semibold">Verification Date:</span>
+                              <input
+                                type="date"
+                                value={activeDataset.verified_date || ''}
+                                onChange={(e) => handleUpdateDataset(activeDatasetIndex, 'verified_date', e.target.value)}
+                                className="p-1 bg-white rounded-lg border border-slate-200 text-xs"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Quick Year Matrix Entry */}
+                          <div className="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2.5">
+                            <span className="font-bold text-indigo-950 text-xs flex items-center space-x-1.5">
+                              <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Quick Add Yearly Category Cutoff Row</span>
+                            </span>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                              <div>
+                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
+                                <input
+                                  type="number"
+                                  value={matrixYear}
+                                  onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
+                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200 font-black text-slate-900"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
+                                <input
+                                  type="text"
+                                  value={matrixDiscipline}
+                                  onChange={(e) => setMatrixDiscipline(e.target.value)}
+                                  placeholder="e.g. Civil"
+                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
+                                <input
+                                  type="text"
+                                  value={matrixZone}
+                                  onChange={(e) => setMatrixZone(e.target.value)}
+                                  placeholder="e.g. Chandigarh"
+                                  className="w-full p-1.5 bg-white rounded-lg border border-slate-200"
+                                />
+                              </div>
+
+                              {STANDARD_CATEGORIES.map((cat) => (
+                                <div key={cat}>
+                                  <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    value={matrixScores[cat] || ''}
+                                    onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
+                                    placeholder="Score"
+                                    className="w-full p-1.5 bg-white rounded-lg border border-slate-200 font-bold"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleAddMatrixRecord(activeDatasetIndex)}
+                              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Add Year Data Row</span>
+                            </button>
+                          </div>
+
+                          {/* Existing Records Table */}
+                          <div className="space-y-2">
+                            <span className="font-bold text-slate-800 text-xs block">
+                              Recorded Cutoff Values ({activeDataset.records?.length || 0} Entries)
+                            </span>
+
+                            {(!activeDataset.records || activeDataset.records.length === 0) ? (
+                              <div className="p-4 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">
+                                No records added yet for this dataset. Use the quick entry row above.
+                              </div>
+                            ) : (
+                              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-56 overflow-y-auto">
+                                <table className="w-full text-left text-[11px] border-collapse">
+                                  <thead className="bg-slate-100 sticky top-0 font-bold text-slate-700">
+                                    <tr>
+                                      <th className="p-2">Year</th>
+                                      <th className="p-2">Stage</th>
+                                      <th className="p-2">Discipline</th>
+                                      <th className="p-2">Zone</th>
+                                      <th className="p-2">Category</th>
+                                      <th className="p-2">Cutoff Score</th>
+                                      <th className="p-2 text-right">Action</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {activeDataset.records.map((rec, rIdx) => (
+                                      <tr key={rIdx} className="hover:bg-slate-50">
+                                        <td className="p-2 font-bold text-slate-900">{rec.year}</td>
+                                        <td className="p-2 text-slate-600">{rec.stage || activeDataset.stage}</td>
+                                        <td className="p-2 text-slate-600">{rec.discipline || '—'}</td>
+                                        <td className="p-2 text-slate-600">{rec.zone || rec.region || '—'}</td>
+                                        <td className="p-2 font-extrabold text-indigo-700">{rec.category}</td>
+                                        <td className="p-2 font-black text-slate-900">{rec.cutoff_value}</td>
+                                        <td className="p-2 text-right">
+                                          <button
+                                            type="button"
+                                            onClick={() => handleRemoveCutoffRecord(activeDatasetIndex, rIdx)}
+                                            className="p-1 text-slate-400 hover:text-rose-600"
+                                            title="Delete record"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </div>
+
+                        </div>
+                      )}
+
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: TAIYARIBOOK COMPLETE EXAM GUIDE */}
+              {modalTab === 'guide' && (
+                <div className="space-y-4">
+                  <div className="border-b border-slate-100 pb-3">
+                    <h4 className="font-bold text-slate-900 flex items-center space-x-1.5">
+                      <BookOpen className="w-4 h-4 text-indigo-600" />
+                      <span>TaiyariBook Complete Exam Guide PDF</span>
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Attach a curated TaiyariBook preparation guide covering eligibility, syllabus, exam pattern, cutoff trends, and roadmap.
+                    </p>
+                  </div>
+
+                  {!formExamGuide ? (
+                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                        <Upload className="w-6 h-6" />
+                      </div>
+                      <div className="space-y-1 max-w-sm mx-auto">
+                        <p className="text-slate-800 font-bold text-xs">Upload Complete Exam Guide PDF</p>
+                        <p className="text-slate-500 text-[11px]">
+                          Select a PDF file (max 25MB) to attach to this recruitment.
+                        </p>
+                      </div>
+
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        ref={guideFileInputRef}
+                        onChange={handleUploadGuideFile}
+                        className="hidden"
+                      />
+
+                      <button
+                        type="button"
+                        disabled={isUploadingGuide}
+                        onClick={() => guideFileInputRef.current?.click()}
+                        className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow-md shadow-indigo-600/20 inline-flex items-center space-x-1.5"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>{isUploadingGuide ? 'Uploading PDF to Storage...' : 'Select & Upload PDF'}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-indigo-600 text-white">
+                            Attached Guide
+                          </span>
+                          <span className="text-xs text-indigo-900 font-bold">{formExamGuide.file_size}</span>
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="file"
+                            accept="application/pdf"
+                            ref={guideFileInputRef}
+                            onChange={handleUploadGuideFile}
+                            className="hidden"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => guideFileInputRef.current?.click()}
+                            disabled={isUploadingGuide}
+                            className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 font-bold rounded-xl border border-indigo-200 text-xs"
+                          >
+                            {isUploadingGuide ? 'Replacing...' : 'Replace PDF'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleDeleteGuide}
+                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="font-bold text-slate-700 block mb-0.5">Guide Title *</label>
+                          <input
+                            type="text"
+                            value={formExamGuide.title}
+                            onChange={(e) => setFormExamGuide({ ...formExamGuide, title: e.target.value })}
+                            className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-0.5">Version</label>
+                          <input
+                            type="text"
+                            value={formExamGuide.version || 'v1.0'}
+                            onChange={(e) => setFormExamGuide({ ...formExamGuide, version: e.target.value })}
+                            className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-0.5">Guide Description</label>
+                        <textarea
+                          rows={2}
+                          value={formExamGuide.description || ''}
+                          onChange={(e) => setFormExamGuide({ ...formExamGuide, description: e.target.value })}
+                          placeholder="Summary of syllabus, selection criteria, cutoff trends, and roadmap..."
+                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-indigo-100 text-xs">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-semibold text-slate-600">Storage URL:</span>
+                          <a
+                            href={formExamGuide.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-600 hover:underline font-bold inline-flex items-center space-x-1 truncate max-w-xs"
+                          >
+                            <span>Preview Uploaded File</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+
+                        <label className="flex items-center space-x-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={formExamGuide.is_published}
+                            onChange={(e) => setFormExamGuide({ ...formExamGuide, is_published: e.target.checked })}
+                            className="rounded text-indigo-600"
+                          />
+                          <span className="font-bold text-slate-700">Published & Visible to Public</span>
+                        </label>
+                      </div>
+
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 4: OFFICIAL DOCUMENTS CENTER */}
               {modalTab === 'documents' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -899,7 +1629,7 @@ export default function AdminLiveFormsClient() {
                   {formDocuments.length === 0 ? (
                     <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
                       <FileText className="w-8 h-8 text-slate-400 mx-auto" />
-                      <p className="text-slate-600 font-medium">No documents attached yet.</p>
+                      <p className="text-slate-600 font-medium">No official documents attached yet.</p>
                       <button
                         type="button"
                         onClick={handleAddDocument}
@@ -913,7 +1643,7 @@ export default function AdminLiveFormsClient() {
                       {formDocuments.map((doc, idx) => (
                         <div key={doc.id || idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="font-black text-slate-800 text-xs">Document #{idx + 1}</span>
+                            <span className="font-black text-slate-800 text-xs">Official Document #{idx + 1}</span>
                             <div className="flex items-center space-x-1">
                               <button
                                 type="button"
@@ -951,7 +1681,7 @@ export default function AdminLiveFormsClient() {
                                 type="text"
                                 value={doc.title}
                                 onChange={(e) => handleUpdateDocument(idx, 'title', e.target.value)}
-                                placeholder="e.g. SSC CGL 2026 Official Notification"
+                                placeholder="e.g. RRB JE 2026 Official Notification"
                                 className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
                               />
                             </div>
@@ -1032,7 +1762,7 @@ export default function AdminLiveFormsClient() {
                 </div>
               )}
 
-              {/* TAB 3: RESULTS & LIFECYCLE UPDATES */}
+              {/* TAB 5: RESULTS & LIFECYCLE UPDATES */}
               {modalTab === 'updates' && (
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1181,7 +1911,7 @@ export default function AdminLiveFormsClient() {
                 </div>
               )}
 
-              {/* TAB 4: PREPARATION QUIZ */}
+              {/* TAB 6: PREPARATION QUIZ */}
               {modalTab === 'quiz' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -1249,7 +1979,7 @@ export default function AdminLiveFormsClient() {
                           type="text"
                           value={formQuiz.exam_slug || ''}
                           onChange={(e) => setFormQuiz({ ...formQuiz, exam_slug: e.target.value })}
-                          placeholder="e.g. ssc, upsc, neet"
+                          placeholder="e.g. ssc, upsc, railways"
                           className="w-full p-2.5 bg-white rounded-xl border border-slate-200 font-semibold"
                         />
                       </div>

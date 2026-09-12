@@ -573,6 +573,52 @@ export interface LiveFormQuizConfig {
   exam_slug?: string;
 }
 
+export interface LiveFormCutoffRecord {
+  year: number;
+  category: string;
+  cutoff_value: number;
+  stage?: string;
+  discipline?: string;
+  post?: string;
+  zone?: string;
+  region?: string;
+  paper?: string;
+  max_marks?: number;
+  cutoff_type?: string;
+  candidates_qualified?: number;
+  notes?: string;
+}
+
+export interface LiveFormCutoffDataset {
+  id: string;
+  title: string;
+  stage: string;
+  max_marks?: number;
+  cutoff_type?: 'Normalized Marks' | 'Raw Score' | 'Percentile' | 'Rank' | string;
+  available_disciplines?: string[];
+  available_zones?: string[];
+  available_categories?: string[];
+  records: LiveFormCutoffRecord[];
+  source_name?: string;
+  source_url?: string;
+  source_document_url?: string;
+  is_verified?: boolean;
+  verified_date?: string;
+  notes?: string;
+  is_enabled: boolean;
+}
+
+export interface LiveFormExamGuide {
+  title: string;
+  description?: string;
+  file_url: string;
+  file_storage_path?: string;
+  file_size?: string;
+  updated_date?: string;
+  version?: string;
+  is_published: boolean;
+}
+
 export interface LiveForm {
   id: string;
   title: string;
@@ -605,6 +651,8 @@ export interface LiveForm {
   documents?: LiveFormDocument[];
   updates?: LiveFormUpdateItem[];
   quiz?: LiveFormQuizConfig | null;
+  cutoff_datasets?: LiveFormCutoffDataset[];
+  exam_guide?: LiveFormExamGuide | null;
   notification_file?: string | null;
   notification_url?: string | null;
   official_website?: string | null;
