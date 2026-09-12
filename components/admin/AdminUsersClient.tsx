@@ -20,11 +20,13 @@ import {
   UserCheck
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Exam } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
+import { resolveTargetExamDisplayNames } from '@/lib/utils/personalization';
 
 export function AdminUsersClient() {
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [exams, setExams] = useState<Exam[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,6 +37,16 @@ export function AdminUsersClient() {
 
   // Selected Profile for Detail Drawer
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    // Load taxonomy once for clean exam name resolution and filtering
+    supabase
+      .from('exams')
+      .select('id, name, slug, short_code')
+      .then(({ data }) => {
+        if (data) setExams(data as any);
+      });
+  }, []);
 
   useEffect(() => {
     loadUsers();
@@ -196,11 +208,15 @@ export function AdminUsersClient() {
                     <td className="py-3 px-3">
                       <div className="flex flex-wrap gap-1 max-w-xs">
                         {u.target_exams && u.target_exams.length > 0 ? (
-                          u.target_exams.map((ex) => (
-                            <span key={ex} className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-extrabold">
-                              {ex}
-                            </span>
-                          ))
+                          resolveTargetExamDisplayNames(u.target_exams, exams).length > 0 ? (
+                            resolveTargetExamDisplayNames(u.target_exams, exams).map((ex) => (
+                              <span key={ex} className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-extrabold">
+                                {ex}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">Unresolved</span>
+                          )
                         ) : (
                           <span className="text-slate-400 text-[11px]">None selected</span>
                         )}
@@ -331,11 +347,15 @@ export function AdminUsersClient() {
                 <div className="text-[10px] font-black uppercase text-slate-400">Target Examinations</div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {selectedUser.target_exams && selectedUser.target_exams.length > 0 ? (
-                    selectedUser.target_exams.map((ex) => (
-                      <span key={ex} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-xs font-bold">
-                        {ex}
-                      </span>
-                    ))
+                    resolveTargetExamDisplayNames(selectedUser.target_exams, exams).length > 0 ? (
+                      resolveTargetExamDisplayNames(selectedUser.target_exams, exams).map((ex) => (
+                        <span key={ex} className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-xs font-bold">
+                          {ex}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-slate-400">No resolved exams.</span>
+                    )
                   ) : (
                     <span className="text-slate-400">No exams selected.</span>
                   )}

@@ -8,6 +8,8 @@ import {
   resolveCanonicalTargetExam,
   resolveTargetExams,
   formatTargetExamsLabel,
+  resolveExamDisplayName,
+  resolveTargetExamDisplayNames,
 } from '../personalization.ts';
 import type { Exam, MockTest } from '../../types';
 
@@ -201,4 +203,56 @@ test('10. Mock-test joined relation test.exam.name remains unaffected', () => {
 
   assert.equal(mockTestItem.exam?.name, 'SSC CGL');
   assert.equal(mockTestItem.exam?.slug, 'ssc-cgl');
+});
+
+test('11. resolveExamDisplayName resolves UUIDs, slugs, names and safely rejects unknown UUIDs', () => {
+  // Valid UUID
+  assert.equal(resolveExamDisplayName('22222222-2222-2222-2222-222222222201', MOCK_EXAM_TAXONOMY), 'SSC CGL');
+  // Valid slug
+  assert.equal(resolveExamDisplayName('ssc-chsl', MOCK_EXAM_TAXONOMY), 'SSC CHSL');
+  // Valid name
+  assert.equal(resolveExamDisplayName('NEET UG 2026', MOCK_EXAM_TAXONOMY), 'NEET UG 2026');
+  // Valid short code
+  assert.equal(resolveExamDisplayName('UPSC CSE', MOCK_EXAM_TAXONOMY), 'UPSC Civil Services (CSE) 2026');
+  // Custom non-UUID name
+  assert.equal(resolveExamDisplayName('GATE', MOCK_EXAM_TAXONOMY), 'GATE');
+  // Unknown UUID -> returns fallback
+  assert.equal(resolveExamDisplayName('99999999-9999-9999-9999-999999999999', MOCK_EXAM_TAXONOMY, 'Select an exam'), 'Select an exam');
+  // Empty / null -> returns fallback
+  assert.equal(resolveExamDisplayName(null, MOCK_EXAM_TAXONOMY, 'Select an exam'), 'Select an exam');
+  assert.equal(resolveExamDisplayName('', MOCK_EXAM_TAXONOMY, 'Select an exam'), 'Select an exam');
+});
+
+test('12. resolveTargetExamDisplayNames resolves arrays with UUIDs, slugs, custom names and deduplicates', () => {
+  const input = [
+    '22222222-2222-2222-2222-222222222201', // SSC CGL UUID
+    'ssc-chsl',                             // SSC CHSL slug
+    'GATE',                                 // Custom name
+    '88888888-8888-8888-8888-888888888888', // Unknown UUID (must be omitted)
+    'SSC CGL',                              // Duplicate of SSC CGL
+  ];
+
+  const resolved = resolveTargetExamDisplayNames(input, MOCK_EXAM_TAXONOMY);
+  assert.deepEqual(resolved, ['SSC CGL', 'SSC CHSL', 'GATE']);
+});
+
+test('13. resolveTargetExamDisplayNames handles null, empty, or all-unknown inputs gracefully', () => {
+  assert.deepEqual(resolveTargetExamDisplayNames([], MOCK_EXAM_TAXONOMY), []);
+  assert.deepEqual(resolveTargetExamDisplayNames(null, MOCK_EXAM_TAXONOMY), []);
+  assert.deepEqual(resolveTargetExamDisplayNames(['99999999-9999-9999-9999-999999999999'], MOCK_EXAM_TAXONOMY), []);
+});
+
+test('14. formatTargetExamsLabel formats multi-exam badge text correctly and avoids UUID leakage', () => {
+  // 1 exam
+  assert.equal(formatTargetExamsLabel(['22222222-2222-2222-2222-222222222201'], MOCK_EXAM_TAXONOMY), 'SSC CGL');
+  // 2 exams
+  assert.equal(
+    formatTargetExamsLabel(['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222202'], MOCK_EXAM_TAXONOMY),
+    'SSC CGL & SSC CHSL'
+  );
+  // 3 exams
+  assert.equal(
+    formatTargetExamsLabel(['22222222-2222-2222-2222-222222222201', '22222222-2222-2222-2222-222222222202', 'GATE'], MOCK_EXAM_TAXONOMY),
+    'SSC CGL, SSC CHSL +1 more'
+  );
 });

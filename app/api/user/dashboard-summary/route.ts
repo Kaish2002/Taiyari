@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { UserDashboardSummary } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
-import { normalizeExamToken, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
+import { normalizeExamToken, resolveCanonicalTargetExam, resolveExamDisplayName } from '@/lib/utils/personalization';
 
 export const dynamic = 'force-dynamic';
 
@@ -223,7 +223,7 @@ export async function GET() {
       if (isNotExpired) {
         const mockTest = inProgress.mock_test as any;
         const testTitle = mockTest?.title || 'Full-Length CBT Simulation';
-        const examName = mockTest?.exam?.name || targetExamName;
+        const examName = resolveExamDisplayName(mockTest?.exam?.name, allExams as any, targetExamName);
 
         const { data: attemptAnswers } = await supabase
           .from('question_attempts')

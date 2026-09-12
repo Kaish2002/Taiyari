@@ -209,6 +209,78 @@ export function rankContentByPreferences<T extends { id?: string }>(
 }
 
 /**
+ * Resolves a single exam identifier (UUID, slug, or name) to a clean, human-readable display name.
+ * Strictly guarantees that raw UUIDs are never returned to the UI or API consumers.
+ */
+export function resolveExamDisplayName(
+  identifier: string | null | undefined,
+  allExams?: Exam[],
+  fallback: string = 'Select an exam'
+): string {
+  if (!identifier || !identifier.trim()) return fallback;
+  const cleanId = identifier.trim();
+
+  if (allExams && allExams.length > 0) {
+    const exam = resolveExam(cleanId, allExams);
+    if (exam && exam.name && !isUuid(exam.name)) {
+      return sanitizeExamDisplayName(exam.name, fallback);
+    }
+  }
+
+  // If identifier is a UUID and could not be resolved against allExams, return fallback (NEVER raw UUID)
+  if (isUuid(cleanId)) {
+    return fallback;
+  }
+
+  return sanitizeExamDisplayName(cleanId, fallback);
+}
+
+/**
+ * Resolves an array of exam identifiers (UUIDs, slugs, or custom names) into clean, human-readable display names.
+ * Filters out unresolvable UUIDs and deduplicates names while preserving order.
+ */
+export function resolveTargetExamDisplayNames(
+  targetExamIds: string[] | null | undefined,
+  allExams?: Exam[]
+): string[] {
+  if (!targetExamIds || !Array.isArray(targetExamIds) || targetExamIds.length === 0) {
+    return [];
+  }
+
+  const names: string[] = [];
+  const seen = new Set<string>();
+
+  for (const rawId of targetExamIds) {
+    if (!rawId || !rawId.trim()) continue;
+    const cleanId = rawId.trim();
+
+    let resolvedName: string | null = null;
+    if (allExams && allExams.length > 0) {
+      const exam = resolveExam(cleanId, allExams);
+      if (exam && exam.name && !isUuid(exam.name)) {
+        resolvedName = exam.name.trim();
+      }
+    }
+
+    if (!resolvedName) {
+      // If it is a UUID and wasn't found, do NOT include it
+      if (isUuid(cleanId)) {
+        continue;
+      }
+      resolvedName = cleanId;
+    }
+
+    const lowerKey = resolvedName.toLowerCase();
+    if (!seen.has(lowerKey)) {
+      seen.add(lowerKey);
+      names.push(resolvedName);
+    }
+  }
+
+  return names;
+}
+
+/**
  * Formats a list of target exams into human-readable text for UI badges and greetings.
  * Automatically resolves UUIDs to real exam names if allExams is provided or if names are already resolved.
  */
@@ -216,26 +288,7 @@ export function formatTargetExamsLabel(
   targetExams: string[] | null | undefined,
   allExams?: Exam[]
 ): string {
-  if (!targetExams || targetExams.length === 0) {
-    return 'All Competitive Exams';
-  }
-
-  const names: string[] = [];
-  targetExams.forEach((t) => {
-    if (!t || !t.trim()) return;
-    const cleanT = t.trim();
-    if (allExams && allExams.length > 0) {
-      const resolved = resolveExam(cleanT, allExams);
-      if (resolved && !isUuid(resolved.name)) {
-        names.push(resolved.name);
-        return;
-      }
-    }
-    // If it is a UUID and wasn't resolved, NEVER display raw UUID
-    if (!isUuid(cleanT)) {
-      names.push(cleanT);
-    }
-  });
+  const names = resolveTargetExamDisplayNames(targetExams, allExams);
 
   if (names.length === 0) {
     return 'All Competitive Exams';
