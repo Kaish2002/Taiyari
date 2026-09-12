@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { UserDashboardSummary } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
-import { normalizeExamToken } from '@/lib/utils/personalization';
+import { normalizeExamToken, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,30 +118,16 @@ export async function GET() {
       ? profile.name.trim().split(' ')[0]
       : (user.user_metadata?.full_name ? user.user_metadata.full_name.trim().split(' ')[0] : 'Aspirant');
 
-    // Target Exam Resolution
-    let targetExamName = 'SSC CGL';
-    let targetExamSlug = 'ssc-cgl';
+    // Target Exam Resolution via Canonical Resolver
+    let targetExamName = 'Select an exam';
+    let targetExamSlug = '';
     let hasTargetExam = false;
 
-    if (profile?.target_exams && profile.target_exams.length > 0) {
-      const primaryTargetStr = profile.target_exams[0];
-      const matchedExam = allExams.find(
-        (e) =>
-          e.id === primaryTargetStr ||
-          e.slug === primaryTargetStr ||
-          e.name.toLowerCase() === primaryTargetStr.toLowerCase() ||
-          (e.short_code && e.short_code.toLowerCase() === primaryTargetStr.toLowerCase())
-      );
-
-      if (matchedExam) {
-        targetExamName = matchedExam.name;
-        targetExamSlug = matchedExam.slug;
-        hasTargetExam = true;
-      } else if (primaryTargetStr.trim()) {
-        targetExamName = primaryTargetStr;
-        targetExamSlug = primaryTargetStr.toLowerCase().replace(/[^a-z0-9]/g, '-');
-        hasTargetExam = true;
-      }
+    const canonicalTarget = resolveCanonicalTargetExam(profile?.target_exams, allExams as any);
+    if (canonicalTarget) {
+      targetExamName = canonicalTarget.canonicalName;
+      targetExamSlug = canonicalTarget.canonicalSlug;
+      hasTargetExam = true;
     }
 
     // 4. Questions Solved & Overall Accuracy Calculations

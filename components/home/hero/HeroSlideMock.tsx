@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Target, Sparkles, GraduationCap, Play, BookOpen } from 'lucide-react';
 import { HeroSlideMockProps } from './types';
+import { sanitizeExamDisplayName } from '@/lib/utils/personalization';
 
 /**
  * Slide 1: Production Competitive Exam / CBT Mock Test Hero
@@ -19,6 +20,7 @@ export function HeroSlideMock({
   setIsProfileModalOpen,
   cmsSlide,
 }: HeroSlideMockProps) {
+  const safeTargetExamName = sanitizeExamDisplayName(targetExamName, 'SSC CGL');
   const hasCmsTitle = Boolean(cmsSlide?.title);
 
   const primaryCtaUrl = cmsSlide?.ctaPrimaryUrl
@@ -30,7 +32,7 @@ export function HeroSlideMock({
   const primaryCtaLabel = cmsSlide?.ctaPrimaryLabel
     ? cmsSlide.ctaPrimaryLabel
     : isPersonalizedMode
-    ? `Start ${targetExamName} Practice`
+    ? `Start ${safeTargetExamName} Practice`
     : 'Start PYQ Practice';
 
   const secondaryCtaUrl = cmsSlide?.ctaSecondaryUrl
@@ -42,7 +44,7 @@ export function HeroSlideMock({
   const secondaryCtaLabel = cmsSlide?.ctaSecondaryLabel
     ? cmsSlide.ctaSecondaryLabel
     : isPersonalizedMode
-    ? `View ${targetExamName} Hub`
+    ? `View ${safeTargetExamName} Hub`
     : 'Explore Exams Hub';
 
   return (
@@ -56,7 +58,7 @@ export function HeroSlideMock({
           <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-brand-500/15 border border-brand-400/30 text-brand-300 text-[11px] font-bold tracking-wide backdrop-blur-md">
             <Target className="w-3 h-3 text-amber-400 shrink-0" />
             <span className="truncate max-w-[180px]">
-              TARGET: <strong className="text-white font-extrabold">{targetExamName}</strong>
+              TARGET: <strong className="text-white font-extrabold">{safeTargetExamName}</strong>
             </span>
             <button
               onClick={() => setIsProfileModalOpen(true)}
@@ -84,7 +86,7 @@ export function HeroSlideMock({
                 </span>
               ) : isPersonalizedMode ? (
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-200 to-amber-300">
-                  for {targetExamName}
+                  for {safeTargetExamName}
                 </span>
               ) : null}
             </>
@@ -92,7 +94,7 @@ export function HeroSlideMock({
             <>
               Master{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-200 to-amber-300">
-                {isPersonalizedMode ? targetExamName : 'Competitive Exams'}
+                {isPersonalizedMode ? safeTargetExamName : 'Competitive Exams'}
               </span>{' '}
               with Verified PYQs
             </>
@@ -104,7 +106,7 @@ export function HeroSlideMock({
           {cmsSlide?.description
             ? cmsSlide.description
             : isPersonalizedMode
-            ? `Official shift PYQs, realistic CBT mock tests, and instant analytics for ${targetExamName}.`
+            ? `Official shift PYQs, realistic CBT mock tests, and instant analytics for ${safeTargetExamName}.`
             : 'Official shift PYQs, realistic CBT mock tests, and instant analytics in one place.'}
         </p>
 
@@ -150,7 +152,7 @@ export function HeroSlideMock({
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-500/15 border border-brand-400/30 text-brand-300 text-xs font-bold tracking-wider backdrop-blur-md">
               <Target className="w-4 h-4 text-amber-400" />
               <span>
-                TARGET EXAM: <strong className="text-white font-extrabold">{targetExamName}</strong>
+                TARGET EXAM: <strong className="text-white font-extrabold">{safeTargetExamName}</strong>
               </span>
               <button
                 onClick={() => setIsProfileModalOpen(true)}
@@ -177,7 +179,7 @@ export function HeroSlideMock({
                   </span>
                 ) : isPersonalizedMode ? (
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-200 to-amber-300">
-                    for {targetExamName}
+                    for {safeTargetExamName}
                   </span>
                 ) : null}
               </>
@@ -185,7 +187,7 @@ export function HeroSlideMock({
               <>
                 Your Complete Destination for{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-indigo-200 to-amber-300">
-                  {isPersonalizedMode ? targetExamName : 'Competitive Exam'}
+                  {isPersonalizedMode ? safeTargetExamName : 'Competitive Exam'}
                 </span>{' '}
                 Preparation
               </>

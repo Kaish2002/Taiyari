@@ -1,7 +1,7 @@
 /**
  * TaiyariBook Data-Driven Personalization & Demographic Engine
  */
-import { Exam } from '@/lib/types';
+import type { Exam } from '../types';
 
 /**
  * Calculates real-time integer age from a Date of Birth string (YYYY-MM-DD) or Date object.
@@ -24,6 +24,28 @@ export function calculateAge(dob: string | Date | null | undefined): number | nu
 }
 
 /**
+ * Checks whether a given string is a valid UUID pattern.
+ */
+export function isUuid(token: string | null | undefined): boolean {
+  if (!token) return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token.trim());
+}
+
+/**
+ * Sanitizes an exam display name, guaranteeing that a raw UUID or empty string
+ * is never returned to the UI as a human-readable name.
+ */
+export function sanitizeExamDisplayName(
+  displayName: string | null | undefined,
+  fallback: string = 'Select an exam'
+): string {
+  if (!displayName || !displayName.trim()) return fallback;
+  const trimmed = displayName.trim();
+  if (isUuid(trimmed)) return fallback;
+  return trimmed;
+}
+
+/**
  * Normalizes an exam identifier or title into comparable alphanumeric tokens.
  */
 export function normalizeExamToken(token: string | null | undefined): string {
@@ -39,15 +61,16 @@ export function resolveExam(
   allExams: Exam[]
 ): Exam | null {
   if (!identifier || !allExams || allExams.length === 0) return null;
-  const cleanId = identifier.trim().toLowerCase();
+  const cleanId = identifier.trim();
+  const lowerId = cleanId.toLowerCase();
   
   return (
     allExams.find(
       (e) =>
-        e.id === identifier ||
-        e.slug.toLowerCase() === cleanId ||
-        e.name.toLowerCase() === cleanId ||
-        (e.short_code && e.short_code.toLowerCase() === cleanId)
+        e.id === cleanId ||
+        e.slug.toLowerCase() === lowerId ||
+        e.name.toLowerCase() === lowerId ||
+        (e.short_code && e.short_code.toLowerCase() === lowerId)
     ) || null
   );
 }
@@ -67,22 +90,22 @@ export function resolveTargetExams(
   const seenIds = new Set<string>();
 
   targetExamIds.forEach((target) => {
-    if (!target) return;
-    const exam = allExams && allExams.length > 0 ? resolveExam(target, allExams) : null;
-    if (exam && !seenIds.has(exam.id)) {
+    if (!target || !target.trim()) return;
+    const cleanTarget = target.trim();
+    const exam = allExams && allExams.length > 0 ? resolveExam(cleanTarget, allExams) : null;
+    if (exam && !seenIds.has(exam.id) && !isUuid(exam.name)) {
       seenIds.add(exam.id);
       resolved.push(exam);
     } else if (!exam) {
       // If it's a custom string (e.g. "GATE", "CAT", "DSSSB") and not a raw UUID, construct a lightweight Exam
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target);
-      if (!isUuid && target.trim() && !seenIds.has(target)) {
-        seenIds.add(target);
+      if (!isUuid(cleanTarget) && !seenIds.has(cleanTarget)) {
+        seenIds.add(cleanTarget);
         resolved.push({
-          id: target,
-          name: target,
-          slug: target.toLowerCase().replace(/[^a-z0-9]/g, '-'),
+          id: cleanTarget,
+          name: cleanTarget,
+          slug: cleanTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
           category_id: 'custom',
-          description: `${target} Examination`,
+          description: `${cleanTarget} Examination`,
           syllabus: {},
           exam_pattern: {},
           eligibility: 'As per official notification',
@@ -199,18 +222,18 @@ export function formatTargetExamsLabel(
 
   const names: string[] = [];
   targetExams.forEach((t) => {
-    if (!t) return;
+    if (!t || !t.trim()) return;
+    const cleanT = t.trim();
     if (allExams && allExams.length > 0) {
-      const resolved = resolveExam(t, allExams);
-      if (resolved) {
+      const resolved = resolveExam(cleanT, allExams);
+      if (resolved && !isUuid(resolved.name)) {
         names.push(resolved.name);
         return;
       }
     }
-    // If it is a UUID and wasn't resolved, skip raw UUID display
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
-    if (!isUuid) {
-      names.push(t);
+    // If it is a UUID and wasn't resolved, NEVER display raw UUID
+    if (!isUuid(cleanT)) {
+      names.push(cleanT);
     }
   });
 
@@ -239,7 +262,7 @@ export interface CanonicalTargetExamInfo {
 
 /**
  * Resolves the primary canonical target exam for an authenticated user.
- * Returns null if the user has not selected a target exam.
+ * Returns null if the user has not selected a valid target exam or if an unresolvable UUID is provided.
  */
 export function resolveCanonicalTargetExam(
   targetExamIds: string[] | null | undefined,
@@ -249,29 +272,35 @@ export function resolveCanonicalTargetExam(
     return null;
   }
 
-  const rawFirstTarget = targetExamIds[0]?.trim();
+  // 1. First attempt: resolve any item in targetExamIds against the database taxonomy
+  if (allExams && allExams.length > 0) {
+    for (const target of targetExamIds) {
+      if (!target || !target.trim()) continue;
+      const cleanTarget = target.trim();
+      const resolved = resolveExam(cleanTarget, allExams);
+      if (resolved && !isUuid(resolved.name)) {
+        return {
+          exam: resolved,
+          canonicalName: sanitizeExamDisplayName(resolved.name, 'Select an exam'),
+          canonicalSlug: resolved.slug || '',
+          isCustom: resolved.category_id === 'custom',
+        };
+      }
+    }
+  }
+
+  // 2. Second attempt: Check first non-empty target
+  const rawFirstTarget = targetExamIds.find((t) => t && t.trim())?.trim();
   if (!rawFirstTarget) {
     return null;
   }
 
-  const resolved = resolveExam(rawFirstTarget, allExams);
-  if (resolved) {
-    return {
-      exam: resolved,
-      canonicalName: resolved.name,
-      canonicalSlug: resolved.slug,
-      isCustom: resolved.category_id === 'custom',
-    };
-  }
-
-  // If not found in database taxonomy, check if it's a known raw name
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawFirstTarget);
-  if (isUuid) {
-    // Unresolved UUID with no matching record in database
+  // 3. Strict UUID safety: Unresolved UUID with no matching record in database must NEVER be returned as a display name
+  if (isUuid(rawFirstTarget)) {
     return null;
   }
 
-  // Valid custom target exam (e.g. "UPPCS", "GATE", "CAT")
+  // 4. Valid custom target exam string (e.g. "UPPCS", "GATE", "CAT", "DSSSB")
   const slug = rawFirstTarget.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   return {
     exam: {

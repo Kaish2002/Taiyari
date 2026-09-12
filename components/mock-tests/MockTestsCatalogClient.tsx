@@ -18,6 +18,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { MockTest, Exam } from '@/lib/types';
 import { useAuth } from '@/lib/context/AuthContext';
+import { resolveCanonicalTargetExam } from '@/lib/utils/personalization';
 
 function MockTestsCatalogContent() {
   const searchParams = useSearchParams();
@@ -29,13 +30,6 @@ function MockTestsCatalogContent() {
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedExamFilter, setSelectedExamFilter] = useState<string>(() => {
     if (examParam && examParam !== 'all') return examParam;
-    if (profile?.target_exams && profile.target_exams.length > 0) {
-      const firstTarget = profile.target_exams[0].toLowerCase();
-      if (firstTarget.includes('neet')) return 'neet';
-      if (firstTarget.includes('upsc')) return 'upsc';
-      if (firstTarget.includes('ssc')) return 'ssc';
-      if (firstTarget.includes('cuet')) return 'cuet';
-    }
     return 'all';
   });
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -64,8 +58,19 @@ function MockTestsCatalogContent() {
   useEffect(() => {
     if (examParam && examParam !== 'all') {
       setSelectedExamFilter(examParam);
+      return;
     }
-  }, [examParam]);
+    if (exams.length > 0 && profile?.target_exams && profile.target_exams.length > 0) {
+      const canonicalTarget = resolveCanonicalTargetExam(profile.target_exams, exams);
+      if (canonicalTarget?.canonicalSlug) {
+        const slug = canonicalTarget.canonicalSlug.toLowerCase();
+        if (slug.includes('neet')) setSelectedExamFilter('neet');
+        else if (slug.includes('upsc')) setSelectedExamFilter('upsc');
+        else if (slug.includes('ssc')) setSelectedExamFilter('ssc');
+        else if (slug.includes('cuet')) setSelectedExamFilter('cuet');
+      }
+    }
+  }, [examParam, exams, profile?.target_exams]);
 
   const examCategories = [
     { id: 'all', label: 'All 4 Exams', icon: Layers },

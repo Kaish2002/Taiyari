@@ -25,6 +25,7 @@ import { UserProfile, LiveForm, CurrentAffairsItem, UserDashboardSummary, Exam }
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
+import { sanitizeExamDisplayName, isUuid, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
 
 interface MobilePreparationLauncherProps {
   profile: UserProfile | null;
@@ -72,8 +73,17 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
   const displayName = dashboardData?.user.displayName || (profile?.name ? profile.name.trim().split(' ')[0] : 'Aspirant');
   const greeting = dashboardData?.user.greeting || getGreeting();
   const streakCount = dashboardData ? dashboardData.streak.count : (profile?.streak_count || 0);
-  const activeExamLabel = dashboardData?.targetExam.name || targetExamName || 'SSC CGL';
-  const activeExamSlug = dashboardData?.targetExam.slug || targetExamSlug || 'ssc-cgl';
+
+  const resolvedTarget = resolveCanonicalTargetExam(profile?.target_exams, exams);
+  const rawTargetName = dashboardData?.targetExam?.hasTargetExam
+    ? dashboardData.targetExam.name
+    : resolvedTarget?.canonicalName || targetExamName;
+  const rawTargetSlug = dashboardData?.targetExam?.hasTargetExam
+    ? dashboardData.targetExam.slug
+    : resolvedTarget?.canonicalSlug || targetExamSlug;
+
+  const activeExamLabel = sanitizeExamDisplayName(rawTargetName, 'SSC CGL');
+  const activeExamSlug = isUuid(rawTargetSlug) ? (resolvedTarget?.canonicalSlug || 'ssc-cgl') : (rawTargetSlug || 'ssc-cgl');
 
   // Sourced or featured current affairs article
   const featuredArticle = currentAffairs && currentAffairs.length > 0 ? currentAffairs[0] : null;

@@ -23,6 +23,7 @@ import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHel
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
+import { sanitizeExamDisplayName, isUuid, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
 
 interface DesktopPreparationDashboardProps {
   profile: UserProfile | null;
@@ -78,8 +79,17 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
   const displayName = dashboardData?.user.displayName || (profile?.name ? profile.name.trim().split(' ')[0] : 'Aspirant');
   const greeting = dashboardData?.user.greeting || getGreeting();
   const streakCount = dashboardData ? dashboardData.streak.count : (profile?.streak_count || 0);
-  const activeExamLabel = dashboardData?.targetExam.name || targetExamName || 'SSC CGL';
-  const activeExamSlug = dashboardData?.targetExam.slug || targetExamSlug || 'ssc-cgl';
+
+  const resolvedTarget = resolveCanonicalTargetExam(profile?.target_exams, exams);
+  const rawTargetName = dashboardData?.targetExam?.hasTargetExam
+    ? dashboardData.targetExam.name
+    : resolvedTarget?.canonicalName || targetExamName;
+  const rawTargetSlug = dashboardData?.targetExam?.hasTargetExam
+    ? dashboardData.targetExam.slug
+    : resolvedTarget?.canonicalSlug || targetExamSlug;
+
+  const activeExamLabel = sanitizeExamDisplayName(rawTargetName, 'SSC CGL');
+  const activeExamSlug = isUuid(rawTargetSlug) ? (resolvedTarget?.canonicalSlug || 'ssc-cgl') : (rawTargetSlug || 'ssc-cgl');
 
   // SSC CGL Tier 1 Subjects
   const sscTier1Subjects = [
