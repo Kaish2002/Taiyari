@@ -52,6 +52,7 @@ async function runMfaVerificationSuite() {
   const mockSupabaseWithDataUri = {
     auth: {
       mfa: {
+        listFactors: async () => ({ data: { totp: [] }, error: null }),
         enroll: async () => ({
           data: {
             id: 'factor-1',
@@ -75,6 +76,7 @@ async function runMfaVerificationSuite() {
   const mockSupabaseWithRawSvg = {
     auth: {
       mfa: {
+        listFactors: async () => ({ data: { totp: [] }, error: null }),
         enroll: async () => ({
           data: {
             id: 'factor-2',
@@ -93,6 +95,208 @@ async function runMfaVerificationSuite() {
   assert(
     Boolean(enrollRes2.data && enrollRes2.data.qrCode.startsWith('data:image/svg+xml;utf-8,')),
     '1.13 enrollAdminTotp converts raw SVG string to valid data:image/svg+xml URI'
+  );
+
+  // --- FACTOR LIFECYCLE & IDEMPOTENCY TESTS ---
+  console.log('\n--- FACTOR LIFECYCLE & IDEMPOTENCY TESTS ---');
+
+  // Test 1.14: Verified factor exists -> enrollAdminTotp refuses to re-enroll and NEVER unenrolls verified factor
+  let unenrollCalledOnVerified = false;
+  const mockWithVerifiedFactor = {
+    auth: {
+      mfa: {
+        listFactors: async () => ({
+          data: {
+            totp: [
+              {
+                id: 'verified-factor-123',
+                friendly_name: 'TaiyariBook Admin Authenticator',
+                factor_type: 'totp',
+                status: 'verified',
+              },
+            ],
+          },
+          error: null,
+        }),
+        unenroll: async ({ factorId }: { factorId: string }) => {
+          if (factorId === 'verified-factor-123') {
+            unenrollCalledOnVerified = true;
+          }
+          return { data: null, error: null };
+        },
+        enroll: async () => {
+          throw new Error('enroll() should not be called when verified factor exists');
+        },
+      },
+    },
+  };
+  const verifiedEnrollRes = await enrollAdminTotp(mockWithVerifiedFactor as any);
+  assert(
+    Boolean(verifiedEnrollRes.error && verifiedEnrollRes.error.message.includes('verified TOTP factor')),
+    '1.14 Verified factor present: enrollAdminTotp rejects enrollment attempt'
+  );
+  assert(
+    !unenrollCalledOnVerified,
+    '1.15 Verified factor is strictly preserved and NEVER automatically unenrolled'
+  );
+
+  // Test 1.16: Unverified/pending factor exists -> safely removes unverified factor and enrolls cleanly
+  const unenrolledFactors: string[] = [];
+  let enrollCalledWithPending = false;
+  const mockWithUnverifiedFactor = {
+    auth: {
+      mfa: {
+        listFactors: async () => ({
+          data: {
+            totp: [
+              {
+                id: 'unverified-factor-456',
+                friendly_name: 'kaishmd2002@gmail.com',
+                factor_type: 'totp',
+                status: 'unverified',
+              },
+            ],
+          },
+          error: null,
+        }),
+        unenroll: async ({ factorId }: { factorId: string }) => {
+          unenrolledFactors.push(factorId);
+          return { data: null, error: null };
+        },
+        enroll: async ({ friendlyName }: { friendlyName: string }) => {
+          enrollCalledWithPending = true;
+          return {
+            data: {
+              id: 'new-factor-789',
+              totp: {
+                qr_code: '<svg>qr</svg>',
+                secret: 'NEWSECRET123',
+                uri: 'otpauth://totp/...',
+              },
+            },
+            error: null,
+          };
+        },
+      },
+    },
+  };
+  const unverifiedEnrollRes = await enrollAdminTotp(mockWithUnverifiedFactor as any, 'TaiyariBook Admin Authenticator', {
+    userEmail: 'kaishmd2002@gmail.com',
+  });
+  assert(
+    unenrolledFactors.includes('unverified-factor-456') && unenrolledFactors.length === 1,
+    '1.16 Unverified pending factor safely removed before fresh enrollment'
+  );
+  assert(
+    Boolean(enrollCalledWithPending && unverifiedEnrollRes.data?.factorId === 'new-factor-789'),
+    '1.17 Fresh enrollment succeeds after unverified factor cleanup'
+  );
+
+  // Test 1.18: Unrelated unverified factor (different friendly name or non-TOTP) is NOT deleted
+  const deletedFactorsList: string[] = [];
+  const mockWithDiverseFactors = {
+    auth: {
+      mfa: {
+        listFactors: async () => ({
+          data: {
+            all: [
+              {
+                id: 'unrelated-unverified-factor-999',
+                friendly_name: 'Unrelated App Key',
+                factor_type: 'totp',
+                status: 'unverified',
+              },
+              {
+                id: 'phone-factor-888',
+                friendly_name: 'SMS Recovery',
+                factor_type: 'phone',
+                status: 'unverified',
+              },
+              {
+                id: 'stale-admin-factor-777',
+                friendly_name: 'TaiyariBook Admin Authenticator',
+                factor_type: 'totp',
+                status: 'unverified',
+              },
+            ],
+          },
+          error: null,
+        }),
+        unenroll: async ({ factorId }: { factorId: string }) => {
+          deletedFactorsList.push(factorId);
+          return { data: null, error: null };
+        },
+        enroll: async () => ({
+          data: {
+            id: 'fresh-factor-111',
+            totp: {
+              qr_code: '<svg>qr</svg>',
+              secret: 'FRESHSECRET',
+              uri: 'otpauth://totp/...',
+            },
+          },
+          error: null,
+        }),
+      },
+    },
+  };
+  await enrollAdminTotp(mockWithDiverseFactors as any, 'TaiyariBook Admin Authenticator');
+  assert(
+    deletedFactorsList.includes('stale-admin-factor-777') && !deletedFactorsList.includes('unrelated-unverified-factor-999') && !deletedFactorsList.includes('phone-factor-888'),
+    '1.18 Precision cleanup: Only matching collision unverified factor is removed; unrelated factors are untouched'
+  );
+
+  // Test 1.19: Repeated setup calls (idempotency simulation)
+  let existingTotpList: any[] = [];
+  const mockIdempotentSupabase = {
+    auth: {
+      mfa: {
+        listFactors: async () => ({
+          data: { totp: [...existingTotpList] },
+          error: null,
+        }),
+        unenroll: async ({ factorId }: { factorId: string }) => {
+          existingTotpList = existingTotpList.filter((f) => f.id !== factorId);
+          return { data: null, error: null };
+        },
+        enroll: async ({ friendlyName }: { friendlyName: string }) => {
+          // Check collision
+          const collision = existingTotpList.find((f) => f.friendly_name === friendlyName);
+          if (collision) {
+            return {
+              data: null,
+              error: new Error(`A factor with the friendly name "${friendlyName}" for this user already exists.`),
+            };
+          }
+          const newFactor = {
+            id: `factor-${Date.now()}-${Math.random()}`,
+            friendly_name: friendlyName,
+            status: 'unverified',
+            factor_type: 'totp',
+          };
+          existingTotpList.push(newFactor);
+          return {
+            data: {
+              id: newFactor.id,
+              totp: {
+                qr_code: '<svg>qr</svg>',
+                secret: 'MOCKSECRET',
+                uri: 'otpauth://totp/...',
+              },
+            },
+            error: null,
+          };
+        },
+      },
+    },
+  };
+
+  const attempt1 = await enrollAdminTotp(mockIdempotentSupabase as any);
+  assert(Boolean(attempt1.data && !attempt1.error), '1.19 First setup visit creates pending factor');
+  const attempt2 = await enrollAdminTotp(mockIdempotentSupabase as any);
+  assert(
+    Boolean(attempt2.data && !attempt2.error && existingTotpList.length === 1),
+    '1.20 Repeated setup visit cleanly replaces pending factor without duplicate collision error'
   );
 
   // --- 2. MIDDLEWARE ROUTING SIMULATION MATRIX ---

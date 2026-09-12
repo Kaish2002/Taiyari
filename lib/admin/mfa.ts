@@ -5,6 +5,7 @@ export interface MfaStatus {
   nextLevel: 'aal1' | 'aal2' | null;
   isEnrolled: boolean;
   verifiedFactorId?: string;
+  unverifiedFactorIds: string[];
   totpFactors: Array<{
     id: string;
     friendly_name?: string;
@@ -49,6 +50,7 @@ export async function getAdminMfaStatus(supabaseClient: SupabaseClient): Promise
     }));
 
     const verifiedFactor = totpFactors.find((f: any) => f.status === 'verified');
+    const unverifiedFactors = totpFactors.filter((f: any) => f.status === 'unverified');
 
     return {
       data: {
@@ -56,6 +58,7 @@ export async function getAdminMfaStatus(supabaseClient: SupabaseClient): Promise
         nextLevel: aalRes.data.nextLevel as 'aal1' | 'aal2' | null,
         isEnrolled: Boolean(verifiedFactor),
         verifiedFactorId: verifiedFactor?.id,
+        unverifiedFactorIds: unverifiedFactors.map((f: any) => f.id),
         totpFactors,
       },
       error: null,
@@ -65,21 +68,84 @@ export async function getAdminMfaStatus(supabaseClient: SupabaseClient): Promise
   }
 }
 
+export const DEFAULT_ADMIN_MFA_FRIENDLY_NAME = 'TaiyariBook Admin Authenticator';
+
 /**
  * Starts TOTP factor enrollment with Supabase Auth for Google Authenticator.
+ * Idempotently cleans up only the specific stale unverified TOTP factor causing a collision,
+ * while strictly preserving all verified factors and unrelated factors.
  */
 export async function enrollAdminTotp(
   supabaseClient: SupabaseClient,
-  friendlyName?: string
+  friendlyName: string = DEFAULT_ADMIN_MFA_FRIENDLY_NAME,
+  options?: {
+    userEmail?: string;
+  }
 ): Promise<{
   data: TotpEnrollmentData | null;
   error: any;
 }> {
   try {
+    const targetFriendlyName = (friendlyName || DEFAULT_ADMIN_MFA_FRIENDLY_NAME).trim();
+    const candidateCollisionNames = new Set<string>([
+      targetFriendlyName.toLowerCase(),
+      DEFAULT_ADMIN_MFA_FRIENDLY_NAME.toLowerCase(),
+    ]);
+
+    if (options?.userEmail) {
+      candidateCollisionNames.add(options.userEmail.trim().toLowerCase());
+    }
+
+    // 1. Inspect existing MFA factors first
+    const factorsRes = await supabaseClient.auth.mfa.listFactors();
+    if (factorsRes.error) {
+      return { data: null, error: factorsRes.error };
+    }
+
+    const allFactors = (factorsRes.data?.all || factorsRes.data?.totp || []) as Array<{
+      id: string;
+      friendly_name?: string;
+      factor_type: string;
+      status: 'verified' | 'unverified';
+    }>;
+
+    // CASE A: If any verified TOTP factor already exists, DO NOT enroll another and NEVER unenroll it
+    const verifiedTotpFactor = allFactors.find(
+      (f) => f.factor_type === 'totp' && f.status === 'verified'
+    );
+    if (verifiedTotpFactor) {
+      return {
+        data: null,
+        error: new Error('A verified TOTP factor is already active for this account. Please verify with your authenticator.'),
+      };
+    }
+
+    // CASE B: Target ONLY stale unverified TOTP factors that match the collision names
+    // (e.g. 'TaiyariBook Admin Authenticator' or user's email from earlier setup attempts).
+    // Unrelated factors (e.g. different friendly names or non-TOTP) are strictly preserved.
+    const staleUnverifiedFactors = allFactors.filter((f) => {
+      if (f.factor_type !== 'totp') return false;
+      if (f.status !== 'unverified') return false;
+      const factorName = (f.friendly_name || '').trim().toLowerCase();
+      return candidateCollisionNames.has(factorName);
+    });
+
+    for (const staleFactor of staleUnverifiedFactors) {
+      if (staleFactor.id && staleFactor.status === 'unverified' && staleFactor.factor_type === 'totp') {
+        const { error: unenrollErr } = await supabaseClient.auth.mfa.unenroll({
+          factorId: staleFactor.id,
+        });
+        if (unenrollErr) {
+          console.warn('[Admin MFA] Failed to remove stale unverified TOTP factor:', staleFactor.id, unenrollErr);
+        }
+      }
+    }
+
+    // CASE C: Proceed with clean enrollment using stable friendly name
     const { data, error } = await supabaseClient.auth.mfa.enroll({
       factorType: 'totp',
       issuer: 'TaiyariBook',
-      friendlyName: friendlyName || 'TaiyariBook Admin Authenticator',
+      friendlyName: targetFriendlyName,
     });
 
     if (error || !data) {

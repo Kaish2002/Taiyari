@@ -54,20 +54,36 @@ export function AdminMfaSetupClient() {
       return;
     }
 
-    // Check if user is already enrolled and at AAL2
+    // Check if user is already enrolled, verified, or at AAL2
     const checkExistingMfa = async () => {
       setInitLoading(true);
       setInitError('');
 
       try {
-        const { data: status } = await getAdminMfaStatus(supabase);
+        const { data: status, error: statusErr } = await getAdminMfaStatus(supabase);
+        if (statusErr) {
+          setInitError(statusErr.message || 'Failed to check Multi-Factor Authentication status.');
+          setInitLoading(false);
+          return;
+        }
+
+        // 1. If already elevated to AAL2, forward immediately
         if (status?.currentLevel === 'aal2') {
           router.replace(redirectParam);
           return;
         }
 
-        // Initiate TOTP enrollment
-        const res = await enrollAdminTotp(supabase, user.email || 'TaiyariBook Admin');
+        // 2. CASE A: If a verified factor already exists, route to verification challenge (do not attempt enrollment)
+        if (status?.isEnrolled && status?.verifiedFactorId) {
+          const verifyUrl = `/admin/mfa-verify?redirect=${encodeURIComponent(redirectParam)}`;
+          router.replace(verifyUrl);
+          return;
+        }
+
+        // 3. CASE B & C: Unverified factor or no factor -> enrollAdminTotp will safely clean up any unverified factor and enroll
+        const res = await enrollAdminTotp(supabase, 'TaiyariBook Admin Authenticator', {
+          userEmail: user.email || undefined,
+        });
         if (res.error) {
           setInitError(res.error.message || 'Failed to initialize TOTP enrollment.');
         } else if (res.data) {
