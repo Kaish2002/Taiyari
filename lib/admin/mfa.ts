@@ -17,6 +17,7 @@ export interface MfaStatus {
 
 export interface TotpEnrollmentData {
   factorId: string;
+  qrCode: string;
   qrCodeSvg: string;
   secret: string;
   uri: string;
@@ -85,10 +86,16 @@ export async function enrollAdminTotp(
       return { data: null, error: error || new Error('Failed to initiate TOTP enrollment') };
     }
 
+    let formattedQrCode = data.totp.qr_code || '';
+    if (formattedQrCode && formattedQrCode.startsWith('<svg')) {
+      formattedQrCode = `data:image/svg+xml;utf-8,${encodeURIComponent(formattedQrCode)}`;
+    }
+
     return {
       data: {
         factorId: data.id,
-        qrCodeSvg: data.totp.qr_code,
+        qrCode: formattedQrCode,
+        qrCodeSvg: formattedQrCode,
         secret: data.totp.secret,
         uri: data.totp.uri,
       },

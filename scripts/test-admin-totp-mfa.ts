@@ -48,6 +48,53 @@ async function runMfaVerificationSuite() {
   assert(getSafeAdminRedirect('/\\evil.com') === '/admin', '1.10 getSafeAdminRedirect blocks backslash evasion attempts');
   assert(getSafeAdminRedirect('/admin/questions') === '/admin/questions', '1.11 getSafeAdminRedirect allows valid relative admin paths');
 
+  // QR Code Data URI normalization tests
+  const mockSupabaseWithDataUri = {
+    auth: {
+      mfa: {
+        enroll: async () => ({
+          data: {
+            id: 'factor-1',
+            totp: {
+              qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100"/></svg>',
+              secret: 'JBSWY3DPEHPK3PXP',
+              uri: 'otpauth://totp/TaiyariBook:admin?secret=JBSWY3DPEHPK3PXP&issuer=TaiyariBook',
+            },
+          },
+          error: null,
+        }),
+      },
+    },
+  };
+  const enrollRes1 = await enrollAdminTotp(mockSupabaseWithDataUri as any);
+  assert(
+    Boolean(enrollRes1.data && enrollRes1.data.qrCode.startsWith('data:image/svg+xml;utf-8,')),
+    '1.12 enrollAdminTotp preserves valid Supabase data:image/svg+xml data URI'
+  );
+
+  const mockSupabaseWithRawSvg = {
+    auth: {
+      mfa: {
+        enroll: async () => ({
+          data: {
+            id: 'factor-2',
+            totp: {
+              qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100"/></svg>',
+              secret: 'JBSWY3DPEHPK3PXP',
+              uri: 'otpauth://totp/TaiyariBook:admin?secret=JBSWY3DPEHPK3PXP&issuer=TaiyariBook',
+            },
+          },
+          error: null,
+        }),
+      },
+    },
+  };
+  const enrollRes2 = await enrollAdminTotp(mockSupabaseWithRawSvg as any);
+  assert(
+    Boolean(enrollRes2.data && enrollRes2.data.qrCode.startsWith('data:image/svg+xml;utf-8,')),
+    '1.13 enrollAdminTotp converts raw SVG string to valid data:image/svg+xml URI'
+  );
+
   // --- 2. MIDDLEWARE ROUTING SIMULATION MATRIX ---
   console.log('\n--- 2. MIDDLEWARE ROUTING SECURITY MATRIX ---');
 

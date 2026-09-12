@@ -302,11 +302,15 @@ export function AdminMfaSetupClient() {
             </div>
 
             {/* QR Code Canvas */}
-            {enrollment?.qrCodeSvg && (
-              <div className="p-3 bg-white rounded-2xl border border-slate-700 shadow-xl inline-flex items-center justify-center w-52 h-52">
-                <div
-                  className="w-full h-full flex items-center justify-center [&>svg]:w-full [&>svg]:h-full"
-                  dangerouslySetInnerHTML={{ __html: enrollment.qrCodeSvg }}
+            {(enrollment?.qrCode || enrollment?.qrCodeSvg) && (
+              <div className="p-3 bg-white rounded-2xl border border-slate-700 shadow-xl inline-flex items-center justify-center w-52 h-52 shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={enrollment.qrCode || enrollment.qrCodeSvg}
+                  alt="TaiyariBook Admin Google Authenticator QR Code"
+                  width={192}
+                  height={192}
+                  className="w-full h-full object-contain select-none rounded-lg"
                 />
               </div>
             )}
