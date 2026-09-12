@@ -1,4 +1,4 @@
-import { MockTest, Question, UserTestAnswer, TestAttempt } from '@/lib/types';
+import type { MockTest, Question, UserTestAnswer, TestAttempt } from '../types';
 
 export interface EvaluationResult {
   score: number;

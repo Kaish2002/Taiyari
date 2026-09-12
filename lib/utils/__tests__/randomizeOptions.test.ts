@@ -1,12 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  shuffleOptions,
-  randomizeQuestionOptions,
-  randomizeQuestionsOptions,
-  hashString,
-  createPRNG,
-} from '../randomizeOptions';
+// @ts-ignore - TS5097 suppressed for node native test runner
+import { shuffleOptions, randomizeQuestionOptions, randomizeQuestionsOptions, hashString, createPRNG } from '../randomizeOptions.ts';
 import type { Question, QuestionOption } from '../../types';
 
 const SAMPLE_QUESTION: Question & { options: QuestionOption[] } = {
