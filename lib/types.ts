@@ -602,6 +602,11 @@ export interface LiveFormCutoffDataset {
   source_name?: string;
   source_url?: string;
   source_document_url?: string;
+  source_image_url?: string;
+  source_image_path?: string;
+  source_image_name?: string;
+  source_image_size?: string;
+  uploaded_at?: string;
   is_verified?: boolean;
   verified_date?: string;
   notes?: string;

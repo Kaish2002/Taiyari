@@ -36,7 +36,13 @@ import {
   Sparkles,
   MapPin,
   Briefcase,
-  Award
+  Award,
+  Camera,
+  Image as ImageIcon,
+  FileSpreadsheet,
+  Maximize2,
+  RefreshCw,
+  AlertTriangle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { 
@@ -52,6 +58,16 @@ import {
   LiveFormExamGuide
 } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import {
+  validateCutoffImageFile,
+  sanitizeStorageFileName,
+  validateAndSanitizeCutoffRecords,
+  detectCutoffDuplicates,
+  mergeCutoffRecords,
+  convertReviewRowsToCandidateRecords,
+  type ExtractedReviewRow,
+  type CutoffDuplicateDetectionResult,
+} from '@/lib/cutoffs/cutoffImportPipeline';
 
 const CATEGORIES: LiveFormCategory[] = [
   'SSC',
@@ -153,6 +169,26 @@ export default function AdminLiveFormsClient() {
     SC: '',
     ST: '',
   });
+
+  // Cutoff Entry Method & Image Import State
+  const [cutoffEntryMethod, setCutoffEntryMethod] = useState<'manual' | 'image' | 'csv'>('manual');
+  const [isUploadingCutoffImage, setIsUploadingCutoffImage] = useState(false);
+  const [pendingCutoffFile, setPendingCutoffFile] = useState<File | null>(null);
+  const [cutoffImagePreviewUrl, setCutoffPreviewUrl] = useState<string | null>(null);
+  const [isExtractingCutoff, setIsExtractingCutoff] = useState(false);
+  const [extractedReviewRows, setExtractedReviewRows] = useState<ExtractedReviewRow[] | null>(null);
+  const [extractionConfidenceSummary, setExtractionConfidenceSummary] = useState<{
+    total_records: number;
+    high_confidence: number;
+    needs_review_count: number;
+  } | null>(null);
+  const [duplicateConflictData, setDuplicateConflictData] = useState<{
+    dsIndex: number;
+    detection: CutoffDuplicateDetectionResult;
+    candidateRecords: LiveFormCutoffRecord[];
+  } | null>(null);
+  const [cutoffLightboxUrl, setCutoffLightboxUrl] = useState<{ url: string; title: string; isVerified?: boolean } | null>(null);
+  const cutoffImageFileInputRef = useRef<HTMLInputElement>(null);
 
   // TaiyariBook Complete Exam Guide State
   const [formExamGuide, setFormExamGuide] = useState<LiveFormExamGuide | null>(null);
@@ -460,6 +496,346 @@ export default function AdminLiveFormsClient() {
       copy[dsIndex] = { ...targetDs, records: updatedRecs };
       return copy;
     });
+  };
+
+  // --- Cutoff Image Upload & Extraction Actions ---
+  const handleSelectCutoffImage = (e: React.ChangeEvent<HTMLInputElement>, dsIndex: number) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validation = validateCutoffImageFile(file);
+    if (!validation.valid) {
+      showNotification(validation.error || 'Invalid image file.', true);
+      if (cutoffImageFileInputRef.current) cutoffImageFileInputRef.current.value = '';
+      return;
+    }
+
+    setPendingCutoffFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setCutoffPreviewUrl(objectUrl);
+
+    // If dataset doesn't have a source name yet, set a sensible default
+    const ds = formCutoffDatasets[dsIndex];
+    if (ds && !ds.source_name) {
+      handleUpdateDataset(dsIndex, 'source_name', `Official ${formOrg || formCategory} Cutoff Notification`);
+    }
+
+    showNotification('Image selected! Click "Save Image Only" to attach or "Extract Cutoff Data" to review values.');
+  };
+
+  const handleSaveCutoffImageOnly = async (dsIndex: number) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+
+    if (!pendingCutoffFile && !ds.source_image_url) {
+      showNotification('Please choose an official cutoff table image first.', true);
+      return;
+    }
+
+    // If already uploaded and just updating metadata
+    if (!pendingCutoffFile && ds.source_image_url) {
+      showNotification('Cutoff source details updated successfully!');
+      return;
+    }
+
+    if (!pendingCutoffFile) return;
+
+    setIsUploadingCutoffImage(true);
+    try {
+      const cleanSlug = formSlug.trim() || formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'recruitment';
+      const storagePath = sanitizeStorageFileName(pendingCutoffFile.name, `${cleanSlug}-cutoff-${ds.stage || 'cbt'}`);
+
+      // Upload to Supabase 'public-assets' bucket (which has RLS policies for admin write & public read)
+      const { error: uploadError } = await supabase.storage
+        .from('public-assets')
+        .upload(storagePath, pendingCutoffFile, {
+          cacheControl: '3600',
+          upsert: true,
+          contentType: pendingCutoffFile.type || 'image/png',
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: publicUrlData } = supabase.storage
+        .from('public-assets')
+        .getPublicUrl(storagePath);
+
+      const publicUrl = publicUrlData?.publicUrl || '';
+      const sizeMB = pendingCutoffFile.size > 1024 * 1024
+        ? `${(pendingCutoffFile.size / (1024 * 1024)).toFixed(2)} MB`
+        : `${Math.round(pendingCutoffFile.size / 1024)} KB`;
+
+      // Remove previous storage file if replacing
+      if (ds.source_image_path && ds.source_image_path !== storagePath) {
+        await supabase.storage.from('public-assets').remove([ds.source_image_path]);
+      }
+
+      setFormCutoffDatasets((prev) => {
+        const copy = [...prev];
+        copy[dsIndex] = {
+          ...copy[dsIndex],
+          source_image_url: publicUrl,
+          source_image_path: storagePath,
+          source_image_name: pendingCutoffFile.name,
+          source_image_size: sizeMB,
+          uploaded_at: new Date().toISOString(),
+          // Preserve records intact without adding fake data
+        };
+        return copy;
+      });
+
+      setPendingCutoffFile(null);
+      setCutoffPreviewUrl(publicUrl);
+      showNotification('Official cutoff table image saved to dataset (Image-Only Mode preserved)!');
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to upload cutoff image.', true);
+    } finally {
+      setIsUploadingCutoffImage(false);
+      if (cutoffImageFileInputRef.current) cutoffImageFileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteCutoffImage = async (dsIndex: number) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    if (!confirm('Are you sure you want to remove this official cutoff image from the dataset?')) return;
+
+    try {
+      if (ds.source_image_path) {
+        await supabase.storage.from('public-assets').remove([ds.source_image_path]);
+      }
+
+      setFormCutoffDatasets((prev) => {
+        const copy = [...prev];
+        const updated = { ...copy[dsIndex] };
+        delete updated.source_image_url;
+        delete updated.source_image_path;
+        delete updated.source_image_name;
+        delete updated.source_image_size;
+        delete updated.uploaded_at;
+        copy[dsIndex] = updated;
+        return copy;
+      });
+
+      setPendingCutoffFile(null);
+      setCutoffPreviewUrl(null);
+      showNotification('Cutoff source image removed.');
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to delete cutoff image.', true);
+    }
+  };
+
+  const handleStartExtraction = async (dsIndex: number) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    if (!pendingCutoffFile && !ds.source_image_url) {
+      showNotification('Please select or upload a cutoff table image first.', true);
+      return;
+    }
+
+    setIsExtractingCutoff(true);
+    try {
+      const payload: any = {
+        context: {
+          org: formOrg || '',
+          title: formTitle || '',
+          stage: ds.stage || '',
+          year: matrixYear || ds.records?.[0]?.year || new Date().getFullYear(),
+        },
+      };
+
+      if (pendingCutoffFile) {
+        // Read file as base64
+        const base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(pendingCutoffFile);
+        });
+        payload.imageBase64 = base64Data;
+        payload.mimeType = pendingCutoffFile.type;
+      } else if (ds.source_image_url) {
+        payload.imageUrl = ds.source_image_url;
+      }
+
+      const res = await fetch('/api/admin/live-forms/cutoffs/extract', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        if (data.error === 'AI_PROVIDER_NOT_CONFIGURED') {
+          showNotification(
+            'AI Extraction requires GEMINI_API_KEY. Configure it in .env.local or use manual entry / Save Image Only.',
+            true
+          );
+        } else {
+          showNotification(data.message || data.error || 'Failed to extract cutoff data from image.', true);
+        }
+        return;
+      }
+
+      if (!data.reviewRows || data.reviewRows.length === 0) {
+        showNotification('AI analysis could not identify cutoff rows in this image. You can enter them manually below.', true);
+        setExtractedReviewRows([
+          {
+            id: `row-${Date.now()}`,
+            year: matrixYear || new Date().getFullYear(),
+            zone: 'All Zones',
+            discipline: 'General / All Posts',
+            UR: '',
+            OBC: '',
+            EWS: '',
+            SC: '',
+            ST: '',
+            confidence: 'medium',
+            needs_review: true,
+            review_reason: 'Manually added template',
+          },
+        ]);
+        setExtractionConfidenceSummary(null);
+        return;
+      }
+
+      setExtractedReviewRows(data.reviewRows);
+      setExtractionConfidenceSummary(data.confidence_summary || null);
+
+      const reviewCount = data.confidence_summary?.needs_review_count || 0;
+      if (reviewCount > 0) {
+        showNotification(`Extracted ${data.records.length} scores (${reviewCount} flagged for review). Please verify below.`);
+      } else {
+        showNotification(`Extracted ${data.records.length} cutoff scores with high confidence! Review below before confirming.`);
+      }
+    } catch (err: any) {
+      showNotification(err.message || 'Error occurred during AI cutoff extraction.', true);
+    } finally {
+      setIsExtractingCutoff(false);
+    }
+  };
+
+  const handleAddExtractedRow = () => {
+    if (!extractedReviewRows) return;
+    setExtractedReviewRows([
+      ...extractedReviewRows,
+      {
+        id: `custom-row-${Date.now()}`,
+        year: matrixYear || new Date().getFullYear(),
+        zone: '',
+        discipline: '',
+        UR: '',
+        OBC: '',
+        EWS: '',
+        SC: '',
+        ST: '',
+        confidence: 'high',
+        needs_review: false,
+      },
+    ]);
+  };
+
+  const handleUpdateExtractedRow = (rowIndex: number, field: string, value: string) => {
+    if (!extractedReviewRows) return;
+    const copy = [...extractedReviewRows];
+    copy[rowIndex] = { ...copy[rowIndex], [field]: value };
+    // If admin explicitly edits a cell, clear that cell's review flag if present
+    if (copy[rowIndex].cell_flags?.[field]) {
+      const flags = { ...copy[rowIndex].cell_flags };
+      delete flags[field];
+      copy[rowIndex].cell_flags = flags;
+      if (Object.keys(flags).length === 0) {
+        copy[rowIndex].needs_review = false;
+      }
+    }
+    setExtractedReviewRows(copy);
+  };
+
+  const handleRemoveExtractedRow = (rowIndex: number) => {
+    if (!extractedReviewRows) return;
+    setExtractedReviewRows(extractedReviewRows.filter((_, i) => i !== rowIndex));
+  };
+
+  const handleConfirmExtractedData = (dsIndex: number) => {
+    if (!extractedReviewRows || extractedReviewRows.length === 0) {
+      showNotification('No extracted data to confirm.', true);
+      return;
+    }
+
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+
+    // Convert reviewed rows into candidate LiveFormCutoffRecord items
+    const rawCandidates = convertReviewRowsToCandidateRecords(
+      extractedReviewRows,
+      ds.stage,
+      ds.max_marks,
+      ds.cutoff_type
+    );
+
+    if (rawCandidates.length === 0) {
+      showNotification('Please enter at least one valid numeric score before confirming.', true);
+      return;
+    }
+
+    const validation = validateAndSanitizeCutoffRecords(rawCandidates);
+    if (!validation.valid) {
+      showNotification(validation.errors[0] || 'Validation failed for extracted records.', true);
+      return;
+    }
+
+    // Duplicate detection check
+    const dupResult = detectCutoffDuplicates(ds.records || [], validation.sanitizedRecords);
+    if (dupResult.hasDuplicates) {
+      setDuplicateConflictData({
+        dsIndex,
+        detection: dupResult,
+        candidateRecords: validation.sanitizedRecords,
+      });
+      return;
+    }
+
+    // No duplicates -> direct merge
+    applyMergedCutoffRecords(dsIndex, 'replace', validation.sanitizedRecords);
+  };
+
+  const applyMergedCutoffRecords = (
+    dsIndex: number,
+    strategy: 'replace' | 'keep_existing',
+    incomingRecords: LiveFormCutoffRecord[]
+  ) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+
+    const merged = mergeCutoffRecords(ds.records || [], incomingRecords, strategy);
+
+    const discSet = new Set(ds.available_disciplines || []);
+    const zoneSet = new Set(ds.available_zones || []);
+    merged.forEach((r) => {
+      if (r.discipline) discSet.add(r.discipline);
+      if (r.zone) zoneSet.add(r.zone);
+    });
+
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = {
+        ...copy[dsIndex],
+        records: merged,
+        available_disciplines: Array.from(discSet),
+        available_zones: Array.from(zoneSet),
+      };
+      return copy;
+    });
+
+    setExtractedReviewRows(null);
+    setExtractionConfidenceSummary(null);
+    setDuplicateConflictData(null);
+    showNotification(
+      `Confirmed & saved ${incomingRecords.length} structured cutoff records into dataset (${
+        strategy === 'replace' ? 'replaced conflicting duplicates' : 'preserved existing records'
+      })!`
+    );
   };
 
   // --- TaiyariBook Complete Exam Guide PDF Actions ---
@@ -1502,75 +1878,545 @@ export default function AdminLiveFormsClient() {
                                       </div>
                                     </div>
 
-                                    {/* YEAR-WISE CATEGORY MATRIX ENTRY */}
-                                    <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-indigo-200 space-y-3">
-                                      <div className="flex items-center justify-between">
-                                        <span className="font-black text-indigo-950 text-xs flex items-center space-x-1.5">
-                                          <Plus className="w-3.5 h-3.5 text-indigo-600" />
-                                          <span>Add Year-Wise Category Cutoff Row</span>
+                                    {/* 3 ENTRY METHODS SELECTOR */}
+                                    <div className="p-3 bg-white rounded-xl border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                      <div className="flex items-center space-x-2">
+                                        <span className="text-xs font-black uppercase tracking-wider text-slate-700">
+                                          Add Cutoff Data:
                                         </span>
-                                        <span className="text-[10px] text-slate-400">
-                                          Enter scores for UR, OBC, EWS, SC, ST for a target year
-                                        </span>
+                                        <span className="text-[10px] text-slate-400">Choose entry method</span>
                                       </div>
 
-                                      <div className="grid grid-cols-2 sm:grid-cols-8 gap-2">
-                                        <div>
-                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
-                                          <input
-                                            type="number"
-                                            value={matrixYear}
-                                            onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
-                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-black text-slate-900 text-xs"
-                                          />
+                                      <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl">
+                                        <button
+                                          type="button"
+                                          onClick={() => setCutoffEntryMethod('manual')}
+                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                                            cutoffEntryMethod === 'manual'
+                                              ? 'bg-white text-indigo-700 shadow-2xs'
+                                              : 'text-slate-600 hover:text-slate-900'
+                                          }`}
+                                        >
+                                          <Edit3 className="w-3.5 h-3.5" />
+                                          <span>1. Manual Entry</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => setCutoffEntryMethod('image')}
+                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                                            cutoffEntryMethod === 'image'
+                                              ? 'bg-white text-indigo-700 shadow-2xs'
+                                              : 'text-slate-600 hover:text-slate-900'
+                                          }`}
+                                        >
+                                          <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                                          <span>2. Image Import</span>
+                                          {ds.source_image_url && (
+                                            <span className="w-2 h-2 rounded-full bg-emerald-500" title="Image Attached" />
+                                          )}
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => setCutoffEntryMethod('csv')}
+                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
+                                            cutoffEntryMethod === 'csv'
+                                              ? 'bg-white text-indigo-700 shadow-2xs'
+                                              : 'text-slate-500 hover:text-slate-700'
+                                          }`}
+                                        >
+                                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                                          <span>3. CSV/Excel</span>
+                                          <span className="px-1.5 py-0.2 rounded text-[9px] bg-slate-200 text-slate-600 font-semibold">Future</span>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {/* METHOD 1: YEAR-WISE CATEGORY MATRIX ENTRY (PRESERVED) */}
+                                    {cutoffEntryMethod === 'manual' && (
+                                      <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-indigo-200 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                          <span className="font-black text-indigo-950 text-xs flex items-center space-x-1.5">
+                                            <Plus className="w-3.5 h-3.5 text-indigo-600" />
+                                            <span>Add Year-Wise Category Cutoff Row (Manual)</span>
+                                          </span>
+                                          <span className="text-[10px] text-slate-400">
+                                            Enter scores for UR, OBC, EWS, SC, ST for a target year
+                                          </span>
                                         </div>
 
-                                        <div>
-                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
-                                          <input
-                                            type="text"
-                                            value={matrixDiscipline}
-                                            onChange={(e) => setMatrixDiscipline(e.target.value)}
-                                            placeholder="e.g. Civil"
-                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
-                                          />
-                                        </div>
-
-                                        <div>
-                                          <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
-                                          <input
-                                            type="text"
-                                            value={matrixZone}
-                                            onChange={(e) => setMatrixZone(e.target.value)}
-                                            placeholder="e.g. Chandigarh"
-                                            className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
-                                          />
-                                        </div>
-
-                                        {STANDARD_CATEGORIES.map((cat) => (
-                                          <div key={cat}>
-                                            <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
+                                        <div className="grid grid-cols-2 sm:grid-cols-8 gap-2">
+                                          <div>
+                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
                                             <input
                                               type="number"
-                                              step="0.01"
-                                              value={matrixScores[cat] || ''}
-                                              onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
-                                              placeholder="Score"
-                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-bold text-xs"
+                                              value={matrixYear}
+                                              onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
+                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-black text-slate-900 text-xs"
                                             />
                                           </div>
-                                        ))}
-                                      </div>
 
-                                      <button
-                                        type="button"
-                                        onClick={() => handleAddMatrixRecord(idx)}
-                                        className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
-                                      >
-                                        <Plus className="w-3.5 h-3.5" />
-                                        <span>+ Add Year Scores Row</span>
-                                      </button>
-                                    </div>
+                                          <div>
+                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
+                                            <input
+                                              type="text"
+                                              value={matrixDiscipline}
+                                              onChange={(e) => setMatrixDiscipline(e.target.value)}
+                                              placeholder="e.g. Civil"
+                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
+                                            />
+                                          </div>
+
+                                          <div>
+                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
+                                            <input
+                                              type="text"
+                                              value={matrixZone}
+                                              onChange={(e) => setMatrixZone(e.target.value)}
+                                              placeholder="e.g. Chandigarh"
+                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
+                                            />
+                                          </div>
+
+                                          {STANDARD_CATEGORIES.map((cat) => (
+                                            <div key={cat}>
+                                              <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
+                                              <input
+                                                type="number"
+                                                step="0.01"
+                                                value={matrixScores[cat] || ''}
+                                                onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
+                                                placeholder="Score"
+                                                className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-bold text-xs"
+                                              />
+                                            </div>
+                                          ))}
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => handleAddMatrixRecord(idx)}
+                                          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
+                                        >
+                                          <Plus className="w-3.5 h-3.5" />
+                                          <span>+ Add Year Scores Row</span>
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {/* METHOD 2: IMAGE IMPORT UI */}
+                                    {cutoffEntryMethod === 'image' && (
+                                      <div className="p-4 sm:p-5 rounded-xl bg-white border border-indigo-200 space-y-4">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                          <div className="space-y-0.5">
+                                            <div className="flex items-center space-x-2">
+                                              <Camera className="w-4 h-4 text-indigo-600" />
+                                              <h5 className="font-black text-slate-900 text-xs sm:text-sm">
+                                                📷 Official Cutoff Table Image
+                                              </h5>
+                                              {ds.source_image_url && (
+                                                <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold flex items-center gap-1">
+                                                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                                  <span>Image Attached</span>
+                                                </span>
+                                              )}
+                                            </div>
+                                            <p className="text-[11px] text-slate-500">
+                                              Upload the official cutoff table for reference and optionally extract cutoff values from the image.
+                                            </p>
+                                          </div>
+
+                                          <div className="text-[10px] text-slate-400 font-medium shrink-0">
+                                            Supported: JPG, PNG, WEBP (Max 15MB)
+                                          </div>
+                                        </div>
+
+                                        <input
+                                          type="file"
+                                          ref={cutoffImageFileInputRef}
+                                          onChange={(e) => handleSelectCutoffImage(e, idx)}
+                                          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                                          className="hidden"
+                                        />
+
+                                        {!cutoffImagePreviewUrl && !ds.source_image_url && !pendingCutoffFile ? (
+                                          <div
+                                            onClick={() => cutoffImageFileInputRef.current?.click()}
+                                            className="p-6 border-2 border-dashed border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-2xl cursor-pointer transition-all text-center space-y-2"
+                                          >
+                                            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                                              <Upload className="w-5 h-5" />
+                                            </div>
+                                            <div className="space-y-0.5">
+                                              <p className="text-xs font-bold text-slate-800">
+                                                Click to Choose Official Cutoff Table Image
+                                              </p>
+                                              <p className="text-[11px] text-slate-400">
+                                                JPG, PNG or WEBP up to 15MB. Preserves authentic official evidence.
+                                              </p>
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                cutoffImageFileInputRef.current?.click();
+                                              }}
+                                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
+                                            >
+                                              <Camera className="w-3.5 h-3.5" />
+                                              <span>Choose Image</span>
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <div className="space-y-4">
+                                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                              <div className="flex items-center space-x-3 min-w-0">
+                                                <div
+                                                  onClick={() => setCutoffLightboxUrl({
+                                                    url: cutoffImagePreviewUrl || ds.source_image_url || '',
+                                                    title: ds.source_name || `${formOrg} Official Cutoff Table`,
+                                                    isVerified: ds.is_verified,
+                                                  })}
+                                                  className="relative w-16 h-16 rounded-xl border border-slate-200 overflow-hidden bg-slate-200 shrink-0 cursor-pointer group shadow-2xs"
+                                                  title="Click to view full image"
+                                                >
+                                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                  <img
+                                                    src={cutoffImagePreviewUrl || ds.source_image_url || ''}
+                                                    alt="Official Cutoff Table"
+                                                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                                  />
+                                                  <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
+                                                    <Maximize2 className="w-4 h-4" />
+                                                  </div>
+                                                </div>
+
+                                                <div className="min-w-0 space-y-1">
+                                                  <div className="flex items-center space-x-2">
+                                                    <p className="font-bold text-xs text-slate-900 truncate max-w-xs">
+                                                      {pendingCutoffFile?.name || ds.source_image_name || 'Official Cutoff Table Image'}
+                                                    </p>
+                                                    {ds.source_image_url && !pendingCutoffFile && (
+                                                      <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded text-[9px] font-bold">
+                                                        Saved in Storage
+                                                      </span>
+                                                    )}
+                                                    {pendingCutoffFile && (
+                                                      <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">
+                                                        Ready to Save
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                  <p className="text-[11px] text-slate-500">
+                                                    Size: <strong className="text-slate-700">{pendingCutoffFile ? (pendingCutoffFile.size > 1048576 ? `${(pendingCutoffFile.size / 1048576).toFixed(2)} MB` : `${Math.round(pendingCutoffFile.size / 1024)} KB`) : (ds.source_image_size || 'Attached')}</strong>
+                                                    {ds.uploaded_at && (
+                                                      <span> • Uploaded: {formatIndianDate(ds.uploaded_at)}</span>
+                                                    )}
+                                                  </p>
+                                                </div>
+                                              </div>
+
+                                              <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setCutoffLightboxUrl({
+                                                    url: cutoffImagePreviewUrl || ds.source_image_url || '',
+                                                    title: ds.source_name || `${formOrg} Official Cutoff Table`,
+                                                    isVerified: ds.is_verified,
+                                                  })}
+                                                  className="px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-2xs"
+                                                >
+                                                  <Eye className="w-3.5 h-3.5 text-slate-500" />
+                                                  <span>Preview</span>
+                                                </button>
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => cutoffImageFileInputRef.current?.click()}
+                                                  className="px-2.5 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-2xs"
+                                                >
+                                                  <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+                                                  <span>Replace</span>
+                                                </button>
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteCutoffImage(idx)}
+                                                  className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors"
+                                                  title="Delete source image"
+                                                >
+                                                  <Trash2 className="w-4 h-4" />
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                              <div>
+                                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Source Name / Official Gazette</label>
+                                                <input
+                                                  type="text"
+                                                  value={ds.source_name || ''}
+                                                  onChange={(e) => handleUpdateDataset(idx, 'source_name', e.target.value)}
+                                                  placeholder="e.g. Official Gazette CEN 03/2024 Cutoff Table"
+                                                  className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs font-semibold"
+                                                />
+                                              </div>
+
+                                              <div>
+                                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Source Verification URL</label>
+                                                <input
+                                                  type="url"
+                                                  value={ds.source_url || ''}
+                                                  onChange={(e) => handleUpdateDataset(idx, 'source_url', e.target.value)}
+                                                  placeholder="https://..."
+                                                  className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"
+                                                />
+                                              </div>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                                              <div className="flex items-center space-x-2">
+                                                <label className="flex items-center space-x-1.5 cursor-pointer">
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={ds.is_verified ?? true}
+                                                    onChange={(e) => handleUpdateDataset(idx, 'is_verified', e.target.checked)}
+                                                    className="rounded text-emerald-600 w-3.5 h-3.5"
+                                                  />
+                                                  <span className="font-bold text-slate-700 text-xs">Verified Official Source</span>
+                                                </label>
+                                              </div>
+
+                                              <div className="flex items-center space-x-2">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleSaveCutoffImageOnly(idx)}
+                                                  disabled={isUploadingCutoffImage}
+                                                  className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                                                >
+                                                  <HardDrive className="w-3.5 h-3.5 text-indigo-300" />
+                                                  <span>{isUploadingCutoffImage ? 'Saving Image to Storage...' : 'Save Image Only'}</span>
+                                                </button>
+
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleStartExtraction(idx)}
+                                                  disabled={isExtractingCutoff}
+                                                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-indigo-600/20 flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                                                >
+                                                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                                                  <span>{isExtractingCutoff ? 'Extracting...' : 'Extract Cutoff Data'}</span>
+                                                </button>
+                                              </div>
+                                            </div>
+
+                                            <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-slate-600 leading-relaxed flex items-start space-x-2">
+                                              <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                                              <span>
+                                                <strong>Image-Only Mode:</strong> Click &quot;Save Image Only&quot; to preserve the official gazette table for reference without creating artificial structured records. To convert the table into structured records, click &quot;Extract Cutoff Data&quot; to review and verify every score before publishing.
+                                              </span>
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        {/* REVIEW EXTRACTED CUTOFF DATA UI */}
+                                        {extractedReviewRows && extractedReviewRows.length > 0 && (
+                                          <div className="mt-4 pt-4 border-t-2 border-indigo-200/80 space-y-3 bg-indigo-50/30 p-3.5 rounded-2xl border">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                              <div className="space-y-0.5">
+                                                <h5 className="text-xs sm:text-sm font-black text-slate-900 flex items-center space-x-2">
+                                                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                                                  <span>Review Extracted Cutoff Data</span>
+                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                                    Admin Review Required
+                                                  </span>
+                                                </h5>
+                                                <p className="text-[11px] text-slate-500">
+                                                  Verify every score cell before confirming. Ambiguous or low-contrast values are flagged with ⚠ for your verification.
+                                                </p>
+                                              </div>
+
+                                              <button
+                                                type="button"
+                                                onClick={handleAddExtractedRow}
+                                                className="px-3 py-1 bg-white hover:bg-slate-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-bold self-start sm:self-auto flex items-center space-x-1"
+                                              >
+                                                <Plus className="w-3 h-3" />
+                                                <span>Add Row</span>
+                                              </button>
+                                            </div>
+
+                                            {/* AI Extraction Confidence Summary */}
+                                            {extractionConfidenceSummary && (
+                                              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 text-xs text-slate-700">
+                                                <span className="font-bold text-slate-900">Extraction Confidence:</span>
+                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                                                  {extractionConfidenceSummary.total_records} scores extracted
+                                                </span>
+                                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
+                                                  ✓ {extractionConfidenceSummary.high_confidence} high confidence
+                                                </span>
+                                                {extractionConfidenceSummary.needs_review_count > 0 && (
+                                                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center space-x-1">
+                                                    <AlertTriangle className="w-3 h-3 text-amber-600 inline" />
+                                                    <span>{extractionConfidenceSummary.needs_review_count} flagged for verification</span>
+                                                  </span>
+                                                )}
+                                              </div>
+                                            )}
+
+                                            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                                              <table className="w-full text-left text-xs border-collapse min-w-[650px]">
+                                                <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                                                  <tr>
+                                                    <th className="p-2.5">Year</th>
+                                                    <th className="p-2.5">Zone / Region</th>
+                                                    <th className="p-2.5">Discipline / Post</th>
+                                                    <th className="p-2.5 text-center">UR</th>
+                                                    <th className="p-2.5 text-center">OBC</th>
+                                                    <th className="p-2.5 text-center">EWS</th>
+                                                    <th className="p-2.5 text-center">SC</th>
+                                                    <th className="p-2.5 text-center">ST</th>
+                                                    <th className="p-2.5 text-center">Status</th>
+                                                    <th className="p-2.5 text-right">Action</th>
+                                                  </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 font-medium">
+                                                  {extractedReviewRows.map((row, rIdx) => {
+                                                    const isRowFlagged = row.needs_review || row.confidence === 'low';
+                                                    return (
+                                                      <tr key={row.id || rIdx} className={`hover:bg-slate-50/80 ${isRowFlagged ? 'bg-amber-50/40' : ''}`}>
+                                                        <td className="p-2">
+                                                          <input
+                                                            type="number"
+                                                            value={row.year}
+                                                            onChange={(e) => handleUpdateExtractedRow(rIdx, 'year', e.target.value)}
+                                                            className="w-16 p-1 bg-slate-50 rounded border border-slate-200 font-bold text-xs"
+                                                          />
+                                                        </td>
+                                                        <td className="p-2">
+                                                          <input
+                                                            type="text"
+                                                            value={row.zone}
+                                                            onChange={(e) => handleUpdateExtractedRow(rIdx, 'zone', e.target.value)}
+                                                            placeholder="e.g. Chandigarh"
+                                                            className="w-24 p-1 bg-slate-50 rounded border border-slate-200 text-xs"
+                                                          />
+                                                        </td>
+                                                        <td className="p-2">
+                                                          <input
+                                                            type="text"
+                                                            value={row.discipline}
+                                                            onChange={(e) => handleUpdateExtractedRow(rIdx, 'discipline', e.target.value)}
+                                                            placeholder="e.g. Civil"
+                                                            className="w-28 p-1 bg-slate-50 rounded border border-slate-200 text-xs"
+                                                          />
+                                                        </td>
+                                                        {STANDARD_CATEGORIES.map((cat) => {
+                                                          const isCellFlagged = row.cell_flags?.[cat]?.needs_review;
+                                                          const cellReason = row.cell_flags?.[cat]?.reason;
+                                                          return (
+                                                            <td key={cat} className="p-2 text-center">
+                                                              <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                value={(row as any)[cat] || ''}
+                                                                onChange={(e) => handleUpdateExtractedRow(rIdx, cat, e.target.value)}
+                                                                placeholder="—"
+                                                                title={cellReason || (isCellFlagged ? 'Uncertain value — please verify' : undefined)}
+                                                                className={`w-16 p-1 text-center rounded border font-bold text-xs transition-colors ${
+                                                                  isCellFlagged
+                                                                    ? 'border-amber-400 bg-amber-50 text-amber-900 ring-1 ring-amber-300'
+                                                                    : 'bg-slate-50 border-slate-200'
+                                                                }`}
+                                                              />
+                                                            </td>
+                                                          );
+                                                        })}
+                                                        <td className="p-2 text-center whitespace-nowrap">
+                                                          {isRowFlagged ? (
+                                                            <span 
+                                                              className="inline-flex items-center space-x-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-help"
+                                                              title={row.review_reason || 'Uncertain or low-contrast values detected'}
+                                                            >
+                                                              <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
+                                                              <span>Needs Review</span>
+                                                            </span>
+                                                          ) : (
+                                                            <span className="inline-block px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold">
+                                                              ✓ Ready
+                                                            </span>
+                                                          )}
+                                                        </td>
+                                                        <td className="p-2 text-right">
+                                                          <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveExtractedRow(rIdx)}
+                                                            className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                                                            title="Remove row"
+                                                          >
+                                                            <Trash2 className="w-3.5 h-3.5" />
+                                                          </button>
+                                                        </td>
+                                                      </tr>
+                                                    );
+                                                  })}
+                                                </tbody>
+                                              </table>
+                                            </div>
+
+                                            {/* Confirmation Buttons */}
+                                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                                              <p className="text-[11px] text-slate-500">
+                                                Click any score cell to correct values or remove uncertain rows.
+                                              </p>
+                                              <div className="flex items-center space-x-2">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setExtractedReviewRows(null);
+                                                    setExtractionConfidenceSummary(null);
+                                                  }}
+                                                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                                                >
+                                                  Cancel Review
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleConfirmExtractedData(idx)}
+                                                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1"
+                                                >
+                                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                                  <span>Confirm & Save Structured Records</span>
+                                                </button>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    {/* METHOD 3: CSV/EXCEL IMPORT PLACEHOLDER (FUTURE-READY) */}
+                                    {cutoffEntryMethod === 'csv' && (
+                                      <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                                        <div className="flex items-center space-x-2">
+                                          <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
+                                          <h5 className="font-bold text-slate-900 text-xs sm:text-sm">
+                                            CSV / Excel Cutoff Bulk Import
+                                          </h5>
+                                          <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">
+                                            Pipeline Architecture Ready
+                                          </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
+                                          The underlying validation and normalization pipeline has been designed to support bulk tabular import. Once activated, uploading .csv or .xlsx files will automatically route through the common review and confirmation interface before saving.
+                                        </p>
+                                        <div className="flex items-center space-x-2 text-xs text-slate-500 font-medium">
+                                          <span>Supported schema: Year, Zone, Discipline, Category (UR, OBC, EWS, SC, ST), Cutoff Value</span>
+                                        </div>
+                                      </div>
+                                    )}
 
                                     {/* Existing Records Table */}
                                     <div className="space-y-2">
@@ -2243,6 +3089,164 @@ export default function AdminLiveFormsClient() {
               </div>
 
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Cutoff Table Image Lightbox Modal */}
+      {cutoffLightboxUrl && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setCutoffLightboxUrl(null)}
+        >
+          <div 
+            className="relative max-w-5xl w-full max-h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center space-x-2">
+                <Camera className="w-5 h-5 text-indigo-600" />
+                <h4 className="font-black text-slate-900 text-sm">
+                  {cutoffLightboxUrl.isVerified ? '✓ Official Cutoff Table Reference' : 'Cutoff Table Reference Image'}
+                </h4>
+                {cutoffLightboxUrl.isVerified && (
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold">
+                    Verified Source
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <a
+                  href={cutoffLightboxUrl.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open Full Size</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setCutoffLightboxUrl(null)}
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cutoffLightboxUrl.url}
+                alt={cutoffLightboxUrl.title}
+                className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cutoff Duplicate Conflict Resolution Modal */}
+      {duplicateConflictData && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div 
+            className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/80">
+              <div className="flex items-center space-x-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <h4 className="font-black text-slate-900 text-sm">
+                  Duplicate Cutoff Records Detected
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDuplicateConflictData(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                <strong>{duplicateConflictData.detection.duplicateCount}</strong> of the extracted records conflict with existing records in this dataset (same Year, Stage, Zone, Discipline, and Category).
+              </p>
+
+              <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+                <div className="bg-slate-100 p-2 font-bold text-slate-700 grid grid-cols-12 gap-2 text-[11px]">
+                  <span className="col-span-3">Year / Category</span>
+                  <span className="col-span-4">Zone / Discipline</span>
+                  <span className="col-span-2 text-center text-slate-500">Existing</span>
+                  <span className="col-span-3 text-right text-indigo-600">New Extracted</span>
+                </div>
+                <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
+                  {duplicateConflictData.detection.conflicts.map((c, cIdx) => (
+                    <div key={cIdx} className="p-2 grid grid-cols-12 gap-2 text-[11px] items-center bg-white hover:bg-slate-50">
+                      <div className="col-span-3 font-semibold text-slate-800 truncate">
+                        {c.incoming.year} • <strong className="text-indigo-600">{c.incoming.category}</strong>
+                      </div>
+                      <div className="col-span-4 text-slate-600 truncate">
+                        {c.incoming.zone || 'All'} • {c.incoming.discipline || 'All'}
+                      </div>
+                      <div className="col-span-2 text-center font-semibold text-slate-500 line-through">
+                        {c.existing.cutoff_value}
+                      </div>
+                      <div className="col-span-3 text-right font-black text-emerald-600">
+                        {c.incoming.cutoff_value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
+                <p className="font-bold text-slate-800">Choose how you want to resolve these duplicates:</p>
+                <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                  <li><strong>Replace Existing:</strong> Overwrites current scores with the newly extracted values.</li>
+                  <li><strong>Keep Existing:</strong> Preserves current scores and only adds new non-conflicting records ({duplicateConflictData.detection.nonDuplicates.length} new records).</li>
+                  <li><strong>Cancel:</strong> Returns to the review table so you can adjust individual numbers manually.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end space-x-2">
+              <button
+                type="button"
+                onClick={() => setDuplicateConflictData(null)}
+                className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+              >
+                Cancel (Edit Table)
+              </button>
+              <button
+                type="button"
+                onClick={() => applyMergedCutoffRecords(
+                  duplicateConflictData.dsIndex,
+                  'keep_existing',
+                  duplicateConflictData.candidateRecords
+                )}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold shadow-xs"
+              >
+                Keep Existing ({duplicateConflictData.detection.nonDuplicates.length} new)
+              </button>
+              <button
+                type="button"
+                onClick={() => applyMergedCutoffRecords(
+                  duplicateConflictData.dsIndex,
+                  'replace',
+                  duplicateConflictData.candidateRecords
+                )}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Replace Existing</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

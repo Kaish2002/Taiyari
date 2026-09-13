@@ -15,7 +15,10 @@ import {
   HelpCircle,
   BarChart3,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  Camera,
+  X,
+  Maximize2
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -29,6 +32,7 @@ import {
 } from 'recharts';
 import { LiveForm, LiveFormCutoffDataset, LiveFormCutoffRecord } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { getCutoffSourceLabel } from '@/lib/cutoffs/cutoffImportPipeline';
 
 interface CutoffTrendsSectionProps {
   form: LiveForm;
@@ -53,18 +57,26 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   // Check if cutoff trends is enabled for this recruitment
   const hasEnabledDatasets = Array.isArray(form.cutoff_datasets) && form.cutoff_datasets.some((ds) => ds.is_enabled !== false);
 
-  // 1. Extract and validate active datasets with records
+  // 1. Extract and validate active datasets with records or preserved source image
   const activeDatasets: LiveFormCutoffDataset[] = useMemo(() => {
     if (!Array.isArray(form.cutoff_datasets) || form.cutoff_datasets.length === 0) {
       return [];
     }
-    return form.cutoff_datasets.filter((ds) => ds.is_enabled !== false && Array.isArray(ds.records) && ds.records.length > 0);
+    return form.cutoff_datasets.filter((ds) => 
+      ds.is_enabled !== false && (
+        (Array.isArray(ds.records) && ds.records.length > 0) ||
+        Boolean(ds.source_image_url)
+      )
+    );
   }, [form.cutoff_datasets]);
 
   // Selected Dataset Index
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>(
     activeDatasets.length > 0 ? activeDatasets[0].id : ''
   );
+
+  // Cutoff Source Image Lightbox Modal State
+  const [cutoffLightbox, setCutoffLightbox] = useState<{ url: string; title: string; isVerified?: boolean } | null>(null);
 
   // Active Dataset
   const currentDataset = useMemo(() => {
@@ -78,7 +90,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
       return currentDataset.available_disciplines;
     }
     const set = new Set<string>();
-    currentDataset.records.forEach((r) => {
+    (currentDataset.records || []).forEach((r) => {
       if (r.discipline) set.add(r.discipline);
     });
     return Array.from(set);
@@ -90,7 +102,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
       return currentDataset.available_zones;
     }
     const set = new Set<string>();
-    currentDataset.records.forEach((r) => {
+    (currentDataset.records || []).forEach((r) => {
       if (r.zone) set.add(r.zone);
       if (r.region) set.add(r.region);
     });
@@ -103,7 +115,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
       return currentDataset.available_categories;
     }
     const set = new Set<string>();
-    currentDataset.records.forEach((r) => {
+    (currentDataset.records || []).forEach((r) => {
       if (r.category) set.add(r.category);
     });
     return Array.from(set);
@@ -117,7 +129,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   // Filter records based on selected dimensions
   const filteredRecords = useMemo(() => {
     if (!currentDataset) return [];
-    return currentDataset.records.filter((r) => {
+    return (currentDataset.records || []).filter((r) => {
       const matchDiscipline =
         selectedDiscipline === 'all' ||
         !r.discipline ||
@@ -237,7 +249,238 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }
 
   // 2. Graceful state when enabled by admin but records are still being curated
-  if (!currentDataset || activeDatasets.length === 0 || filteredRecords.length === 0) {
+  if (!currentDataset || activeDatasets.length === 0) {
+    return (
+      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
+        <div className="flex items-center space-x-2.5 border-b border-slate-100 pb-4">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <TrendingUp className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              Previous Year Cutoff Trends
+            </h2>
+            <p className="text-xs text-slate-500">
+              Historical qualification benchmarks and category-wise closing scores.
+            </p>
+          </div>
+        </div>
+
+        <div className="py-10 text-center space-y-2 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">
+          <BarChart3 className="w-10 h-10 text-slate-300 mx-auto" />
+          <p className="text-xs sm:text-sm font-semibold text-slate-700">
+            Previous year cutoff data is not available yet.
+          </p>
+          <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+            Official cutoff archives for {form.title} will be populated once verified gazettes are compiled.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Image-Only Mode: When dataset has an official preserved image table but no structured numeric records yet
+  if (filteredRecords.length === 0 && currentDataset.source_image_url) {
+    const labels = getCutoffSourceLabel(currentDataset);
+    return (
+      <section id="cutoff-trends-section" className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-6 scroll-mt-20">
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                  Previous Year Cutoff Trends
+                </h2>
+                {currentDataset.is_verified && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80">
+                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                    <span>Verified Source</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Official cutoff table preserved for {form.title} ({currentDataset.stage || 'Stage 1'}).
+              </p>
+            </div>
+          </div>
+
+          {activeDatasets.length > 1 && (
+            <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-2xl shrink-0 overflow-x-auto">
+              {activeDatasets.map((ds) => (
+                <button
+                  key={ds.id}
+                  onClick={() => {
+                    setSelectedDatasetId(ds.id);
+                    setSelectedDiscipline('all');
+                    setSelectedZone('all');
+                    setVisibleCategories([]);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+                    currentDataset.id === ds.id
+                      ? 'bg-white text-indigo-700 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {ds.title || ds.stage}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Official Cutoff Table Image Preservation Card */}
+        <div className="p-6 sm:p-8 rounded-2xl bg-slate-50/80 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-6">
+          <div className="flex items-center space-x-4">
+            <div 
+              onClick={() => setCutoffLightbox({
+                url: currentDataset.source_image_url!,
+                title: currentDataset.source_name || `${form.title} Cutoff Table`,
+                isVerified: currentDataset.is_verified,
+              })}
+              className="relative w-24 h-24 rounded-2xl border border-slate-300 overflow-hidden bg-white shadow-2xs cursor-pointer group shrink-0"
+              title="Click to view full image"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentDataset.source_image_url}
+                alt="Official Cutoff Table"
+                className="w-full h-full object-cover transition-transform group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
+                <Maximize2 className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center space-x-2">
+                <h3 className="text-sm sm:text-base font-black text-slate-900">
+                  {currentDataset.is_verified ? 'Official Cutoff Table Gazette' : 'Cutoff Table Reference Image'}
+                </h3>
+                {currentDataset.is_verified ? (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                    Verified
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 text-[10px] font-semibold">
+                    Reference
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 leading-relaxed max-w-lg">
+                The authentic cutoff table document for {currentDataset.stage || 'this stage'} has been preserved for candidate reference. View or inspect the original high-resolution gazette below.
+              </p>
+              {currentDataset.source_name && (
+                <p className="text-[11px] text-slate-400 font-medium">
+                  Source: <strong>{currentDataset.source_name}</strong>
+                  {currentDataset.verified_date && ` • Verified on ${formatIndianDate(currentDataset.verified_date)}`}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCutoffLightbox({
+                url: currentDataset.source_image_url!,
+                title: currentDataset.source_name || `${form.title} Cutoff Table`,
+                isVerified: currentDataset.is_verified,
+              })}
+              className={`px-4 py-2 rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1.5 transition-all ${
+                currentDataset.is_verified
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+              }`}
+            >
+              <Camera className="w-4 h-4 text-white" />
+              <span>{labels.buttonLabel}</span>
+            </button>
+            {currentDataset.source_url && (
+              <a
+                href={currentDataset.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center space-x-1"
+              >
+                <span>External Link</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Disclaimer */}
+        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start space-x-2 leading-relaxed">
+          <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+          <p>
+            <strong>Notice & Disclaimer:</strong> Previous-year cutoffs are indicative reference benchmarks only. Actual cutoffs for the current recruitment may vary based on vacancies, question paper difficulty, normalization formulae, number of test-takers, and commission reservation policies.
+          </p>
+        </div>
+
+        {/* Lightbox Modal */}
+        {cutoffLightbox && (
+          <div 
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
+            onClick={() => setCutoffLightbox(null)}
+          >
+            <div 
+              className="relative max-w-5xl w-full max-h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div className="flex items-center space-x-2">
+                  <Camera className="w-5 h-5 text-indigo-600" />
+                  <h4 className="font-black text-slate-900 text-sm">
+                    {cutoffLightbox.isVerified ? '✓ Official Cutoff Table Reference' : 'Cutoff Table Reference Image'}
+                  </h4>
+                  {cutoffLightbox.isVerified && (
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold">
+                      Verified Official Source
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <a
+                    href={cutoffLightbox.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Open in New Tab</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setCutoffLightbox(null)}
+                    className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={cutoffLightbox.url}
+                  alt={cutoffLightbox.title}
+                  className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  // 4. Default: If records are being curated and no image exists
+  if (filteredRecords.length === 0) {
     return (
       <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex items-center space-x-2.5 border-b border-slate-100 pb-4">
@@ -286,6 +529,25 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
                   <span>Verified Data</span>
                 </span>
+              )}
+              {currentDataset.source_image_url && (
+                <button
+                  type="button"
+                  onClick={() => setCutoffLightbox({
+                    url: currentDataset.source_image_url!,
+                    title: currentDataset.source_name || `${form.title} Cutoff Table`,
+                    isVerified: currentDataset.is_verified,
+                  })}
+                  className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full transition-all shadow-2xs border ${
+                    currentDataset.is_verified
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                  }`}
+                  title="Click to view original source cutoff table"
+                >
+                  <Camera className="w-3 h-3 text-current" />
+                  <span>{getCutoffSourceLabel(currentDataset).buttonLabel}</span>
+                </button>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -661,21 +923,42 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           </div>
         </div>
 
-        {currentDataset.source_url && (
-          <a
-            href={currentDataset.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`px-3 py-1.5 rounded-xl border font-bold text-xs inline-flex items-center space-x-1 self-start sm:self-auto transition-colors shadow-2xs ${
-              currentDataset.is_verified
-                ? 'bg-white hover:bg-emerald-100/50 border-emerald-200 text-emerald-900'
-                : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-            }`}
-          >
-            <span>{currentDataset.is_verified ? 'View Official Source' : 'View Source Link'}</span>
-            <ExternalLink className="w-3 h-3 text-current" />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {currentDataset.source_image_url && (
+            <button
+              type="button"
+              onClick={() => setCutoffLightbox({
+                url: currentDataset.source_image_url!,
+                title: currentDataset.source_name || `${form.title} Cutoff Table`,
+                isVerified: currentDataset.is_verified,
+              })}
+              className={`px-3 py-1.5 rounded-xl border font-bold text-xs inline-flex items-center space-x-1.5 transition-colors shadow-2xs ${
+                currentDataset.is_verified
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-transparent'
+                  : 'bg-indigo-600 hover:bg-indigo-700 text-white border-transparent'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5 text-white" />
+              <span>{getCutoffSourceLabel(currentDataset).buttonLabel}</span>
+            </button>
+          )}
+
+          {currentDataset.source_url && (
+            <a
+              href={currentDataset.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`px-3 py-1.5 rounded-xl border font-bold text-xs inline-flex items-center space-x-1 transition-colors shadow-2xs ${
+                currentDataset.is_verified
+                  ? 'bg-white hover:bg-emerald-100/50 border-emerald-200 text-emerald-900'
+                  : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
+              }`}
+            >
+              <span>{currentDataset.is_verified ? 'View Official Source' : 'View Source Link'}</span>
+              <ExternalLink className="w-3 h-3 text-current" />
+            </a>
+          )}
+        </div>
       </div>
 
       {/* 8. MANDATORY UX DISCLAIMER */}
@@ -685,6 +968,61 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           <strong>Notice & Disclaimer:</strong> Previous-year cutoffs are indicative reference benchmarks only. Actual cutoffs for the current recruitment may vary based on vacancies, question paper difficulty, normalization formulae, number of test-takers, and commission reservation policies.
         </p>
       </div>
+
+      {/* Lightbox Modal */}
+      {cutoffLightbox && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={() => setCutoffLightbox(null)}
+        >
+          <div 
+            className="relative max-w-5xl w-full max-h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center space-x-2">
+                <Camera className="w-5 h-5 text-indigo-600" />
+                <h4 className="font-black text-slate-900 text-sm">
+                  {cutoffLightbox.isVerified ? '✓ Official Cutoff Table Reference' : 'Cutoff Table Reference Image'}
+                </h4>
+                {cutoffLightbox.isVerified && (
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold">
+                    Verified Official Source
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <a
+                  href={cutoffLightbox.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open in New Tab</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setCutoffLightbox(null)}
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={cutoffLightbox.url}
+                alt={cutoffLightbox.title}
+                className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </section>
   );
