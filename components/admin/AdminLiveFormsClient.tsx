@@ -68,6 +68,8 @@ import {
   type ExtractedReviewRow,
   type CutoffDuplicateDetectionResult,
 } from '@/lib/cutoffs/cutoffImportPipeline';
+import LiveFormJsonImporter from './LiveFormJsonImporter';
+import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 
 const CATEGORIES: LiveFormCategory[] = [
   'SSC',
@@ -329,6 +331,46 @@ export default function AdminLiveFormsClient() {
       exam_slug: f.category.toLowerCase(),
     });
     setIsModalOpen(true);
+  };
+
+  // --- JSON Import Populate Handler ---
+  const handleImportConfirmed = (normalized: NormalizedFormState) => {
+    if (normalized.title !== undefined) setFormTitle(normalized.title);
+    if (normalized.slug !== undefined) setFormSlug(normalized.slug);
+    if (normalized.organization !== undefined) setFormOrg(normalized.organization);
+    if (normalized.category !== undefined) setFormCategory(normalized.category);
+    if (normalized.description !== undefined) setFormDescription(normalized.description);
+    if (normalized.eligibility !== undefined) setFormEligibility(normalized.eligibility);
+    if (normalized.educationalQualification !== undefined) setFormEduQual(normalized.educationalQualification);
+    if (normalized.minAge !== undefined) setFormAgeMin(normalized.minAge);
+    if (normalized.maxAge !== undefined) setFormAgeMax(normalized.maxAge);
+    if (normalized.ageRelaxation !== undefined) setFormAgeRelaxation(normalized.ageRelaxation);
+    if (normalized.applicationFee !== undefined) setFormFee(normalized.applicationFee);
+    if (normalized.vacancies !== undefined) setFormVacancies(normalized.vacancies);
+    if (normalized.applicationStartDate !== undefined) setFormStartDate(normalized.applicationStartDate);
+    if (normalized.applicationLastDate !== undefined) setFormLastDate(normalized.applicationLastDate);
+    if (normalized.examDate !== undefined) setFormExamDate(normalized.examDate);
+    if (normalized.correctionStartDate !== undefined) setFormCorrectionStart(normalized.correctionStartDate);
+    if (normalized.correctionLastDate !== undefined) setFormCorrectionLast(normalized.correctionLastDate);
+    if (normalized.selectionProcess !== undefined) setFormSelectionProcess(normalized.selectionProcess);
+    if (normalized.examPattern !== undefined) setFormExamPattern(normalized.examPattern);
+    if (normalized.officialWebsite !== undefined) setFormWebsite(normalized.officialWebsite);
+    if (normalized.officialApplicationUrl !== undefined) setFormAppUrl(normalized.officialApplicationUrl);
+    if (normalized.status !== undefined) setFormStatus(normalized.status);
+    if (normalized.featured !== undefined) setFormFeatured(normalized.featured);
+
+    if (normalized.cutoffDatasets !== undefined) {
+      setFormCutoffDatasets(normalized.cutoffDatasets);
+      setActiveDatasetIndex(0);
+      setCutoffGlobalEnabled(normalized.cutoffDatasets.length > 0);
+    }
+
+    if (normalized.documents !== undefined) setFormDocuments(normalized.documents);
+    if (normalized.updates !== undefined) setFormUpdates(normalized.updates);
+    if (normalized.examGuide !== undefined) setFormExamGuide(normalized.examGuide);
+    if (normalized.quiz !== undefined) setFormQuiz(normalized.quiz);
+
+    showNotification(`JSON imported successfully! ${normalized.importedSections.length} section(s) populated.`);
   };
 
   // --- Document Manager Actions ---
@@ -1004,11 +1046,11 @@ export default function AdminLiveFormsClient() {
         age_relaxation: formAgeRelaxation.trim() || null,
         application_fee: formFee.trim(),
         vacancies: formVacancies.trim() || null,
-        application_start_date: new Date(formStartDate).toISOString(),
-        application_last_date: new Date(formLastDate).toISOString(),
+        application_start_date: formStartDate.includes('T') ? new Date(formStartDate).toISOString() : `${formStartDate.trim()}T00:00:00.000Z`,
+        application_last_date: formLastDate.includes('T') ? new Date(formLastDate).toISOString() : `${formLastDate.trim()}T23:59:59.000Z`,
         exam_date: formExamDate.trim() || null,
-        correction_start_date: formCorrectionStart ? new Date(formCorrectionStart).toISOString() : null,
-        correction_last_date: formCorrectionLast ? new Date(formCorrectionLast).toISOString() : null,
+        correction_start_date: formCorrectionStart ? (formCorrectionStart.includes('T') ? new Date(formCorrectionStart).toISOString() : `${formCorrectionStart.trim()}T00:00:00.000Z`) : null,
+        correction_last_date: formCorrectionLast ? (formCorrectionLast.includes('T') ? new Date(formCorrectionLast).toISOString() : `${formCorrectionLast.trim()}T23:59:59.000Z`) : null,
         selection_process: formSelectionProcess.trim() || null,
         exam_pattern: formExamPattern.trim() || null,
         official_website: formWebsite.trim() || null,
@@ -1338,6 +1380,19 @@ export default function AdminLiveFormsClient() {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {/* AI JSON Importer Area */}
+            <LiveFormJsonImporter
+              onImportConfirmed={handleImportConfirmed}
+              hasExistingData={Boolean(
+                formTitle ||
+                formOrg ||
+                formCutoffDatasets.length > 0 ||
+                formDocuments.length > 0 ||
+                formUpdates.length > 0 ||
+                formExamGuide
+              )}
+            />
 
             {/* Tab Navigation Bar */}
             <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl text-xs font-bold overflow-x-auto border border-slate-200/60">

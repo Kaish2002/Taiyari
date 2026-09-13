@@ -1,0 +1,671 @@
+/**
+ * Taiyarii Live Government Forms Canonical JSON Import Schema (v1.0)
+ * Validation engine, TypeScript interfaces, and issue classification.
+ */
+
+import type { LiveFormCategory } from '../types.ts';
+
+export const SUPPORTED_SCHEMA_VERSION = '1.0';
+
+export const LIVE_FORM_CATEGORIES: LiveFormCategory[] = [
+  'SSC',
+  'Banking',
+  'Railways',
+  'UPSC',
+  'CUET',
+  'NEET',
+  'Defence',
+  'Teaching',
+  'Police',
+  'State Government',
+  'University',
+  'Other',
+];
+
+export interface ValidationIssue {
+  severity: 'error' | 'warning' | 'info';
+  section: 'Overview' | 'Cutoff Trends' | 'Exam Guide' | 'Official Documents' | 'Lifecycle' | 'Quiz Config' | 'Schema';
+  path: string;
+  message: string;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  canImport: boolean;
+  errors: ValidationIssue[];
+  warnings: ValidationIssue[];
+  info: ValidationIssue[];
+  summary: {
+    importedSections: string[];
+    cutoffDatasetsCount: number;
+    cutoffEntriesCount: number;
+    documentsCount: number;
+    lifecycleEventsCount: number;
+    quizQuestionsCount: number;
+    hasExamGuide: boolean;
+  };
+  parsedData?: LiveFormJsonPayload;
+}
+
+// Canonical JSON Input Interfaces
+export interface LiveFormJsonOverview {
+  title?: string;
+  slug?: string;
+  organization?: string;
+  category?: LiveFormCategory | string;
+  description?: string;
+  vacancies?: string | number;
+  examDate?: string;
+  applicationStartDate?: string;
+  applicationLastDate?: string;
+  correctionStartDate?: string;
+  correctionLastDate?: string;
+  eligibilitySummary?: string;
+  eligibility?: string;
+  educationalQualification?: string;
+  minAge?: number;
+  maxAge?: number;
+  ageRelaxation?: string;
+  feeStructure?: string;
+  applicationFee?: string;
+  selectionProcess?: string;
+  examPatternScheme?: string;
+  examPattern?: string;
+  officialWebsite?: string;
+  officialApplicationUrl?: string;
+  appUrl?: string;
+  status?: 'published' | 'draft' | 'archived';
+  featured?: boolean;
+}
+
+export interface LiveFormJsonCutoffEntry {
+  year: number;
+  category: string;
+  cutoffValue?: number;
+  cutoff_value?: number;
+  zone?: string;
+  discipline?: string;
+  stage?: string;
+  paper?: string;
+  maxMarks?: number;
+  notes?: string;
+}
+
+export interface LiveFormJsonCutoffDataset {
+  datasetTitle?: string;
+  title?: string;
+  stage?: string;
+  maxMarks?: number;
+  max_marks?: number;
+  cutoffScoreType?: string;
+  cutoff_type?: string;
+  sourceName?: string;
+  source_name?: string;
+  sourceUrl?: string;
+  source_url?: string;
+  verifiedOfficialSource?: boolean;
+  is_verified?: boolean;
+  datasetPubliclyActive?: boolean;
+  is_enabled?: boolean;
+  verificationDate?: string;
+  verified_date?: string;
+  notes?: string;
+  availableDisciplines?: string[];
+  availableZones?: string[];
+  availableCategories?: string[];
+  entries?: LiveFormJsonCutoffEntry[];
+  records?: LiveFormJsonCutoffEntry[];
+}
+
+export interface LiveFormJsonSyllabusTopic {
+  subject: string;
+  topics: string[];
+}
+
+export interface LiveFormJsonStructuredExamGuide {
+  overview?: string;
+  eligibility?: string;
+  ageLimit?: string;
+  applicationProcess?: string[];
+  examPattern?: string;
+  syllabus?: LiveFormJsonSyllabusTopic[];
+  preparationTips?: string[];
+}
+
+export interface LiveFormJsonDocument {
+  title: string;
+  documentType?: string;
+  type?: string;
+  url: string;
+  downloadUrl?: string;
+  download_url?: string;
+  description?: string;
+  fileSize?: string;
+  file_size?: string;
+  isOfficial?: boolean;
+  is_verified?: boolean;
+  updatedDate?: string;
+  updated_date?: string;
+}
+
+export interface LiveFormJsonLifecycleEvent {
+  event?: string;
+  stage?: string;
+  date?: string;
+  date_text?: string;
+  status?: 'completed' | 'active' | 'upcoming' | 'Released' | 'Not Released' | 'Closed' | string;
+  description?: string;
+  notes?: string;
+  linkUrl?: string;
+  link_url?: string;
+  downloadUrl?: string;
+  download_url?: string;
+  actionLabel?: string;
+  action_label?: string;
+}
+
+export interface LiveFormJsonQuizQuestion {
+  question: string;
+  options: string[];
+  correctAnswer: string;
+  explanation?: string;
+}
+
+export interface LiveFormJsonQuizConfig {
+  enabled?: boolean;
+  title?: string;
+  subtitle?: string;
+  questionCount?: number;
+  questions_count?: number;
+  durationMinutes?: number;
+  duration_minutes?: number;
+  passingScore?: number;
+  quizType?: string;
+  quiz_type?: string;
+  targetUrl?: string;
+  target_url?: string;
+  examSlug?: string;
+  exam_slug?: string;
+  questions?: LiveFormJsonQuizQuestion[];
+}
+
+export interface LiveFormJsonPayload {
+  schemaVersion?: string;
+  form?: {
+    title?: string;
+    organization?: string;
+    category?: LiveFormCategory | string;
+    vacancies?: string | number;
+    examDate?: string;
+    applicationStartDate?: string;
+    applicationLastDate?: string;
+    correctionStartDate?: string;
+    correctionLastDate?: string;
+    eligibilitySummary?: string;
+    eligibility?: string;
+    educationalQualification?: string;
+    minAge?: number;
+    maxAge?: number;
+    ageRelaxation?: string;
+    feeStructure?: string;
+    applicationFee?: string;
+    selectionProcess?: string;
+    examPatternScheme?: string;
+    examPattern?: string;
+    officialWebsite?: string;
+    officialApplicationUrl?: string;
+    appUrl?: string;
+    status?: 'published' | 'draft' | 'archived';
+    featured?: boolean;
+
+    overview?: LiveFormJsonOverview;
+    cutoffDatasets?: LiveFormJsonCutoffDataset[];
+    cutoff_datasets?: LiveFormJsonCutoffDataset[];
+    examGuide?: LiveFormJsonStructuredExamGuide | any;
+    exam_guide?: LiveFormJsonStructuredExamGuide | any;
+    officialDocuments?: LiveFormJsonDocument[];
+    documents?: LiveFormJsonDocument[];
+    lifecycle?: LiveFormJsonLifecycleEvent[];
+    updates?: LiveFormJsonLifecycleEvent[];
+    quizConfig?: LiveFormJsonQuizConfig;
+    quiz?: LiveFormJsonQuizConfig;
+  };
+}
+
+// Helpers
+export function isValidUrl(urlString?: string): boolean {
+  if (!urlString) return false;
+  try {
+    const url = new URL(urlString);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function isValidDateFormat(dateString?: string): boolean {
+  if (!dateString) return false;
+  const isoRegex = /^\d{4}-\d{2}-\d{2}/;
+  if (!isoRegex.test(dateString)) return false;
+  const timestamp = Date.parse(dateString);
+  return !isNaN(timestamp);
+}
+
+/**
+ * Validate a Live Form JSON object
+ */
+export function validateLiveFormJson(json: any): ValidationResult {
+  const issues: ValidationIssue[] = [];
+
+  // Check 1: JSON Object Structure
+  if (!json || typeof json !== 'object' || Array.isArray(json)) {
+    return {
+      valid: false,
+      canImport: false,
+      errors: [
+        {
+          severity: 'error',
+          section: 'Schema',
+          path: 'root',
+          message: 'Uploaded JSON must be a valid JSON object.',
+        },
+      ],
+      warnings: [],
+      info: [],
+      summary: {
+        importedSections: [],
+        cutoffDatasetsCount: 0,
+        cutoffEntriesCount: 0,
+        documentsCount: 0,
+        lifecycleEventsCount: 0,
+        quizQuestionsCount: 0,
+        hasExamGuide: false,
+      },
+    };
+  }
+
+  // Check 2: Schema Version
+  const schemaVersion = json.schemaVersion || json.schema_version;
+  if (!schemaVersion) {
+    issues.push({
+      severity: 'warning',
+      section: 'Schema',
+      path: 'schemaVersion',
+      message: `Missing "schemaVersion". Defaulting to version "${SUPPORTED_SCHEMA_VERSION}".`,
+    });
+  } else if (schemaVersion !== SUPPORTED_SCHEMA_VERSION) {
+    issues.push({
+      severity: 'warning',
+      section: 'Schema',
+      path: 'schemaVersion',
+      message: `Unknown schemaVersion "${schemaVersion}". Importer is designed for schemaVersion "${SUPPORTED_SCHEMA_VERSION}".`,
+    });
+  }
+
+  // Check 3: Root "form" property vs direct properties
+  const formData = json.form && typeof json.form === 'object' ? json.form : json;
+
+  const importedSections: string[] = [];
+
+  // --- OVERVIEW VALIDATION ---
+  const overviewObj = formData.overview && typeof formData.overview === 'object' ? formData.overview : formData;
+  const title = overviewObj.title || formData.title;
+  const organization = overviewObj.organization || formData.organization;
+  const category = overviewObj.category || formData.category;
+  const applicationStartDate = overviewObj.applicationStartDate || formData.applicationStartDate || formData.application_start_date;
+  const applicationLastDate = overviewObj.applicationLastDate || formData.applicationLastDate || formData.application_last_date;
+  const officialApplicationUrl = overviewObj.officialApplicationUrl || overviewObj.appUrl || formData.officialApplicationUrl || formData.official_application_url || formData.appUrl;
+  const eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || formData.eligibilitySummary || formData.eligibility;
+  const feeStructure = overviewObj.feeStructure || overviewObj.applicationFee || formData.feeStructure || formData.application_fee;
+
+  const hasOverviewFields = Boolean(title || organization || category || applicationStartDate || applicationLastDate);
+
+  if (hasOverviewFields) {
+    importedSections.push('Overview');
+
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.title',
+        message: 'Overview: "title" is required.',
+      });
+    }
+
+    if (!organization || typeof organization !== 'string' || !organization.trim()) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.organization',
+        message: 'Overview: "organization" is required.',
+      });
+    }
+
+    if (category) {
+      if (!LIVE_FORM_CATEGORIES.includes(category as LiveFormCategory)) {
+        issues.push({
+          severity: 'warning',
+          section: 'Overview',
+          path: 'form.category',
+          message: `Overview: Unrecognized category "${category}". Defaulting to "SSC". Valid options: ${LIVE_FORM_CATEGORIES.join(', ')}.`,
+        });
+      }
+    }
+
+    if (applicationStartDate && !isValidDateFormat(applicationStartDate)) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.applicationStartDate',
+        message: `Overview: "applicationStartDate" must be a valid date in YYYY-MM-DD format (received: "${applicationStartDate}").`,
+      });
+    }
+
+    if (applicationLastDate) {
+      if (!isValidDateFormat(applicationLastDate)) {
+        issues.push({
+          severity: 'error',
+          section: 'Overview',
+          path: 'form.applicationLastDate',
+          message: `Overview: "applicationLastDate" must be a valid date in YYYY-MM-DD format (received: "${applicationLastDate}").`,
+        });
+      } else {
+        const lastDateObj = new Date(applicationLastDate);
+        const now = new Date();
+        const diffDays = Math.ceil((lastDateObj.getTime() - now.getTime()) / (1000 * 3600 * 24));
+        if (diffDays >= 0 && diffDays <= 20) {
+          issues.push({
+            severity: 'warning',
+            section: 'Overview',
+            path: 'form.applicationLastDate',
+            message: `Overview Warning: Application deadline (${applicationLastDate}) is only ${diffDays} days away.`,
+          });
+        }
+      }
+    }
+
+    if (officialApplicationUrl && !isValidUrl(officialApplicationUrl)) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.officialApplicationUrl',
+        message: `Overview: "officialApplicationUrl" must be a valid HTTP/HTTPS URL (received: "${officialApplicationUrl}").`,
+      });
+    }
+
+    const rawMinAge = (overviewObj as any).minAge;
+    const parsedMinAge = typeof rawMinAge === 'number' ? rawMinAge : (typeof rawMinAge === 'string' && rawMinAge.trim() !== '' && !isNaN(Number(rawMinAge))) ? Number(rawMinAge) : rawMinAge;
+    if (rawMinAge !== undefined && (typeof parsedMinAge !== 'number' || isNaN(parsedMinAge))) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.minAge',
+        message: 'Overview: "minAge" must be a number.',
+      });
+    }
+
+    const rawMaxAge = (overviewObj as any).maxAge;
+    const parsedMaxAge = typeof rawMaxAge === 'number' ? rawMaxAge : (typeof rawMaxAge === 'string' && rawMaxAge.trim() !== '' && !isNaN(Number(rawMaxAge))) ? Number(rawMaxAge) : rawMaxAge;
+    if (rawMaxAge !== undefined && (typeof parsedMaxAge !== 'number' || isNaN(parsedMaxAge))) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.maxAge',
+        message: 'Overview: "maxAge" must be a number.',
+      });
+    }
+  }
+
+  // --- CUTOFF TRENDS VALIDATION ---
+  const cutoffDatasetsRaw = formData.cutoffDatasets || formData.cutoff_datasets;
+  let cutoffDatasetsCount = 0;
+  let cutoffEntriesCount = 0;
+
+  if (Array.isArray(cutoffDatasetsRaw) && cutoffDatasetsRaw.length > 0) {
+    importedSections.push('Cutoff Trends');
+    cutoffDatasetsCount = cutoffDatasetsRaw.length;
+
+    cutoffDatasetsRaw.forEach((ds: LiveFormJsonCutoffDataset, dsIdx: number) => {
+      const dsTitle = ds.datasetTitle || ds.title || `Dataset ${dsIdx + 1}`;
+      const entries = ds.entries || ds.records || [];
+
+      if (!Array.isArray(entries)) {
+        issues.push({
+          severity: 'error',
+          section: 'Cutoff Trends',
+          path: `cutoffDatasets[${dsIdx}].entries`,
+          message: `Cutoff Trends → "${dsTitle}": "entries" must be an array.`,
+        });
+        return;
+      }
+
+      cutoffEntriesCount += entries.length;
+      const recordMap = new Set<string>();
+
+      entries.forEach((entry: LiveFormJsonCutoffEntry, entryIdx: number) => {
+        const pathPrefix = `cutoffDatasets[${dsIdx}].entries[${entryIdx}]`;
+
+        // Check year (allow numeric strings)
+        const rawYear = (entry as any).year;
+        const parsedYear = typeof rawYear === 'number' ? rawYear : (typeof rawYear === 'string' && !isNaN(parseInt(rawYear, 10))) ? parseInt(rawYear, 10) : NaN;
+        if (isNaN(parsedYear) || parsedYear < 1990 || parsedYear > 2035) {
+          issues.push({
+            severity: 'error',
+            section: 'Cutoff Trends',
+            path: `${pathPrefix}.year`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "year" must be a valid numeric year (e.g. 2025).`,
+          });
+        }
+
+        // Check category
+        if (!entry.category || typeof entry.category !== 'string') {
+          issues.push({
+            severity: 'error',
+            section: 'Cutoff Trends',
+            path: `${pathPrefix}.category`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "category" is required (e.g. UR, OBC, SC, ST).`,
+          });
+        }
+
+        // Check cutoffValue (allow numeric strings)
+        const rawVal = (entry as any).cutoffValue !== undefined ? (entry as any).cutoffValue : (entry as any).cutoff_value;
+        const val = typeof rawVal === 'number' ? rawVal : (typeof rawVal === 'string' && rawVal.trim() !== '' && !isNaN(parseFloat(rawVal))) ? parseFloat(rawVal) : NaN;
+
+        if (rawVal === undefined || rawVal === null || isNaN(val)) {
+          issues.push({
+            severity: 'error',
+            section: 'Cutoff Trends',
+            path: `${pathPrefix}.cutoffValue`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "cutoffValue" must be a number (received: ${rawVal}).`,
+          });
+        } else if (val < 0) {
+          issues.push({
+            severity: 'warning',
+            section: 'Cutoff Trends',
+            path: `${pathPrefix}.cutoffValue`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "cutoffValue" is negative (${val}). Verify if this is correct.`,
+          });
+        }
+
+        // Check duplicate record keys
+        if (entry.year && entry.category) {
+          const key = `${entry.year}|${(entry.discipline || '').toLowerCase()}|${(entry.zone || '').toLowerCase()}|${entry.category.toUpperCase()}`;
+          if (recordMap.has(key)) {
+            issues.push({
+              severity: 'warning',
+              section: 'Cutoff Trends',
+              path: `${pathPrefix}`,
+              message: `Cutoff Trends → "${dsTitle}": Duplicate entry detected for Year ${entry.year}, Category ${entry.category} ${entry.discipline ? `(${entry.discipline})` : ''}.`,
+            });
+          } else {
+            recordMap.add(key);
+          }
+        }
+      });
+    });
+
+    issues.push({
+      severity: 'info',
+      section: 'Cutoff Trends',
+      path: 'cutoffDatasets',
+      message: `Cutoff Trends: Found ${cutoffDatasetsCount} dataset(s) with ${cutoffEntriesCount} total cutoff entries.`,
+    });
+  }
+
+  // --- EXAM GUIDE VALIDATION ---
+  const examGuideRaw = formData.examGuide || formData.exam_guide;
+  const hasExamGuide = Boolean(examGuideRaw && typeof examGuideRaw === 'object' && Object.keys(examGuideRaw).length > 0);
+
+  if (hasExamGuide) {
+    importedSections.push('Exam Guide');
+    issues.push({
+      severity: 'info',
+      section: 'Exam Guide',
+      path: 'examGuide',
+      message: 'Exam Guide: Complete exam guide structure detected.',
+    });
+  }
+
+  // --- OFFICIAL DOCUMENTS VALIDATION ---
+  const docsRaw = formData.officialDocuments || formData.documents;
+  let documentsCount = 0;
+
+  if (Array.isArray(docsRaw) && docsRaw.length > 0) {
+    importedSections.push('Official Documents');
+    documentsCount = docsRaw.length;
+
+    docsRaw.forEach((doc: LiveFormJsonDocument, docIdx: number) => {
+      const pathPrefix = `officialDocuments[${docIdx}]`;
+      if (!doc.title || typeof doc.title !== 'string') {
+        issues.push({
+          severity: 'error',
+          section: 'Official Documents',
+          path: `${pathPrefix}.title`,
+          message: `Official Documents → Item ${docIdx + 1}: "title" is required.`,
+        });
+      }
+
+      if (!doc.url || typeof doc.url !== 'string') {
+        issues.push({
+          severity: 'error',
+          section: 'Official Documents',
+          path: `${pathPrefix}.url`,
+          message: `Official Documents → Item ${docIdx + 1}: "url" is required.`,
+        });
+      } else if (!isValidUrl(doc.url)) {
+        issues.push({
+          severity: 'warning',
+          section: 'Official Documents',
+          path: `${pathPrefix}.url`,
+          message: `Official Documents → "${doc.title || docIdx + 1}": URL "${doc.url}" format might be invalid or relative.`,
+        });
+      }
+    });
+
+    issues.push({
+      severity: 'info',
+      section: 'Official Documents',
+      path: 'officialDocuments',
+      message: `Official Documents: ${documentsCount} document link(s) found.`,
+    });
+  }
+
+  // --- LIFECYCLE VALIDATION ---
+  const lifecycleRaw = formData.lifecycle || formData.updates;
+  let lifecycleEventsCount = 0;
+
+  if (Array.isArray(lifecycleRaw) && lifecycleRaw.length > 0) {
+    importedSections.push('Lifecycle');
+    lifecycleEventsCount = lifecycleRaw.length;
+
+    lifecycleRaw.forEach((event: LiveFormJsonLifecycleEvent, evtIdx: number) => {
+      const pathPrefix = `lifecycle[${evtIdx}]`;
+      const name = event.event || event.stage;
+      if (!name || typeof name !== 'string') {
+        issues.push({
+          severity: 'error',
+          section: 'Lifecycle',
+          path: `${pathPrefix}.event`,
+          message: `Lifecycle → Event ${evtIdx + 1}: "event" or "stage" name is required.`,
+        });
+      }
+    });
+
+    issues.push({
+      severity: 'info',
+      section: 'Lifecycle',
+      path: 'lifecycle',
+      message: `Lifecycle: ${lifecycleEventsCount} event update(s) found.`,
+    });
+  }
+
+  // --- QUIZ CONFIG VALIDATION ---
+  const quizRaw = formData.quizConfig || formData.quiz;
+  let quizQuestionsCount = 0;
+
+  if (quizRaw && typeof quizRaw === 'object') {
+    importedSections.push('Quiz Config');
+    if (Array.isArray(quizRaw.questions)) {
+      quizQuestionsCount = quizRaw.questions.length;
+
+      quizRaw.questions.forEach((q: LiveFormJsonQuizQuestion, qIdx: number) => {
+        if (!q.question || typeof q.question !== 'string') {
+          issues.push({
+            severity: 'error',
+            section: 'Quiz Config',
+            path: `quizConfig.questions[${qIdx}].question`,
+            message: `Quiz Config → Question ${qIdx + 1}: Question text is required.`,
+          });
+        }
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          issues.push({
+            severity: 'error',
+            section: 'Quiz Config',
+            path: `quizConfig.questions[${qIdx}].options`,
+            message: `Quiz Config → Question ${qIdx + 1}: Must provide at least 2 options.`,
+          });
+        }
+        if (!q.correctAnswer) {
+          issues.push({
+            severity: 'error',
+            section: 'Quiz Config',
+            path: `quizConfig.questions[${qIdx}].correctAnswer`,
+            message: `Quiz Config → Question ${qIdx + 1}: "correctAnswer" is required.`,
+          });
+        }
+      });
+    }
+
+    issues.push({
+      severity: 'info',
+      section: 'Quiz Config',
+      path: 'quizConfig',
+      message: `Quiz Config: Quiz options configured ${quizQuestionsCount > 0 ? `with ${quizQuestionsCount} custom question(s)` : ''}.`,
+    });
+  }
+
+  // Categorize issues
+  const errors = issues.filter((i) => i.severity === 'error');
+  const warnings = issues.filter((i) => i.severity === 'warning');
+  const info = issues.filter((i) => i.severity === 'info');
+
+  const canImport = errors.length === 0 && importedSections.length > 0;
+
+  return {
+    valid: errors.length === 0 && warnings.length === 0,
+    canImport,
+    errors,
+    warnings,
+    info,
+    summary: {
+      importedSections,
+      cutoffDatasetsCount,
+      cutoffEntriesCount,
+      documentsCount,
+      lifecycleEventsCount,
+      quizQuestionsCount,
+      hasExamGuide,
+    },
+    parsedData: json,
+  };
+}
