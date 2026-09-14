@@ -283,7 +283,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   if (filteredRecords.length === 0 && currentDataset.source_image_url) {
     const labels = getCutoffSourceLabel(currentDataset);
     return (
-      <section id="cutoff-trends-section" className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-6 scroll-mt-20">
+      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6 scroll-mt-20 min-w-0 overflow-hidden">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center space-x-3">
@@ -482,7 +482,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   // 4. Default: If records are being curated and no image exists
   if (filteredRecords.length === 0) {
     return (
-      <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
+      <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 min-w-0 overflow-hidden">
         <div className="flex items-center space-x-2.5 border-b border-slate-100 pb-4">
           <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <TrendingUp className="w-5 h-5" />
@@ -511,7 +511,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }
 
   return (
-    <section id="cutoff-trends-section" className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-6 scroll-mt-20">
+    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6 scroll-mt-20 min-w-0 overflow-hidden">
       
       {/* 1. SECTION HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -684,8 +684,8 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
       </div>
 
       {/* 4. RESPONSIVE RECHARTS LINE CHART */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3">
-        <div className="h-64 sm:h-72 w-full">
+      <div className="p-3.5 sm:p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3 min-w-0 overflow-hidden">
+        <div className="h-64 sm:h-72 w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}

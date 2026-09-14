@@ -55,8 +55,8 @@ export const defaultLivePromo: LivePromoData = {
   description:
     'Join upcoming TaiyariBook live sessions covering current affairs, PYQs, exam strategy and high-yield topics.',
   primaryCta: {
-    label: 'View Upcoming Sessions →',
-    href: '/live-classes',
+    label: 'Watch on YouTube →',
+    href: OFFICIAL_YOUTUBE_URL,
   },
   secondaryCta: {
     label: 'Explore Classes',
@@ -84,7 +84,7 @@ export const defaultLivePromo: LivePromoData = {
       'Join upcoming TaiyariBook live sessions covering current affairs, PYQs, and exam strategy.',
     statusTag: 'Coming Soon',
     scheduleText: 'Schedule TBA',
-    ctaLabel: 'View Details',
-    ctaHref: '/live-classes',
+    ctaLabel: 'Watch on YouTube',
+    ctaHref: OFFICIAL_YOUTUBE_URL,
   },
 };

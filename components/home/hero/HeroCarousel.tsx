@@ -210,6 +210,15 @@ export function HeroCarousel({
     }
 
     if (slide.slide_type === 'live_promo') {
+      const livePrimaryHref =
+        slide.cta_primary_url && slide.cta_primary_url !== '/live-classes'
+          ? slide.cta_primary_url
+          : defaultLivePromo.primaryCta.href;
+      const rightCardHref =
+        slide.extra_data?.rightCard?.ctaHref && slide.extra_data.rightCard.ctaHref !== '/live-classes'
+          ? slide.extra_data.rightCard.ctaHref
+          : defaultLivePromo.rightCard.ctaHref;
+
       const mergedLive = {
         ...defaultLivePromo,
         badgeLabel: slide.badge_text || defaultLivePromo.badgeLabel,
@@ -218,13 +227,20 @@ export function HeroCarousel({
         description: slide.description || defaultLivePromo.description,
         primaryCta: slide.cta_primary_label ? {
           label: slide.cta_primary_label,
-          href: slide.cta_primary_url || defaultLivePromo.primaryCta.href,
-        } : defaultLivePromo.primaryCta,
+          href: livePrimaryHref,
+        } : {
+          ...defaultLivePromo.primaryCta,
+          href: livePrimaryHref,
+        },
         secondaryCta: slide.cta_secondary_label ? {
           label: slide.cta_secondary_label,
           href: slide.cta_secondary_url || defaultLivePromo.secondaryCta.href,
         } : defaultLivePromo.secondaryCta,
-        ...(slide.extra_data?.rightCard ? { rightCard: slide.extra_data.rightCard } : {}),
+        rightCard: {
+          ...defaultLivePromo.rightCard,
+          ...(slide.extra_data?.rightCard || {}),
+          ctaHref: rightCardHref,
+        },
         ...(slide.extra_data?.stats ? { stats: slide.extra_data.stats } : {}),
       };
       return <HeroSlideLive data={mergedLive} />;

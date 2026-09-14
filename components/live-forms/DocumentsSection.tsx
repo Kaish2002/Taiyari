@@ -75,29 +75,29 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
         {/* GROUP 1: OFFICIAL DOCUMENTS & GAZETTES                         */}
         {/* ============================================================== */}
         {docList.length > 0 && (
-          <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+          <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 sm:space-y-5 min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 min-w-0">
+              <div className="flex items-center space-x-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
                     Official Documents & Downloads
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 line-clamp-1">
                     Verified official recruitment PDFs, detailed syllabus, and official commission gazettes.
                   </p>
                 </div>
               </div>
 
-              <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">
+              <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 shrink-0">
                 {docList.length} {docList.length === 1 ? 'Official Document' : 'Official Documents'}
               </span>
             </div>
 
             {/* Official Documents Stack */}
-            <div className="space-y-3">
+            <div className="space-y-3 min-w-0">
               {docList.map((doc, idx) => (
                 <DocumentItem
                   key={doc.id || `doc-${idx}`}
@@ -113,13 +113,13 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
         {/* GROUP 2: TAIYARIBOOK RESOURCES (COMPLETE EXAM GUIDE)           */}
         {/* ============================================================== */}
         {examGuide && (
-          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-900 to-brand-950 text-white shadow-lg border border-indigo-500/30 space-y-5 relative overflow-hidden">
+          <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-900 to-brand-950 text-white shadow-lg border border-indigo-500/30 space-y-4 sm:space-y-5 relative min-w-0 overflow-hidden">
             
             {/* Background Accent Glow */}
             <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="flex flex-wrap items-center justify-between gap-3 relative z-10">
-              <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 relative z-10 min-w-0">
+              <div className="flex items-center space-x-2 shrink-0">
                 <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase bg-indigo-500/25 text-indigo-300 border border-indigo-400/30 flex items-center space-x-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                   <span>TaiyariBook Resource</span>
@@ -132,7 +132,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
               </div>
 
               {(examGuide.file_size || examGuide.updated_date) && (
-                <div className="flex items-center space-x-3 text-xs text-indigo-200/80">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-indigo-200/80 shrink-0">
                   {examGuide.file_size && (
                     <span className="flex items-center space-x-1">
                       <HardDrive className="w-3.5 h-3.5" />
@@ -150,17 +150,17 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
               )}
             </div>
 
-            <div className="space-y-2 relative z-10 max-w-3xl">
-              <div className="flex items-center space-x-2.5">
+            <div className="space-y-2 relative z-10 max-w-3xl min-w-0">
+              <div className="flex items-center space-x-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
                   <BookOpen className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-black text-white tracking-tight leading-snug">
+                <h3 className="text-lg sm:text-xl font-black text-white tracking-tight leading-snug break-words">
                   {examGuide.title || `${form.title} — Complete Exam Guide`}
                 </h3>
               </div>
 
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pl-0 sm:pl-11">
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pl-0 sm:pl-11 break-words">
                 {examGuide.description || 
                   'All-in-one preparation dossier covering vacancy breakdown, qualification standards, syllabus, CBT pattern, previous cutoff benchmarks, and step-by-step strategy.'
                 }
@@ -168,19 +168,19 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
             </div>
 
             {/* Action Bar */}
-            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 relative z-10">
-              <div className="text-[11px] text-indigo-200/80 flex items-center space-x-1.5">
+            <div className="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-t border-white/10 relative z-10 min-w-0">
+              <div className="text-[11px] text-indigo-200/80 flex flex-wrap items-center gap-1.5 min-w-0">
                 <Layers className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                <span>Eligibility • Vacancies • Exam Pattern • Syllabus • Cutoff Trends • Preparation Roadmap</span>
+                <span className="break-words">Eligibility • Vacancies • Exam Pattern • Syllabus • Cutoff Trends • Preparation Roadmap</span>
               </div>
 
-              <div className="flex items-center space-x-3 w-full sm:w-auto shrink-0">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={handlePreviewGuide}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 flex items-center justify-center space-x-1.5 transition-all"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 flex items-center justify-center space-x-1.5 transition-all text-center"
                 >
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
                   <span>View Guide</span>
                 </button>
 
@@ -189,9 +189,9 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/30 flex items-center justify-center space-x-1.5 transition-all shrink-0"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-600/30 flex items-center justify-center space-x-1.5 transition-all text-center"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>Download Guide PDF</span>
                 </a>
               </div>

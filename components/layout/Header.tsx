@@ -270,12 +270,12 @@ export const Header: React.FC = () => {
             : 'bg-white border-b border-slate-100'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 gap-1.5 sm:gap-4">
             
             {/* 1. Left: Official Brand Logo */}
-            <Link href="/" className="flex items-center space-x-2 sm:space-x-2.5 group shrink-0">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 group-hover:scale-105 transition-transform duration-150 border border-slate-100 flex items-center justify-center bg-white shrink-0">
+            <Link href="/" className="flex items-center space-x-1.5 sm:space-x-2.5 group shrink-0 min-w-0">
+              <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 group-hover:scale-105 transition-transform duration-150 border border-slate-100 flex items-center justify-center bg-white shrink-0">
                 <img 
                   src="/logo.png" 
                   alt="TaiyariBook Official Logo" 
@@ -283,17 +283,17 @@ export const Header: React.FC = () => {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-base sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 flex items-center gap-1 leading-none">
+                <span className="text-sm sm:text-lg lg:text-xl font-black tracking-tight text-slate-900 flex items-center gap-1 leading-none">
                   Taiyari <span className="text-brand-600">Book</span>
                 </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mt-0.5 hidden sm:inline">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 mt-0.5 hidden xl:inline">
                   Prepare • Practice • Succeed
                 </span>
               </div>
             </Link>
 
             {/* 2. Center: Reorganized Desktop Navigation (Spacious & Clean) */}
-            <nav className="hidden lg:flex items-center space-x-1 xl:space-x-1.5">
+            <nav className="hidden lg:flex items-center space-x-0.5 xl:space-x-1.5">
               
               {/* --- Dropdown 1: Exams ▾ --- */}
               <div 
@@ -303,7 +303,7 @@ export const Header: React.FC = () => {
               >
                 <button
                   onClick={() => setActiveDropdown(activeDropdown === 'exams' ? null : 'exams')}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 inline-flex items-center gap-1.5 select-none ${
+                  className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 select-none ${
                     isExamsActive || activeDropdown === 'exams'
                       ? 'text-brand-600 font-semibold bg-brand-50/80'
                       : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -411,7 +411,7 @@ export const Header: React.FC = () => {
               >
                 <button
                   onClick={() => setActiveDropdown(activeDropdown === 'practice' ? null : 'practice')}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 inline-flex items-center gap-1.5 select-none ${
+                  className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 select-none ${
                     isPracticeActive || activeDropdown === 'practice'
                       ? 'text-brand-600 font-semibold bg-brand-50/80'
                       : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -469,7 +469,7 @@ export const Header: React.FC = () => {
               {/* --- Item 3: Live Forms (Direct Visible with LIVE Pill) --- */}
               <Link
                 href="/live-forms"
-                className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap select-none ${
+                className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 whitespace-nowrap select-none ${
                   isLiveFormsActive
                     ? 'text-brand-600 font-semibold bg-brand-50/80 border border-brand-200/60'
                     : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -485,7 +485,7 @@ export const Header: React.FC = () => {
               {/* --- Item 4: Current Affairs (Direct Visible) --- */}
               <Link
                 href="/current-affairs"
-                className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 inline-flex items-center gap-1.5 whitespace-nowrap select-none ${
+                className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 whitespace-nowrap select-none ${
                   isCurrentAffairsActive
                     ? 'text-brand-600 font-semibold bg-brand-50/80 border border-brand-200/60'
                     : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -502,7 +502,7 @@ export const Header: React.FC = () => {
               >
                 <button
                   onClick={() => setActiveDropdown(activeDropdown === 'more' ? null : 'more')}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 inline-flex items-center gap-1.5 select-none ${
+                  className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 select-none ${
                     isMoreActive || activeDropdown === 'more'
                       ? 'text-brand-600 font-semibold bg-brand-50/80'
                       : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -683,18 +683,18 @@ export const Header: React.FC = () => {
             </nav>
 
             {/* 3. Right: Search Button & Authentication Controls */}
-            <div className="flex items-center space-x-2.5 shrink-0">
+            <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0">
               
               {/* Compact Search Trigger Button */}
               <button
                 onClick={() => {
                   window.dispatchEvent(new CustomEvent('open-global-command-palette'));
                 }}
-                className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200/80 hover:border-slate-300 flex items-center space-x-1.5 text-xs font-medium shrink-0"
+                className="p-1.5 sm:p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all border border-slate-200/80 hover:border-slate-300 flex items-center space-x-1.5 text-xs font-medium shrink-0"
                 title="Search exams, tests, PYQs (⌘K)"
                 aria-label="Search"
               >
-                <Search className="w-4 h-4 text-slate-500" />
+                <Search className="w-4 h-4 text-slate-500 shrink-0" />
                 <span className="hidden xl:inline text-[11px] font-mono text-slate-400">⌘K</span>
               </button>
 
@@ -818,10 +818,10 @@ export const Header: React.FC = () => {
               {/* Mobile Hamburger Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="lg:hidden p-2 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors"
+                className="lg:hidden p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors shrink-0"
                 aria-label="Toggle navigation menu"
               >
-                {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                {isMobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
               </button>
 
             </div>
