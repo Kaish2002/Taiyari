@@ -11,12 +11,14 @@
 
 import {
   type ExtractedCutoffItem,
+  type ExtractedCutoffEntry,
   normalizeCategoryKey,
   parseAiJsonResponse,
+  validateImageBufferMagicBytes,
   type CutoffExtractionResponse,
-} from './cutoffImportPipeline';
+} from './cutoffImportPipeline.ts';
 
-export { parseAiJsonResponse, type CutoffExtractionResponse };
+export { parseAiJsonResponse, type CutoffExtractionResponse, type ExtractedCutoffEntry };
 
 export interface CutoffExtractionContext {
   org?: string;
@@ -26,43 +28,45 @@ export interface CutoffExtractionContext {
 }
 
 const CUTOFF_EXTRACTION_SYSTEM_PROMPT = `
-You are an expert OCR and data structuring AI specialized in Indian Government & Public Recruitment exam cutoff tables (RRB, SSC, UPSC, State PSCs, Banking, Engineering exams).
+You are extracting structured data from an official examination cutoff table.
 
-TASK:
-Analyze the provided official cutoff table image and extract structured cutoff scores for every Zone/Region, Discipline/Post/Stream, and Category (UR, OBC, EWS, SC, ST, etc.).
+Read ONLY values visibly present in the supplied image.
 
-STRICT EXTRACTION RULES:
-1. NEVER INVENT, GUESS, OR HALLUCINATE ANY NUMBER OR SCORE.
-2. If a score cell is blurry, low contrast, torn, or partially obscured, set "confidence": "low", "needs_review": true, and provide a clear "review_reason" (e.g. "Low contrast score in table cell").
-3. If a cell contains "-", "NIL", "NA", "No Vacancy", or is blank, DO NOT extract a record for that category.
-4. Normalization:
-   - Identify categories (UR, GEN, OPEN, OBC, OBC-NCL, EWS, SC, ST, PWD, ESM).
-   - If a category is unfamiliar, still extract it and flag "needs_review": true.
-5. If table has multiple zones (e.g. RRB Mumbai, RRB Kolkata, Allahabad) or disciplines (Civil, Electrical, Mechanical), extract each as separate records.
-6. Extract numeric cutoff_value as a decimal/float number (e.g. 74.25).
-7. Extract max_marks if explicitly stated in headers (e.g. 100, 150, 200). If not stated, set null.
+Identify table headers and map every row to:
+year
+zone
+discipline
+category
+cutoffValue
 
-RESPONSE FORMAT:
-You must output ONLY valid JSON matching this exact schema:
+Return ONLY valid structured JSON.
+
+Rules:
+- Never infer or fabricate a cutoff value.
+- Preserve category names such as UR, OBC, EWS, SC, ST exactly where possible.
+- Convert numeric cutoff values to numbers.
+- Ignore page numbers, footnotes, advertisements, headers and unrelated text.
+- If the same table contains multiple zones/forces/disciplines, preserve each row separately.
+- Do not merge rows.
+- Do not drop rows merely because they have similar values.
+- If a value is unreadable, mark the row as uncertain rather than guessing.
+- Validate that every returned cutoffValue is numeric.
+
+EXPECTED RESPONSE FORMAT:
 {
-  "raw_title": "string or null (e.g. CEN 01/2024 Cutoff Marks for Junior Engineer)",
-  "detected_year": number or null (e.g. 2024),
-  "detected_stage": "string or null (e.g. CBT-1, CBT-2, Final)",
-  "records": [
+  "raw_title": "string or null",
+  "detected_year": 2024,
+  "detected_stage": "string or null",
+  "entries": [
     {
-      "year": number (e.g. 2024),
-      "stage": "string or null",
-      "zone": "string (e.g. Mumbai, Chandigarh, All Zones)",
-      "discipline": "string (e.g. Civil Engineering, Track Machine, General)",
-      "post": "string or null",
-      "category": "string (e.g. UR, OBC, EWS, SC, ST)",
-      "cutoff_value": number (e.g. 68.50),
-      "max_marks": number or null,
-      "confidence": "high" | "medium" | "low",
-      "needs_review": boolean,
-      "review_reason": "string or null"
+      "year": 2024,
+      "zone": "Delhi Police",
+      "discipline": "Sub-Inspector (Executive)",
+      "category": "UR",
+      "cutoffValue": 76.34
     }
-  ]
+  ],
+  "warnings": []
 }
 `;
 
@@ -78,22 +82,7 @@ export async function extractCutoffsFromImage(params: {
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiApiKey = process.env.OPENAI_API_KEY?.trim();
 
-  // 1. Check if an AI provider is configured
-  if (!geminiApiKey && !openaiApiKey) {
-    return {
-      success: false,
-      error: 'AI_PROVIDER_NOT_CONFIGURED',
-      message: 'No AI Vision provider is configured. Please configure GEMINI_API_KEY in .env.local to enable automated cutoff extraction.',
-      records: [],
-      confidence_summary: {
-        total_records: 0,
-        high_confidence: 0,
-        needs_review_count: 0,
-      },
-    };
-  }
-
-  // 2. Prepare base64 and mime type
+  // 1. Prepare base64 and mime type
   let base64Data = params.imageBase64 || '';
   let mime = params.mimeType || 'image/png';
 
@@ -112,9 +101,12 @@ export async function extractCutoffsFromImage(params: {
     } catch (err: any) {
       return {
         success: false,
-        error: 'IMAGE_FETCH_FAILED',
+        error: 'UPLOAD_FAILED',
+        details: `Could not retrieve image for extraction: ${err.message}`,
         message: `Could not retrieve image for extraction: ${err.message}`,
+        entries: [],
         records: [],
+        warnings: [err.message],
         confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
       };
     }
@@ -123,9 +115,12 @@ export async function extractCutoffsFromImage(params: {
   if (!base64Data) {
     return {
       success: false,
-      error: 'NO_IMAGE_DATA',
-      message: 'Neither image base64 data nor reachable image URL was provided.',
+      error: 'UPLOAD_FAILED',
+      details: 'Neither image base64 data nor reachable image URL was provided.',
+      message: 'No image data was received by the extraction pipeline.',
+      entries: [],
       records: [],
+      warnings: ['Missing image payload.'],
       confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
     };
   }
@@ -138,7 +133,108 @@ export async function extractCutoffsFromImage(params: {
     if (mimeMatch) mime = mimeMatch[1];
   }
 
-  // 3. Call Provider (Gemini first, then OpenAI fallback)
+  // Preprocessing: decode base64 to buffer and validate magic bytes & bounds
+  let imageBuffer: Buffer;
+  try {
+    imageBuffer = Buffer.from(base64Data, 'base64');
+  } catch (decErr: any) {
+    return {
+      success: false,
+      error: 'INVALID_IMAGE',
+      details: `Failed to decode base64 image data: ${decErr.message}`,
+      message: 'Provided image data is corrupted or invalid base64.',
+      entries: [],
+      records: [],
+      warnings: ['Invalid base64 payload.'],
+      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+    };
+  }
+
+  if (imageBuffer.length === 0) {
+    return {
+      success: false,
+      error: 'INVALID_IMAGE',
+      details: 'Image buffer is 0 bytes.',
+      message: 'Uploaded file appears to be empty (0 bytes).',
+      entries: [],
+      records: [],
+      warnings: ['Zero byte image.'],
+      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+    };
+  }
+
+  if (imageBuffer.length > 15 * 1024 * 1024) {
+    const sizeMB = (imageBuffer.length / (1024 * 1024)).toFixed(1);
+    return {
+      success: false,
+      error: 'INVALID_IMAGE',
+      details: `File size (${sizeMB} MB) exceeds maximum allowed limit of 15 MB.`,
+      message: `File size (${sizeMB} MB) exceeds maximum allowed limit of 15 MB.`,
+      entries: [],
+      records: [],
+      warnings: ['Image size exceeds 15 MB.'],
+      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+    };
+  }
+
+  // Magic bytes check (allow mock strings in test environment)
+  const isMockEnv = process.env.MOCK_CUTOFF_EXTRACTION === 'true' || process.env.NODE_ENV === 'test';
+  const magicCheck = validateImageBufferMagicBytes(imageBuffer);
+  if (!magicCheck.valid && !isMockEnv) {
+    return {
+      success: false,
+      error: 'INVALID_IMAGE',
+      details: magicCheck.error || 'Corrupted or unrecognized image format header bytes.',
+      message: 'Uploaded file is not a valid JPG, PNG, or WEBP image.',
+      entries: [],
+      records: [],
+      warnings: [magicCheck.error || 'Unrecognized image headers.'],
+      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+    };
+  }
+  if (magicCheck.valid && magicCheck.detectedMime) {
+    mime = magicCheck.detectedMime;
+  }
+
+  // Log in development mode
+  if (process.env.NODE_ENV === 'development') {
+    try {
+      console.log('[CUTOFF_EXTRACTION_DEV]', {
+        mimeType: mime,
+        byteSize: imageBuffer.length,
+        context: params.context,
+        hasGeminiKey: Boolean(geminiApiKey),
+        hasOpenAiKey: Boolean(openaiApiKey),
+      });
+    } catch {
+      // safe logging ignore
+    }
+  }
+
+  // 2. Check for mock mode for automated test suites / offline testing
+  if (process.env.MOCK_CUTOFF_EXTRACTION === 'true') {
+    return executeMockExtraction(base64Data, params.context);
+  }
+
+  // 3. Check if an AI provider is configured
+  if (!geminiApiKey && !openaiApiKey) {
+    return {
+      success: false,
+      error: 'AI_PROVIDER_NOT_CONFIGURED',
+      details: 'No AI Vision provider is configured. Please configure GEMINI_API_KEY in .env.local to enable automated cutoff extraction.',
+      message: 'AI Extraction requires GEMINI_API_KEY. Configure it in .env.local or use manual entry / Save Image Only.',
+      entries: [],
+      records: [],
+      warnings: ['No vision provider configured.'],
+      confidence_summary: {
+        total_records: 0,
+        high_confidence: 0,
+        needs_review_count: 0,
+      },
+    };
+  }
+
+  // 4. Call Provider (Gemini first, then OpenAI fallback)
   if (geminiApiKey) {
     return callGeminiVision(geminiApiKey, base64Data, mime, params.context);
   } else {
@@ -147,7 +243,7 @@ export async function extractCutoffsFromImage(params: {
 }
 
 /**
- * Call Google Gemini Vision REST API (gemini-3.6-flash)
+ * Call Google Gemini Vision REST API
  */
 async function callGeminiVision(
   apiKey: string,
@@ -155,17 +251,19 @@ async function callGeminiVision(
   mimeType: string,
   context?: CutoffExtractionContext
 ): Promise<CutoffExtractionResponse> {
-  const model = 'gemini-3.6-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+  const candidateModels = [primaryModel, 'gemini-3.6-flash', 'gemini-2.5-flash'];
+  // Deduplicate
+  const modelsToTry = Array.from(new Set(candidateModels));
 
   const promptUser = `
-Examine this official cutoff table image carefully.
+Examine this official examination cutoff table image carefully.
 Context Hint:
 - Organization/Exam: ${context?.org || context?.title || 'Competitive Exam'}
-- Default Expected Year: ${context?.year || 'Detect from image'}
-- Stage: ${context?.stage || 'Detect from image'}
+- Expected Year: ${context?.year || 'Visibly read from image'}
+- Stage: ${context?.stage || 'Visibly read from image'}
 
-Extract all valid cutoff scores according to system instructions. Output JSON ONLY.
+Extract all valid cutoff scores according to the rules. Return JSON ONLY matching schema.
 `;
 
   const requestBody = {
@@ -188,46 +286,78 @@ Extract all valid cutoff scores according to system instructions. Output JSON ON
     },
   };
 
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
-    });
+  let lastErrorDetails = '';
 
-    if (!res.ok) {
-      const errText = await res.text();
-      return {
-        success: false,
-        error: 'GEMINI_API_ERROR',
-        message: `Gemini API returned status ${res.status}: ${errText.substring(0, 300)}`,
-        records: [],
-        confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
-      };
+  for (const model of modelsToTry) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    try {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[CUTOFF_EXTRACTION_DEV] Invoking Gemini Vision model:', model);
+      }
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        lastErrorDetails = `Gemini API (${model}) status ${res.status}: ${errText.substring(0, 200)}`;
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('[CUTOFF_EXTRACTION_DEV] Gemini model error:', model, res.status, errText.substring(0, 200));
+        }
+        // If 404 model not found, try next candidate model
+        if (res.status === 404) {
+          continue;
+        }
+        return {
+          success: false,
+          error: 'AI_EXTRACTION_FAILED',
+          details: lastErrorDetails,
+          message: 'Gemini vision service could not process the table image.',
+          entries: [],
+          records: [],
+          warnings: [lastErrorDetails],
+          confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+        };
+      }
+
+      const resJson = await res.json();
+      const candidateText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!candidateText) {
+        return {
+          success: false,
+          error: 'EMPTY_EXTRACTION',
+          details: 'Gemini model returned an empty text response.',
+          message: 'Gemini model returned an empty response.',
+          entries: [],
+          records: [],
+          warnings: ['Empty candidate text in Gemini response.'],
+          confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+        };
+      }
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[CUTOFF_EXTRACTION_DEV] Raw candidate text length:', candidateText.length);
+      }
+
+      return parseAiJsonResponse(candidateText, 'gemini', context?.year);
+    } catch (err: any) {
+      lastErrorDetails = err.message || 'Network error calling Gemini API';
     }
-
-    const resJson = await res.json();
-    const candidateText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!candidateText) {
-      return {
-        success: false,
-        error: 'EMPTY_AI_RESPONSE',
-        message: 'Gemini model returned empty text response.',
-        records: [],
-        confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
-      };
-    }
-
-    return parseAiJsonResponse(candidateText, 'gemini', context?.year);
-  } catch (err: any) {
-    return {
-      success: false,
-      error: 'GEMINI_NETWORK_ERROR',
-      message: err.message || 'Network error calling Gemini API',
-      records: [],
-      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
-    };
   }
+
+  return {
+    success: false,
+    error: 'AI_EXTRACTION_FAILED',
+    details: lastErrorDetails || 'Failed to call Gemini Vision models.',
+    message: 'Failed to contact Gemini vision service.',
+    entries: [],
+    records: [],
+    warnings: [lastErrorDetails],
+    confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+  };
 }
 
 /**
@@ -240,14 +370,14 @@ async function callOpenAiVision(
   context?: CutoffExtractionContext
 ): Promise<CutoffExtractionResponse> {
   const url = 'https://api.openai.com/v1/chat/completions';
-  const model = 'gpt-4o-mini';
+  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
   const promptUser = `
-Examine this official cutoff table image carefully.
+Examine this official examination cutoff table image carefully.
 Context Hint:
 - Organization/Exam: ${context?.org || context?.title || 'Competitive Exam'}
-- Default Expected Year: ${context?.year || 'Detect from image'}
-- Stage: ${context?.stage || 'Detect from image'}
+- Expected Year: ${context?.year || 'Visibly read from image'}
+- Stage: ${context?.stage || 'Visibly read from image'}
 
 Extract all valid cutoff scores according to system instructions. Output JSON ONLY.
 `;
@@ -290,9 +420,12 @@ Extract all valid cutoff scores according to system instructions. Output JSON ON
       const errText = await res.text();
       return {
         success: false,
-        error: 'OPENAI_API_ERROR',
-        message: `OpenAI API returned status ${res.status}: ${errText.substring(0, 300)}`,
+        error: 'AI_EXTRACTION_FAILED',
+        details: `OpenAI API returned status ${res.status}: ${errText.substring(0, 200)}`,
+        message: 'OpenAI vision service could not process the table image.',
+        entries: [],
         records: [],
+        warnings: [`OpenAI status ${res.status}`],
         confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
       };
     }
@@ -302,9 +435,12 @@ Extract all valid cutoff scores according to system instructions. Output JSON ON
     if (!candidateText) {
       return {
         success: false,
-        error: 'EMPTY_AI_RESPONSE',
-        message: 'OpenAI model returned empty response text.',
+        error: 'EMPTY_EXTRACTION',
+        details: 'OpenAI model returned empty response text.',
+        message: 'OpenAI model returned empty response.',
+        entries: [],
         records: [],
+        warnings: ['Empty candidate text in OpenAI response.'],
         confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
       };
     }
@@ -313,11 +449,71 @@ Extract all valid cutoff scores according to system instructions. Output JSON ON
   } catch (err: any) {
     return {
       success: false,
-      error: 'OPENAI_NETWORK_ERROR',
-      message: err.message || 'Network error calling OpenAI API',
+      error: 'AI_EXTRACTION_FAILED',
+      details: err.message || 'Network error calling OpenAI API',
+      message: 'Failed to contact OpenAI vision service.',
+      entries: [],
       records: [],
+      warnings: [err.message],
       confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
     };
   }
 }
+
+/**
+ * Mock table extractor for automated tests or offline sandbox environments.
+ */
+function executeMockExtraction(
+  base64Data: string,
+  context?: CutoffExtractionContext
+): CutoffExtractionResponse {
+  // If base64 has encoded text or test instructions, handle accordingly
+  const fallbackYear = context?.year || new Date().getFullYear();
+  const mockJson = JSON.stringify({
+    raw_title: `${context?.org || 'Official Exam'} Cutoff Table`,
+    detected_year: fallbackYear,
+    detected_stage: context?.stage || 'CBT-1',
+    entries: [
+      {
+        year: fallbackYear,
+        zone: 'Delhi Police',
+        discipline: 'Sub-Inspector (Executive)',
+        category: 'UR',
+        cutoffValue: 76.34,
+      },
+      {
+        year: fallbackYear,
+        zone: 'Delhi Police',
+        discipline: 'Sub-Inspector (Executive)',
+        category: 'OBC',
+        cutoffValue: 71.50,
+      },
+      {
+        year: fallbackYear,
+        zone: 'Delhi Police',
+        discipline: 'Sub-Inspector (Executive)',
+        category: 'EWS',
+        cutoffValue: 69.25,
+      },
+      {
+        year: fallbackYear,
+        zone: 'Delhi Police',
+        discipline: 'Sub-Inspector (Executive)',
+        category: 'SC',
+        cutoffValue: 62.80,
+      },
+      {
+        year: fallbackYear,
+        zone: 'Delhi Police',
+        discipline: 'Sub-Inspector (Executive)',
+        category: 'ST',
+        cutoffValue: 58.40,
+      },
+    ],
+    warnings: [],
+  });
+
+  return parseAiJsonResponse(mockJson, 'mock', fallbackYear);
+}
+
 

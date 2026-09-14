@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
+import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${form.title} — Online Application, Eligibility, Last Date`;
   const description =
     form.description ||
-    `${form.title} recruitment by ${form.organization}. Total Vacancies: ${form.vacancies || 'Official'}. Last date to apply: ${form.application_last_date}. Check eligibility, age limit, fee structure, and apply online.`;
+    `${form.title} recruitment by ${form.organization}. Total Vacancies: ${form.vacancies || 'Official'}. Last date to apply: ${formatIndianDate(form.application_last_date)}. Check eligibility, age limit, fee structure, and apply online.`;
 
   return constructMetadata({
     title,

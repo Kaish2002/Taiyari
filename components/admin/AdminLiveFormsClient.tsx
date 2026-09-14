@@ -57,7 +57,7 @@ import {
   LiveFormCutoffRecord,
   LiveFormExamGuide
 } from '@/lib/types';
-import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { calculateFormDeadline, formatIndianDate, extractDateOnly, getIndianTodayDateString } from '@/lib/utils/deadlineHelper';
 import {
   validateCutoffImageFile,
   sanitizeStorageFileName,
@@ -140,6 +140,7 @@ export default function AdminLiveFormsClient() {
   const [formVacancies, setFormVacancies] = useState('10,000+ Posts');
   const [formStartDate, setFormStartDate] = useState('');
   const [formLastDate, setFormLastDate] = useState('');
+  const [formFeePaymentLastDate, setFormFeePaymentLastDate] = useState('');
   const [formExamDate, setFormExamDate] = useState('');
   const [formCorrectionStart, setFormCorrectionStart] = useState('');
   const [formCorrectionLast, setFormCorrectionLast] = useState('');
@@ -178,6 +179,8 @@ export default function AdminLiveFormsClient() {
   const [pendingCutoffFile, setPendingCutoffFile] = useState<File | null>(null);
   const [cutoffImagePreviewUrl, setCutoffPreviewUrl] = useState<string | null>(null);
   const [isExtractingCutoff, setIsExtractingCutoff] = useState(false);
+  const [cutoffExtractionError, setCutoffExtractionError] = useState<{ message: string; details?: string } | null>(null);
+  const [editingCutoffRowKey, setEditingCutoffRowKey] = useState<string | null>(null);
   const [extractedReviewRows, setExtractedReviewRows] = useState<ExtractedReviewRow[] | null>(null);
   const [extractionConfidenceSummary, setExtractionConfidenceSummary] = useState<{
     total_records: number;
@@ -254,8 +257,10 @@ export default function AdminLiveFormsClient() {
     setFormAgeRelaxation('SC/ST: 5 Years, OBC: 3 Years, PwD: 10 Years');
     setFormFee('General/OBC: ₹100 | SC/ST/Female: ₹0');
     setFormVacancies('10,000+ Posts');
-    setFormStartDate(new Date().toISOString().split('T')[0]);
-    setFormLastDate(new Date(Date.now() + 20 * 86400000).toISOString().split('T')[0]);
+    setFormStartDate(getIndianTodayDateString());
+    const twentyDaysLater = new Date(Date.now() + 20 * 86400000);
+    setFormLastDate(getIndianTodayDateString(twentyDaysLater));
+    setFormFeePaymentLastDate('');
     setFormExamDate('December 2026');
     setFormCorrectionStart('');
     setFormCorrectionLast('');
@@ -300,11 +305,12 @@ export default function AdminLiveFormsClient() {
     setFormAgeRelaxation(f.age_relaxation || '');
     setFormFee(f.application_fee);
     setFormVacancies(f.vacancies ? String(f.vacancies) : '');
-    setFormStartDate(f.application_start_date ? f.application_start_date.split('T')[0] : '');
-    setFormLastDate(f.application_last_date ? f.application_last_date.split('T')[0] : '');
+    setFormStartDate(extractDateOnly(f.application_start_date));
+    setFormLastDate(extractDateOnly(f.application_last_date));
+    setFormFeePaymentLastDate(extractDateOnly(f.fee_payment_last_date));
     setFormExamDate(f.exam_date || '');
-    setFormCorrectionStart(f.correction_start_date ? f.correction_start_date.split('T')[0] : '');
-    setFormCorrectionLast(f.correction_last_date ? f.correction_last_date.split('T')[0] : '');
+    setFormCorrectionStart(extractDateOnly(f.correction_start_date));
+    setFormCorrectionLast(extractDateOnly(f.correction_last_date));
     setFormSelectionProcess(f.selection_process || '');
     setFormExamPattern(f.exam_pattern || '');
     setFormWebsite(f.official_website || '');
@@ -349,6 +355,7 @@ export default function AdminLiveFormsClient() {
     if (normalized.vacancies !== undefined) setFormVacancies(normalized.vacancies);
     if (normalized.applicationStartDate !== undefined) setFormStartDate(normalized.applicationStartDate);
     if (normalized.applicationLastDate !== undefined) setFormLastDate(normalized.applicationLastDate);
+    if (normalized.feePaymentLastDate !== undefined) setFormFeePaymentLastDate(normalized.feePaymentLastDate);
     if (normalized.examDate !== undefined) setFormExamDate(normalized.examDate);
     if (normalized.correctionStartDate !== undefined) setFormCorrectionStart(normalized.correctionStartDate);
     if (normalized.correctionLastDate !== undefined) setFormCorrectionLast(normalized.correctionLastDate);
@@ -540,10 +547,38 @@ export default function AdminLiveFormsClient() {
     });
   };
 
+  const handleUpdateCutoffRecord = (
+    dsIndex: number,
+    recIndex: number,
+    field: keyof LiveFormCutoffRecord,
+    value: any
+  ) => {
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      const targetDs = copy[dsIndex];
+      if (!targetDs || !targetDs.records?.[recIndex]) return copy;
+      const updatedRecs = [...targetDs.records];
+      let parsedVal = value;
+      if (field === 'year') {
+        parsedVal = parseInt(value, 10) || updatedRecs[recIndex].year;
+      } else if (field === 'cutoff_value') {
+        parsedVal = parseFloat(value) || 0;
+      }
+      updatedRecs[recIndex] = {
+        ...updatedRecs[recIndex],
+        [field]: parsedVal,
+      };
+      copy[dsIndex] = { ...targetDs, records: updatedRecs };
+      return copy;
+    });
+  };
+
   // --- Cutoff Image Upload & Extraction Actions ---
   const handleSelectCutoffImage = (e: React.ChangeEvent<HTMLInputElement>, dsIndex: number) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    setCutoffExtractionError(null);
 
     const validation = validateCutoffImageFile(file);
     if (!validation.valid) {
@@ -676,6 +711,8 @@ export default function AdminLiveFormsClient() {
     }
 
     setIsExtractingCutoff(true);
+    setCutoffExtractionError(null);
+
     try {
       const payload: any = {
         context: {
@@ -709,49 +746,61 @@ export default function AdminLiveFormsClient() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        if (data.error === 'AI_PROVIDER_NOT_CONFIGURED') {
-          showNotification(
-            'AI Extraction requires GEMINI_API_KEY. Configure it in .env.local or use manual entry / Save Image Only.',
-            true
-          );
-        } else {
-          showNotification(data.message || data.error || 'Failed to extract cutoff data from image.', true);
-        }
+        const errorMsg = data.message || 'Cutoff data could not be extracted from this image.';
+        const errorDetails = data.details || data.error || (res.status === 422 ? 'Vision provider unable to extract table data' : 'Server error');
+        setCutoffExtractionError({
+          message: 'Cutoff data could not be extracted from this image.',
+          details: errorDetails,
+        });
+        showNotification(errorMsg, true);
         return;
       }
 
-      if (!data.reviewRows || data.reviewRows.length === 0) {
-        showNotification('AI analysis could not identify cutoff rows in this image. You can enter them manually below.', true);
-        setExtractedReviewRows([
-          {
-            id: `row-${Date.now()}`,
-            year: matrixYear || new Date().getFullYear(),
-            zone: 'All Zones',
-            discipline: 'General / All Posts',
-            UR: '',
-            OBC: '',
-            EWS: '',
-            SC: '',
-            ST: '',
-            confidence: 'medium',
-            needs_review: true,
-            review_reason: 'Manually added template',
-          },
-        ]);
-        setExtractionConfidenceSummary(null);
+      const rawCandidatesList: any[] = data.entries || data.records || [];
+      if (rawCandidatesList.length === 0) {
+        setCutoffExtractionError({
+          message: 'Cutoff data could not be extracted from this image.',
+          details: data.details || 'Vision model did not find structured cutoff table entries in this image.',
+        });
+        showNotification('Zero cutoff rows identified in this image. You can enter them manually below.', true);
         return;
       }
 
-      setExtractedReviewRows(data.reviewRows);
+      // Convert candidates into LiveFormCutoffRecord items
+      const rawCandidates: Partial<LiveFormCutoffRecord>[] = rawCandidatesList.map((item: any) => ({
+        year: item.year,
+        category: item.category,
+        cutoff_value: typeof item.cutoffValue === 'number' ? item.cutoffValue : typeof item.cutoff_value === 'number' ? item.cutoff_value : parseFloat(String(item.cutoffValue || item.cutoff_value || 0)),
+        stage: item.stage || ds.stage,
+        discipline: item.discipline,
+        zone: item.zone,
+        max_marks: item.maxMarks || item.max_marks || ds.max_marks,
+        cutoff_type: ds.cutoff_type,
+      }));
+
+      const validation = validateAndSanitizeCutoffRecords(rawCandidates);
+      const incomingRecords = validation.valid ? validation.sanitizedRecords : (rawCandidates as LiveFormCutoffRecord[]);
+
+      // Populate ds.records directly so Recorded Cutoff Values (N Entries) immediately updates!
+      applyMergedCutoffRecords(dsIndex, 'replace', incomingRecords, true);
+
+      // Populate review rows for inline verification
+      if (data.reviewRows && data.reviewRows.length > 0) {
+        setExtractedReviewRows(data.reviewRows);
+      }
       setExtractionConfidenceSummary(data.confidence_summary || null);
 
       const reviewCount = data.confidence_summary?.needs_review_count || 0;
       if (reviewCount > 0) {
-        showNotification(`Extracted ${data.records.length} scores (${reviewCount} flagged for review). Please verify below.`);
+        showNotification(`Extracted ${incomingRecords.length} scores (${reviewCount} flagged for review). Please verify below.`);
       } else {
-        showNotification(`Extracted ${data.records.length} cutoff scores with high confidence! Review below before confirming.`);
+        showNotification(`Successfully extracted ${incomingRecords.length} cutoff scores! Review rows below before final save.`);
       }
     } catch (err: any) {
+      setCutoffExtractionError({
+        message: 'Cutoff data could not be extracted from this image.',
+        details: err.message || 'Error occurred during AI cutoff extraction.',
+      });
       showNotification(err.message || 'Error occurred during AI cutoff extraction.', true);
     } finally {
       setIsExtractingCutoff(false);
@@ -839,13 +888,14 @@ export default function AdminLiveFormsClient() {
     }
 
     // No duplicates -> direct merge
-    applyMergedCutoffRecords(dsIndex, 'replace', validation.sanitizedRecords);
+    applyMergedCutoffRecords(dsIndex, 'replace', validation.sanitizedRecords, false);
   };
 
   const applyMergedCutoffRecords = (
     dsIndex: number,
     strategy: 'replace' | 'keep_existing',
-    incomingRecords: LiveFormCutoffRecord[]
+    incomingRecords: LiveFormCutoffRecord[],
+    preserveReviewUi = false
   ) => {
     const ds = formCutoffDatasets[dsIndex];
     if (!ds) return;
@@ -870,11 +920,13 @@ export default function AdminLiveFormsClient() {
       return copy;
     });
 
-    setExtractedReviewRows(null);
-    setExtractionConfidenceSummary(null);
+    if (!preserveReviewUi) {
+      setExtractedReviewRows(null);
+      setExtractionConfidenceSummary(null);
+    }
     setDuplicateConflictData(null);
     showNotification(
-      `Confirmed & saved ${incomingRecords.length} structured cutoff records into dataset (${
+      `Populated ${incomingRecords.length} structured cutoff records into dataset (${
         strategy === 'replace' ? 'replaced conflicting duplicates' : 'preserved existing records'
       })!`
     );
@@ -1046,11 +1098,12 @@ export default function AdminLiveFormsClient() {
         age_relaxation: formAgeRelaxation.trim() || null,
         application_fee: formFee.trim(),
         vacancies: formVacancies.trim() || null,
-        application_start_date: formStartDate.includes('T') ? new Date(formStartDate).toISOString() : `${formStartDate.trim()}T00:00:00.000Z`,
-        application_last_date: formLastDate.includes('T') ? new Date(formLastDate).toISOString() : `${formLastDate.trim()}T23:59:59.000Z`,
+        application_start_date: extractDateOnly(formStartDate),
+        application_last_date: extractDateOnly(formLastDate),
+        fee_payment_last_date: formFeePaymentLastDate ? extractDateOnly(formFeePaymentLastDate) : null,
         exam_date: formExamDate.trim() || null,
-        correction_start_date: formCorrectionStart ? (formCorrectionStart.includes('T') ? new Date(formCorrectionStart).toISOString() : `${formCorrectionStart.trim()}T00:00:00.000Z`) : null,
-        correction_last_date: formCorrectionLast ? (formCorrectionLast.includes('T') ? new Date(formCorrectionLast).toISOString() : `${formCorrectionLast.trim()}T23:59:59.000Z`) : null,
+        correction_start_date: formCorrectionStart ? extractDateOnly(formCorrectionStart) : null,
+        correction_last_date: formCorrectionLast ? extractDateOnly(formCorrectionLast) : null,
         selection_process: formSelectionProcess.trim() || null,
         exam_pattern: formExamPattern.trim() || null,
         official_website: formWebsite.trim() || null,
@@ -1544,26 +1597,57 @@ export default function AdminLiveFormsClient() {
                   </div>
 
                   {/* Dates */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Application Start Date *</label>
-                      <input
-                        type="date"
-                        required
-                        value={formStartDate}
-                        onChange={(e) => setFormStartDate(e.target.value)}
-                        className="w-full p-2 rounded-xl border border-slate-200 bg-white"
-                      />
+                  <div className="space-y-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1 text-xs">Application Start Date *</label>
+                        <input
+                          type="date"
+                          required
+                          value={formStartDate}
+                          onChange={(e) => setFormStartDate(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1 text-xs">Application Last Date *</label>
+                        <input
+                          type="date"
+                          required
+                          value={formLastDate}
+                          onChange={(e) => setFormLastDate(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold text-sm text-rose-700"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">Fee Payment Last Date (Optional)</label>
+                        <input
+                          type="date"
+                          value={formFeePaymentLastDate}
+                          onChange={(e) => setFormFeePaymentLastDate(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Application Last Date *</label>
-                      <input
-                        type="date"
-                        required
-                        value={formLastDate}
-                        onChange={(e) => setFormLastDate(e.target.value)}
-                        className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
+                      <div>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">Correction Window Start (Optional)</label>
+                        <input
+                          type="date"
+                          value={formCorrectionStart}
+                          onChange={(e) => setFormCorrectionStart(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">Correction Window End (Optional)</label>
+                        <input
+                          type="date"
+                          value={formCorrectionLast}
+                          onChange={(e) => setFormCorrectionLast(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm font-medium"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -2272,6 +2356,21 @@ export default function AdminLiveFormsClient() {
                                                 <strong>Image-Only Mode:</strong> Click &quot;Save Image Only&quot; to preserve the official gazette table for reference without creating artificial structured records. To convert the table into structured records, click &quot;Extract Cutoff Data&quot; to review and verify every score before publishing.
                                               </span>
                                             </div>
+
+                                            {/* Visible Extraction Failure Banner */}
+                                            {cutoffExtractionError && (
+                                              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                                                <div className="flex items-center space-x-2 font-bold text-rose-900">
+                                                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                                                  <span>{cutoffExtractionError.message}</span>
+                                                </div>
+                                                {cutoffExtractionError.details && (
+                                                  <p className="text-[11px] text-rose-700 pl-6 font-medium leading-relaxed">
+                                                    Diagnostic: {cutoffExtractionError.details}
+                                                  </p>
+                                                )}
+                                              </div>
+                                            )}
                                           </div>
                                         )}
 
@@ -2419,7 +2518,7 @@ export default function AdminLiveFormsClient() {
                                                   })}
                                                 </tbody>
                                               </table>
-                                            </div>
+                                          </div>
 
                                             {/* Confirmation Buttons */}
                                             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -2497,31 +2596,104 @@ export default function AdminLiveFormsClient() {
                                                 <th className="p-2 text-right">Action</th>
                                               </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
-                                              {ds.records.map((rec, rIdx) => (
-                                                <tr key={rIdx} className="hover:bg-slate-50">
-                                                  <td className="p-2 font-bold text-slate-900">{rec.year}</td>
-                                                  <td className="p-2 text-slate-600">{rec.stage || ds.stage}</td>
-                                                  <td className="p-2 text-slate-600">{rec.discipline || '—'}</td>
-                                                  <td className="p-2 text-slate-600">{rec.zone || rec.region || '—'}</td>
-                                                  <td className="p-2 font-extrabold text-indigo-700">{rec.category}</td>
-                                                  <td className="p-2 font-black text-slate-900">{rec.cutoff_value}</td>
-                                                  <td className="p-2 text-right">
-                                                    <button
-                                                      type="button"
-                                                      onClick={() => handleRemoveCutoffRecord(idx, rIdx)}
-                                                      className="p-1 text-slate-400 hover:text-rose-600"
-                                                      title="Delete record"
-                                                    >
-                                                      <Trash2 className="w-3.5 h-3.5" />
-                                                    </button>
-                                                  </td>
-                                                </tr>
-                                              ))}
-                                            </tbody>
-                                          </table>
-                                        </div>
-                                      )}
+                                             <tbody className="divide-y divide-slate-100">
+                                               {ds.records.map((rec, rIdx) => {
+                                                 const isEditing = editingCutoffRowKey === `${idx}-${rIdx}`;
+                                                 return (
+                                                   <tr key={rIdx} className={`hover:bg-slate-50 ${isEditing ? 'bg-indigo-50/40' : ''}`}>
+                                                     <td className="p-2 font-bold text-slate-900">
+                                                       {isEditing ? (
+                                                         <input
+                                                           type="number"
+                                                           value={rec.year}
+                                                           onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'year', e.target.value)}
+                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-bold text-xs"
+                                                         />
+                                                       ) : (
+                                                         rec.year
+                                                       )}
+                                                     </td>
+                                                     <td className="p-2 text-slate-600">{rec.stage || ds.stage}</td>
+                                                     <td className="p-2 text-slate-600">
+                                                       {isEditing ? (
+                                                         <input
+                                                           type="text"
+                                                           value={rec.discipline || ''}
+                                                           onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'discipline', e.target.value)}
+                                                           placeholder="Discipline"
+                                                           className="w-24 p-1 bg-white border border-slate-300 rounded text-xs"
+                                                         />
+                                                       ) : (
+                                                         rec.discipline || '—'
+                                                       )}
+                                                     </td>
+                                                     <td className="p-2 text-slate-600">
+                                                       {isEditing ? (
+                                                         <input
+                                                           type="text"
+                                                           value={rec.zone || rec.region || ''}
+                                                           onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'zone', e.target.value)}
+                                                           placeholder="Zone"
+                                                           className="w-24 p-1 bg-white border border-slate-300 rounded text-xs"
+                                                         />
+                                                       ) : (
+                                                         rec.zone || rec.region || '—'
+                                                       )}
+                                                     </td>
+                                                     <td className="p-2 font-extrabold text-indigo-700">
+                                                       {isEditing ? (
+                                                         <input
+                                                           type="text"
+                                                           value={rec.category}
+                                                           onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'category', e.target.value)}
+                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-bold text-indigo-700 text-xs"
+                                                         />
+                                                       ) : (
+                                                         rec.category
+                                                       )}
+                                                     </td>
+                                                     <td className="p-2 font-black text-slate-900">
+                                                       {isEditing ? (
+                                                         <input
+                                                           type="number"
+                                                           step="0.01"
+                                                           value={rec.cutoff_value}
+                                                           onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'cutoff_value', e.target.value)}
+                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-black text-slate-900 text-xs"
+                                                         />
+                                                       ) : (
+                                                         rec.cutoff_value
+                                                       )}
+                                                     </td>
+                                                     <td className="p-2 text-right whitespace-nowrap space-x-1">
+                                                       <button
+                                                         type="button"
+                                                         onClick={() => setEditingCutoffRowKey(isEditing ? null : `${idx}-${rIdx}`)}
+                                                         className={`p-1 rounded transition-colors ${
+                                                           isEditing
+                                                             ? 'text-emerald-700 hover:bg-emerald-100 bg-emerald-50'
+                                                             : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-100'
+                                                         }`}
+                                                         title={isEditing ? 'Done editing' : 'Edit row'}
+                                                       >
+                                                         {isEditing ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Edit3 className="w-3.5 h-3.5" />}
+                                                       </button>
+                                                       <button
+                                                         type="button"
+                                                         onClick={() => handleRemoveCutoffRecord(idx, rIdx)}
+                                                         className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 transition-colors"
+                                                         title="Delete record"
+                                                       >
+                                                         <Trash2 className="w-3.5 h-3.5" />
+                                                       </button>
+                                                     </td>
+                                                   </tr>
+                                                 );
+                                               })}
+                                             </tbody>
+                                           </table>
+                                         </div>
+                                       )}
                                     </div>
 
                                     <div className="flex justify-end pt-2">

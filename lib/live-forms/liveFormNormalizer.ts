@@ -16,6 +16,7 @@ import type {
 } from '../types.ts';
 import { LIVE_FORM_CATEGORIES } from './liveFormSchema.ts';
 import type { LiveFormJsonPayload } from './liveFormSchema.ts';
+import { extractDateOnly, getIndianTodayDateString } from '../utils/deadlineHelper.ts';
 
 export interface NormalizedFormState {
   title?: string;
@@ -32,6 +33,7 @@ export interface NormalizedFormState {
   vacancies?: string;
   applicationStartDate?: string;
   applicationLastDate?: string;
+  feePaymentLastDate?: string;
   examDate?: string;
   correctionStartDate?: string;
   correctionLastDate?: string;
@@ -103,10 +105,15 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
     result.vacancies = overviewObj.vacancies || (json as any).vacancies !== undefined ? String(overviewObj.vacancies || (json as any).vacancies).trim() : undefined;
 
     if (rawAppStart) {
-      result.applicationStartDate = String(rawAppStart).split('T')[0];
+      result.applicationStartDate = extractDateOnly(String(rawAppStart));
     }
     if (rawAppLast) {
-      result.applicationLastDate = String(rawAppLast).split('T')[0];
+      result.applicationLastDate = extractDateOnly(String(rawAppLast));
+    }
+
+    const rawFeePaymentLast = overviewObj.feePaymentLastDate || overviewObj.fee_payment_last_date || (json as any).feePaymentLastDate || (json as any).fee_payment_last_date;
+    if (rawFeePaymentLast) {
+      result.feePaymentLastDate = extractDateOnly(String(rawFeePaymentLast));
     }
 
     const rawExamDate = overviewObj.examDate || overviewObj.exam_date || (json as any).examDate || (json as any).exam_date;
@@ -116,12 +123,12 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
 
     const rawCorrStart = overviewObj.correctionStartDate || overviewObj.correction_start_date || (json as any).correctionStartDate || (json as any).correction_start_date;
     if (rawCorrStart) {
-      result.correctionStartDate = String(rawCorrStart).split('T')[0];
+      result.correctionStartDate = extractDateOnly(String(rawCorrStart));
     }
 
     const rawCorrLast = overviewObj.correctionLastDate || overviewObj.correction_last_date || (json as any).correctionLastDate || (json as any).correction_last_date;
     if (rawCorrLast) {
-      result.correctionLastDate = String(rawCorrLast).split('T')[0];
+      result.correctionLastDate = extractDateOnly(String(rawCorrLast));
     }
 
     result.selectionProcess = overviewObj.selectionProcess || overviewObj.selection_process || (json as any).selectionProcess || (json as any).selection_process
@@ -158,7 +165,7 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       const sourceUrl = ds.sourceUrl || ds.source_url || '';
       const isVerified = ds.verifiedOfficialSource !== undefined ? Boolean(ds.verifiedOfficialSource) : ds.is_verified !== undefined ? Boolean(ds.is_verified) : true;
       const isEnabled = ds.datasetPubliclyActive !== undefined ? Boolean(ds.datasetPubliclyActive) : ds.is_enabled !== undefined ? Boolean(ds.is_enabled) : true;
-      const verifiedDate = ds.verificationDate || ds.verified_date || new Date().toISOString().split('T')[0];
+      const verifiedDate = extractDateOnly(ds.verificationDate || ds.verified_date) || getIndianTodayDateString();
 
       const entriesRaw = ds.entries || ds.records || [];
       const discSet = new Set<string>();
@@ -224,7 +231,7 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
         description: examGuideRaw.description || 'Comprehensive exam pattern, syllabus, and preparation guide.',
         file_url: examGuideRaw.file_url || examGuideRaw.fileUrl || '',
         file_size: examGuideRaw.file_size || examGuideRaw.fileSize || '1.5 MB',
-        updated_date: examGuideRaw.updated_date || examGuideRaw.updatedDate || new Date().toISOString().split('T')[0],
+        updated_date: extractDateOnly(examGuideRaw.updated_date || examGuideRaw.updatedDate) || getIndianTodayDateString(),
         version: examGuideRaw.version || '1.0',
         is_published: examGuideRaw.is_published !== undefined ? Boolean(examGuideRaw.is_published) : true,
       };
@@ -235,7 +242,7 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
         description: examGuideRaw.overview || 'Structured exam preparation guide and syllabus.',
         file_url: result.officialWebsite || 'https://taiyaribook.com',
         file_size: '1.2 MB',
-        updated_date: new Date().toISOString().split('T')[0],
+        updated_date: getIndianTodayDateString(),
         version: '1.0',
         is_published: true,
       };
@@ -255,7 +262,7 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       download_url: doc.downloadUrl || doc.download_url || doc.url || '',
       description: doc.description ? String(doc.description).trim() : null,
       file_size: doc.fileSize || doc.file_size || 'Official Link',
-      updated_date: doc.updatedDate || doc.updated_date || new Date().toISOString().split('T')[0],
+      updated_date: extractDateOnly(doc.updatedDate || doc.updated_date) || getIndianTodayDateString(),
       is_verified: doc.isOfficial !== undefined ? Boolean(doc.isOfficial) : doc.is_verified !== undefined ? Boolean(doc.is_verified) : true,
     }));
   }
@@ -275,17 +282,34 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       else if (s === 'closed') status = 'Closed';
       else status = (evt.status as LiveFormUpdateStatus) || 'Not Released';
 
+      const rawDate = evt.date || evt.date_text;
+      const normalizedDate = rawDate ? (extractDateOnly(String(rawDate)) || String(rawDate).trim()) : getIndianTodayDateString();
+
       return {
         id: evt.id || `update-import-${Date.now()}-${idx}`,
         stage: stageName,
         status,
-        date_text: evt.date || evt.date_text || new Date().toISOString().split('T')[0],
+        date_text: normalizedDate,
         link_url: evt.linkUrl || evt.link_url || null,
         download_url: evt.downloadUrl || evt.download_url || null,
         action_label: evt.actionLabel || evt.action_label || null,
         notes: evt.description || evt.notes || null,
       };
     });
+
+    // If feePaymentLastDate was not explicitly set in overview, extract it from lifecycle events
+    if (!result.feePaymentLastDate) {
+      const feeEvt = lifecycleRaw.find((evt: any) => {
+        const s = String(evt.event || evt.stage || '').toLowerCase();
+        return (s.includes('fee') || s.includes('payment')) && (s.includes('last date') || s.includes('deadline') || s.includes('closing'));
+      });
+      if (feeEvt) {
+        const rawFeeDate = feeEvt.date || feeEvt.date_text;
+        if (rawFeeDate) {
+          result.feePaymentLastDate = extractDateOnly(String(rawFeeDate));
+        }
+      }
+    }
   }
 
   // --- 6. QUIZ CONFIG ---

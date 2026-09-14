@@ -14,6 +14,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { LiveForm } from '@/lib/types';
+import { formatIndianDate, calculateFormDeadline } from '@/lib/utils/deadlineHelper';
 
 interface ExamLiveFormsProps {
   forms: LiveForm[];
@@ -25,33 +26,26 @@ export const ExamLiveForms: React.FC<ExamLiveFormsProps> = ({ forms, examName })
     return null;
   }
 
-  // Calculate status for each form
-  const getFormStatus = (lastDateStr: string | null) => {
+  // Calculate status for each form using canonical IST-safe deadline helper
+  const getFormStatus = (startDateStr?: string | null, lastDateStr?: string | null) => {
     if (!lastDateStr) return { label: 'Ongoing', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-    const now = new Date();
-    const lastDate = new Date(lastDateStr);
-    const diffDays = Math.ceil((lastDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const deadline = calculateFormDeadline(startDateStr, lastDateStr);
 
-    if (diffDays < 0) {
+    if (deadline.isClosed) {
       return { label: 'Closed', color: 'bg-slate-100 text-slate-600 border-slate-200' };
     }
-    if (diffDays <= 5) {
-      return { label: `Closing Soon (${diffDays}d left)`, color: 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse' };
+    if (deadline.isUrgent) {
+      return { label: `Closing Soon (${deadline.daysRemaining}d left)`, color: 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse' };
+    }
+    if (deadline.isUpcoming) {
+      return { label: deadline.timeRemainingText, color: 'bg-amber-50 text-amber-700 border-amber-200' };
     }
     return { label: 'Live Application', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   };
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'To be announced';
-    try {
-      return new Date(dateStr).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
+    return formatIndianDate(dateStr);
   };
 
   return (
@@ -82,7 +76,7 @@ export const ExamLiveForms: React.FC<ExamLiveFormsProps> = ({ forms, examName })
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {forms.map((form) => {
-          const status = getFormStatus(form.application_last_date);
+          const status = getFormStatus(form.application_start_date, form.application_last_date);
           const applyUrl = form.official_application_url || form.official_website || '#';
           const notificationUrl = form.notification_file || form.official_website || null;
 

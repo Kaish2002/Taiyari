@@ -11,7 +11,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { NavDrawer } from "@/components/navigation/NavDrawer";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { calculateFormDeadline, formatIndianDate } from "@shared/utils/deadlineHelper";
+import { calculateFormDeadline, formatIndianDate, getIndianTodayDateString } from "@shared/utils/deadlineHelper";
 import {
   MockTest,
   CurrentAffairsDay,
@@ -312,7 +312,7 @@ export default function HomeScreen() {
         .select("*")
         .eq("status", "published")
         .in("category", matchedLiveFormCategories)
-        .gte("application_last_date", new Date().toISOString())
+        .gte("application_last_date", getIndianTodayDateString())
         .order("application_last_date", { ascending: true })
         .limit(5);
       if (error) return [];

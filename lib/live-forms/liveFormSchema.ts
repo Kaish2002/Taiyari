@@ -57,9 +57,15 @@ export interface LiveFormJsonOverview {
   vacancies?: string | number;
   examDate?: string;
   applicationStartDate?: string;
+  application_start_date?: string;
   applicationLastDate?: string;
+  application_last_date?: string;
+  feePaymentLastDate?: string;
+  fee_payment_last_date?: string;
   correctionStartDate?: string;
+  correction_start_date?: string;
   correctionLastDate?: string;
+  correction_last_date?: string;
   eligibilitySummary?: string;
   eligibility?: string;
   educationalQualification?: string;
@@ -72,7 +78,9 @@ export interface LiveFormJsonOverview {
   examPatternScheme?: string;
   examPattern?: string;
   officialWebsite?: string;
+  official_website?: string;
   officialApplicationUrl?: string;
+  official_application_url?: string;
   appUrl?: string;
   status?: 'published' | 'draft' | 'archived';
   featured?: boolean;
@@ -199,6 +207,8 @@ export interface LiveFormJsonPayload {
     examDate?: string;
     applicationStartDate?: string;
     applicationLastDate?: string;
+    feePaymentLastDate?: string;
+    fee_payment_last_date?: string;
     correctionStartDate?: string;
     correctionLastDate?: string;
     eligibilitySummary?: string;
@@ -314,11 +324,12 @@ export function validateLiveFormJson(json: any): ValidationResult {
   const category = overviewObj.category || formData.category;
   const applicationStartDate = overviewObj.applicationStartDate || formData.applicationStartDate || formData.application_start_date;
   const applicationLastDate = overviewObj.applicationLastDate || formData.applicationLastDate || formData.application_last_date;
+  const feePaymentLastDate = overviewObj.feePaymentLastDate || overviewObj.fee_payment_last_date || formData.feePaymentLastDate || formData.fee_payment_last_date;
   const officialApplicationUrl = overviewObj.officialApplicationUrl || overviewObj.appUrl || formData.officialApplicationUrl || formData.official_application_url || formData.appUrl;
   const eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || formData.eligibilitySummary || formData.eligibility;
   const feeStructure = overviewObj.feeStructure || overviewObj.applicationFee || formData.feeStructure || formData.application_fee;
 
-  const hasOverviewFields = Boolean(title || organization || category || applicationStartDate || applicationLastDate);
+  const hasOverviewFields = Boolean(title || organization || category || applicationStartDate || applicationLastDate || feePaymentLastDate);
 
   if (hasOverviewFields) {
     importedSections.push('Overview');
@@ -382,6 +393,15 @@ export function validateLiveFormJson(json: any): ValidationResult {
           });
         }
       }
+    }
+
+    if (feePaymentLastDate && !isValidDateFormat(feePaymentLastDate)) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.feePaymentLastDate',
+        message: `Overview: "feePaymentLastDate" must be a valid date in YYYY-MM-DD format (received: "${feePaymentLastDate}").`,
+      });
     }
 
     if (officialApplicationUrl && !isValidUrl(officialApplicationUrl)) {

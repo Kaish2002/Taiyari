@@ -28,6 +28,12 @@ export interface ImageValidationResult {
   error?: string;
 }
 
+export interface MagicBytesValidationResult {
+  valid: boolean;
+  detectedMime?: string;
+  error?: string;
+}
+
 /**
  * Validates cutoff table image file format and size.
  */
@@ -65,6 +71,39 @@ export function validateCutoffImageFile(file: { type: string; size: number; name
   }
 
   return { valid: true };
+}
+
+/**
+ * Validates authentic image magic bytes from buffer to prevent corrupt or spoofed image files.
+ */
+export function validateImageBufferMagicBytes(buffer: Buffer): MagicBytesValidationResult {
+  if (!buffer || buffer.length < 4) {
+    return { valid: false, error: 'Image buffer is empty or too small to identify format.' };
+  }
+
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) {
+    return { valid: true, detectedMime: 'image/jpeg' };
+  }
+
+  // PNG: 89 50 4E 47
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47) {
+    return { valid: true, detectedMime: 'image/png' };
+  }
+
+  // WEBP: RIFF....WEBP (52 49 46 46 .... 57 45 42 50)
+  if (
+    buffer.length >= 12 &&
+    buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46 &&
+    buffer[8] === 0x57 && buffer[9] === 0x45 && buffer[10] === 0x42 && buffer[11] === 0x50
+  ) {
+    return { valid: true, detectedMime: 'image/webp' };
+  }
+
+  return {
+    valid: false,
+    error: 'File does not contain valid JPEG, PNG, or WEBP image header bytes (corrupted or unrecognized image format).',
+  };
 }
 
 /**
@@ -425,8 +464,9 @@ export function convertAiRecordsToReviewRows(
     // Category mapping
     const catNorm = normalizeCategoryKey(rec.category);
     const catKey = catNorm.category;
-    const scoreVal = typeof rec.cutoff_value === 'number' && !isNaN(rec.cutoff_value)
-      ? String(rec.cutoff_value)
+    const rawScore = (rec as any).cutoffValue !== undefined ? (rec as any).cutoffValue : rec.cutoff_value;
+    const scoreVal = typeof rawScore === 'number' && !isNaN(rawScore)
+      ? String(rawScore)
       : '';
 
     if (STANDARD_CATEGORIES.includes(catKey as any)) {
@@ -451,6 +491,22 @@ export function convertAiRecordsToReviewRows(
   });
 
   return Array.from(groupMap.values());
+}
+
+/**
+ * Canonical extracted cutoff entry format requested by extraction prompt.
+ */
+export interface ExtractedCutoffEntry {
+  year: number;
+  zone: string;
+  discipline: string;
+  category: string;
+  cutoffValue: number;
+  stage?: string;
+  maxMarks?: number;
+  confidence?: 'high' | 'medium' | 'low';
+  needs_review?: boolean;
+  review_reason?: string;
 }
 
 /**
@@ -496,12 +552,15 @@ export function convertReviewRowsToCandidateRecords(
 export interface CutoffExtractionResponse {
   success: boolean;
   error?: string;
+  details?: string;
   message?: string;
   provider?: 'gemini' | 'openai' | 'mock';
   raw_title?: string;
   detected_year?: number;
   detected_stage?: string;
+  entries: ExtractedCutoffEntry[];
   records: ExtractedCutoffItem[];
+  warnings: string[];
   confidence_summary: {
     total_records: number;
     high_confidence: number;
@@ -517,38 +576,129 @@ export function parseAiJsonResponse(
   provider: 'gemini' | 'openai' | 'mock' = 'mock',
   fallbackYear?: number
 ): CutoffExtractionResponse {
+  const emptySummary = { total_records: 0, high_confidence: 0, needs_review_count: 0 };
+  const trimmedInput = (rawJsonText || '').trim();
+
+  if (!trimmedInput) {
+    return {
+      success: false,
+      error: 'EMPTY_EXTRACTION',
+      details: 'Vision provider returned an empty response.',
+      message: 'Vision provider returned an empty response.',
+      entries: [],
+      records: [],
+      warnings: ['Received empty output from vision model.'],
+      confidence_summary: emptySummary,
+    };
+  }
+
   try {
     // Strip markdown code fences if wrapped
-    let cleanJson = (rawJsonText || '').trim();
+    let cleanJson = trimmedInput;
     if (cleanJson.startsWith('```json')) {
       cleanJson = cleanJson.replace(/^```json\s*/i, '').replace(/\s*```$/, '');
     } else if (cleanJson.startsWith('```')) {
       cleanJson = cleanJson.replace(/^```\s*/, '').replace(/\s*```$/, '');
     }
 
-    const parsed = JSON.parse(cleanJson);
-    const rawRecords: any[] = Array.isArray(parsed.records) ? parsed.records : [];
+    let parsed: any;
+    try {
+      parsed = JSON.parse(cleanJson);
+    } catch (jsonErr: any) {
+      return {
+        success: false,
+        error: 'INVALID_AI_JSON',
+        details: `Vision provider returned invalid JSON: ${jsonErr.message}`,
+        message: 'Vision provider returned invalid JSON syntax.',
+        entries: [],
+        records: [],
+        warnings: [`JSON Parse Error: ${jsonErr.message}`],
+        confidence_summary: emptySummary,
+      };
+    }
 
-    const defaultYear = parsed.detected_year || fallbackYear || new Date().getFullYear();
+    // Support both `entries` (new canonical) and `records` (legacy/alternative) or direct array
+    const rawItems: any[] = Array.isArray(parsed?.entries)
+      ? parsed.entries
+      : Array.isArray(parsed?.records)
+      ? parsed.records
+      : Array.isArray(parsed)
+      ? parsed
+      : [];
+
+    if (rawItems.length === 0) {
+      return {
+        success: false,
+        error: 'EMPTY_EXTRACTION',
+        details: 'No cutoff rows detected in the provided image table.',
+        message: 'No cutoff rows could be identified in the image.',
+        entries: [],
+        records: [],
+        warnings: ['Parsed JSON contained zero table rows.'],
+        confidence_summary: emptySummary,
+      };
+    }
+
+    const currentYear = new Date().getFullYear();
+    const defaultYear = parsed.detected_year || fallbackYear || currentYear;
     const detectedStage = parsed.detected_stage || undefined;
 
-    const sanitizedItems: ExtractedCutoffItem[] = [];
+    const sanitizedEntries: ExtractedCutoffEntry[] = [];
+    const sanitizedRecords: ExtractedCutoffItem[] = [];
+    const warnings: string[] = Array.isArray(parsed.warnings) ? [...parsed.warnings] : [];
+    const seenCombos = new Set<string>();
+
     let highConfCount = 0;
     let needsReviewCount = 0;
 
-    for (const item of rawRecords) {
-      const cutoffVal = typeof item.cutoff_value === 'number'
-        ? item.cutoff_value
-        : parseFloat(String(item.cutoff_value || ''));
+    for (let i = 0; i < rawItems.length; i++) {
+      const item = rawItems[i];
+      const rowIdx = i + 1;
 
-      // If no valid numeric cutoff value, skip item
-      if (isNaN(cutoffVal) || cutoffVal < 0) {
+      // 1. Cutoff Value extraction: support both `cutoffValue` and `cutoff_value`
+      const rawVal = item.cutoffValue !== undefined ? item.cutoffValue : item.cutoff_value;
+      if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+        warnings.push(`Row ${rowIdx}: Missing cutoff value — row skipped.`);
         continue;
       }
 
-      const catNorm = normalizeCategoryKey(item.category || '');
-      const year = typeof item.year === 'number' && item.year >= 1990 ? item.year : defaultYear;
+      const cutoffVal = typeof rawVal === 'number' ? rawVal : parseFloat(String(rawVal).replace(/[^0-9.-]/g, ''));
+      if (typeof cutoffVal !== 'number' || isNaN(cutoffVal) || !isFinite(cutoffVal) || cutoffVal < 0) {
+        warnings.push(`Row ${rowIdx}: Non-numeric or invalid cutoff value "${rawVal}" — row skipped.`);
+        continue;
+      }
 
+      // 2. Year extraction and validation
+      const rawYear = item.year !== undefined ? item.year : defaultYear;
+      const numYear = typeof rawYear === 'number' ? Math.round(rawYear) : parseInt(String(rawYear || ''), 10);
+      if (isNaN(numYear) || numYear < 1990 || numYear > currentYear + 2) {
+        warnings.push(`Row ${rowIdx}: Invalid examination year "${rawYear}" — row skipped.`);
+        continue;
+      }
+
+      // 3. Category extraction and normalization
+      const rawCat = String(item.category || '').trim();
+      if (!rawCat) {
+        warnings.push(`Row ${rowIdx}: Missing category identifier — row skipped.`);
+        continue;
+      }
+      const catNorm = normalizeCategoryKey(rawCat);
+
+      // 4. Zone & Discipline
+      const zone = (String(item.zone || item.region || '').trim()) || 'All Zones';
+      const discipline = (String(item.discipline || item.post || '').trim()) || 'General / All Posts';
+
+      // 5. Duplicate detection within image table entries
+      const comboKey = `${numYear}::${zone.toLowerCase()}::${discipline.toLowerCase()}::${catNorm.category}`;
+      if (seenCombos.has(comboKey)) {
+        warnings.push(
+          `Row ${rowIdx}: Duplicate entry detected for Year ${numYear}, Zone "${zone}", Discipline "${discipline}", Category "${catNorm.category}". Preserved first occurrence.`
+        );
+        continue;
+      }
+      seenCombos.add(comboKey);
+
+      // 6. Confidence & review flags
       let confidence: 'high' | 'medium' | 'low' = 'high';
       if (item.confidence === 'low' || item.confidence === 'medium') {
         confidence = item.confidence;
@@ -558,9 +708,8 @@ export function parseAiJsonResponse(
 
       const needsReview = Boolean(item.needs_review || confidence === 'low' || catNorm.isAmbiguous);
       let reviewReason = item.review_reason || undefined;
-
       if (catNorm.isAmbiguous && !reviewReason) {
-        reviewReason = `Ambiguous category identifier "${item.category}". Normalizes to ${catNorm.category}.`;
+        reviewReason = `Ambiguous category identifier "${rawCat}". Normalizes to ${catNorm.category}.`;
       }
 
       if (needsReview) {
@@ -569,19 +718,54 @@ export function parseAiJsonResponse(
         highConfCount++;
       }
 
-      sanitizedItems.push({
-        year,
-        stage: item.stage?.trim() || detectedStage,
-        zone: item.zone?.trim() || undefined,
-        discipline: item.discipline?.trim() || item.post?.trim() || undefined,
-        post: item.post?.trim() || undefined,
+      const finalCutoff = Number(cutoffVal.toFixed(2));
+      const maxMarks = typeof item.maxMarks === 'number' && item.maxMarks > 0
+        ? item.maxMarks
+        : typeof item.max_marks === 'number' && item.max_marks > 0
+        ? item.max_marks
+        : undefined;
+
+      // Canonical entry (matching user expected schema)
+      sanitizedEntries.push({
+        year: numYear,
+        zone,
+        discipline,
         category: catNorm.category,
-        cutoff_value: Number(cutoffVal.toFixed(2)),
-        max_marks: typeof item.max_marks === 'number' && item.max_marks > 0 ? item.max_marks : undefined,
+        cutoffValue: finalCutoff,
+        stage: item.stage?.trim() || detectedStage,
+        maxMarks,
         confidence,
         needs_review: needsReview,
         review_reason: reviewReason,
       });
+
+      // Backward compatible item
+      sanitizedRecords.push({
+        year: numYear,
+        stage: item.stage?.trim() || detectedStage,
+        zone,
+        discipline,
+        post: item.post?.trim() || undefined,
+        category: catNorm.category,
+        cutoff_value: finalCutoff,
+        max_marks: maxMarks,
+        confidence,
+        needs_review: needsReview,
+        review_reason: reviewReason,
+      });
+    }
+
+    if (sanitizedEntries.length === 0) {
+      return {
+        success: false,
+        error: 'SCHEMA_VALIDATION_FAILED',
+        details: 'None of the extracted rows satisfied schema validation rules.',
+        message: 'Could not validate cutoff records from this image table.',
+        entries: [],
+        records: [],
+        warnings,
+        confidence_summary: emptySummary,
+      };
     }
 
     return {
@@ -590,9 +774,11 @@ export function parseAiJsonResponse(
       raw_title: parsed.raw_title || undefined,
       detected_year: parsed.detected_year || undefined,
       detected_stage: detectedStage,
-      records: sanitizedItems,
+      entries: sanitizedEntries,
+      records: sanitizedRecords,
+      warnings,
       confidence_summary: {
-        total_records: sanitizedItems.length,
+        total_records: sanitizedEntries.length,
         high_confidence: highConfCount,
         needs_review_count: needsReviewCount,
       },
@@ -600,10 +786,13 @@ export function parseAiJsonResponse(
   } catch (err: any) {
     return {
       success: false,
-      error: 'INVALID_AI_JSON',
-      message: `Failed to parse AI JSON response: ${err.message}`,
+      error: 'NORMALIZATION_FAILED',
+      details: `Unexpected error normalizing extraction response: ${err.message}`,
+      message: 'Failed to process extracted cutoff data.',
+      entries: [],
       records: [],
-      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+      warnings: [err.message],
+      confidence_summary: emptySummary,
     };
   }
 }

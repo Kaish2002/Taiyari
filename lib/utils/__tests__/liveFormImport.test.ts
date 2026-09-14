@@ -314,3 +314,50 @@ test('14. Date string YYYY-MM-DD remains immutable without timezone shifts', () 
   assert.equal(normalized.applicationStartDate, '2026-10-03');
   assert.equal(normalized.applicationLastDate, '2026-11-15');
 });
+
+test('15. feePaymentLastDate in JSON overview normalizes independently from applicationLastDate', () => {
+  const payload = {
+    schemaVersion: '1.0',
+    form: {
+      title: 'SSC CHSL 2026',
+      organization: 'Staff Selection Commission',
+      applicationStartDate: '2026-09-07',
+      applicationLastDate: '2026-10-07',
+      feePaymentLastDate: '2026-10-08',
+    },
+  };
+
+  const res = validateLiveFormJson(payload);
+  assert.equal(res.canImport, true);
+  assert.equal(res.errors.length, 0);
+
+  const normalized = normalizeLiveFormJson(payload);
+  assert.equal(normalized.applicationStartDate, '2026-09-07');
+  assert.equal(normalized.applicationLastDate, '2026-10-07');
+  assert.equal(normalized.feePaymentLastDate, '2026-10-08');
+  assert.notEqual(normalized.applicationLastDate, normalized.feePaymentLastDate);
+});
+
+test('16. Lifecycle event "Online Fee Payment Last Date" automatically extracts feePaymentLastDate without overwriting applicationLastDate', () => {
+  const payload = {
+    schemaVersion: '1.0',
+    form: {
+      title: 'SSC CHSL 2026 with Timeline',
+      organization: 'Staff Selection Commission',
+      applicationStartDate: '2026-09-07',
+      applicationLastDate: '2026-10-07',
+      lifecycle: [
+        { stage: 'Online Application Starts', date: '2026-09-07' },
+        { stage: 'Application Last Date', date: '2026-10-07' },
+        { stage: 'Online Fee Payment Last Date', date: '2026-10-08' },
+        { stage: 'Application Correction Window', date: '2026-10-14' },
+      ],
+    },
+  };
+
+  const normalized = normalizeLiveFormJson(payload);
+  assert.equal(normalized.applicationStartDate, '2026-09-07');
+  assert.equal(normalized.applicationLastDate, '2026-10-07');
+  assert.equal(normalized.feePaymentLastDate, '2026-10-08');
+});
+
