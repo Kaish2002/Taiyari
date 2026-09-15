@@ -24,6 +24,7 @@ import { DocumentsSection } from './DocumentsSection';
 import { ResultsUpdatesSection } from './ResultsUpdatesSection';
 import { CutoffTrendsSection } from './CutoffTrendsSection';
 import { ApplicationQuizSection } from './ApplicationQuizSection';
+import { AgeEligibilityCalculator } from '@/components/eligibility/AgeEligibilityCalculator';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
@@ -329,24 +330,39 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
             </div>
           </div>
 
-          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-            <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-              <Users className="w-5 h-5 text-amber-600 shrink-0" />
-              <span>Age Limit</span>
-            </h2>
+          <div className="space-y-4 md:col-span-1 min-w-0">
+            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
+              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Users className="w-5 h-5 text-amber-600 shrink-0" />
+                <span>Age Limit</span>
+              </h2>
 
-            <div className="space-y-2 text-xs">
-              <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 font-extrabold text-amber-950 text-sm">
-                {form.age_min} to {form.age_max} Years
-              </div>
-
-              {form.age_relaxation && (
-                <div className="space-y-1 text-[11px] text-slate-600 leading-tight pt-1 break-words">
-                  <span className="font-bold text-slate-900 block">Age Relaxation:</span>
-                  <p>{form.age_relaxation}</p>
+              <div className="space-y-2 text-xs">
+                <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 font-extrabold text-amber-950 text-sm">
+                  {form.age_min} to {form.age_max} Years
                 </div>
-              )}
+
+                {form.age_relaxation && (
+                  <div className="space-y-1 text-[11px] text-slate-600 leading-tight pt-1 break-words">
+                    <span className="font-bold text-slate-900 block">Age Relaxation:</span>
+                    <p>{form.age_relaxation}</p>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {((form.age_min !== undefined && form.age_min > 0) || (form.age_max !== undefined && form.age_max > 0)) && (
+              <AgeEligibilityCalculator
+                minAge={form.age_min}
+                maxAge={form.age_max}
+                ageAsOnDate={form.age_as_on_date}
+                ageRelaxationText={form.age_relaxation}
+                eligibilityText={form.eligibility}
+                descriptionText={form.description}
+                applicationLastDate={form.application_last_date}
+                examTitle={form.title}
+              />
+            )}
           </div>
         </div>
 

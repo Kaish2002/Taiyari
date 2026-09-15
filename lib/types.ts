@@ -638,6 +638,7 @@ export interface LiveForm {
   age_min: number;
   age_max: number;
   age_relaxation?: string | null;
+  age_as_on_date?: string | null;
   application_fee: string;
   fee_details?: string | null;
   vacancies?: string | number | null;

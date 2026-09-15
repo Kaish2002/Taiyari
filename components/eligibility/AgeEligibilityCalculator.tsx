@@ -1,0 +1,296 @@
+'use client';
+
+import React, { useState, useId, useMemo } from 'react';
+import {
+  Calculator,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  AlertCircle,
+  RotateCcw,
+  Sparkles,
+  ChevronDown,
+  Info
+} from 'lucide-react';
+import {
+  evaluateAgeEligibility,
+  parseAgeRelaxationRules,
+  resolveOfficialCutoffDate,
+  AgeRelaxationRule,
+  AgeEligibilityEvaluation
+} from '@/lib/utils/ageEligibility';
+import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+
+export interface AgeEligibilityCalculatorProps {
+  minAge?: number | null;
+  maxAge?: number | null;
+  ageAsOnDate?: string | null;
+  relaxations?: Array<{
+    category: string;
+    years: number;
+    description?: string;
+  }> | null;
+  ageRelaxationText?: string | null;
+  eligibilityText?: string | null;
+  descriptionText?: string | null;
+  applicationLastDate?: string | null;
+  examTitle?: string;
+  className?: string;
+}
+
+export function AgeEligibilityCalculator({
+  minAge,
+  maxAge,
+  ageAsOnDate,
+  relaxations,
+  ageRelaxationText,
+  eligibilityText,
+  descriptionText,
+  applicationLastDate,
+  examTitle,
+  className = '',
+}: AgeEligibilityCalculatorProps) {
+  // If no age limit information is configured at all, do not render
+  const hasMinAge = typeof minAge === 'number' && minAge > 0;
+  const hasMaxAge = typeof maxAge === 'number' && maxAge > 0;
+  if (!hasMinAge && !hasMaxAge) {
+    return null;
+  }
+
+  // Resolve official cutoff date
+  const cutoffInfo = useMemo(() => {
+    return resolveOfficialCutoffDate({
+      ageAsOnDate,
+      ageRelaxation: ageRelaxationText,
+      eligibility: eligibilityText,
+      description: descriptionText,
+      applicationLastDate,
+    });
+  }, [ageAsOnDate, ageRelaxationText, eligibilityText, descriptionText, applicationLastDate]);
+
+  // Resolve category relaxation rules
+  const categoryRules: AgeRelaxationRule[] = useMemo(() => {
+    if (relaxations && relaxations.length > 0) {
+      const hasGeneral = relaxations.some(
+        (r) => r.category.toLowerCase().includes('general') || r.category.toLowerCase().includes('ur')
+      );
+      if (!hasGeneral) {
+        return [{ category: 'General / UR (Unreserved)', years: 0 }, ...relaxations];
+      }
+      return relaxations;
+    }
+    return parseAgeRelaxationRules(ageRelaxationText);
+  }, [relaxations, ageRelaxationText]);
+
+  // Form states
+  const [dob, setDob] = useState<string>('');
+  const [selectedCategoryIdx, setSelectedCategoryIdx] = useState<number>(0);
+  const [evaluation, setEvaluation] = useState<AgeEligibilityEvaluation | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const dobInputId = useId();
+  const categorySelectId = useId();
+
+  const handleCheck = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setValidationError(null);
+
+    if (!dob || !dob.trim()) {
+      setValidationError('Please enter your date of birth.');
+      return;
+    }
+
+    const rule = categoryRules[selectedCategoryIdx] || categoryRules[0];
+    const result = evaluateAgeEligibility({
+      dob,
+      asOnDate: cutoffInfo.cutoffDate,
+      minAge: minAge || null,
+      baseMaxAge: maxAge || null,
+      selectedCategory: rule.category,
+      relaxationYears: rule.years,
+      isOfficialCutoffDate: cutoffInfo.isOfficial,
+      cutoffSourceNote: cutoffInfo.sourceLabel,
+    });
+
+    if (!result.isValid) {
+      setValidationError(result.error || result.message);
+      setEvaluation(null);
+    } else {
+      setEvaluation(result);
+    }
+  };
+
+  const handleReset = () => {
+    setDob('');
+    setSelectedCategoryIdx(0);
+    setEvaluation(null);
+    setValidationError(null);
+  };
+
+  return (
+    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3.5 min-w-0 overflow-hidden ${className}`}>
+      {/* Header */}
+      <div className="space-y-1">
+        <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+          <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-brand-600 shrink-0" />
+          <span>Check Your Age Eligibility</span>
+        </h3>
+        <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+          Enter your date of birth to check whether you meet the age requirement.
+        </p>
+      </div>
+
+      {/* Official Cutoff Notice */}
+      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100/90 text-[11px] text-slate-600 space-y-0.5">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="font-extrabold uppercase text-[10px] text-slate-400">Age calculated as on</span>
+          <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/80 shadow-2xs">
+            {formatIndianDate(cutoffInfo.cutoffDate)}
+          </span>
+        </div>
+        {!cutoffInfo.isOfficial && (
+          <p className="text-[10px] text-amber-700 font-medium pt-0.5">
+            Note: Official notification does not specify a separate reference date; calculated as of today.
+          </p>
+        )}
+      </div>
+
+      {/* Inputs Form */}
+      <form onSubmit={handleCheck} className="space-y-3">
+        {/* Date of Birth Input */}
+        <div>
+          <label htmlFor={dobInputId} className="block text-[11px] sm:text-xs font-bold text-slate-700 mb-1">
+            Date of Birth <span className="text-slate-400 font-normal">(DD/MM/YYYY)</span>
+          </label>
+          <div className="relative">
+            <input
+              id={dobInputId}
+              type="date"
+              value={dob}
+              max={cutoffInfo.cutoffDate}
+              onChange={(e) => {
+                setDob(e.target.value);
+                setValidationError(null);
+                if (evaluation) setEvaluation(null);
+              }}
+              required
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all min-h-[40px]"
+            />
+          </div>
+        </div>
+
+        {/* Category Dropdown */}
+        <div>
+          <label htmlFor={categorySelectId} className="block text-[11px] sm:text-xs font-bold text-slate-700 mb-1">
+            Category
+          </label>
+          <div className="relative">
+            <select
+              id={categorySelectId}
+              value={selectedCategoryIdx}
+              onChange={(e) => {
+                setSelectedCategoryIdx(parseInt(e.target.value, 10));
+                if (evaluation) setEvaluation(null);
+              }}
+              className="w-full px-3 py-2 pr-8 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 appearance-none transition-all min-h-[40px] cursor-pointer"
+            >
+              {categoryRules.map((rule, idx) => (
+                <option key={idx} value={idx}>
+                  {rule.category} {rule.years > 0 ? `(+${rule.years} Years Relaxation)` : '(No relaxation)'}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+        </div>
+
+        {/* Validation Error */}
+        {validationError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-1.5">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{validationError}</span>
+          </div>
+        )}
+
+        {/* Primary CTA */}
+        <button
+          type="submit"
+          className="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs sm:text-sm transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Check Eligibility</span>
+        </button>
+      </form>
+
+      {/* Result Display */}
+      {evaluation && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`p-3.5 sm:p-4 rounded-2xl border space-y-2.5 text-xs animate-in fade-in duration-200 ${
+            evaluation.isEligible
+              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+              : 'bg-rose-50/70 border-rose-200 text-rose-950'
+          }`}
+        >
+          {/* Status Title */}
+          <div className="flex items-center justify-between">
+            <span className={`font-black text-sm sm:text-base flex items-center gap-1.5 ${
+              evaluation.isEligible ? 'text-emerald-800' : 'text-rose-800'
+            }`}>
+              {evaluation.isEligible ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              )}
+              <span>{evaluation.statusTitle}</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 py-1 px-1.5 rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
+              title="Reset and calculate for another date of birth"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset</span>
+            </button>
+          </div>
+
+          {/* Age Breakdown Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-black/5 text-[11px]">
+            <div className="bg-white/70 p-2.5 rounded-xl border border-black/5">
+              <span className="text-[10px] uppercase font-bold text-slate-500 block">Your Age</span>
+              <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                {evaluation.calculatedAge?.formattedAge}
+              </span>
+            </div>
+
+            <div className="bg-white/70 p-2.5 rounded-xl border border-black/5">
+              <span className="text-[10px] uppercase font-bold text-slate-500 block">Maximum Allowed</span>
+              <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                {evaluation.effectiveMaxAge ? `${evaluation.effectiveMaxAge} Years` : 'No upper limit'}
+              </span>
+            </div>
+          </div>
+
+          {/* Category Relaxation Pill if applicable */}
+          {evaluation.relaxationYears > 0 && (
+            <div className="text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200/60 px-2.5 py-1 rounded-lg">
+              {evaluation.selectedCategory} relaxation applied: +{evaluation.relaxationYears} {evaluation.relaxationYears === 1 ? 'Year' : 'Years'}
+            </div>
+          )}
+
+          {/* Message / Recommendation */}
+          <p className={`text-xs font-semibold leading-relaxed ${
+            evaluation.isEligible ? 'text-emerald-900' : 'text-rose-900'
+          }`}>
+            {evaluation.message}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default AgeEligibilityCalculator;

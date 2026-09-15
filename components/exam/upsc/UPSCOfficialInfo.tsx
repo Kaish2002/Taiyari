@@ -12,6 +12,7 @@ import {
   Award,
   Landmark
 } from 'lucide-react';
+import { AgeEligibilityCalculator } from '@/components/eligibility/AgeEligibilityCalculator';
 
 export const UPSCOfficialInfo: React.FC = () => {
   const [activeAccordion, setActiveAccordion] = useState<string>('eligibility');
@@ -80,6 +81,22 @@ export const UPSCOfficialInfo: React.FC = () => {
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <div className="pt-2">
+            <AgeEligibilityCalculator
+              minAge={21}
+              maxAge={32}
+              ageAsOnDate="2026-08-01"
+              relaxations={[
+                { category: 'General / EWS', years: 0 },
+                { category: 'Other Backward Classes (OBC-NCL)', years: 3 },
+                { category: 'Scheduled Caste (SC) / Scheduled Tribe (ST)', years: 5 },
+                { category: 'Persons with Benchmark Disabilities (PwBD)', years: 10 },
+                { category: 'Ex-Servicemen / Commissioned Officers', years: 5 },
+              ]}
+              examTitle="UPSC Civil Services Examination (CSE) 2026"
+            />
           </div>
         </div>
       )
