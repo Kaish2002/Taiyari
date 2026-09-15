@@ -129,15 +129,15 @@ export function PrivacyPolicyClient() {
             <div className="pt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500 font-medium">
               <span className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                <span>Effective Date: <strong className="text-slate-700">[INSERT EFFECTIVE DATE]</strong></span>
+                <span>Effective Date: <strong className="text-slate-700">15 September 2026</strong></span>
               </span>
               <span className="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
                 <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
-                <span>Last Updated: <strong className="text-slate-700">[INSERT LAST UPDATED DATE]</strong></span>
+                <span>Last Updated: <strong className="text-slate-700">15 September 2026</strong></span>
               </span>
               <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg border border-emerald-200 shadow-2xs">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Jurisdiction: Republic of India</span>
+                <span>Jurisdiction: Aligarh, Uttar Pradesh, India (Subject to applicable law)</span>
               </span>
             </div>
           </div>
@@ -251,16 +251,15 @@ export function PrivacyPolicyClient() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <span className="text-xs font-bold text-slate-400 uppercase block">Effective Date</span>
-                    <span className="text-sm font-semibold text-slate-800">[INSERT EFFECTIVE DATE]</span>
+                    <span className="text-sm font-semibold text-slate-800">15 September 2026</span>
                   </div>
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                     <span className="text-xs font-bold text-slate-400 uppercase block">Last Updated Date</span>
-                    <span className="text-sm font-semibold text-slate-800">[INSERT LAST UPDATED DATE]</span>
+                    <span className="text-sm font-semibold text-slate-800">15 September 2026</span>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500 italic">
-                  Note for business owner: The exact publication and enforcement date will be formally recorded
-                  upon final corporate review and legal sign-off.
+                <p className="text-xs text-slate-500">
+                  This Privacy Policy is effective as of 15 September 2026 and governs all active and ongoing data processing operations on TaiyariBook.
                 </p>
               </div>
             </article>
@@ -336,25 +335,28 @@ export function PrivacyPolicyClient() {
                 </p>
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs sm:text-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
-                    <span className="font-bold text-slate-500">Legal Entity Name:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT LEGAL ENTITY NAME]</span>
+                    <span className="font-bold text-slate-500">Platform / Operating Name:</span>
+                    <span className="sm:col-span-2 font-semibold text-slate-800">TaiyariBook</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
-                    <span className="font-bold text-slate-500">Platform Brand:</span>
-                    <span className="sm:col-span-2 font-semibold text-slate-800">TaiyariBook (www.taiyaribook.in)</span>
+                    <span className="font-bold text-slate-500">Platform Brand &amp; Website:</span>
+                    <span className="sm:col-span-2 text-slate-800">TaiyariBook (https://www.taiyaribook.in)</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
-                    <span className="font-bold text-slate-500">Registered Address:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT REGISTERED/BUSINESS ADDRESS]</span>
+                    <span className="font-bold text-slate-500">Public Address:</span>
+                    <span className="sm:col-span-2 text-slate-800">Aligarh, Uttar Pradesh – 202002, India</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
-                    <span className="font-bold text-slate-500">Primary Privacy Contact:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT PRIVACY EMAIL]</span>
+                    <span className="font-bold text-slate-500">Privacy &amp; Grievance Contact:</span>
+                    <span className="sm:col-span-2 text-slate-800">Grievance &amp; Privacy Contact — TaiyariBook</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
+                    <span className="font-bold text-slate-500">Privacy / Grievance Email:</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Until formal corporate incorporation details are inserted by the founding team, platform operations
-                  are overseen by the founding administrators of TaiyariBook.
+                  TaiyariBook operates as an independent educational examination preparation platform. References in this policy to &ldquo;TaiyariBook&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo; refer to the operators and platform administration of TaiyariBook.
                 </p>
               </div>
             </article>
@@ -555,7 +557,7 @@ export function PrivacyPolicyClient() {
                   </p>
                   <p>
                     To withdraw consent for the overall processing of your account data, you may submit a formal
-                    withdrawal request to our privacy desk at <code className="text-slate-800 font-semibold">[INSERT PRIVACY EMAIL]</code>.
+                    withdrawal request to our privacy desk at <code className="text-slate-800 font-semibold">support@taiyaribook.in</code>.
                   </p>
                   <p className="text-slate-500 text-xs">
                     Please note that withdrawing consent for fundamental service data (email/account identifier) will
@@ -1028,7 +1030,7 @@ export function PrivacyPolicyClient() {
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs sm:text-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Email Address:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT PRIVACY EMAIL]</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Subject Line Format:</span>
@@ -1059,16 +1061,16 @@ export function PrivacyPolicyClient() {
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs sm:text-sm">
                   <h3 className="font-bold text-slate-900 text-sm">Grievance Officer Contact Details:</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
-                    <span className="font-bold text-slate-500">Designation / Name:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT GRIEVANCE OFFICER / PRIVACY CONTACT]</span>
+                    <span className="font-bold text-slate-500">Designation / Contact:</span>
+                    <span className="sm:col-span-2 text-slate-800">Grievance &amp; Privacy Contact — TaiyariBook</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Official Grievance Email:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT PRIVACY/GRIEVANCE EMAIL]</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Postal / Physical Address:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">[INSERT BUSINESS ADDRESS]</span>
+                    <span className="sm:col-span-2 text-slate-800">Aligarh, Uttar Pradesh – 202002, India</span>
                   </div>
                 </div>
 
@@ -1114,7 +1116,7 @@ export function PrivacyPolicyClient() {
                   <p>
                     A self-service &ldquo;Delete My Account&rdquo; button is currently undergoing security validation
                     and is slated for upcoming engineering release. Today, you can request account deletion by emailing
-                    <code className="text-amber-900 font-bold ml-1">[INSERT PRIVACY EMAIL]</code> with the subject
+                    <code className="text-amber-900 font-bold ml-1">support@taiyaribook.in</code> with the subject
                     &ldquo;Delete My Account&rdquo; from your registered email address.
                   </p>
                 </div>
@@ -1162,6 +1164,12 @@ export function PrivacyPolicyClient() {
                   <li>Statutory requests under the Code of Criminal Procedure, 1973 (CrPC) / Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS).</li>
                   <li>Directives from the Indian Computer Emergency Response Team (CERT-In) under Section 70B of the IT Act.</li>
                 </ul>
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 mt-3">
+                  <strong className="text-slate-900 font-bold block">Governing Law &amp; Jurisdiction:</strong>
+                  <p className="text-slate-600">
+                    Subject to applicable law, matters relating to this Privacy Policy and the operation of the Platform may be addressed through the competent courts/authorities having jurisdiction in Aligarh, Uttar Pradesh, India.
+                  </p>
+                </div>
               </div>
             </article>
 
@@ -1200,22 +1208,22 @@ export function PrivacyPolicyClient() {
                 <p>
                   For privacy questions, clarification on our DPDP compliance roadmap, or general inquiries:
                 </p>
-                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs sm:text-sm">
+                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs sm:text-sm">
                   <div className="flex items-start gap-2.5">
                     <Building2 className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                    <span><strong>Entity:</strong> [INSERT LEGAL ENTITY NAME]</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                    <span><strong>Address:</strong> [INSERT REGISTERED/BUSINESS ADDRESS]</span>
-                  </div>
-                  <div className="flex items-start gap-2.5">
-                    <Mail className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                    <span><strong>Privacy Desk:</strong> [INSERT PRIVACY EMAIL]</span>
+                    <span><strong>Platform / Operating Name:</strong> TaiyariBook</span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Scale className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                    <span><strong>Grievance Officer:</strong> [INSERT GRIEVANCE OFFICER / PRIVACY CONTACT]</span>
+                    <span><strong>Privacy &amp; Grievance Contact:</strong> Grievance &amp; Privacy Contact — TaiyariBook</span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <Mail className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                    <span><strong>Email:</strong> support@taiyaribook.in</span>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
+                    <span><strong>Address:</strong> Aligarh, Uttar Pradesh – 202002, India</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 pt-2">

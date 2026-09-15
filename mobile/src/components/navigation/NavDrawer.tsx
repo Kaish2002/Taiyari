@@ -116,7 +116,7 @@ export function NavDrawer({ isOpen, onClose, activeRoute = "home" }: NavDrawerPr
     setTimeout(() => {
       Alert.alert(
         "Help & Student Support",
-        "Need help with your preparation or technical support?\n\nReach our student support desk at support@taiyaribook.com or visit our portal.",
+        "Need help with your preparation or technical support?\n\nReach our student support desk at support@taiyaribook.in or visit our portal.",
         [{ text: "OK" }]
       );
     }, 200);

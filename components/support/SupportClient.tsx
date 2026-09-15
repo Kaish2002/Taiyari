@@ -167,7 +167,7 @@ export function SupportClient() {
                 <Mail className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-white block">Email Support</span>
-                  <span>support@taiyaribook.com</span>
+                  <span>support@taiyaribook.in</span>
                 </div>
               </div>
               <div className="flex items-start space-x-3">

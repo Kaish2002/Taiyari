@@ -194,7 +194,7 @@ As statutory rights under Chapter III of the DPDP Act, 2023 commence under the o
 3. **Right of Grievance Redressal (Section 13):** Access to an effective grievance redressal mechanism.
 4. **Right to Nominate (Section 14):** Nominating a representative in the event of death or incapacity.
 
-**Operational Process Today:** Candidates may submit requests to `[INSERT PRIVACY EMAIL]`. Identity verification is established by requiring requests to originate from the registered email address.
+**Operational Process Today:** Candidates may submit requests to `support@taiyaribook.in`. Identity verification is established by requiring requests to originate from the registered email address.
 
 ---
 
@@ -205,7 +205,13 @@ Under the IT Act, 2000, the IT (Intermediary Guidelines) Rules, 2021, and Sectio
 - The Grievance Officer must acknowledge complaints and resolve them within the statutorily mandated timeframe.
 - The **Data Protection Board of India (DPBI)** has been established under the DPDP Act, 2023; applicable statutory grievance and escalation mechanisms will apply as the relevant provisions commence.
 
-**Placeholders:** The codebase retains placeholders (`[INSERT GRIEVANCE OFFICER / PRIVACY CONTACT]`, `[INSERT PRIVACY/GRIEVANCE EMAIL]`, `[INSERT BUSINESS ADDRESS]`) to be populated by the founding business team.
+**Finalized Contact Details:**
+- **Platform / Operating Name:** TaiyariBook
+- **Public Address:** Aligarh, Uttar Pradesh – 202002, India
+- **Privacy & Grievance Contact:** Grievance & Privacy Contact — TaiyariBook
+- **Privacy / Grievance Email:** support@taiyaribook.in
+- **Effective Date:** 15 September 2026
+- **Last Updated:** 15 September 2026
 
 ---
 
@@ -250,8 +256,8 @@ Section 16 of the DPDP Act allows personal data transfers outside India except t
 | **3** | No Verifiable Parental Consent System | **High** | Required once DPDP Rules for children's consent are formally notified. |
 | **4** | Unautomated Retention & Purge Schedules | **Medium** | Storing inactive candidate accounts indefinitely conflicts with storage limitation principles. |
 | **5** | Missing Data Residency Confirmation | **Medium** | Physical hosting location of Supabase DB must be verified in project settings. |
-| **6** | Domain Consistency in Support Email | **Low** | Support page displayed `support@taiyaribook.com` while admin settings referenced `support@taiyaribook.in`. Official contact domain must be standardized. |
-| **7** | Business Identity Placeholders | **Medium** | Legal entity name, registered address, and Grievance Officer name must be formally inserted before launch. |
+| **6** | Domain Consistency in Support Email | **Resolved** | Standardized across platform web support (`/support`), mobile navigation/drawer, profile views, and Privacy Policy to canonical `support@taiyaribook.in`. |
+| **7** | Business Identity Placeholders | **Resolved** | Finalized operating name ("TaiyariBook"), public operational address (Aligarh, UP – 202002), grievance contact channel (`support@taiyaribook.in`), and non-exclusive jurisdiction terms inserted into `/privacy-policy`. |
 
 ---
 
