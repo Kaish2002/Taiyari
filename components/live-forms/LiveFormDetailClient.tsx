@@ -309,29 +309,63 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
           </div>
         </div>
 
-        {/* C & D. ELIGIBILITY & AGE LIMIT */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 min-w-0">
-          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 md:col-span-2 min-w-0 overflow-hidden">
-            <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-              <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
-              <span>Eligibility & Educational Qualification</span>
-            </h2>
-            
-            <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 font-medium break-words">
-                <strong>Minimum Qualification:</strong> {form.qualification || form.eligibility}
-              </div>
+        {/* C, D, E & F. ELIGIBILITY, AGE LIMIT & VACANCY / FEE */}
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6 items-start min-w-0">
+          {/* LEFT COLUMN: ELIGIBILITY, VACANCY, APPLICATION FEE (INDEPENDENT VERTICAL STACK ON DESKTOP) */}
+          <div className="contents md:flex md:flex-col md:col-span-2 md:gap-6 min-w-0">
+            {/* C. ELIGIBILITY & QUALIFICATION */}
+            <div className="order-1 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
+              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
+                <span>Eligibility & Educational Qualification</span>
+              </h2>
 
-              {form.educational_qualification && (
-                <div className="text-slate-600 whitespace-pre-line text-xs pt-1 break-words">
-                  <strong>Detailed Criteria:</strong> {form.educational_qualification}
+              <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 font-medium break-words">
+                  <strong>Minimum Qualification:</strong> {form.qualification || form.eligibility}
                 </div>
-              )}
+
+                {form.educational_qualification && (
+                  <div className="text-slate-600 whitespace-pre-line text-xs pt-1 break-words">
+                    <strong>Detailed Criteria:</strong> {form.educational_qualification}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* E. TOTAL VACANCY BREAKDOWN */}
+            <div className="order-4 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
+              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Building2 className="w-5 h-5 text-purple-600 shrink-0" />
+                <span>Total Vacancy Breakdown</span>
+              </h2>
+
+              <div className="p-3 sm:p-3.5 rounded-2xl bg-purple-50/70 border border-purple-200 text-xs font-bold text-purple-950">
+                <span className="text-lg sm:text-xl font-black block break-words">{form.vacancies || 'As announced in notification'}</span>
+                <span className="text-[11px] font-normal text-purple-800 block mt-0.5">Refer to official notice for post-wise and category-wise quotas</span>
+              </div>
+            </div>
+
+            {/* F. APPLICATION FEE STRUCTURE */}
+            <div className="order-5 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5 min-w-0 overflow-hidden">
+              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <IndianRupee className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>Application Fee Structure</span>
+              </h2>
+
+              <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-semibold text-emerald-950 leading-relaxed break-words">
+                {form.application_fee}
+              </div>
+              <span className="text-[10px] text-slate-400 block">
+                Payment via Net Banking, Debit/Credit Card, UPI or SBI Challan.
+              </span>
             </div>
           </div>
 
-          <div className="space-y-4 md:col-span-1 min-w-0">
-            <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
+          {/* RIGHT COLUMN: AGE LIMIT & CALCULATOR (INDEPENDENT VERTICAL STACK ON DESKTOP) */}
+          <div className="contents md:flex md:flex-col md:col-span-1 md:gap-6 min-w-0">
+            {/* D. AGE LIMIT */}
+            <div className="order-2 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
               <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
                 <Users className="w-5 h-5 text-amber-600 shrink-0" />
                 <span>Age Limit</span>
@@ -351,47 +385,21 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               </div>
             </div>
 
+            {/* AGE CALCULATOR */}
             {((form.age_min !== undefined && form.age_min > 0) || (form.age_max !== undefined && form.age_max > 0)) && (
-              <AgeEligibilityCalculator
-                minAge={form.age_min}
-                maxAge={form.age_max}
-                ageAsOnDate={form.age_as_on_date}
-                ageRelaxationText={form.age_relaxation}
-                eligibilityText={form.eligibility}
-                descriptionText={form.description}
-                applicationLastDate={form.application_last_date}
-                examTitle={form.title}
-              />
+              <div className="order-3 md:order-none w-full min-w-0">
+                <AgeEligibilityCalculator
+                  minAge={form.age_min}
+                  maxAge={form.age_max}
+                  ageAsOnDate={form.age_as_on_date}
+                  ageRelaxationText={form.age_relaxation}
+                  eligibilityText={form.eligibility}
+                  descriptionText={form.description}
+                  applicationLastDate={form.application_last_date}
+                  examTitle={form.title}
+                />
+              </div>
             )}
-          </div>
-        </div>
-
-        {/* E & F. VACANCY DETAILS & APPLICATION FEE */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 min-w-0">
-          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-            <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-              <Building2 className="w-5 h-5 text-purple-600 shrink-0" />
-              <span>Total Vacancy Breakdown</span>
-            </h2>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-purple-50/70 border border-purple-200 text-xs font-bold text-purple-950">
-              <span className="text-xl sm:text-2xl font-black block break-words">{form.vacancies || 'As announced in notification'}</span>
-              <span className="text-[11px] font-normal text-purple-800 block mt-0.5">Refer to official notice for post-wise and category-wise quotas</span>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-            <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-              <IndianRupee className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>Application Fee Structure</span>
-            </h2>
-
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-semibold text-emerald-950 leading-relaxed break-words">
-              {form.application_fee}
-            </div>
-            <span className="text-[10px] text-slate-400 block">
-              Payment via Net Banking, Debit/Credit Card, UPI or SBI Challan.
-            </span>
           </div>
         </div>
 
