@@ -101,6 +101,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.6,
     },
+    {
+      url: `${SITE_URL}/privacy-policy`,
+      lastModified: currentDate,
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
   ];
 
   const dynamicRoutes: MetadataRoute.Sitemap = [];
@@ -120,7 +126,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       examTopicsRes,
     ] = await Promise.all([
       supabase.from('exams').select('id, slug, updated_at').eq('active', true),
-      supabase.from('live_forms').select('slug, updated_at').eq('status', 'published'),
+      supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")'),
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
       supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),

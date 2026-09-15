@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
     '/study-material',
     '/about',
     '/support',
+    '/privacy-policy',
   ];
 
   const disallowRoutes = [
