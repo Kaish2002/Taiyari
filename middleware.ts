@@ -24,6 +24,16 @@ export async function middleware(request: NextRequest) {
   });
 
   const path = request.nextUrl.pathname;
+  const tab = request.nextUrl.searchParams.get('tab');
+
+  // Permanent redirects for legacy support tab links
+  if (path === '/support' && tab === 'terms') {
+    return NextResponse.redirect(new URL('/terms', request.url), 301);
+  }
+  if (path === '/support' && tab === 'disclaimer') {
+    return NextResponse.redirect(new URL('/disclaimer', request.url), 301);
+  }
+
   const code = request.nextUrl.searchParams.get('code');
 
   // If Supabase ever redirects an OAuth callback to root ('/?code=...') or any non-callback route,

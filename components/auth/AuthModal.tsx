@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
   X, 
@@ -350,7 +351,15 @@ export function AuthModal() {
 
         {/* Footer Note */}
         <p className="text-center text-[11px] text-slate-400 mt-5">
-          By signing in, you agree to our Terms of Service and Privacy Policy. Free access to official PYQs and CBT mocks.
+          By signing in, you agree to our{' '}
+          <Link href="/terms" className="underline hover:text-slate-600 transition-colors">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link href="/privacy-policy" className="underline hover:text-slate-600 transition-colors">
+            Privacy Policy
+          </Link>
+          . Free access to official PYQs and CBT mocks.
         </p>
       </div>
     </div>
