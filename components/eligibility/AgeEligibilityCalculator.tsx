@@ -51,12 +51,8 @@ export function AgeEligibilityCalculator({
   examTitle,
   className = '',
 }: AgeEligibilityCalculatorProps) {
-  // If no age limit information is configured at all, do not render
   const hasMinAge = typeof minAge === 'number' && minAge > 0;
   const hasMaxAge = typeof maxAge === 'number' && maxAge > 0;
-  if (!hasMinAge && !hasMaxAge) {
-    return null;
-  }
 
   // Resolve official cutoff date
   const cutoffInfo = useMemo(() => {
@@ -91,6 +87,11 @@ export function AgeEligibilityCalculator({
 
   const dobInputId = useId();
   const categorySelectId = useId();
+
+  // If no age limit information is configured at all, do not render
+  if (!hasMinAge && !hasMaxAge) {
+    return null;
+  }
 
   const handleCheck = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

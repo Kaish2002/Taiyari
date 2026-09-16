@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Log admin activity if table exists
     try {
-      if (userId && userId !== 'dev-admin-id') {
+      if (userId) {
         await supabase.from('admin_activity_logs').insert([
           {
             admin_id: userId,
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Unhandled exception in /api/admin/questions/clear-bank:', err);
     return NextResponse.json(
-      { success: false, error: err.message || 'Internal server error.', code: 'SERVER_ERROR' },
+      { success: false, error: 'An unexpected internal error occurred while clearing the question bank.', code: 'SERVER_ERROR' },
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }

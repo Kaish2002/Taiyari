@@ -456,8 +456,8 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         error: isMissingKey
-          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required.'
-          : (err.message || 'Bulk operation failed'),
+          ? 'Server configuration error: Service role credentials required.'
+          : 'An unexpected internal error occurred during the bulk operation.',
         code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'BULK_ACTION_FAILED',
       },
       { status: isMissingKey ? 503 : 500, headers: { 'Content-Type': 'application/json' } }

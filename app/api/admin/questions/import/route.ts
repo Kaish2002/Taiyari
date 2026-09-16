@@ -483,7 +483,7 @@ export async function POST(req: NextRequest) {
   } catch (err: any) {
     console.error('Error in /api/admin/questions/import:', err);
     return NextResponse.json(
-      { error: err.message || 'Internal server error in bulk question importer.' },
+      { success: false, error: 'An unexpected internal error occurred during question import.', code: 'IMPORT_FAILED' },
       { status: 500 }
     );
   }

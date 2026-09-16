@@ -95,7 +95,7 @@ export function AdminHeroManagerClient() {
   };
 
   const triggerRevalidate = () => {
-    fetch('/api/revalidate?path=/').catch(() => {});
+    fetch('/api/revalidate?path=/', { method: 'POST' }).catch(() => {});
   };
 
   const loadSlides = async () => {

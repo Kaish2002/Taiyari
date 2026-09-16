@@ -134,13 +134,9 @@ export async function middleware(request: NextRequest) {
   // 3. Guard /admin routes with mandatory TOTP MFA (AAL2)
   if (path.startsWith('/admin')) {
     if (!user) {
-      if (process.env.NODE_ENV === 'development' && !request.cookies.get('sb-fgeynvegdligvuqwprks-auth-token')) {
-        // Fallback for bare local dev if no auth cookies exist
-      } else {
-        const loginUrl = new URL('/auth/login', request.url);
-        loginUrl.searchParams.set('redirect', path);
-        return createRedirect(loginUrl, response);
-      }
+      const loginUrl = new URL('/auth/login', request.url);
+      loginUrl.searchParams.set('redirect', path);
+      return createRedirect(loginUrl, response);
     }
 
     if (user && !isAdmin) {

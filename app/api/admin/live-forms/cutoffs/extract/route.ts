@@ -283,9 +283,9 @@ export async function POST(req: NextRequest) {
         entries: [],
         records: [],
         error: 'INTERNAL_SERVER_ERROR',
-        details: error.message || 'An unexpected error occurred during cutoff extraction.',
-        message: error.message || 'An unexpected error occurred during cutoff extraction.',
-        warnings: [error.message],
+        details: 'An unexpected internal error occurred during cutoff extraction.',
+        message: 'Cutoff table extraction encountered an unexpected internal error.',
+        warnings: [],
       },
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );

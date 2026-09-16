@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { validateMutationOrigin } from '@/lib/security/originProtection';
+import { NextRequest } from 'next/server';
 
 export interface VerifyAdminResult {
   authorized: boolean;
@@ -8,8 +10,15 @@ export interface VerifyAdminResult {
   error?: string;
 }
 
-export async function verifyAdminRequest(options?: { requireAal2?: boolean }): Promise<VerifyAdminResult> {
+export async function verifyAdminRequest(options?: { requireAal2?: boolean; request?: NextRequest }): Promise<VerifyAdminResult> {
   const requireAal2 = options?.requireAal2 !== false; // Default true
+
+  if (options?.request) {
+    const originCheck = validateMutationOrigin(options.request);
+    if (!originCheck.valid) {
+      return { authorized: false, error: 'CSRF_ORIGIN_MISMATCH' };
+    }
+  }
 
   try {
     const serverSupabase = await createClient();
@@ -54,7 +63,7 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean }): P
         const { data: aalData } = await serverSupabase.auth.mfa.getAuthenticatorAssuranceLevel();
         const currentLevel = (aalData?.currentLevel as 'aal1' | 'aal2') || 'aal1';
 
-        if (requireAal2 && currentLevel !== 'aal2' && process.env.NODE_ENV !== 'development') {
+        if (requireAal2 && currentLevel !== 'aal2') {
           return {
             authorized: false,
             userId: user.id,
@@ -69,18 +78,18 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean }): P
           aalLevel: currentLevel,
         };
       }
+
+      // Authenticated user exists but lacks admin authorization
+      return {
+        authorized: false,
+        userId: user.id,
+        error: 'FORBIDDEN_INSUFFICIENT_ROLE',
+      };
     }
 
-    // Development environment fallback to allow local testing if no session exists
-    if (process.env.NODE_ENV === 'development') {
-      return { authorized: true, userId: 'dev-admin-id', aalLevel: 'aal2' };
-    }
-
+    // No user session found
     return { authorized: false, error: 'UNAUTHORIZED' };
   } catch (err: any) {
-    if (process.env.NODE_ENV === 'development') {
-      return { authorized: true, userId: 'dev-admin-id', aalLevel: 'aal2' };
-    }
     return { authorized: false, error: err?.message || 'AUTH_GUARD_EXCEPTION' };
   }
 }

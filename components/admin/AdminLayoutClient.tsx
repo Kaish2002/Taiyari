@@ -57,7 +57,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, user, adminUser, isSuperAdmin, isModerator, isAdmin, can, loading, logout } = useAuth();
-  const [devBypass, setDevBypass] = useState(process.env.NODE_ENV === 'development');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -140,7 +139,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   // Filter navigation items by role and permissions
   const filteredNavGroups = navGroups.map((group) => {
     const visibleItems = group.items.filter((item) => {
-      if (isSuperAdmin || devBypass) return true;
+      if (isSuperAdmin) return true;
       if (item.superAdminOnly) return false;
       if (item.requiredPermission) {
         return can(item.requiredPermission);
@@ -153,7 +152,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     };
   }).filter((group) => group.items.length > 0);
 
-  if (loading && !devBypass) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="text-center space-y-3">
@@ -164,7 +163,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!isAdmin && !devBypass) {
+  if (!isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
         <div className="max-w-md w-full p-8 rounded-3xl bg-white border border-slate-200 text-center space-y-6 shadow-xl">
@@ -190,16 +189,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               <ShieldCheck className="w-4 h-4" />
               <span>Sign In with Admin Account</span>
             </Link>
-
-            {process.env.NODE_ENV === 'development' && (
-              <button
-                type="button"
-                onClick={() => setDevBypass(true)}
-                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition-all"
-              >
-                Continue in Local Dev Mode (Bypass)
-              </button>
-            )}
 
             <Link
               href="/"

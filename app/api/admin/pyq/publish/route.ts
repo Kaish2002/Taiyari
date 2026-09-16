@@ -430,8 +430,8 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         error: isMissingKey
-          ? 'Server configuration error: SUPABASE_SERVICE_ROLE_KEY is required for publishing operations.'
-          : (err.message || 'Publish Failed'),
+          ? 'Server configuration error: Service role credentials required.'
+          : 'An unexpected internal error occurred while publishing the paper.',
         code: isMissingKey ? 'MISSING_SERVICE_ROLE_KEY' : 'PUBLISH_FAILED',
       },
       {

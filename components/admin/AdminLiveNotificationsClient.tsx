@@ -153,7 +153,7 @@ export function AdminLiveNotificationsClient() {
       });
 
       // Trigger ISR cache revalidation
-      fetch('/api/revalidate?path=/').catch(() => {});
+      fetch('/api/revalidate?path=/', { method: 'POST' }).catch(() => {});
 
       showNotification('Live notification settings saved and published to homepage!');
     } catch (err: any) {

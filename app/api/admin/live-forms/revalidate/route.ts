@@ -3,11 +3,17 @@ import { revalidateTag, revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 
+import { isValidRevalidateSecret } from '@/lib/utils/revalidationSecurity';
+
 export const dynamic = 'force-dynamic';
 
 async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
-  const secret = request.headers.get('x-revalidate-secret') || request.nextUrl.searchParams.get('secret');
-  if (process.env.REVALIDATE_SECRET && secret && secret === process.env.REVALIDATE_SECRET) {
+  const configuredSecret = process.env.REVALIDATE_SECRET;
+  const providedSecret =
+    request.headers.get('x-revalidate-secret') ||
+    request.nextUrl.searchParams.get('secret');
+
+  if (isValidRevalidateSecret(configuredSecret, providedSecret)) {
     return true;
   }
 
@@ -37,7 +43,7 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
 
     if (profile?.role === 'admin') return true;
   } catch (err) {
-    console.error('[LiveForms Revalidate] Security check error:', err);
+    console.error('[LiveForms Revalidate] Security check error occurred.');
   }
 
   return false;

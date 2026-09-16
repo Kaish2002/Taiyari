@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.resolve(__dirname),
+  outputFileTracingRoot: typeof __dirname !== 'undefined' ? path.resolve(__dirname) : path.resolve(process.cwd()),
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -11,10 +11,73 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: "https",
-        hostname: "**",
+        protocol: 'https',
+        hostname: 'fgeynvegdligvuqwprks.supabase.co',
+        pathname: '/storage/v1/object/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.taiyaribook.in',
+      },
+      {
+        protocol: 'https',
+        hostname: 'taiyaribook.in',
       },
     ],
+  },
+  async headers() {
+    const cspDirectives = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://accounts.google.com",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
+      "img-src 'self' data: blob: https://fgeynvegdligvuqwprks.supabase.co https://*.googleusercontent.com https://images.unsplash.com https://www.taiyaribook.in https://taiyaribook.in",
+      "connect-src 'self' https://fgeynvegdligvuqwprks.supabase.co wss://fgeynvegdligvuqwprks.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com https://accounts.google.com",
+      "frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ];
+
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-Frame-Options',
+            value: 'DENY',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: cspDirectives.join('; '),
+          },
+        ],
+      },
+    ];
   },
 };
 

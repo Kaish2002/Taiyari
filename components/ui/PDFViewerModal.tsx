@@ -59,12 +59,27 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
         setLoadingPdf(true);
         try {
           if (paper.pdf_storage_path) {
-            const { data, error } = await supabase.storage
+            const { data } = await supabase.storage
               .from(paper.storage_bucket || 'documents')
               .createSignedUrl(paper.pdf_storage_path, 3600);
             if (data?.signedUrl && isMounted) {
               setResolvedPdfUrl(data.signedUrl);
               return;
+            }
+          }
+          // Fallback: If direct client signed URL fails (e.g. unauthenticated visitor), fetch via published PYQ download API
+          if (paper.id) {
+            try {
+              const res = await fetch(`/api/pyq/download/${encodeURIComponent(paper.id)}?format=json`);
+              if (res.ok) {
+                const apiData = await res.json();
+                if (apiData.downloadUrl && isMounted) {
+                  setResolvedPdfUrl(apiData.downloadUrl);
+                  return;
+                }
+              }
+            } catch {
+              // Ignore and proceed to fallback
             }
           }
           if (paper.pdf_url && paper.pdf_url.startsWith('http')) {

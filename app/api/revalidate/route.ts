@@ -1,14 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 
+import {
+  isValidRevalidationPath,
+  isValidRevalidationTag,
+  isValidRevalidateSecret,
+} from '@/lib/utils/revalidationSecurity';
+
 export const dynamic = 'force-dynamic';
 
+/**
+ * Validates authentication either via strict non-empty secret token or active admin session.
+ */
 async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
-  // 1. Optional secret check (environment variable / webhook header)
-  const secret = request.headers.get('x-revalidate-secret') || request.nextUrl.searchParams.get('secret');
-  if (process.env.REVALIDATE_SECRET && secret && secret === process.env.REVALIDATE_SECRET) {
+  // 1. Strict Secret Token Verification
+  const configuredSecret = process.env.REVALIDATE_SECRET;
+  const providedSecret =
+    request.headers.get('x-revalidate-secret') ||
+    request.nextUrl.searchParams.get('secret');
+
+  if (isValidRevalidateSecret(configuredSecret, providedSecret)) {
     return true;
   }
 
@@ -18,12 +31,12 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
 
-    // Super Admin Email
+    // Super Admin Email Check
     if (user.email && user.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
       return true;
     }
 
-    // Admin Users RBAC Table
+    // Active record in admin_users table
     const { data: adminUser } = await supabase
       .from('admin_users')
       .select('role_id, status')
@@ -35,7 +48,7 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
       return true;
     }
 
-    // Profiles table admin role fallback
+    // Fallback: profiles table role check
     const { data: profile } = await supabase
       .from('profiles')
       .select('role')
@@ -46,36 +59,88 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
       return true;
     }
   } catch (err) {
-    console.error('[Revalidate Security] Verification error:', err);
+    console.error('[Revalidate Security] Verification error occurred.');
   }
 
   return false;
 }
 
-export async function POST(request: NextRequest) {
+async function handleRevalidation(request: NextRequest) {
   const authorized = await isAuthorizedAdmin(request);
   if (!authorized) {
     return NextResponse.json(
-      { error: 'Unauthorized: Admin privileges required.' },
+      { error: 'Unauthorized: Valid secret or admin session required.' },
       { status: 401 }
     );
   }
 
   try {
-    const { searchParams } = new URL(request.url);
-    const path = searchParams.get('path') || '/';
+    let targetPath = request.nextUrl.searchParams.get('path');
+    let targetTag = request.nextUrl.searchParams.get('tag');
 
-    revalidatePath(path);
+    // Parse JSON body if request is POST and content-type is json
+    if (request.method === 'POST') {
+      const contentType = request.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        try {
+          const body = await request.json();
+          if (body && typeof body === 'object') {
+            if (body.path && typeof body.path === 'string') targetPath = body.path;
+            if (body.tag && typeof body.tag === 'string') targetTag = body.tag;
+          }
+        } catch {
+          // Ignore body parse error, fallback to searchParams
+        }
+      }
+    }
+
+    // Default to root path '/' if neither path nor tag is specified
+    if (!targetPath && !targetTag) {
+      targetPath = '/';
+    }
+
+    // Validate path if provided
+    if (targetPath) {
+      if (!isValidRevalidationPath(targetPath)) {
+        return NextResponse.json(
+          { error: 'Invalid or unauthorized revalidation path.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Validate tag if provided
+    if (targetTag) {
+      if (!isValidRevalidationTag(targetTag)) {
+        return NextResponse.json(
+          { error: 'Invalid or unauthorized revalidation tag.' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Execute revalidation
+    if (targetTag) {
+      revalidateTag(targetTag);
+    }
+    if (targetPath) {
+      revalidatePath(targetPath);
+    }
 
     return NextResponse.json({
       revalidated: true,
-      path,
+      path: targetPath || null,
+      tag: targetTag || null,
       now: Date.now(),
     });
   } catch (err: any) {
     return NextResponse.json(
-      { revalidated: false, message: err?.message || 'Revalidation failed' },
+      { revalidated: false, message: 'Revalidation operation failed' },
       { status: 500 }
     );
   }
+}
+
+export async function POST(request: NextRequest) {
+  return handleRevalidation(request);
 }
