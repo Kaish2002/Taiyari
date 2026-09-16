@@ -105,9 +105,24 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
     if (rawAgeAsOn) {
       result.ageAsOnDate = extractDateOnly(String(rawAgeAsOn));
     }
-    result.applicationFee = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee
-      ? String(overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee).trim()
-      : undefined;
+    const rawFee = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee;
+    if (rawFee !== undefined && rawFee !== null) {
+      if (typeof rawFee === 'object') {
+        try {
+          const feeEntries = Object.entries(rawFee).map(([k, v]) => {
+            const label = k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+            const val = typeof v === 'number' || (typeof v === 'string' && !v.startsWith('₹') && !isNaN(Number(v))) ? `₹${v}` : String(v);
+            return `${label}: ${val}`;
+          });
+          result.applicationFee = feeEntries.length > 0 ? feeEntries.join(' | ') : undefined;
+        } catch {
+          result.applicationFee = undefined;
+        }
+      } else {
+        const feeStr = String(rawFee).trim();
+        result.applicationFee = feeStr === '[object Object]' ? undefined : feeStr;
+      }
+    }
     result.vacancies = overviewObj.vacancies || (json as any).vacancies !== undefined ? String(overviewObj.vacancies || (json as any).vacancies).trim() : undefined;
 
     if (rawAppStart) {

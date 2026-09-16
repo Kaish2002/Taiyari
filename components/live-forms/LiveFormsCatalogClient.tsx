@@ -19,7 +19,21 @@ import {
   Bookmark, 
   RotateCcw, 
   Flame, 
-  Flag 
+  Flag,
+  Landmark,
+  Award,
+  TrainFront,
+  Crown,
+  ShieldAlert,
+  Shield,
+  Users,
+  IndianRupee,
+  Briefcase,
+  CalendarDays,
+  UserCheck,
+  LayoutList,
+  LayoutGrid,
+  Layers
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm, LiveFormCategory } from '@/lib/types';
@@ -73,6 +87,441 @@ const SORT_OPTIONS = [
   { id: 'alphabetical', label: 'Alphabetical (A-Z)' },
 ];
 
+interface CategoryTheme {
+  name: string;
+  badgeBg: string;
+  badgeText: string;
+  badgeBorder: string;
+  gradientBar: string;
+  avatarBg: string;
+  avatarText: string;
+  avatarBorder: string;
+  cardBorder: string;
+  cardBorderHover: string;
+  cardBgGradient: string;
+  cardShadowHover: string;
+  btnGradient: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const DEFAULT_THEME: CategoryTheme = {
+  name: 'Other',
+  badgeBg: 'bg-slate-700 text-white',
+  badgeText: 'text-white',
+  badgeBorder: 'border-slate-700',
+  gradientBar: 'from-slate-700 via-slate-800 to-zinc-900',
+  avatarBg: 'bg-slate-100',
+  avatarText: 'text-slate-700',
+  avatarBorder: 'border-slate-200',
+  cardBorder: 'border-slate-200/90',
+  cardBorderHover: 'border-slate-400',
+  cardBgGradient: 'from-slate-50/70 via-white to-white',
+  cardShadowHover: 'hover:shadow-slate-500/10',
+  btnGradient: 'from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800',
+  icon: Briefcase,
+};
+
+const CATEGORY_THEMES: Record<string, CategoryTheme> = {
+  Banking: {
+    name: 'Banking',
+    badgeBg: 'bg-indigo-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-indigo-600',
+    gradientBar: 'from-indigo-600 via-blue-600 to-indigo-500',
+    avatarBg: 'bg-indigo-100',
+    avatarText: 'text-indigo-700',
+    avatarBorder: 'border-indigo-200',
+    cardBorder: 'border-indigo-200/90',
+    cardBorderHover: 'border-indigo-400',
+    cardBgGradient: 'from-indigo-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-indigo-500/15',
+    btnGradient: 'from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500',
+    icon: Landmark,
+  },
+  SSC: {
+    name: 'SSC',
+    badgeBg: 'bg-teal-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-teal-600',
+    gradientBar: 'from-teal-600 via-emerald-600 to-green-500',
+    avatarBg: 'bg-teal-100',
+    avatarText: 'text-teal-700',
+    avatarBorder: 'border-teal-200',
+    cardBorder: 'border-teal-200/90',
+    cardBorderHover: 'border-teal-400',
+    cardBgGradient: 'from-teal-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-teal-500/15',
+    btnGradient: 'from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500',
+    icon: Award,
+  },
+  Railways: {
+    name: 'Railways',
+    badgeBg: 'bg-amber-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-amber-600',
+    gradientBar: 'from-amber-500 via-orange-500 to-rose-500',
+    avatarBg: 'bg-amber-100',
+    avatarText: 'text-amber-800',
+    avatarBorder: 'border-amber-200',
+    cardBorder: 'border-amber-200/90',
+    cardBorderHover: 'border-amber-400',
+    cardBgGradient: 'from-amber-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-amber-500/15',
+    btnGradient: 'from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500',
+    icon: TrainFront,
+  },
+  UPSC: {
+    name: 'UPSC',
+    badgeBg: 'bg-purple-700 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-purple-700',
+    gradientBar: 'from-purple-600 via-indigo-600 to-violet-500',
+    avatarBg: 'bg-purple-100',
+    avatarText: 'text-purple-800',
+    avatarBorder: 'border-purple-200',
+    cardBorder: 'border-purple-200/90',
+    cardBorderHover: 'border-purple-400',
+    cardBgGradient: 'from-purple-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-purple-500/15',
+    btnGradient: 'from-purple-700 to-indigo-700 hover:from-purple-600 hover:to-indigo-600',
+    icon: Crown,
+  },
+  Defence: {
+    name: 'Defence',
+    badgeBg: 'bg-emerald-700 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-emerald-700',
+    gradientBar: 'from-emerald-700 via-teal-700 to-slate-700',
+    avatarBg: 'bg-emerald-100',
+    avatarText: 'text-emerald-800',
+    avatarBorder: 'border-emerald-200',
+    cardBorder: 'border-emerald-200/90',
+    cardBorderHover: 'border-emerald-400',
+    cardBgGradient: 'from-emerald-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-emerald-500/15',
+    btnGradient: 'from-emerald-700 to-teal-800 hover:from-emerald-600 hover:to-teal-700',
+    icon: ShieldAlert,
+  },
+  Teaching: {
+    name: 'Teaching',
+    badgeBg: 'bg-rose-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-rose-600',
+    gradientBar: 'from-rose-500 via-pink-500 to-fuchsia-500',
+    avatarBg: 'bg-rose-100',
+    avatarText: 'text-rose-700',
+    avatarBorder: 'border-rose-200',
+    cardBorder: 'border-rose-200/90',
+    cardBorderHover: 'border-rose-400',
+    cardBgGradient: 'from-rose-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-rose-500/15',
+    btnGradient: 'from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500',
+    icon: GraduationCap,
+  },
+  Police: {
+    name: 'Police',
+    badgeBg: 'bg-sky-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-sky-600',
+    gradientBar: 'from-sky-500 via-blue-600 to-indigo-600',
+    avatarBg: 'bg-sky-100',
+    avatarText: 'text-sky-800',
+    avatarBorder: 'border-sky-200',
+    cardBorder: 'border-sky-200/90',
+    cardBorderHover: 'border-sky-400',
+    cardBgGradient: 'from-sky-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-sky-500/15',
+    btnGradient: 'from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500',
+    icon: Shield,
+  },
+  CUET: {
+    name: 'CUET',
+    badgeBg: 'bg-violet-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-violet-600',
+    gradientBar: 'from-violet-500 via-purple-500 to-indigo-500',
+    avatarBg: 'bg-violet-100',
+    avatarText: 'text-violet-800',
+    avatarBorder: 'border-violet-200',
+    cardBorder: 'border-violet-200/90',
+    cardBorderHover: 'border-violet-400',
+    cardBgGradient: 'from-violet-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-violet-500/15',
+    btnGradient: 'from-violet-600 to-purple-600',
+    icon: Sparkles,
+  },
+  NEET: {
+    name: 'NEET',
+    badgeBg: 'bg-cyan-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-cyan-600',
+    gradientBar: 'from-cyan-500 via-teal-500 to-emerald-500',
+    avatarBg: 'bg-cyan-100',
+    avatarText: 'text-cyan-800',
+    avatarBorder: 'border-cyan-200',
+    cardBorder: 'border-cyan-200/90',
+    cardBorderHover: 'border-cyan-400',
+    cardBgGradient: 'from-cyan-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-cyan-500/15',
+    btnGradient: 'from-cyan-600 to-teal-600',
+    icon: Sparkles,
+  },
+  'State Government': {
+    name: 'State Government',
+    badgeBg: 'bg-blue-600 text-white',
+    badgeText: 'text-white',
+    badgeBorder: 'border-blue-600',
+    gradientBar: 'from-blue-600 via-indigo-600 to-slate-700',
+    avatarBg: 'bg-blue-100',
+    avatarText: 'text-blue-700',
+    avatarBorder: 'border-blue-200',
+    cardBorder: 'border-blue-200/90',
+    cardBorderHover: 'border-blue-400',
+    cardBgGradient: 'from-blue-50/50 via-white to-white',
+    cardShadowHover: 'hover:shadow-blue-500/15',
+    btnGradient: 'from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500',
+    icon: Building2,
+  },
+  Other: DEFAULT_THEME,
+};
+
+function getCategoryTheme(category?: string | null): CategoryTheme {
+  if (!category) return DEFAULT_THEME;
+  return CATEGORY_THEMES[category] || DEFAULT_THEME;
+}
+
+function formatFeeDisplay(fee: any, feeDetails?: string | null): string {
+  if (fee === undefined || fee === null || fee === '' || fee === '[object Object]') {
+    if (feeDetails && feeDetails !== '[object Object]') {
+      return feeDetails;
+    }
+    return '₹100 / Category dependent';
+  }
+
+  if (typeof fee === 'object') {
+    try {
+      const entries = Object.entries(fee).map(([k, v]) => {
+        const keyLabel = k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+        const valStr = typeof v === 'number' || (typeof v === 'string' && !v.startsWith('₹') && !isNaN(Number(v)))
+          ? `₹${v}`
+          : String(v);
+        return `${keyLabel}: ${valStr}`;
+      });
+      if (entries.length > 0) return entries.join(' | ');
+    } catch {
+      // fallback
+    }
+  }
+
+  const str = String(fee).trim();
+  if (str === '[object Object]') {
+    if (feeDetails && feeDetails !== '[object Object]') return feeDetails;
+    return '₹100 / Category dependent';
+  }
+
+  if (/^\d+(\.\d+)?$/.test(str)) {
+    return `₹${str}`;
+  }
+
+  return str;
+}
+
+function formatVacanciesDisplay(vacancies?: string | number | null): { text: string; isMega: boolean } {
+  if (!vacancies) return { text: 'Official Posts', isMega: false };
+  const str = String(vacancies).trim();
+  const num = parseInt(str.replace(/[^0-9]/g, ''), 10);
+  const isMega = !isNaN(num) && num >= 1000;
+  
+  if (typeof vacancies === 'number') {
+    return { text: `${vacancies.toLocaleString()} Posts`, isMega };
+  }
+  
+  const text = str.toLowerCase().includes('post') ? str : `${str} Posts`;
+  return { text, isMega };
+}
+
+function extractQualificationBadge(form: LiveForm): { label: string; short: string } {
+  const text = `${form.qualification || ''} ${form.educational_qualification || ''} ${form.eligibility || ''}`.toLowerCase();
+
+  if (text.includes('10th') || text.includes('matric') || text.includes('secondary school')) {
+    return { label: '10th Pass', short: '10th' };
+  }
+  if (text.includes('12th') || text.includes('10+2') || text.includes('intermediate') || text.includes('senior secondary')) {
+    return { label: '12th Pass', short: '12th' };
+  }
+  if (text.includes('diploma') || text.includes('polytechnic') || text.includes('iti')) {
+    return { label: 'Diploma / ITI', short: 'Diploma' };
+  }
+  if (text.includes('bachelor') || text.includes('graduat') || text.includes('degree') || text.includes('b.tech') || text.includes('b.e') || text.includes('b.sc') || text.includes('b.com') || text.includes('b.a')) {
+    return { label: 'Graduate Degree', short: 'Graduate' };
+  }
+  if (text.includes('post graduat') || text.includes('master') || text.includes('m.tech') || text.includes('m.sc') || text.includes('m.com') || text.includes('m.a')) {
+    return { label: 'Post Graduate', short: 'PG' };
+  }
+
+  return { label: 'Graduate / Equivalent', short: 'Degree' };
+}
+
+interface LiveFormCardProps {
+  form: LiveForm;
+  catTheme: CategoryTheme;
+  isSaved: boolean;
+  onToggleBookmark: (form: LiveForm) => void;
+  onReport: (form: LiveForm) => void;
+}
+
+function LiveFormCard({ form, catTheme, isSaved, onToggleBookmark, onReport }: LiveFormCardProps) {
+  const deadline = getLiveFormLifecycleStatus(form);
+  const isNew = isNewThisWeek(form.created_at);
+  const { text: vacancyText, isMega } = formatVacanciesDisplay(form.vacancies);
+  const qualBadge = extractQualificationBadge(form);
+  const CatIcon = catTheme.icon;
+
+  return (
+    <div
+      className={`group relative flex flex-col justify-between rounded-2xl bg-white border ${catTheme.cardBorder} hover:${catTheme.cardBorderHover} shadow-xs hover:shadow-lg ${catTheme.cardShadowHover} hover:-translate-y-1 transition-all duration-200 overflow-hidden`}
+    >
+      {/* Top Accent Gradient Bar */}
+      <div className={`h-1.5 w-full bg-gradient-to-r ${catTheme.gradientBar}`} />
+
+      <div className={`p-4 flex flex-col justify-between h-full space-y-3 bg-gradient-to-b ${catTheme.cardBgGradient}`}>
+        <div className="space-y-2.5">
+          {/* Top Meta Row: Category Badge + Urgency + Bookmark */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide border shadow-2xs inline-flex items-center gap-1 ${catTheme.badgeBg} ${catTheme.badgeBorder}`}>
+                <CatIcon className="w-2.5 h-2.5 shrink-0" />
+                <span>{form.category}</span>
+              </span>
+              {isNew && (
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 shrink-0 shadow-2xs">
+                  ✨ NEW
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {deadline.isUrgent ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                  </span>
+                  <span>{deadline.timeRemainingText}</span>
+                </span>
+              ) : (
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border shadow-2xs ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}>
+                  <span className={`w-1 h-1 rounded-full ${deadline.badgeStyle.dot}`} />
+                  <span>{deadline.timeRemainingText}</span>
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => onToggleBookmark(form)}
+                className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white/80 active:scale-90 transition-all"
+                title={isSaved ? 'Remove from Saved' : 'Save Application'}
+              >
+                <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {/* Title & Organization */}
+          <div className="space-y-0.5">
+            <h3 className="text-xs sm:text-sm font-black text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug tracking-tight">
+              <Link href={`/live-forms/${form.slug}`}>
+                {form.title}
+              </Link>
+            </h3>
+            <div className="text-[11px] text-slate-500 font-medium truncate">
+              {form.organization}
+            </div>
+          </div>
+
+          {/* Compact 2x2 Mini-Stat Grid */}
+          <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-0.5">
+            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
+              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Vacancies</span>
+              <span className={`font-black truncate block mt-0.5 text-xs ${isMega ? 'text-indigo-950' : 'text-slate-900'}`}>
+                {vacancyText}
+              </span>
+            </div>
+
+            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
+              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Qualification</span>
+              <span className="font-black text-slate-800 truncate block mt-0.5 text-xs">
+                {qualBadge.short} ({qualBadge.label})
+              </span>
+            </div>
+
+            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
+              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Age Limit</span>
+              <span className="font-black text-slate-800 truncate block mt-0.5 text-xs">
+                {form.age_min}–{form.age_max} Yrs
+              </span>
+            </div>
+
+            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
+              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Last Date</span>
+              <span className={`font-black truncate block mt-0.5 text-xs ${deadline.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>
+                {formatIndianDate(form.application_last_date)}
+              </span>
+            </div>
+          </div>
+
+          {/* Clamped Eligibility Note */}
+          <p className="text-[11px] text-slate-500 line-clamp-1 leading-snug font-medium pt-0.5">
+            <span className="font-bold text-slate-600">Elig:</span> {form.eligibility || form.educational_qualification || 'Degree/Prescribed qualification.'}
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/live-forms/${form.slug}`}
+              className={`py-2 px-2 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs ${
+                deadline.isClosed ? 'col-span-2' : ''
+              }`}
+            >
+              <span>Details</span>
+              <ChevronRight className="w-3 h-3 text-slate-400" />
+            </Link>
+
+            {!deadline.isClosed && (
+              <a
+                href={form.official_application_url || form.apply_url || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`py-2 px-2 rounded-xl bg-gradient-to-r ${catTheme.btnGradient} text-white font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs hover:shadow-xs active:scale-[0.98]`}
+              >
+                <span>Apply</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+            <span className="flex items-center gap-1 text-emerald-700 font-medium">
+              <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
+              <span>Verified Source</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => onReport(form)}
+              className="hover:text-rose-600 transition-colors"
+            >
+              Report
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) {
   const searchParams = useSearchParams();
   const { profile } = useAuth();
@@ -82,6 +531,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
   const [selectedStatus, setSelectedStatus] = useState<string>('open');
   const [selectedQualification, setSelectedQualification] = useState<string>('All Qualifications');
   const [sortBy, setSortBy] = useState<string>('deadline_soonest');
+  const [groupByCategory, setGroupByCategory] = useState<boolean>(false);
 
   const [forms, setForms] = useState<LiveForm[]>(initialForms || []);
   const [bookmarkedFormIds, setBookmarkedFormIds] = useState<Set<string>>(new Set());
@@ -213,6 +663,28 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
       return 0;
     });
   }, [forms, selectedCategory, selectedStatus, selectedQualification, searchQuery, sortBy]);
+
+  const groupedFormsByCategory = useMemo(() => {
+    if (selectedCategory !== 'All') {
+      return [{ category: selectedCategory, forms: filteredAndSortedForms }];
+    }
+
+    const map = new Map<string, LiveForm[]>();
+    filteredAndSortedForms.forEach((form) => {
+      const cat = form.category || 'Other';
+      if (!map.has(cat)) {
+        map.set(cat, []);
+      }
+      map.get(cat)!.push(form);
+    });
+
+    const groups: { category: string; forms: LiveForm[] }[] = [];
+    map.forEach((formsList, cat) => {
+      groups.push({ category: cat, forms: formsList });
+    });
+
+    return groups;
+  }, [filteredAndSortedForms, selectedCategory]);
 
   const toggleBookmark = async (form: LiveForm) => {
     const isBookmarked = bookmarkedFormIds.has(form.id);
@@ -424,37 +896,51 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {dontMissTheseForms.map((form) => {
                 const deadline = getLiveFormLifecycleStatus(form);
+                const catTheme = getCategoryTheme(form.category);
+                const CatIcon = catTheme.icon;
+                const { text: vacancyText } = formatVacanciesDisplay(form.vacancies);
 
                 return (
                   <div
                     key={`dont-miss-${form.id}`}
-                    className="p-4 sm:p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-amber-400/50 transition-all flex flex-col justify-between space-y-4"
+                    className="group rounded-2xl bg-white/5 border border-white/10 hover:border-amber-400/50 hover:bg-white/[0.07] transition-all flex flex-col justify-between space-y-4 overflow-hidden relative"
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-500/20 text-brand-300">
-                          {form.category}
+                    <div className={`h-1 w-full bg-gradient-to-r ${catTheme.gradientBar}`} />
+                    
+                    <div className="p-4 sm:p-5 pt-3 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-white/10 text-white border border-white/15 flex items-center gap-1">
+                          <CatIcon className="w-3 h-3" />
+                          <span>{form.category}</span>
                         </span>
-                        <span className="text-xs font-extrabold text-rose-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                        <span className="text-xs font-black text-rose-400 flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-full">
+                          <span className="relative flex h-1.5 w-1.5">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                          </span>
                           <span>{deadline.timeRemainingText}</span>
                         </span>
                       </div>
 
-                      <h4 className="text-sm font-bold text-white line-clamp-2 leading-snug">
-                        {form.title}
-                      </h4>
-                      
-                      <p className="text-xs text-slate-400 truncate">
-                        {form.organization}
-                      </p>
+                      <div>
+                        <h4 className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug">
+                          <Link href={`/live-forms/${form.slug}`}>
+                            {form.title}
+                          </Link>
+                        </h4>
+                        
+                        <p className="text-xs text-slate-400 truncate pt-1">
+                          {form.organization}
+                        </p>
+                      </div>
 
-                      <div className="text-xs text-amber-300 font-bold pt-1">
-                        {form.vacancies || 'Official Posts'} • Closes {formatIndianDate(form.application_last_date)}
+                      <div className="flex items-center justify-between text-xs text-amber-300 font-bold bg-white/5 p-2 rounded-xl border border-white/10">
+                        <span className="truncate">{vacancyText}</span>
+                        <span className="text-[11px] text-slate-300 shrink-0 font-normal">Closes {formatIndianDate(form.application_last_date)}</span>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                    <div className="grid grid-cols-2 gap-2 p-4 sm:p-5 pt-0">
                       <Link
                         href={`/live-forms/${form.slug}`}
                         className="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold text-center transition-colors"
@@ -465,9 +951,9 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                         href={form.official_application_url || form.apply_url || '#'}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black text-center flex items-center justify-center space-x-1 transition-colors"
+                        className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black text-center flex items-center justify-center space-x-1 transition-all shadow-sm"
                       >
-                        <span>Apply Officially</span>
+                        <span>Apply</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
                     </div>
@@ -483,17 +969,22 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
           <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat;
+              const catTheme = cat !== 'All' ? getCategoryTheme(cat) : null;
+              const CatIcon = catTheme?.icon;
               return (
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shadow-2xs ${
                     isSelected
-                      ? 'bg-brand-600 text-white shadow-xs'
-                      : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
+                      ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900/10'
+                      : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/90'
                   }`}
                 >
-                  {cat}
+                  {CatIcon && (
+                    <CatIcon className={`w-3.5 h-3.5 ${isSelected ? 'text-amber-300' : 'text-slate-400'}`} />
+                  )}
+                  <span>{cat}</span>
                 </button>
               );
             })}
@@ -547,7 +1038,24 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                 </select>
               </div>
 
-              {(selectedCategory !== 'All' || selectedStatus !== 'open' || selectedQualification !== 'All Qualifications' || searchQuery) && (
+              {/* Optional Section Grouping Toggle when on All */}
+              {selectedCategory === 'All' && (
+                <button
+                  type="button"
+                  onClick={() => setGroupByCategory(!groupByCategory)}
+                  className={`px-3 py-1.5 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 border shadow-2xs ${
+                    groupByCategory
+                      ? 'bg-slate-900 text-white border-slate-900 ring-2 ring-slate-900/10'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                  title={groupByCategory ? "Switch to single unified grid" : "Group recruitments into category sections"}
+                >
+                  <Layers className={`w-3.5 h-3.5 ${groupByCategory ? 'text-amber-300' : 'text-slate-500'}`} />
+                  <span>{groupByCategory ? 'Grouped Sections' : 'Group by Section'}</span>
+                </button>
+              )}
+
+              {(selectedCategory !== 'All' || selectedStatus !== 'open' || selectedQualification !== 'All Qualifications' || searchQuery || groupByCategory) && (
                 <button
                   onClick={() => {
                     setSelectedCategory('All');
@@ -555,6 +1063,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                     setSelectedQualification('All Qualifications');
                     setSortBy('deadline_soonest');
                     setSearchQuery('');
+                    setGroupByCategory(false);
                   }}
                   className="px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1"
                 >
@@ -595,139 +1104,118 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
               Reset Filters
             </button>
           </div>
+        ) : selectedCategory === 'All' && !groupByCategory ? (
+          /* Default for All: Single unified continuous compact 4-col grid */
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-slate-900 tracking-tight">
+                  All Active Recruitments
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs">
+                  {filteredAndSortedForms.length} {filteredAndSortedForms.length === 1 ? 'Opening' : 'Openings'}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+              {filteredAndSortedForms.map((form) => (
+                <LiveFormCard
+                  key={form.id}
+                  form={form}
+                  catTheme={getCategoryTheme(form.category)}
+                  isSaved={bookmarkedFormIds.has(form.id)}
+                  onToggleBookmark={toggleBookmark}
+                  onReport={(f) => {
+                    setReportingForm(f);
+                    setReportModalOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        ) : selectedCategory !== 'All' ? (
+          /* Filtered to a specific category (e.g. Banking, SSC, Railways, etc.) */
+          <div className="space-y-4">
+            {(() => {
+              const catTheme = getCategoryTheme(selectedCategory);
+              const CatIcon = catTheme.icon;
+              return (
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/90">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`w-8 h-8 rounded-xl ${catTheme.avatarBg} ${catTheme.avatarText} border ${catTheme.avatarBorder} flex items-center justify-center shadow-2xs`}>
+                      <CatIcon className="w-4 h-4" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                        {selectedCategory} Recruitments
+                      </h2>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${catTheme.badgeBg} border shadow-2xs`}>
+                        {filteredAndSortedForms.length} {filteredAndSortedForms.length === 1 ? 'Opening' : 'Openings'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+              {filteredAndSortedForms.map((form) => (
+                <LiveFormCard
+                  key={form.id}
+                  form={form}
+                  catTheme={getCategoryTheme(form.category)}
+                  isSaved={bookmarkedFormIds.has(form.id)}
+                  onToggleBookmark={toggleBookmark}
+                  onReport={(f) => {
+                    setReportingForm(f);
+                    setReportModalOpen(true);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAndSortedForms.map((form) => {
-              const deadline = getLiveFormLifecycleStatus(form);
-              const isNew = isNewThisWeek(form.created_at);
-              const isSaved = bookmarkedFormIds.has(form.id);
+          /* When in All AND groupByCategory is toggled ON */
+          <div className="space-y-8">
+            {groupedFormsByCategory.map((section) => {
+              const catTheme = getCategoryTheme(section.category);
+              const CatIcon = catTheme.icon;
 
               return (
-                <div
-                  key={form.id}
-                  className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 hover:shadow-lg transition-all flex flex-col justify-between space-y-5 group relative"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold uppercase bg-brand-50 text-brand-700 border border-brand-200/80">
-                          {form.category}
-                        </span>
-                        {isNew && (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200">
-                            ✨ NEW
-                          </span>
-                        )}
+                <section key={section.category} className="space-y-3.5">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/90">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-8 h-8 rounded-xl ${catTheme.avatarBg} ${catTheme.avatarText} border ${catTheme.avatarBorder} flex items-center justify-center shadow-2xs`}>
+                        <CatIcon className="w-4 h-4" />
                       </div>
-
-                      <div className="flex items-center space-x-1.5">
-                        <span
-                          className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${deadline.badgeStyle.dot}`} />
-                          <span>{deadline.timeRemainingText}</span>
-                        </span>
-
-                        <button
-                          onClick={() => toggleBookmark(form)}
-                          className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
-                          title={isSaved ? 'Remove from Saved' : 'Save Application'}
-                        >
-                          <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug">
-                        <Link href={`/live-forms/${form.slug}`}>
-                          {form.title}
-                        </Link>
-                      </h3>
-                      <div className="flex items-center space-x-1.5 text-xs text-slate-500 font-medium">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate">{form.organization}</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 p-3 rounded-2xl bg-slate-50/90 border border-slate-100 text-xs">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Vacancies</span>
-                        <span className="font-extrabold text-slate-900 truncate block">
-                          {form.vacancies || 'Official Posts'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Age Limit</span>
-                        <span className="font-extrabold text-slate-900 block">
-                          {form.age_min}–{form.age_max} Years
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Application Fee</span>
-                        <span className="font-extrabold text-slate-900 truncate block">
-                          {form.application_fee || '₹100 / Category dependent'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Last Date</span>
-                        <span className={`font-black truncate block ${deadline.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>
-                          {formatIndianDate(form.application_last_date)}
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+                          {section.category} Recruitments
+                        </h2>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${catTheme.badgeBg} border shadow-2xs`}>
+                          {section.forms.length} {section.forms.length === 1 ? 'Opening' : 'Openings'}
                         </span>
                       </div>
                     </div>
-
-                    <div className="text-xs text-slate-600 line-clamp-2 leading-relaxed flex items-start space-x-1.5">
-                      <GraduationCap className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                      <span><strong>Eligibility:</strong> {form.eligibility || form.educational_qualification || 'Graduation from recognized university.'}</span>
-                    </div>
-
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Link
-                        href={`/live-forms/${form.slug}`}
-                        className={`w-full py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1 ${
-                          deadline.isClosed ? 'col-span-2' : ''
-                        }`}
-                      >
-                        <span>View Details</span>
-                      </Link>
-
-                      {!deadline.isClosed && (
-                        <a
-                          href={form.official_application_url || form.apply_url || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1 shadow-sm"
-                        >
-                          <span>Apply Officially</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                      <div className="flex items-center space-x-1 text-emerald-700 font-medium text-[10px]">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Official Source Verified</span>
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          setReportingForm(form);
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+                    {section.forms.map((form) => (
+                      <LiveFormCard
+                        key={form.id}
+                        form={form}
+                        catTheme={catTheme}
+                        isSaved={bookmarkedFormIds.has(form.id)}
+                        onToggleBookmark={toggleBookmark}
+                        onReport={(f) => {
+                          setReportingForm(f);
                           setReportModalOpen(true);
                         }}
-                        className="text-[10px] text-slate-400 hover:text-rose-600 hover:underline transition-colors"
-                      >
-                        Report Error
-                      </button>
-                    </div>
-
+                      />
+                    ))}
                   </div>
-
-                </div>
+                </section>
               );
             })}
           </div>
