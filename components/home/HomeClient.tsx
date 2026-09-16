@@ -37,6 +37,13 @@ export function HomeClient() {
   const [dashboardData, setDashboardData] = useState<UserDashboardSummary | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState<boolean>(true);
 
+  // Guard against hanging auth loading skeleton (never block page for more than 1.2s)
+  const [authWaitTimeout, setAuthWaitTimeout] = useState<boolean>(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setAuthWaitTimeout(true), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
   // OAuth code exchange fail-safe: if Supabase ever redirects to '/?code=...', forward to '/auth/callback'
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.search) {
@@ -394,7 +401,7 @@ export function HomeClient() {
             isLoading={dashboardLoading}
           />
         </>
-      ) : authLoading ? (
+      ) : (authLoading && !authWaitTimeout) ? (
         /* Auth Loading Skeleton to prevent flash of guest content or demo stats */
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="h-44 rounded-3xl bg-slate-100 animate-pulse" />

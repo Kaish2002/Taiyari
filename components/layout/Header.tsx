@@ -22,6 +22,7 @@ import {
   BookOpen, 
   HelpCircle, 
   GraduationCap, 
+  Calculator,
   Landmark, 
   Train, 
   Shield, 
@@ -122,7 +123,7 @@ export const Header: React.FC = () => {
   const isPracticeActive = pathname.startsWith('/pyqs') || pathname.startsWith('/mock-tests');
   const isLiveFormsActive = pathname.startsWith('/live-forms');
   const isCurrentAffairsActive = pathname.startsWith('/current-affairs');
-  const isMoreActive = pathname.startsWith('/study-material') || pathname.startsWith('/support') || pathname.startsWith('/about');
+  const isMoreActive = pathname.startsWith('/study-material') || pathname.startsWith('/support') || pathname.startsWith('/about') || pathname.startsWith('/age-calculator') || pathname.startsWith('/cgpa-calculator');
 
   // Featured Major Flagship Exams
   const featuredExams = [
@@ -231,6 +232,23 @@ export const Header: React.FC = () => {
       href: '/live-forms',
       icon: Clock,
       color: 'text-blue-600 bg-blue-50',
+    },
+  ];
+
+  const toolsItems = [
+    {
+      name: 'Age Calculator',
+      desc: 'Calculate exact age & cutoff eligibility',
+      href: '/age-calculator',
+      icon: Calculator,
+      color: 'text-indigo-600 bg-indigo-50',
+    },
+    {
+      name: 'CGPA Calculator',
+      desc: 'Convert CGPA to % and calculate SGPA',
+      href: '/cgpa-calculator',
+      icon: GraduationCap,
+      color: 'text-emerald-600 bg-emerald-50',
     },
   ];
 
@@ -584,6 +602,46 @@ export const Header: React.FC = () => {
                                 <span className={`text-xs font-bold transition-colors truncate ${
                                   isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
                                 }}`}>
+                                  {item.name}
+                                </span>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* SECTION: TOOLS & CALCULATORS */}
+                    <div className="pt-2 border-t border-slate-100 mb-2">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <Calculator className="w-3.5 h-3.5" />
+                          <span>Tools & Calculators</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {toolsItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className={`text-xs font-bold transition-colors truncate ${
+                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                }`}>
                                   {item.name}
                                 </span>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
@@ -997,6 +1055,24 @@ export const Header: React.FC = () => {
                         Stay Updated
                       </span>
                       {stayUpdatedItems.map((item) => (
+                        <Link
+                          key={item.name}
+                          href={item.href}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600"
+                        >
+                          <item.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span className="font-semibold">{item.name}</span>
+                        </Link>
+                      ))}
+                    </div>
+
+                    {/* TOOLS & CALCULATORS */}
+                    <div className="space-y-1 pt-1 border-t border-slate-100">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block px-2">
+                        Tools & Calculators
+                      </span>
+                      {toolsItems.map((item) => (
                         <Link
                           key={item.name}
                           href={item.href}

@@ -25,6 +25,7 @@ import { ResultsUpdatesSection } from './ResultsUpdatesSection';
 import { CutoffTrendsSection } from './CutoffTrendsSection';
 import { ApplicationQuizSection } from './ApplicationQuizSection';
 import { AgeEligibilityCalculator } from '@/components/eligibility/AgeEligibilityCalculator';
+import { UsefulTools } from '@/components/tools/UsefulTools';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
@@ -359,6 +360,11 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               <span className="text-[10px] text-slate-400 block">
                 Payment via Net Banking, Debit/Credit Card, UPI or SBI Challan.
               </span>
+            </div>
+
+            {/* USEFUL TOOLS */}
+            <div className="order-6 md:order-none w-full min-w-0">
+              <UsefulTools />
             </div>
           </div>
 

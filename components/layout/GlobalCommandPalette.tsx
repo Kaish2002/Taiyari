@@ -20,6 +20,7 @@ import {
   Flame,
   Globe,
   Calculator,
+  GraduationCap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -61,6 +62,7 @@ export function GlobalCommandPalette() {
     const base: PaletteItem[] = [
       { id: 'qa-home', category: 'Quick Actions', title: 'Home Page', subtitle: 'Return to TaiyariBook main dashboard', url: '/', icon: Home },
       { id: 'qa-age-calc', category: 'Quick Actions', title: 'Age Calculator', subtitle: 'Calculate exact age from date of birth — years, months and days', url: '/age-calculator', icon: Calculator },
+      { id: 'qa-cgpa-calc', category: 'Quick Actions', title: 'CGPA Calculator', subtitle: 'Convert CGPA to percentage, calculate SGPA & semester averages', url: '/cgpa-calculator', icon: GraduationCap },
       { id: 'qa-mocks', category: 'Quick Actions', title: 'CBT Mock Tests', subtitle: 'All-India test series & real CBT interface', url: '/mock-tests', icon: Clock },
       { id: 'qa-pyqs', category: 'Quick Actions', title: 'Previous Year Papers (PYQ)', subtitle: 'Practice shift-wise verified question papers', url: '/pyqs', icon: FileText },
       { id: 'qa-liveforms', category: 'Quick Actions', title: 'Live Government Forms', subtitle: 'Track active notification deadlines & vacancies', url: '/live-forms', icon: FileCheck },

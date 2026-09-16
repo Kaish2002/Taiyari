@@ -31,6 +31,7 @@ import { MobileLiveFormCard } from '@/components/home/mobile/MobileLiveFormCard'
 import { MobileCurrentAffairsCard } from '@/components/home/mobile/MobileCurrentAffairsCard';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
+import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
 
 interface PublicMarketingHomepageProps {
   displayPYQs: Question[];
@@ -498,8 +499,8 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3.5 sm:space-y-6">
           <div className="flex flex-row items-end justify-between gap-2">
             <div>
-              <div className="flex items-center space-x-1.5 sm:space-x-2 text-teal-700 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-0.5 sm:mb-1">
-                <Layers className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+              <div className="flex items-center space-x-1.5 sm:space-x-2 text-indigo-700 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-0.5 sm:mb-1">
+                <Layers className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                 <span>GRANULAR MASTERY</span>
               </div>
               <h2 className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 leading-tight">
@@ -511,10 +512,10 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </div>
             <Link
               href="/pyqs/practice?mode=adaptive"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-teal-700 hover:text-teal-800 shrink-0 pb-0.5"
+              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-indigo-700 hover:text-indigo-800 shrink-0 pb-0.5"
             >
               <span>Adaptive Feed</span>
-              <Zap className="w-3.5 h-3.5 fill-teal-600" />
+              <Zap className="w-3.5 h-3.5 fill-indigo-600" />
             </Link>
           </div>
 
@@ -534,38 +535,58 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
           {/* Desktop / Tablet View (>= 768px) */}
           <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {examSubjects.map((subj, idx) => (
-              <div
-                key={subj.id ? `${subj.id}-${idx}` : `${subj.slug || subj.name}-${idx}`}
-                className="clay-card p-6 rounded-2xl bg-white border border-slate-200 hover:border-teal-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
-              >
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900">{subj.name}</h3>
+            {examSubjects.map((subj, idx) => {
+              const theme = getSubjectDrillTheme(subj.slug, subj.name, idx);
+              const drillLabel = subj.name.toLowerCase().includes('computer')
+                ? 'Drill Computer'
+                : `Drill ${subj.name.split(' ')[0]}`;
 
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Core Topics:</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(subj.topicNames || []).slice(0, 3).map((t, tIdx) => (
-                        <span key={`${t}-${tIdx}`} className="px-2 py-0.5 rounded-md bg-teal-50/70 text-teal-900 border border-teal-100/60 text-[10px] font-semibold">
-                          {t}
-                        </span>
-                      ))}
+              return (
+                <div
+                  key={subj.id ? `${subj.id}-${idx}` : `${subj.slug || subj.name}-${idx}`}
+                  className={`clay-card p-6 rounded-2xl bg-white border border-slate-200/90 ${theme.cardBorderHover} transition-all duration-200 flex flex-col justify-between space-y-4 shadow-2xs group/card`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className={`w-10 h-10 rounded-xl ${theme.numberBadge} flex items-center justify-center font-black text-sm transition-transform duration-200 group-hover/card:scale-105`}>
+                        {String(idx + 1).padStart(2, '0')}
+                      </div>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${theme.countBadge}`}>
+                        {(subj.topicNames || []).length ? `${(subj.topicNames || []).length} Core Topics` : 'High-Yield Drill'}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base font-bold text-slate-900 group-hover/card:text-slate-950 transition-colors">
+                      {subj.name}
+                    </h3>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Core Topics:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(subj.topicNames || []).slice(0, 3).map((t, tIdx) => (
+                          <span
+                            key={`${t}-${tIdx}`}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all duration-150 ${theme.getTopicTagClass(tIdx)}`}
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <Link
-                  href={`/pyqs/practice?subject=${subj.slug || ''}`}
-                  className="w-full py-2 rounded-xl bg-teal-50 hover:bg-teal-600 hover:text-white text-teal-700 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1"
-                >
-                  <span>Drill {subj.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            ))}
+                  <Link
+                    href={`/pyqs/practice?subject=${subj.slug || ''}`}
+                    className={`w-full py-2.5 rounded-xl ${theme.button} font-bold text-xs text-center transition-all duration-200 flex items-center justify-center space-x-1.5 group`}
+                  >
+                    <span>{drillLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -24,6 +24,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 import { sanitizeExamDisplayName, isUuid, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
+import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
 
 interface DesktopPreparationDashboardProps {
   profile: UserProfile | null;
@@ -952,8 +953,8 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-teal-700 mb-1">
-              <Layers className="w-3.5 h-3.5 text-teal-600" />
+            <div className="flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1">
+              <Layers className="w-3.5 h-3.5 text-indigo-600" />
               <span>GRANULAR MASTERY</span>
             </div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
@@ -972,7 +973,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
                 onClick={() => setSelectedTier('tier-1')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                   selectedTier === 'tier-1'
-                    ? 'bg-white text-teal-800 shadow-xs border border-teal-200'
+                    ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -983,7 +984,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
                 onClick={() => setSelectedTier('tier-2')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                   selectedTier === 'tier-2'
-                    ? 'bg-white text-teal-800 shadow-xs border border-teal-200'
+                    ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -991,7 +992,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
               </button>
             </div>
           ) : (
-            <div className="text-xs font-bold text-teal-800 bg-teal-50 px-3 py-1.5 rounded-xl border border-teal-200/70">
+            <div className="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/80">
               {activeExamLabel} Syllabus Topics
             </div>
           )}
@@ -999,50 +1000,65 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
 
         {/* Dynamic Subjects Grid based on Selected Tier or Target Exam */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {displayedTierSubjects.map((subj, idx) => (
-            <div
-              key={`${subj.slug}-${idx}`}
-              className="p-6 rounded-2xl bg-white border border-slate-200 hover:border-teal-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-sm">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-400 bg-slate-50 px-2 py-0.5 rounded">
-                    {subj.topicNames?.length ? `${subj.topicNames.length} Core Topics` : 'High-Yield Drill'}
-                  </span>
-                </div>
+          {displayedTierSubjects.map((subj, idx) => {
+            const theme = getSubjectDrillTheme(subj.slug, subj.name, idx);
+            const drillLabel = subj.name.toLowerCase().includes('computer')
+              ? 'Drill Computer'
+              : `Drill ${subj.name.split(' ')[0]}`;
 
-                <h3 className="text-base font-bold text-slate-900">{subj.name}</h3>
-                <p className="text-[11px] text-slate-400 leading-tight line-clamp-2">{subj.desc}</p>
-
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block">Core Topics:</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {subj.topicNames.slice(0, 3).map((t, tIdx) => (
-                      <Link
-                        key={`${t}-${tIdx}`}
-                        href={`/pyqs/practice?exam=${activeExamSlug}&topic=${encodeURIComponent(t)}`}
-                        className="px-2 py-0.5 rounded-md bg-teal-50/70 hover:bg-teal-100 text-teal-900 border border-teal-100/60 text-[10px] font-semibold transition-colors"
-                        title={`Practice ${t}`}
-                      >
-                        {t}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href={isPersonalizedMode ? `/pyqs/practice?exam=${activeExamSlug}&subject=${subj.slug || ''}` : `/pyqs/practice?subject=${subj.slug || ''}`}
-                className="w-full py-2 rounded-xl bg-teal-50 hover:bg-teal-600 hover:text-white text-teal-700 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1"
+            return (
+              <div
+                key={`${subj.slug}-${idx}`}
+                className={`p-6 rounded-2xl bg-white border border-slate-200/90 ${theme.cardBorderHover} transition-all duration-200 flex flex-col justify-between space-y-4 shadow-2xs group/card`}
               >
-                <span>Drill {subj.name.split(' ')[0]}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          ))}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className={`w-10 h-10 rounded-xl ${theme.numberBadge} flex items-center justify-center font-black text-sm transition-transform duration-200 group-hover/card:scale-105`}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </div>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${theme.countBadge}`}>
+                      {subj.topicNames?.length ? `${subj.topicNames.length} Core Topics` : 'High-Yield Drill'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 group-hover/card:text-slate-950 transition-colors">
+                      {subj.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 leading-tight line-clamp-2 mt-1">
+                      {subj.desc}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Core Topics:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {subj.topicNames.slice(0, 3).map((t, tIdx) => (
+                        <Link
+                          key={`${t}-${tIdx}`}
+                          href={`/pyqs/practice?exam=${activeExamSlug}&topic=${encodeURIComponent(t)}`}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-all duration-150 ${theme.getTopicTagClass(tIdx)}`}
+                          title={`Practice ${t}`}
+                        >
+                          {t}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <Link
+                  href={isPersonalizedMode ? `/pyqs/practice?exam=${activeExamSlug}&subject=${subj.slug || ''}` : `/pyqs/practice?subject=${subj.slug || ''}`}
+                  className={`w-full py-2.5 rounded-xl ${theme.button} font-bold text-xs text-center transition-all duration-200 flex items-center justify-center space-x-1.5 group`}
+                >
+                  <span>{drillLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </div>
+            );
+          })}
         </div>
       </section>
 

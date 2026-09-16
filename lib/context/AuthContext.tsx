@@ -198,14 +198,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Initialize auth session on mount & subscribe to changes atomically
   useEffect(() => {
     let isMounted = true;
+    let isResolved = false;
+
+    // Safety timeout: Ensure loading never hangs indefinitely if auth session or network stalls
+    const timeoutTimer = setTimeout(() => {
+      if (isMounted && !isResolved) {
+        setLoading(false);
+      }
+    }, 1500);
 
     const initializeAuth = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const sessionPromise = supabase.auth.getSession();
+        const timeoutPromise = new Promise<{ data: { session: null } }>((resolve) =>
+          setTimeout(() => resolve({ data: { session: null } }), 2000)
+        );
+
+        const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise]);
         if (session?.user) {
-          const p = await fetchProfile(session.user.id, session.user.email);
-          await resolveAdminData(session.user.id, session.user.email);
-          await resolveMfaStatus();
+          const [p] = await Promise.all([
+            fetchProfile(session.user.id, session.user.email).catch(() => null),
+            resolveAdminData(session.user.id, session.user.email).catch(() => null),
+            resolveMfaStatus().catch(() => null),
+          ]);
           if (isMounted) {
             setUser(session.user);
             setProfile(p);
@@ -220,6 +235,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err) {
         console.error('Error initializing auth session:', err);
       } finally {
+        isResolved = true;
+        clearTimeout(timeoutTimer);
         if (isMounted) {
           setLoading(false);
         }
