@@ -55,7 +55,7 @@ export const UPSCExamContainer: React.FC = () => {
             .from('live_forms')
             .select('*')
             .in('category', ['UPSC', 'Other'])
-            .eq('status', 'published')
+            .not('status', 'in', '("draft","archived")')
             .order('application_last_date', { ascending: true })
             .limit(3)
         ]);

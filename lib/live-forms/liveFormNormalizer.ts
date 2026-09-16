@@ -17,6 +17,7 @@ import type {
 import { LIVE_FORM_CATEGORIES } from './liveFormSchema.ts';
 import type { LiveFormJsonPayload } from './liveFormSchema.ts';
 import { extractDateOnly, getIndianTodayDateString } from '../utils/deadlineHelper.ts';
+import { normalizePublicationStatus } from './liveFormsService.ts';
 
 export interface NormalizedFormState {
   title?: string;
@@ -29,6 +30,7 @@ export interface NormalizedFormState {
   minAge?: number;
   maxAge?: number;
   ageRelaxation?: string;
+  ageAsOnDate?: string;
   applicationFee?: string;
   vacancies?: string;
   applicationStartDate?: string;
@@ -99,6 +101,10 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
     result.ageRelaxation = overviewObj.ageRelaxation || overviewObj.age_relaxation || (json as any).ageRelaxation || (json as any).age_relaxation
       ? String(overviewObj.ageRelaxation || overviewObj.age_relaxation || (json as any).ageRelaxation || (json as any).age_relaxation).trim()
       : undefined;
+    const rawAgeAsOn = overviewObj.ageAsOnDate || overviewObj.age_as_on_date || (json as any).ageAsOnDate || (json as any).age_as_on_date;
+    if (rawAgeAsOn) {
+      result.ageAsOnDate = extractDateOnly(String(rawAgeAsOn));
+    }
     result.applicationFee = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee
       ? String(overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee).trim()
       : undefined;
@@ -147,7 +153,7 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       ? String(overviewObj.officialApplicationUrl || overviewObj.appUrl || overviewObj.official_application_url || (json as any).officialApplicationUrl || (json as any).appUrl || (json as any).official_application_url).trim()
       : undefined;
 
-    result.status = (json as any).status || overviewObj.status || 'published';
+    result.status = normalizePublicationStatus((json as any).status || overviewObj.status);
     result.featured = Boolean((json as any).featured || overviewObj.featured);
   }
 

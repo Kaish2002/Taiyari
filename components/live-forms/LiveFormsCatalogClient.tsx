@@ -24,6 +24,12 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm, LiveFormCategory } from '@/lib/types';
 import { calculateFormDeadline, isNewThisWeek, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { 
+  getLiveFormLifecycleStatus, 
+  computeLiveFormsMetrics, 
+  getDontMissTheseForms,
+  isFormPublished 
+} from '@/lib/live-forms/liveFormsService';
 import { useAuth } from '@/lib/context/AuthContext';
 
 const CATEGORIES: ('All' | LiveFormCategory)[] = [
@@ -67,7 +73,7 @@ const SORT_OPTIONS = [
   { id: 'alphabetical', label: 'Alphabetical (A-Z)' },
 ];
 
-function LiveFormsContent() {
+function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) {
   const searchParams = useSearchParams();
   const { profile } = useAuth();
 
@@ -77,9 +83,9 @@ function LiveFormsContent() {
   const [selectedQualification, setSelectedQualification] = useState<string>('All Qualifications');
   const [sortBy, setSortBy] = useState<string>('deadline_soonest');
 
-  const [forms, setForms] = useState<LiveForm[]>([]);
+  const [forms, setForms] = useState<LiveForm[]>(initialForms || []);
   const [bookmarkedFormIds, setBookmarkedFormIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(!initialForms || initialForms.length === 0);
 
   const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
   const [reportingForm, setReportingForm] = useState<LiveForm | null>(null);
@@ -93,15 +99,21 @@ function LiveFormsContent() {
   }, [profile?.id]);
 
   const fetchForms = async () => {
-    setLoading(true);
+    if (!initialForms || initialForms.length === 0) {
+      setLoading(true);
+    }
     try {
       const { data, error } = await supabase
         .from('live_forms')
         .select('*')
-        .eq('status', 'published');
+        .not('status', 'in', '("draft","archived")')
+        .order('application_last_date', { ascending: true });
 
       if (error) throw error;
-      if (data) setForms(data);
+      if (data) {
+        const published = data.filter((f) => isFormPublished(f.status));
+        setForms(published);
+      }
 
       if (profile?.id) {
         const { data: bms } = await supabase
@@ -122,45 +134,16 @@ function LiveFormsContent() {
   };
 
   const kpiMetrics = useMemo(() => {
-    let openCount = 0;
-    let closingSoonCount = 0;
-    let startingSoonCount = 0;
-    let newThisWeekCount = 0;
-
-    forms.forEach((form) => {
-      const d = calculateFormDeadline(form.application_start_date, form.application_last_date);
-      
-      if (d.isOpen) openCount++;
-      if (d.isUrgent) closingSoonCount++;
-      if (d.isUpcoming) startingSoonCount++;
-      if (isNewThisWeek(form.created_at)) newThisWeekCount++;
-    });
-
-    return {
-      openCount,
-      closingSoonCount,
-      startingSoonCount,
-      newThisWeekCount,
-    };
+    return computeLiveFormsMetrics(forms);
   }, [forms]);
 
   const dontMissTheseForms = useMemo(() => {
-    return forms
-      .filter((form) => {
-        const d = calculateFormDeadline(form.application_start_date, form.application_last_date);
-        return d.isOpen && !d.isClosed;
-      })
-      .sort((a, b) => {
-        const dA = calculateFormDeadline(a.application_start_date, a.application_last_date);
-        const dB = calculateFormDeadline(b.application_start_date, b.application_last_date);
-        return dA.daysRemaining - dB.daysRemaining;
-      })
-      .slice(0, 3);
+    return getDontMissTheseForms(forms, new Date(), 3);
   }, [forms]);
 
   const filteredAndSortedForms = useMemo(() => {
     let list = forms.filter((form) => {
-      const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
+      const deadline = getLiveFormLifecycleStatus(form);
 
       if (selectedCategory !== 'All' && form.category !== selectedCategory) {
         return false;
@@ -169,11 +152,11 @@ function LiveFormsContent() {
       if (selectedStatus === 'open') {
         if (!deadline.isOpen || deadline.isClosed) return false;
       } else if (selectedStatus === 'closing_soon') {
-        if (!deadline.isUrgent) return false;
+        if (!deadline.isClosingSoon) return false;
       } else if (selectedStatus === 'upcoming') {
         if (!deadline.isUpcoming) return false;
       } else if (selectedStatus === 'closed') {
-        if (!deadline.isClosed) return false;
+        if (!deadline.isClosed && !deadline.isCorrectionWindow) return false;
       }
 
       if (selectedQualification !== 'All Qualifications') {
@@ -207,8 +190,8 @@ function LiveFormsContent() {
     });
 
     return list.sort((a, b) => {
-      const deadlineA = calculateFormDeadline(a.application_start_date, a.application_last_date);
-      const deadlineB = calculateFormDeadline(b.application_start_date, b.application_last_date);
+      const deadlineA = getLiveFormLifecycleStatus(a);
+      const deadlineB = getLiveFormLifecycleStatus(b);
 
       if (sortBy === 'deadline_soonest') {
         if (deadlineA.isClosed && !deadlineB.isClosed) return 1;
@@ -440,7 +423,7 @@ function LiveFormsContent() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {dontMissTheseForms.map((form) => {
-                const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
+                const deadline = getLiveFormLifecycleStatus(form);
 
                 return (
                   <div
@@ -615,7 +598,7 @@ function LiveFormsContent() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredAndSortedForms.map((form) => {
-              const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
+              const deadline = getLiveFormLifecycleStatus(form);
               const isNew = isNewThisWeek(form.created_at);
               const isSaved = bookmarkedFormIds.has(form.id);
 
@@ -842,10 +825,10 @@ function LiveFormsContent() {
   );
 }
 
-export function LiveFormsCatalogClient() {
+export function LiveFormsCatalogClient({ initialForms }: { initialForms?: LiveForm[] } = {}) {
   return (
     <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">Loading Live Government Applications...</div>}>
-      <LiveFormsContent />
+      <LiveFormsContent initialForms={initialForms} />
     </Suspense>
   );
 }

@@ -102,7 +102,7 @@ export async function GET() {
       supabase
         .from('live_forms')
         .select('*')
-        .eq('status', 'published')
+        .not('status', 'in', '("draft","archived")')
         .order('featured', { ascending: false })
         .order('application_last_date', { ascending: true })
         .limit(10),

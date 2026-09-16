@@ -72,6 +72,8 @@ export interface LiveFormJsonOverview {
   minAge?: number;
   maxAge?: number;
   ageRelaxation?: string;
+  ageAsOnDate?: string;
+  age_as_on_date?: string;
   feeStructure?: string;
   applicationFee?: string;
   selectionProcess?: string;
@@ -82,7 +84,7 @@ export interface LiveFormJsonOverview {
   officialApplicationUrl?: string;
   official_application_url?: string;
   appUrl?: string;
-  status?: 'published' | 'draft' | 'archived';
+  status?: 'published' | 'draft' | 'archived' | string;
   featured?: boolean;
 }
 
@@ -217,6 +219,8 @@ export interface LiveFormJsonPayload {
     minAge?: number;
     maxAge?: number;
     ageRelaxation?: string;
+    ageAsOnDate?: string;
+    age_as_on_date?: string;
     feeStructure?: string;
     applicationFee?: string;
     selectionProcess?: string;
@@ -225,7 +229,7 @@ export interface LiveFormJsonPayload {
     officialWebsite?: string;
     officialApplicationUrl?: string;
     appUrl?: string;
-    status?: 'published' | 'draft' | 'archived';
+    status?: 'published' | 'draft' | 'archived' | string;
     featured?: boolean;
 
     overview?: LiveFormJsonOverview;

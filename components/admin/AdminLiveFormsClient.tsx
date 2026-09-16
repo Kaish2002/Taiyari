@@ -70,6 +70,7 @@ import {
 } from '@/lib/cutoffs/cutoffImportPipeline';
 import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
+import { normalizePublicationStatus } from '@/lib/live-forms/liveFormsService';
 
 const CATEGORIES: LiveFormCategory[] = [
   'SSC',
@@ -136,6 +137,7 @@ export default function AdminLiveFormsClient() {
   const [formAgeMin, setFormAgeMin] = useState<number>(18);
   const [formAgeMax, setFormAgeMax] = useState<number>(32);
   const [formAgeRelaxation, setFormAgeRelaxation] = useState('');
+  const [formAgeAsOnDate, setFormAgeAsOnDate] = useState('');
   const [formFee, setFormFee] = useState('General/OBC: ₹100 | SC/ST/Female: ₹0');
   const [formVacancies, setFormVacancies] = useState('10,000+ Posts');
   const [formStartDate, setFormStartDate] = useState('');
@@ -255,6 +257,7 @@ export default function AdminLiveFormsClient() {
     setFormAgeMin(18);
     setFormAgeMax(32);
     setFormAgeRelaxation('SC/ST: 5 Years, OBC: 3 Years, PwD: 10 Years');
+    setFormAgeAsOnDate('');
     setFormFee('General/OBC: ₹100 | SC/ST/Female: ₹0');
     setFormVacancies('10,000+ Posts');
     setFormStartDate(getIndianTodayDateString());
@@ -303,6 +306,7 @@ export default function AdminLiveFormsClient() {
     setFormAgeMin(f.age_min || 18);
     setFormAgeMax(f.age_max || 32);
     setFormAgeRelaxation(f.age_relaxation || '');
+    setFormAgeAsOnDate(f.age_as_on_date ? extractDateOnly(f.age_as_on_date) : '');
     setFormFee(f.application_fee);
     setFormVacancies(f.vacancies ? String(f.vacancies) : '');
     setFormStartDate(extractDateOnly(f.application_start_date));
@@ -315,7 +319,7 @@ export default function AdminLiveFormsClient() {
     setFormExamPattern(f.exam_pattern || '');
     setFormWebsite(f.official_website || '');
     setFormAppUrl(f.official_application_url);
-    setFormStatus(f.status);
+    setFormStatus(normalizePublicationStatus(f.status));
     setFormFeatured(f.featured);
     setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
@@ -351,6 +355,7 @@ export default function AdminLiveFormsClient() {
     if (normalized.minAge !== undefined) setFormAgeMin(normalized.minAge);
     if (normalized.maxAge !== undefined) setFormAgeMax(normalized.maxAge);
     if (normalized.ageRelaxation !== undefined) setFormAgeRelaxation(normalized.ageRelaxation);
+    if (normalized.ageAsOnDate !== undefined) setFormAgeAsOnDate(normalized.ageAsOnDate);
     if (normalized.applicationFee !== undefined) setFormFee(normalized.applicationFee);
     if (normalized.vacancies !== undefined) setFormVacancies(normalized.vacancies);
     if (normalized.applicationStartDate !== undefined) setFormStartDate(normalized.applicationStartDate);
@@ -1096,6 +1101,7 @@ export default function AdminLiveFormsClient() {
         age_min: formAgeMin,
         age_max: formAgeMax,
         age_relaxation: formAgeRelaxation.trim() || null,
+        age_as_on_date: formAgeAsOnDate ? extractDateOnly(formAgeAsOnDate) : null,
         application_fee: formFee.trim(),
         vacancies: formVacancies.trim() || null,
         application_start_date: extractDateOnly(formStartDate),
@@ -1116,7 +1122,7 @@ export default function AdminLiveFormsClient() {
         })),
         exam_guide: formExamGuide,
         quiz: formQuiz,
-        status: formStatus,
+        status: normalizePublicationStatus(formStatus),
         featured: formFeatured,
         updated_at: new Date().toISOString(),
       };
@@ -1136,12 +1142,21 @@ export default function AdminLiveFormsClient() {
         showNotification('New recruitment form published successfully!');
       }
 
+      await triggerLiveFormsRevalidation();
       setIsModalOpen(false);
       loadForms();
     } catch (err: any) {
       showNotification(err.message || 'Failed to save form', true);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const triggerLiveFormsRevalidation = async () => {
+    try {
+      await fetch('/api/admin/live-forms/revalidate', { method: 'POST' });
+    } catch (err) {
+      console.warn('[AdminLiveFormsClient] Live forms revalidation warning:', err);
     }
   };
 
@@ -1152,6 +1167,7 @@ export default function AdminLiveFormsClient() {
       if (error) throw error;
       showNotification('Recruitment form deleted.');
       setForms((prev) => prev.filter((f) => f.id !== id));
+      await triggerLiveFormsRevalidation();
     } catch (err: any) {
       showNotification(err.message || 'Failed to delete form', true);
     }
@@ -1166,6 +1182,7 @@ export default function AdminLiveFormsClient() {
       if (error) throw error;
       setForms((prev) => prev.map((item) => (item.id === f.id ? { ...item, featured: !item.featured } : item)));
       showNotification(f.featured ? 'Removed from featured' : 'Marked as featured on homepage');
+      await triggerLiveFormsRevalidation();
     } catch (err: any) {
       showNotification(err.message || 'Failed to update status', true);
     }
@@ -1681,6 +1698,28 @@ export default function AdminLiveFormsClient() {
                         value={formAgeMax}
                         onChange={(e) => setFormAgeMax(parseInt(e.target.value, 10))}
                         className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Age As On (Cutoff Date)</label>
+                      <input
+                        type="date"
+                        value={formAgeAsOnDate}
+                        onChange={(e) => setFormAgeAsOnDate(e.target.value)}
+                        className="w-full p-2.5 rounded-xl border border-slate-200"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Age Relaxation</label>
+                      <input
+                        type="text"
+                        value={formAgeRelaxation}
+                        onChange={(e) => setFormAgeRelaxation(e.target.value)}
+                        placeholder="e.g. SC/ST: 5 Years, OBC: 3 Years, PwD: 10 Years"
+                        className="w-full p-2.5 rounded-xl border border-slate-200"
                       />
                     </div>
                     <div>

@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { LiveFormsCatalogClient } from '@/components/live-forms/LiveFormsCatalogClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
+import { getLiveGovernmentForms } from '@/lib/live-forms/serverLiveForms';
+
+export const revalidate = 60;
 
 export const metadata: Metadata = constructMetadata({
   title: 'Live Government Exam Application Forms & Recruitment Alerts 2026',
@@ -17,7 +20,9 @@ export const metadata: Metadata = constructMetadata({
   ],
 });
 
-export default function LiveFormsCatalogPage() {
+export default async function LiveFormsCatalogPage() {
+  const forms = await getLiveGovernmentForms();
+
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
     { name: 'Live Forms', url: '/live-forms' },
@@ -26,7 +31,7 @@ export default function LiveFormsCatalogPage() {
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <LiveFormsCatalogClient />
+      <LiveFormsCatalogClient initialForms={forms} />
     </>
   );
 }
