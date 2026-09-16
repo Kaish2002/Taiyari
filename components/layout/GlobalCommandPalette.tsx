@@ -18,7 +18,8 @@ import {
   ShieldCheck, 
   Home, 
   Flame,
-  Globe
+  Globe,
+  Calculator,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -59,6 +60,7 @@ export function GlobalCommandPalette() {
   const quickActions = useMemo<PaletteItem[]>(() => {
     const base: PaletteItem[] = [
       { id: 'qa-home', category: 'Quick Actions', title: 'Home Page', subtitle: 'Return to TaiyariBook main dashboard', url: '/', icon: Home },
+      { id: 'qa-age-calc', category: 'Quick Actions', title: 'Age Calculator', subtitle: 'Calculate exact age from date of birth — years, months and days', url: '/age-calculator', icon: Calculator },
       { id: 'qa-mocks', category: 'Quick Actions', title: 'CBT Mock Tests', subtitle: 'All-India test series & real CBT interface', url: '/mock-tests', icon: Clock },
       { id: 'qa-pyqs', category: 'Quick Actions', title: 'Previous Year Papers (PYQ)', subtitle: 'Practice shift-wise verified question papers', url: '/pyqs', icon: FileText },
       { id: 'qa-liveforms', category: 'Quick Actions', title: 'Live Government Forms', subtitle: 'Track active notification deadlines & vacancies', url: '/live-forms', icon: FileCheck },
@@ -185,7 +187,7 @@ export function GlobalCommandPalette() {
             .from('live_forms')
             .select('id, title, slug, organization, category')
             .or(`title.ilike.%${q}%,organization.ilike.%${q}%`)
-            .eq('status', 'published')
+            .not('status', 'in', '("draft","archived")')
             .limit(3),
           // Current Affairs
           supabase

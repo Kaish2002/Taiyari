@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useId, useMemo } from 'react';
+import Link from 'next/link';
 import {
   Calculator,
   CheckCircle2,
@@ -128,39 +129,56 @@ export function AgeEligibilityCalculator({
   };
 
   return (
-    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3.5 min-w-0 overflow-hidden ${className}`}>
-      {/* Header */}
-      <div className="space-y-1">
-        <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
-          <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-brand-600 shrink-0" />
-          <span>Check Your Age Eligibility</span>
-        </h3>
-        <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
-          Enter your date of birth to check whether you meet the age requirement.
+    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-rose-50/30 via-white to-white border border-slate-200/90 shadow-2xs space-y-3.5 min-w-0 overflow-hidden relative ${className}`}>
+      {/* Top Accent Gradient Bar (Rose to Brand Purple) */}
+      <div className="h-[2.5px] w-full bg-gradient-to-r from-rose-500 via-rose-400 to-brand-500 absolute top-0 left-0 right-0" />
+
+      {/* Header (Fully visible title with zero truncation) */}
+      <div className="space-y-1 pt-0.5">
+        <div className="flex items-center space-x-2.5">
+          <div className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0 shadow-2xs">
+            <Calculator className="w-4 h-4 text-rose-600 stroke-[2.2]" />
+          </div>
+          <h3 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight leading-snug">
+            Check Your Age Eligibility
+          </h3>
+        </div>
+        <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed pl-10 sm:pl-10.5">
+          Enter your date of birth to check whether you meet the age requirement for this recruitment.
         </p>
       </div>
 
-      {/* Official Cutoff Notice */}
-      <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100/90 text-[11px] text-slate-600 space-y-0.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="font-extrabold uppercase text-[10px] text-slate-400">Age calculated as on</span>
-          <span className="font-bold text-slate-900 bg-white px-2 py-0.5 rounded-md border border-slate-200/80 shadow-2xs">
+      {/* Official Cutoff Notice (Soft rose-tinted container) */}
+      <div className="p-3 rounded-2xl bg-rose-50/60 border border-rose-100/90 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
+            <Calendar className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <span>Age Calculated As On</span>
+          </div>
+          {cutoffInfo.isOfficial && (
+            <span className="text-[9px] font-bold text-rose-600/80 bg-rose-100/60 px-1.5 py-0.5 rounded shrink-0">
+              Official
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-baseline justify-between gap-2 pt-0.5">
+          <span className="text-xs sm:text-sm font-black text-slate-900 tracking-tight">
             {formatIndianDate(cutoffInfo.cutoffDate)}
           </span>
+          <span className="text-[10px] font-medium text-slate-500 truncate text-right">
+            {cutoffInfo.isOfficial ? 'Official Notification Date' : 'Estimated As Of Today'}
+          </span>
         </div>
-        {!cutoffInfo.isOfficial && (
-          <p className="text-[10px] text-amber-700 font-medium pt-0.5">
-            Note: Official notification does not specify a separate reference date; calculated as of today.
-          </p>
-        )}
       </div>
 
       {/* Inputs Form */}
       <form onSubmit={handleCheck} className="space-y-3">
         {/* Date of Birth Input */}
         <div>
-          <label htmlFor={dobInputId} className="block text-[11px] sm:text-xs font-bold text-slate-700 mb-1">
-            Date of Birth <span className="text-slate-400 font-normal">(DD/MM/YYYY)</span>
+          <label htmlFor={dobInputId} className="flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-700 mb-1.5">
+            <span>Date of Birth</span>
+            <span className="text-[10px] text-slate-400 font-normal">DD / MM / YYYY</span>
           </label>
           <div className="relative">
             <input
@@ -174,15 +192,16 @@ export function AgeEligibilityCalculator({
                 if (evaluation) setEvaluation(null);
               }}
               required
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all min-h-[40px]"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200/90 bg-white hover:border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-2xs transition-all min-h-[42px]"
             />
           </div>
         </div>
 
         {/* Category Dropdown */}
         <div>
-          <label htmlFor={categorySelectId} className="block text-[11px] sm:text-xs font-bold text-slate-700 mb-1">
-            Category
+          <label htmlFor={categorySelectId} className="flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-700 mb-1.5">
+            <span>Category / Quota</span>
+            <span className="text-[10px] text-slate-400 font-normal">With Age Relaxation</span>
           </label>
           <div className="relative">
             <select
@@ -192,7 +211,7 @@ export function AgeEligibilityCalculator({
                 setSelectedCategoryIdx(parseInt(e.target.value, 10));
                 if (evaluation) setEvaluation(null);
               }}
-              className="w-full px-3 py-2 pr-8 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 appearance-none transition-all min-h-[40px] cursor-pointer"
+              className="w-full px-3 py-2.5 pr-8 rounded-xl border border-slate-200/90 bg-white hover:border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-2xs appearance-none transition-all min-h-[42px] cursor-pointer"
             >
               {categoryRules.map((rule, idx) => (
                 <option key={idx} value={idx}>
@@ -212,12 +231,12 @@ export function AgeEligibilityCalculator({
           </div>
         )}
 
-        {/* Primary CTA */}
+        {/* Primary CTA (TaiyariBook Purple CTA) */}
         <button
           type="submit"
-          className="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs sm:text-sm transition-colors shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
+          className="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs sm:text-sm transition-all shadow-sm shadow-brand-500/20 flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
         >
-          <Sparkles className="w-4 h-4" />
+          <Sparkles className="w-4 h-4 text-brand-200" />
           <span>Check Eligibility</span>
         </button>
       </form>
@@ -229,12 +248,12 @@ export function AgeEligibilityCalculator({
           aria-live="polite"
           className={`p-3.5 sm:p-4 rounded-2xl border space-y-2.5 text-xs animate-in fade-in duration-200 ${
             evaluation.isEligible
-              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-              : 'bg-rose-50/70 border-rose-200 text-rose-950'
+              ? 'bg-emerald-50/60 border-emerald-200/90 text-emerald-950'
+              : 'bg-rose-50/60 border-rose-200/90 text-rose-950'
           }`}
         >
-          {/* Status Title */}
-          <div className="flex items-center justify-between">
+          {/* Status Title & Reset */}
+          <div className="flex items-center justify-between gap-2">
             <span className={`font-black text-sm sm:text-base flex items-center gap-1.5 ${
               evaluation.isEligible ? 'text-emerald-800' : 'text-rose-800'
             }`}>
@@ -249,7 +268,7 @@ export function AgeEligibilityCalculator({
             <button
               type="button"
               onClick={handleReset}
-              className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 py-1 px-1.5 rounded-lg hover:bg-black/5 transition-colors cursor-pointer"
+              className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 py-1 px-2 rounded-lg bg-white/80 hover:bg-white border border-slate-200/70 transition-all shadow-2xs cursor-pointer shrink-0"
               title="Reset and calculate for another date of birth"
             >
               <RotateCcw className="w-3 h-3" />
@@ -258,17 +277,17 @@ export function AgeEligibilityCalculator({
           </div>
 
           {/* Age Breakdown Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-black/5 text-[11px]">
-            <div className="bg-white/70 p-2.5 rounded-xl border border-black/5">
-              <span className="text-[10px] uppercase font-bold text-slate-500 block">Your Age</span>
-              <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-black/5 text-[11px]">
+            <div className="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Your Age</span>
+              <span className="font-black text-slate-900 text-xs sm:text-sm block mt-0.5">
                 {evaluation.calculatedAge?.formattedAge}
               </span>
             </div>
 
-            <div className="bg-white/70 p-2.5 rounded-xl border border-black/5">
-              <span className="text-[10px] uppercase font-bold text-slate-500 block">Maximum Allowed</span>
-              <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+            <div className="bg-white/90 p-2.5 rounded-xl border border-slate-200/60 shadow-2xs">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Maximum Allowed</span>
+              <span className="font-black text-slate-900 text-xs sm:text-sm block mt-0.5">
                 {evaluation.effectiveMaxAge ? `${evaluation.effectiveMaxAge} Years` : 'No upper limit'}
               </span>
             </div>
@@ -276,8 +295,11 @@ export function AgeEligibilityCalculator({
 
           {/* Category Relaxation Pill if applicable */}
           {evaluation.relaxationYears > 0 && (
-            <div className="text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200/60 px-2.5 py-1 rounded-lg">
-              {evaluation.selectedCategory} relaxation applied: +{evaluation.relaxationYears} {evaluation.relaxationYears === 1 ? 'Year' : 'Years'}
+            <div className="text-[11px] font-bold text-emerald-800 bg-emerald-100/70 border border-emerald-200/60 px-2.5 py-1 rounded-lg flex items-center justify-between">
+              <span>{evaluation.selectedCategory}</span>
+              <span className="text-[10px] font-extrabold uppercase bg-emerald-200/70 px-1.5 py-0.5 rounded">
+                +{evaluation.relaxationYears} {evaluation.relaxationYears === 1 ? 'Year' : 'Years'}
+              </span>
             </div>
           )}
 
@@ -289,6 +311,17 @@ export function AgeEligibilityCalculator({
           </p>
         </div>
       )}
+
+      {/* Subtle link to standalone Age Calculator */}
+      <div className="pt-1 border-t border-slate-100/80">
+        <Link
+          href="/age-calculator"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-brand-600 transition-colors"
+        >
+          Want to calculate your exact age?{' '}
+          <span className="text-brand-500 font-bold">Use Age Calculator →</span>
+        </Link>
+      </div>
     </div>
   );
 }
