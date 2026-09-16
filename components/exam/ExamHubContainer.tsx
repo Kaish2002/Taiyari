@@ -32,6 +32,7 @@ import { ExamLiveForms } from './ExamLiveForms';
 import { MockTestSection } from './MockTestSection';
 import { PYQSection } from './PYQSection';
 import { StudyMaterialSection } from './StudyMaterialSection';
+import { ExamComingSoon } from './ExamComingSoon';
 
 const DEFAULT_NEET_EXAM: Exam = {
   id: '22222222-2222-2222-2222-222222222212',
@@ -294,7 +295,7 @@ const getInitialExam = (slug: string): Exam | null => {
   if (slug === 'neet') return DEFAULT_NEET_EXAM;
   if (slug === 'cuet' || slug === 'cuet-ug') return DEFAULT_CUET_EXAM;
   if (slug === 'upsc' || slug === 'upsc-cse') return DEFAULT_UPSC_EXAM;
-  if (slug === 'ssc' || slug.startsWith('ssc-')) return DEFAULT_SSC_EXAM;
+  if (slug === 'ssc') return DEFAULT_SSC_EXAM;
   return null;
 };
 
@@ -339,10 +340,8 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
       if (!examData) {
         const aliasMap: Record<string, string> = {
           'upsc-cse': 'upsc',
-          'ssc-cgl': 'ssc',
-          'ssc-chsl': 'ssc',
-          'ssc-mts': 'ssc',
           'cuet-ug': 'cuet',
+          'state-govt': 'bpsc',
         };
         if (aliasMap[slug]) {
           const { data: aliasData } = await supabase
@@ -363,6 +362,11 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
       }
 
       setExam(examData);
+
+      if (examData.status === 'coming_soon') {
+        setLoading(false);
+        return;
+      }
 
       // 2. Concurrently fetch all associated exam modules
       let liveCategoryFilter: string[] = ['Other'];
@@ -451,7 +455,7 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
           .from('live_forms')
           .select('*')
           .in('category', liveCategoryFilter)
-          .eq('status', 'published')
+          .not('status', 'in', '("draft","archived")')
           .order('application_last_date', { ascending: true })
           .limit(6),
         getPublicExamTaxonomy(examData.id),
@@ -578,6 +582,10 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
         </div>
       </div>
     );
+  }
+
+  if (exam.status === 'coming_soon') {
+    return <ExamComingSoon exam={exam} />;
   }
 
   // Priority: Authoritative new taxonomy sections

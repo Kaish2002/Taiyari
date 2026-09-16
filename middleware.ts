@@ -34,6 +34,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/disclaimer', request.url), 301);
   }
 
+  // Permanent redirect for legacy BPSC exam slug collision (/exams/state-govt -> /exams/bpsc)
+  if (path === '/exams/state-govt') {
+    return NextResponse.redirect(new URL('/exams/bpsc', request.url), 301);
+  }
+
   const code = request.nextUrl.searchParams.get('code');
 
   // If Supabase ever redirects an OAuth callback to root ('/?code=...') or any non-callback route,

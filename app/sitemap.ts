@@ -137,7 +137,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       examSectionsRes,
       examTopicsRes,
     ] = await Promise.all([
-      supabase.from('exams').select('id, slug, updated_at').eq('active', true),
+      supabase.from('exams').select('id, slug, updated_at, status').eq('active', true).neq('status', 'inactive'),
       supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")'),
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
@@ -174,8 +174,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         dynamicRoutes.push({
           url: `${SITE_URL}/exams/${examSlug}`,
           lastModified: lastMod,
-          changeFrequency: 'daily',
-          priority: 0.9,
+          changeFrequency: exam.status === 'coming_soon' ? 'weekly' : 'daily',
+          priority: exam.status === 'coming_soon' ? 0.75 : 0.9,
         });
       }
 

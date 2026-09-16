@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { Question } from '@/lib/types';
+import { Question, Exam } from '@/lib/types';
 import { SSCHero } from './SSCHero';
 import { SSCExamCards } from './SSCExamCards';
 import { SSCCGLSection } from './SSCCGLSection';
@@ -24,9 +24,28 @@ import { SSCCTA } from './SSCCTA';
 
 export const SSCExamContainer: React.FC = () => {
   const [activeExamTab, setActiveExamTab] = useState<string>('all');
+  const [exams, setExams] = useState<Exam[]>([]);
   const [pyqs, setPyqs] = useState<Question[]>([]);
 
   useEffect(() => {
+    const fetchSSCExams = async () => {
+      try {
+        const { data } = await supabase
+          .from('exams')
+          .select('*, category:exam_categories!inner(*)')
+          .eq('category.slug', 'ssc')
+          .eq('active', true)
+          .neq('status', 'inactive')
+          .order('display_order', { ascending: true });
+
+        if (data && data.length > 0) {
+          setExams(data);
+        }
+      } catch (err) {
+        console.error('Error fetching SSC exams:', err);
+      }
+    };
+
     const fetchSSCPYQs = async () => {
       try {
         const { data } = await supabase
@@ -44,7 +63,7 @@ export const SSCExamContainer: React.FC = () => {
             subject:subjects(id, name, slug),
             options:question_options(id, option_key, option_text, option_text_hi, option_image)
           `)
-          .eq('exam_id', '22222222-2222-2222-2222-222222222213')
+          .eq('exam_id', '22222222-2222-2222-2222-222222222201')
           .eq('is_pyq', true)
           .limit(10);
 
@@ -56,6 +75,7 @@ export const SSCExamContainer: React.FC = () => {
       }
     };
 
+    fetchSSCExams();
     fetchSSCPYQs();
   }, []);
 
@@ -76,7 +96,7 @@ export const SSCExamContainer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 lg:space-y-24">
         
         {/* 2. Major SSC Exam Cards Directory */}
-        <SSCExamCards onSelectExam={handleSelectExam} />
+        <SSCExamCards exams={exams} onSelectExam={handleSelectExam} />
 
         {/* 3. SSC CGL 2026 Dedicated Hub */}
         {(activeExamTab === 'all' || activeExamTab === 'cgl') && (
@@ -124,7 +144,7 @@ export const SSCExamContainer: React.FC = () => {
         <SSCPostsAndVacancies />
 
         {/* 14. Exam Comparison Matrix ("Which SSC Exam Should I Prepare For?") */}
-        <SSCExamComparison />
+        <SSCExamComparison exams={exams} />
 
         {/* 15. Preparation Resources Vault */}
         <SSCResources />

@@ -1,16 +1,14 @@
-export interface SSCExamConfig {
-  id: string;
+export interface SSCPresentationConfig {
   code: string;
-  name: string;
   fullName: string;
-  qualification: string;
-  ageLimit: string;
-  payLevel: string;
-  approxSalary: string;
-  tentativeVacancies: string;
-  stages: string[];
-  examSummary: string;
-  tier1Pattern: {
+  qualification?: string;
+  ageLimit?: string;
+  payLevel?: string;
+  approxSalary?: string;
+  tentativeVacancies?: string;
+  stages?: string[];
+  examSummary?: string;
+  tier1Pattern?: {
     questions: number;
     marks: number;
     durationMinutes: number;
@@ -22,7 +20,7 @@ export interface SSCExamConfig {
     papers: { name: string; details: string; isQualifying?: boolean }[];
   };
   physicalSkillTest?: string;
-  status2026: string;
+  status2026?: string;
 }
 
 export interface SSCCutoff {
@@ -46,11 +44,11 @@ export interface SSCPost {
   color: string;
 }
 
-export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
-  {
-    id: 'cgl',
+// Presentation and syllabus overlay for SSC exams, keyed by canonical database slug.
+// The authoritative list of exams and their lifecycle statuses reside in public.exams.
+export const SSC_PRESENTATION_DATA: Record<string, SSCPresentationConfig> = {
+  'ssc-cgl': {
     code: 'CGL',
-    name: 'SSC CGL',
     fullName: 'Combined Graduate Level Examination',
     qualification: 'Bachelor\'s Degree from a recognized University',
     ageLimit: '18–27 / 18–30 / 18–32 Years (Post-wise)',
@@ -84,10 +82,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'Physical test applies only for Inspector (Central Excise/Examiner/Preventive Officer) and Sub-Inspector in CBI/NIA/CBN.',
     status2026: 'Exam Calendar Announced • Tier-I Scheduled'
   },
-  {
-    id: 'chsl',
+  'ssc-chsl': {
     code: 'CHSL',
-    name: 'SSC CHSL',
     fullName: 'Combined Higher Secondary (10+2) Level Examination',
     qualification: '12th Standard or equivalent from a recognized Board',
     ageLimit: '18–27 Years',
@@ -120,10 +116,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'Skill Test for DEO; Typing Test for LDC/JSA.',
     status2026: 'Notification Released • Schedule Active'
   },
-  {
-    id: 'mts',
+  'ssc-mts': {
     code: 'MTS',
-    name: 'SSC MTS & Havaldar',
     fullName: 'Multi-Tasking (Non-Technical) Staff and Havaldar (CBIC & CBN)',
     qualification: 'Matriculation (10th Pass) from a recognized Board',
     ageLimit: '18–25 Years (MTS) / 18–27 Years (Havaldar & specific MTS cadres)',
@@ -147,10 +141,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'PET for Havaldar: Walking 1600m in 15 min (Male) / 1km in 20 min (Female). Ordinary MTS has NO physical test.',
     status2026: 'Session Window Active • Admit Cards Available'
   },
-  {
-    id: 'gd',
+  'ssc-gd': {
     code: 'GD',
-    name: 'SSC GD Constable',
     fullName: 'Constable (GD) in CAPFs, SSF, Rifleman (GD) in Assam Rifles & Sepoy in NCB',
     qualification: 'Matriculation (10th Pass) from a recognized Board',
     ageLimit: '18–23 Years (Relaxations: OBC +3, SC/ST +5)',
@@ -174,10 +166,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'PET: 5 km run in 24 mins (Male) / 1.6 km in 8.5 mins (Female). PST: Height 170 cm (Male) / 157 cm (Female).',
     status2026: 'Notification Announced • Application Window Open'
   },
-  {
-    id: 'cpo',
+  'ssc-cpo': {
     code: 'CPO',
-    name: 'SSC CPO',
     fullName: 'Sub-Inspector in Delhi Police and Central Armed Police Forces (CAPFs)',
     qualification: 'Bachelor\'s Degree from a recognized University (+ Driving License for Delhi Police SI)',
     ageLimit: '20–25 Years',
@@ -207,10 +197,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'PET: 100m sprint in 16s, 1.6km run in 6.5 mins, Long Jump (3.65m), High Jump (1.2m), Shot Put (4.5m) for Male.',
     status2026: 'Paper-I Result Declared • PET/PST Stage Active'
   },
-  {
-    id: 'je',
+  'ssc-je': {
     code: 'JE',
-    name: 'SSC JE',
     fullName: 'Junior Engineer (Civil, Mechanical & Electrical) Examination',
     qualification: 'Degree or Diploma in Civil / Mechanical / Electrical Engineering',
     ageLimit: 'Up to 30 / 32 Years (Department-wise)',
@@ -239,10 +227,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'Physical & medical standards apply for BRO posts.',
     status2026: 'Paper-I Conducted • Paper-II Scheduled'
   },
-  {
-    id: 'steno',
+  'ssc-stenographer': {
     code: 'STENO',
-    name: 'SSC Stenographer',
     fullName: 'Stenographer Grade \'C\' (Group B Non-Gazetted) and Grade \'D\' (Group C)',
     qualification: '12th Standard pass from a recognized Board',
     ageLimit: '18–30 Years (Grade C) / 18–27 Years (Grade D)',
@@ -265,10 +251,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'Skill Test in Steno: Dictation for 10 mins @ 100 wpm (Grade C) / 80 wpm (Grade D). Transcription on computer.',
     status2026: 'Exam Calendar Released • Active'
   },
-  {
-    id: 'jht',
+  'ssc-jht': {
     code: 'JHT',
-    name: 'SSC JHT',
     fullName: 'Junior Hindi Translator, Junior Translation Officer and Senior Hindi Translator',
     qualification: 'Master\'s Degree in Hindi/English with English/Hindi as compulsory elective or medium of exam',
     ageLimit: '18–30 Years',
@@ -295,10 +279,8 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     },
     status2026: 'Notification Schedule Available'
   },
-  {
-    id: 'selection_posts',
+  'ssc-selection-post': {
     code: 'PHASE',
-    name: 'SSC Selection Posts',
     fullName: 'Phase Selection Posts (Matriculation, Higher Secondary, and Graduate Levels)',
     qualification: 'Matriculation (10th) / Higher Secondary (12th) / Degree depending on post code',
     ageLimit: '18–30 / 18–35 Years (Post Code Specific)',
@@ -322,7 +304,7 @@ export const SSC_MAJOR_EXAMS: SSCExamConfig[] = [
     physicalSkillTest: 'Trade Test / Typing / Driving test prescribed on a per-post code basis.',
     status2026: 'Phase Examination Cycle Active'
   }
-];
+};
 
 // OFFICIAL SSC CUTOFF BENCHMARKS (DIRECT FROM SSC RESULT WRITE-UPS)
 export const SSC_CUTOFF_ARCHIVE: SSCCutoff[] = [

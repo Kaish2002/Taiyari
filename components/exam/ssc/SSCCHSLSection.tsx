@@ -11,10 +11,10 @@ import {
   Layers,
   GraduationCap
 } from 'lucide-react';
-import { SSC_MAJOR_EXAMS } from './sscData';
+import { SSC_PRESENTATION_DATA } from './sscData';
 
 export const SSCCHSLSection: React.FC = () => {
-  const chslConfig = SSC_MAJOR_EXAMS.find((e) => e.id === 'chsl')!;
+  const chslConfig = SSC_PRESENTATION_DATA['ssc-chsl']!;
 
   return (
     <section id="exam-hub-chsl" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
@@ -57,7 +57,7 @@ export const SSCCHSLSection: React.FC = () => {
           </div>
 
           <div className="space-y-2 text-xs">
-            {chslConfig.tier1Pattern.sections.map((sec, idx) => (
+            {chslConfig.tier1Pattern?.sections.map((sec, idx) => (
               <div key={idx} className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                 <span className="font-semibold text-slate-800">{sec.name}</span>
                 <span className="font-bold text-indigo-700">{sec.qCount} Qs / {sec.marks} M</span>

@@ -10,10 +10,10 @@ import {
   MapPin,
   HeartPulse
 } from 'lucide-react';
-import { SSC_MAJOR_EXAMS } from './sscData';
+import { SSC_PRESENTATION_DATA } from './sscData';
 
 export const SSCGDSection: React.FC = () => {
-  const gdConfig = SSC_MAJOR_EXAMS.find((e) => e.id === 'gd')!;
+  const gdConfig = SSC_PRESENTATION_DATA['ssc-gd']!;
 
   return (
     <section id="exam-hub-gd" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
@@ -61,7 +61,7 @@ export const SSCGDSection: React.FC = () => {
           </div>
 
           <div className="space-y-2 text-xs">
-            {gdConfig.tier1Pattern.sections.map((sec, idx) => (
+            {gdConfig.tier1Pattern?.sections.map((sec, idx) => (
               <div key={idx} className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
                 <span className="font-semibold text-slate-800">{sec.name}</span>
                 <span className="font-bold text-indigo-700">{sec.qCount} Qs / {sec.marks} M</span>

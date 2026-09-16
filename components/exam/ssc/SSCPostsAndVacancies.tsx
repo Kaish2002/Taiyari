@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   TrendingUp
 } from 'lucide-react';
-import { SSC_POPULAR_POSTS, SSC_MAJOR_EXAMS } from './sscData';
+import { SSC_POPULAR_POSTS } from './sscData';
 
 export const SSCPostsAndVacancies: React.FC = () => {
   const [selectedExam, setSelectedExam] = useState<string>('all');

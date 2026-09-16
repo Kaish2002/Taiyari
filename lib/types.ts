@@ -39,6 +39,8 @@ export interface ExamCategory {
   exams_count?: number;
 }
 
+export type ExamStatus = 'active' | 'coming_soon' | 'inactive';
+
 export interface Exam {
   id: string;
   category_id: string;
@@ -47,6 +49,12 @@ export interface Exam {
   short_code?: string;
   short_name?: string;
   description: string;
+  status?: ExamStatus;
+  display_order?: number;
+  conducting_body?: string;
+  state?: string;
+  exam_level?: string;
+  secondary_category_ids?: string[];
   syllabus: {
     sections?: { name: string; topics: string[] }[];
   };

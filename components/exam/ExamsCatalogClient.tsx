@@ -11,6 +11,8 @@ export function ExamsCatalogClient() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'coming_soon'>('all');
+  const [selectedState, setSelectedState] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,8 +21,18 @@ export function ExamsCatalogClient() {
     setError(null);
     try {
       const [catRes, examRes] = await Promise.all([
-        supabase.from('exam_categories').select('*').eq('active', true).order('display_order', { ascending: true }),
-        supabase.from('exams').select('*, category:exam_categories(*)').eq('active', true).order('name', { ascending: true }),
+        supabase
+          .from('exam_categories')
+          .select('*')
+          .eq('active', true)
+          .order('display_order', { ascending: true }),
+        supabase
+          .from('exams')
+          .select('*, category:exam_categories(*)')
+          .eq('active', true)
+          .neq('status', 'inactive')
+          .order('display_order', { ascending: true })
+          .order('name', { ascending: true }),
       ]);
 
       if (catRes.error) throw catRes.error;
@@ -40,18 +52,40 @@ export function ExamsCatalogClient() {
     fetchExamsData();
   }, []);
 
+  const selectedCatObj = categories.find((c) => c.slug === selectedCat);
+
+  const availableStates = Array.from(
+    new Set(exams.map((e) => e.state).filter(Boolean))
+  ).sort() as string[];
+
   const filteredExams = exams.filter((exam) => {
-    const matchesCat = selectedCat === 'all' || exam.category?.slug === selectedCat;
+    const matchesCat =
+      selectedCat === 'all' ||
+      exam.category?.slug === selectedCat ||
+      (selectedCatObj && exam.secondary_category_ids?.includes(selectedCatObj.id));
+
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && exam.status === 'active') ||
+      (statusFilter === 'coming_soon' && exam.status === 'coming_soon');
+
+    const matchesState =
+      selectedState === 'all' || exam.state === selectedState;
+
     const matchesSearch =
       exam.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (exam.short_code && exam.short_code.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (exam.conducting_body && exam.conducting_body.toLowerCase().includes(searchQuery.toLowerCase())) ||
       exam.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (exam.category?.name && exam.category.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCat && matchesSearch;
+
+    return matchesCat && matchesStatus && matchesState && matchesSearch;
   });
 
   const getExamCountForCategory = (catSlug: string) => {
     if (catSlug === 'all') return exams.length;
-    return exams.filter((e) => e.category?.slug === catSlug).length;
+    const cat = categories.find((c) => c.slug === catSlug);
+    return exams.filter((e) => e.category?.slug === catSlug || (cat && e.secondary_category_ids?.includes(cat.id))).length;
   };
 
   return (
@@ -130,6 +164,62 @@ export function ExamsCatalogClient() {
         })}
       </div>
 
+      {/* Sub-Filters: Status Toggle & State Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200/80">
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 text-xs font-semibold text-slate-600">
+          <button
+            onClick={() => setStatusFilter('all')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${
+              statusFilter === 'all'
+                ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                : 'hover:text-slate-900'
+            }`}
+          >
+            All ({exams.length})
+          </button>
+          <button
+            onClick={() => setStatusFilter('active')}
+            className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+              statusFilter === 'active'
+                ? 'bg-white text-emerald-700 shadow-2xs font-bold'
+                : 'hover:text-slate-900'
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Live Hubs ({exams.filter((e) => e.status === 'active').length})</span>
+          </button>
+          <button
+            onClick={() => setStatusFilter('coming_soon')}
+            className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+              statusFilter === 'coming_soon'
+                ? 'bg-white text-amber-700 shadow-2xs font-bold'
+                : 'hover:text-slate-900'
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span>Coming Soon ({exams.filter((e) => e.status === 'coming_soon').length})</span>
+          </button>
+        </div>
+
+        {(selectedCat === 'state-govt' || selectedCat === 'all') && availableStates.length > 0 && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-slate-400 font-medium">State:</span>
+            <select
+              value={selectedState}
+              onChange={(e) => setSelectedState(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="all">All States & UTs</option>
+              {availableStates.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
       {/* Error State */}
       {error && (
         <div className="max-w-md mx-auto p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-3">
@@ -180,7 +270,16 @@ export function ExamsCatalogClient() {
                   <span className="text-[11px] font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-lg">
                     {exam.category?.name || 'National Exam'}
                   </span>
-                  <span className="text-xs text-emerald-600 font-bold">Updated Pattern</span>
+                  {exam.status === 'coming_soon' ? (
+                    <span className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md font-bold">
+                      Coming Soon
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Live Hub
+                    </span>
+                  )}
                 </div>
                 <h3 className="text-xl font-bold text-slate-900">{exam.name}</h3>
                 <p className="text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed">
@@ -188,24 +287,42 @@ export function ExamsCatalogClient() {
                 </p>
 
                 {/* Quick Stats */}
-                <div className="pt-2 flex items-center gap-4 text-xs text-slate-500">
-                  <div className="flex items-center gap-1">
-                    <FileText className="w-3.5 h-3.5 text-slate-400" />
-                    <span>PYQs Available</span>
-                  </div>
-                  <span>•</span>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Full Mocks</span>
-                  </div>
+                <div className="pt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  {exam.conducting_body && (
+                    <span className="bg-slate-50 px-2 py-0.5 rounded border border-slate-100 text-[11px] font-medium text-slate-600">
+                      {exam.conducting_body}
+                    </span>
+                  )}
+                  {exam.state && exam.state !== 'National' && (
+                    <span className="bg-slate-50 px-2 py-0.5 rounded border border-slate-100 text-[11px] font-medium text-slate-600">
+                      {exam.state}
+                    </span>
+                  )}
+                  {exam.status === 'active' && (
+                    <>
+                      <div className="flex items-center gap-1 ml-auto">
+                        <FileText className="w-3.5 h-3.5 text-slate-400" />
+                        <span>PYQs</span>
+                      </div>
+                      <span>•</span>
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Mocks</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
               <Link
                 href={`/exams/${exam.slug}`}
-                className="w-full py-2.5 rounded-xl bg-brand-50 hover:bg-brand-600 hover:text-white text-brand-700 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5"
+                className={`w-full py-2.5 rounded-xl font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 ${
+                  exam.status === 'coming_soon'
+                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                    : 'bg-brand-50 hover:bg-brand-600 hover:text-white text-brand-700'
+                }`}
               >
-                <span>View Exam Hub</span>
+                <span>{exam.status === 'coming_soon' ? 'View Details & Syllabus' : 'View Exam Hub'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>

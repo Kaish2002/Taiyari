@@ -10,10 +10,10 @@ import {
   MapPin,
   AlertCircle
 } from 'lucide-react';
-import { SSC_MAJOR_EXAMS } from './sscData';
+import { SSC_PRESENTATION_DATA } from './sscData';
 
 export const SSCCPOSection: React.FC = () => {
-  const cpoConfig = SSC_MAJOR_EXAMS.find((e) => e.id === 'cpo')!;
+  const cpoConfig = SSC_PRESENTATION_DATA['ssc-cpo']!;
 
   return (
     <section id="exam-hub-cpo" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">

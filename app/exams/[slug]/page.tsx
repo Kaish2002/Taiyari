@@ -38,6 +38,10 @@ async function getExamData(slug: string) {
     .eq('slug', normalizedSlug)
     .maybeSingle();
 
+  if (exam && (exam.status === 'inactive' || exam.active === false)) {
+    return null;
+  }
+
   if (!exam && !fallback) {
     return null;
   }
@@ -64,7 +68,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   }
 
-  const { name, description, slug: normalizedSlug } = examData;
+  const { exam, name, description, slug: normalizedSlug } = examData;
+
+  if (exam?.status === 'coming_soon') {
+    return constructMetadata({
+      title: `${name} — Syllabus, Eligibility & Pattern | TaiyariBook`,
+      description: description || `Complete syllabus, exam pattern, eligibility criteria, and preparation details for ${name}. Full module coming soon on TaiyariBook.`,
+      canonicalPath: `/exams/${normalizedSlug}`,
+      keywords: [
+        `${name} 2026`,
+        `${name} Syllabus`,
+        `${name} Eligibility Criteria`,
+        `${name} Exam Pattern`,
+        `${name} Preparation TaiyariBook`,
+      ],
+    });
+  }
 
   return constructMetadata({
     title: `${name} Preparation, Shift PYQs & CBT Mock Tests`,
