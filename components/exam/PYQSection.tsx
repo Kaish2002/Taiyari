@@ -286,7 +286,7 @@ export const PYQSection: React.FC<PYQSectionProps> = ({
                     )}
                     <span className="text-slate-400">•</span>
                     <span className="text-slate-500 font-medium">
-                      NEET UG {q.year || 'Official'} {q.shift ? `(${q.shift})` : ''}
+                      {(isNeet ? 'NEET UG' : examName)} {q.year || 'Official'} {q.shift ? `(${q.shift})` : ''}
                     </span>
                   </div>
 
@@ -299,7 +299,7 @@ export const PYQSection: React.FC<PYQSectionProps> = ({
                       {q.difficulty}
                     </span>
                     <span className="text-slate-400 font-bold">
-                      +{q.marks || 4.0} / -{q.negative_marks || 1.0}
+                      +{q.marks ?? (isNeet ? 4.0 : 1.0)} / -{q.negative_marks ?? (isNeet ? 1.0 : 0.25)}
                     </span>
                   </div>
                 </div>

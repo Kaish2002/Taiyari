@@ -19,12 +19,18 @@ export interface ExamDateItem {
 interface ImportantDatesProps {
   examName: string;
   dates?: ExamDateItem[] | null;
+  examSlug?: string;
+  conductingBody?: string;
 }
 
 export const ImportantDates: React.FC<ImportantDatesProps> = ({
   examName,
-  dates
+  dates,
+  examSlug,
+  conductingBody
 }) => {
+  const isNeet = (examSlug === 'neet') || examName.toLowerCase().includes('neet');
+
   // Standard fallback sequence if not yet populated in database
   const displayDates: ExamDateItem[] = dates && dates.length > 0 ? dates : [
     { event: 'Application Start', date: 'February 2026', status: 'Announced' },
@@ -33,8 +39,40 @@ export const ImportantDates: React.FC<ImportantDatesProps> = ({
     { event: 'Admit Card Release', date: 'April 2026', status: 'Upcoming' },
     { event: 'Exam Date', date: 'May 2026', status: 'Expected' },
     { event: 'Result Declaration', date: 'June 2026', status: 'Upcoming' },
-    { event: 'Counselling Round 1', date: 'July 2026', status: 'Upcoming' },
+    { event: isNeet ? 'Counselling Round 1' : 'Final Selection / Merit List', date: 'July 2026', status: 'Upcoming' },
   ];
+
+  const portalInfo = React.useMemo(() => {
+    if (isNeet) {
+      return { url: 'https://neet.nta.nic.in/', label: 'Verify on NTA Portal' };
+    }
+    const slug = examSlug?.toLowerCase() || '';
+    if (slug === 'bpsc') {
+      return { url: 'https://www.bpsc.bih.nic.in/', label: 'Verify on BPSC Portal' };
+    }
+    if (slug === 'upsc' || slug.includes('upsc')) {
+      return { url: 'https://upsc.gov.in/', label: 'Verify on UPSC Portal' };
+    }
+    if (slug.startsWith('ssc')) {
+      return { url: 'https://ssc.gov.in/', label: 'Verify on SSC Portal' };
+    }
+    if (slug.includes('ibps')) {
+      return { url: 'https://ibps.in/', label: 'Verify on IBPS Portal' };
+    }
+    if (slug.includes('sbi')) {
+      return { url: 'https://sbi.co.in/careers', label: 'Verify on SBI Portal' };
+    }
+    if (slug.includes('rrb')) {
+      return { url: 'https://indianrailways.gov.in/', label: 'Verify on RRB Portal' };
+    }
+    if (slug === 'ctet') {
+      return { url: 'https://ctet.nic.in/', label: 'Verify on CTET Portal' };
+    }
+    if (slug.includes('cuet')) {
+      return { url: 'https://exams.nta.ac.in/CUET-UG/', label: 'Verify on NTA CUET Portal' };
+    }
+    return { url: '#exam-overview-section', label: `Official Portal (${conductingBody || 'Authority'})` };
+  }, [isNeet, examSlug, conductingBody]);
 
   const getStatusBadge = (status?: string) => {
     switch (status?.toUpperCase()) {
@@ -74,12 +112,12 @@ export const ImportantDates: React.FC<ImportantDatesProps> = ({
         </div>
 
         <a
-          href="https://neet.nta.nic.in/"
-          target="_blank"
-          rel="noopener noreferrer"
+          href={portalInfo.url}
+          target={portalInfo.url.startsWith('http') ? '_blank' : undefined}
+          rel={portalInfo.url.startsWith('http') ? 'noopener noreferrer' : undefined}
           className="text-xs font-bold text-brand-600 hover:text-brand-700 self-start sm:self-auto inline-flex items-center space-x-1"
         >
-          <span>Verify on NTA Portal</span>
+          <span>{portalInfo.label}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </a>
       </div>

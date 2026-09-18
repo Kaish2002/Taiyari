@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ExamHubContainer } from '@/components/exam/ExamHubContainer';
 import { createClient } from '@/lib/supabase/server';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
+import { getCanonicalExam } from '@/lib/exams/canonicalExamRegistry';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -30,7 +31,8 @@ const FALLBACK_EXAM_TITLES: Record<string, { name: string; desc: string }> = {
 async function getExamData(slug: string) {
   const supabase = await createClient();
   const normalizedSlug = slug.toLowerCase();
-  const fallback = FALLBACK_EXAM_TITLES[normalizedSlug];
+  const canonical = getCanonicalExam(normalizedSlug);
+  const fallback = FALLBACK_EXAM_TITLES[normalizedSlug] || (canonical ? { name: canonical.name, desc: canonical.description } : undefined);
 
   const { data: exam } = await supabase
     .from('exams')

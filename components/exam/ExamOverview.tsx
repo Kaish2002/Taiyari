@@ -1,21 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { 
-  CheckCircle2, 
-  Award, 
-  Clock, 
-  FileText, 
-  Calendar, 
-  HelpCircle, 
-  ChevronDown, 
-  Building2, 
-  FileCheck, 
-  GraduationCap, 
+import {
+  CheckCircle2,
+  Award,
+  Clock,
+  FileText,
+  Calendar,
+  HelpCircle,
+  ChevronDown,
+  Building2,
+  FileCheck,
+  GraduationCap,
   ShieldCheck,
   AlertCircle,
   Layers,
-  Sparkles
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import { Exam } from '@/lib/types';
 
@@ -24,12 +25,25 @@ interface ExamOverviewProps {
 }
 
 export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
-  const isNeet = exam.slug === 'neet' || exam.name.toLowerCase().includes('neet');
+  const isNeet = exam.slug === 'neet';
   const [activeAccordion, setActiveAccordion] = useState<string>('eligibility');
 
   const toggleAccordion = (id: string) => {
     setActiveAccordion(activeAccordion === id ? '' : id);
   };
+
+  const conductingBody = exam.conducting_body || (isNeet ? 'NTA (National Testing Agency)' : (exam.category?.name || 'Official Examination Board'));
+  const tiers = exam.exam_pattern?.tiers || [];
+  const firstTier = tiers.length > 0 ? tiers[0] : null;
+
+  // Derive positive and negative marks dynamically
+  const positiveMarks = firstTier?.total_marks && firstTier?.total_questions
+    ? (firstTier.total_marks / firstTier.total_questions).toFixed(1).replace(/\.0$/, '')
+    : (isNeet ? '4' : '1');
+
+  const negativeMarksText = firstTier?.negative_marking !== undefined
+    ? (firstTier.negative_marking === 0 ? 'No Negative Marking' : `-${firstTier.negative_marking} Marks`)
+    : (isNeet ? '-1 Mark' : 'As per notification');
 
   const sections = [
     {
@@ -37,7 +51,7 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
       title: 'Eligibility Criteria',
       icon: CheckCircle2,
       iconColor: 'text-emerald-600 bg-emerald-50',
-      content: (
+      content: isNeet ? (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
             <h4 className="font-bold text-slate-900 text-sm">Age Limit</h4>
@@ -65,6 +79,50 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
             </p>
           </div>
         </div>
+      ) : (
+        <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          {/* Educational Qualification */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2.5">
+            <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-brand-600" />
+              <span>Educational Qualification & Requirements</span>
+            </h4>
+            <p className="text-slate-700 leading-relaxed font-medium">
+              {exam.eligibility || 'Candidates must satisfy the official educational qualification criteria as prescribed in the notification issued by the conducting authority.'}
+            </p>
+            {exam.exam_level && (
+              <div className="pt-1">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                  Level: {exam.exam_level}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Selection Stages */}
+          {exam.selection_process && (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+              <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Selection Process & Stages</span>
+              </h4>
+              <p className="text-slate-700 leading-relaxed">
+                {exam.selection_process}
+              </p>
+            </div>
+          )}
+
+          {/* Domicile & Nationality */}
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+            <h4 className="font-bold text-slate-900 text-sm">Nationality & Domicile</h4>
+            <p className="text-slate-600 leading-relaxed">
+              Candidates must be citizens of India
+              {exam.state && exam.state !== 'National'
+                ? `. Domicile and reservation rules as per the Government of ${exam.state} apply for state-quota benefits and fee relaxations.`
+                : '. Category-wise reservations and age concessions apply as per central government norms.'}
+            </p>
+          </div>
+        </div>
       ),
     },
     {
@@ -72,7 +130,7 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
       title: 'Exam Pattern & Question Structure',
       icon: Award,
       iconColor: 'text-brand-600 bg-brand-50',
-      content: (
+      content: isNeet ? (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
             NEET UG consists of <strong>200 multiple-choice questions (MCQs)</strong>, out of which candidates have to answer <strong>180 questions</strong>.
@@ -123,6 +181,84 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
             </table>
           </div>
         </div>
+      ) : tiers.length > 0 ? (
+        <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p>
+            Official examination tier structure and question distribution for <strong>{exam.name}</strong> as conducted by <strong>{conductingBody}</strong>:
+          </p>
+
+          <div className="space-y-3">
+            {tiers.map((tierItem, tIdx) => (
+              <div key={tIdx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+                  <h4 className="font-black text-slate-900 text-sm sm:text-base">
+                    {tierItem.tier}
+                  </h4>
+                  {tierItem.mode && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
+                      {tierItem.mode}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+                  {tierItem.duration_minutes !== undefined && tierItem.duration_minutes > 0 && (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                      <span className="text-[10px] uppercase text-slate-400 font-bold block">Duration</span>
+                      <span className="font-extrabold text-slate-900">{tierItem.duration_minutes} Mins</span>
+                    </div>
+                  )}
+                  {tierItem.total_questions !== undefined && tierItem.total_questions > 0 && (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                      <span className="text-[10px] uppercase text-slate-400 font-bold block">Questions</span>
+                      <span className="font-extrabold text-slate-900">{tierItem.total_questions} Questions</span>
+                    </div>
+                  )}
+                  {tierItem.total_marks !== undefined && tierItem.total_marks > 0 && (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                      <span className="text-[10px] uppercase text-slate-400 font-bold block">Total Marks</span>
+                      <span className="font-extrabold text-brand-600">{tierItem.total_marks} Marks</span>
+                    </div>
+                  )}
+                  {tierItem.negative_marking !== undefined && (
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                      <span className="text-[10px] uppercase text-slate-400 font-bold block">Negative Marking</span>
+                      <span className="font-extrabold text-rose-600">
+                        {tierItem.negative_marking === 0 ? 'None' : `-${tierItem.negative_marking}`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {tierItem.sections && tierItem.sections.length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      Papers & Sectional Breakdown:
+                    </span>
+                    <ul className="space-y-1 pl-1">
+                      {tierItem.sections.map((secStr, sIdx) => (
+                        <li key={sIdx} className="text-xs text-slate-700 flex items-start space-x-2">
+                          <span className="text-brand-600 font-bold mt-0.5">•</span>
+                          <span>{secStr}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p>
+            {exam.selection_process || `The exam pattern and structure for ${exam.name} is conducted as per ${conductingBody} guidelines.`}
+          </p>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-1">
+            <span className="font-bold text-slate-900 block">Standard Structure:</span>
+            <p>Multiple stages including objective preliminary screening and subsequent descriptive / interview stages as outlined in the official notification.</p>
+          </div>
+        </div>
       ),
     },
     {
@@ -133,14 +269,18 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
       content: (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1">
-            <span className="text-2xl font-black text-emerald-600 block">+4 Marks</span>
+            <span className="text-2xl font-black text-emerald-600 block">+{positiveMarks} Marks</span>
             <h4 className="font-bold">Correct Answer</h4>
-            <p className="text-xs text-emerald-800">Four marks are awarded for every correct response.</p>
+            <p className="text-xs text-emerald-800">Marks awarded for every verified correct response.</p>
           </div>
           <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 space-y-1">
-            <span className="text-2xl font-black text-rose-600 block">-1 Mark</span>
+            <span className="text-2xl font-black text-rose-600 block">{negativeMarksText}</span>
             <h4 className="font-bold">Incorrect Answer</h4>
-            <p className="text-xs text-rose-800">One mark is deducted for every incorrect response.</p>
+            <p className="text-xs text-rose-800">
+              {firstTier?.negative_marking === 0
+                ? 'No negative marking penalty applied for incorrect attempts in this stage.'
+                : 'Deducted for each incorrect response as per official marking rules.'}
+            </p>
           </div>
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-slate-950 space-y-1">
             <span className="text-2xl font-black text-slate-600 block">0 Marks</span>
@@ -158,16 +298,16 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
       content: (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700">
           <p>
-            The NEET UG syllabus is strictly aligned with the <strong>NCERT Class 11 and Class 12 curriculum</strong> as prescribed by the National Medical Commission (NMC).
+            The official syllabus for <strong>{exam.name}</strong> is prescribed and regulated by <strong>{conductingBody}</strong>.
           </p>
 
-          {exam.syllabus?.sections && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {exam.syllabus?.sections && exam.syllabus.sections.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {exam.syllabus.sections.map((sec, idx) => (
                 <div key={idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
                   <h4 className="font-bold text-slate-900 text-sm flex items-center justify-between">
-                    <span>{sec.name}</span>
-                    <span className="text-[10px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full font-bold">
+                    <span className="truncate">{sec.name}</span>
+                    <span className="text-[10px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full font-bold shrink-0">
                       {sec.topics.length} Units
                     </span>
                   </h4>
@@ -180,6 +320,11 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
                   </div>
                 </div>
               ))}
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-1">
+              <span className="font-bold text-slate-900 block">Academic Syllabus Coverage:</span>
+              <p>Topic-wise syllabus breakdowns and chapter PYQs are categorized under the respective examination stages and subjects shown on this hub.</p>
             </div>
           )}
         </div>
@@ -204,17 +349,19 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
               ))}
             </div>
           ) : (
-            <p className="text-xs text-slate-500">Official schedule dates will appear once released by NTA.</p>
+            <p className="text-xs text-slate-500">
+              Official examination calendar dates and notifications will appear here once released by {conductingBody}.
+            </p>
           )}
         </div>
       ),
     },
     {
       id: 'application',
-      title: 'Application Process & Fees',
+      title: 'Application Process & Guidelines',
       icon: FileCheck,
       iconColor: 'text-indigo-600 bg-indigo-50',
-      content: (
+      content: isNeet ? (
         <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <ol className="list-decimal list-inside space-y-2 font-medium">
             <li><strong>Step 1 (Online Registration):</strong> Register on official portal <code>exams.nta.ac.in/NEET</code> with Email ID and Mobile number.</li>
@@ -232,6 +379,20 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
             </div>
           </div>
         </div>
+      ) : (
+        <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <ol className="list-decimal list-inside space-y-2 font-medium">
+            <li><strong>Step 1 (Registration):</strong> Create candidate profile on the official web portal of {conductingBody} using active email and mobile number.</li>
+            <li><strong>Step 2 (Application Form):</strong> Enter biographical information, educational qualifications, category details, and exam center choices.</li>
+            <li><strong>Step 3 (Document Upload):</strong> Upload scanned copies of photograph, signature, educational certificates, and category documents per prescribed dimensions.</li>
+            <li><strong>Step 4 (Fee Payment & Confirmation):</strong> Pay the online application fee through standard payment gateways and retain the acknowledgment receipt.</li>
+          </ol>
+
+          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-600">
+            <span className="font-bold text-slate-900 block mb-1">Application Fee & Category Concessions:</span>
+            <p>Application fee structures and category fee waivers are determined according to the official notification published by {conductingBody}.</p>
+          </div>
+        </div>
       ),
     },
     {
@@ -242,18 +403,18 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
       content: (
         <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
-            The NEET UG Admit Card is published 2 to 3 days prior to the examination on the official NTA website. Candidates must download and print the admit card in colour along with the Self-Declaration Undertaking.
+            The {exam.name} Admit Card / Hall Ticket is released prior to the examination on the official portal of {conductingBody}. Candidates must download and print the admit card along with mandatory identification.
           </p>
           <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-amber-950 text-xs space-y-1.5">
             <h5 className="font-bold flex items-center gap-1">
               <AlertCircle className="w-4 h-4 text-amber-600" />
-              <span>Mandatory Documents at Exam Center</span>
+              <span>Mandatory Documents at Examination Center</span>
             </h5>
             <ul className="list-disc list-inside space-y-1 text-amber-900 pl-1 font-medium">
-              <li>Printed Colour Copy of Admit Card with Self-Declaration undertaking.</li>
-              <li>One passport-size photograph (same as uploaded on application form) for attendance sheet.</li>
-              <li>Valid Original Photo ID (Aadhaar Card with photo / PAN Card / Voter ID / Passport).</li>
-              <li>One postcard-size colour photograph pasted on the prescribed proforma.</li>
+              <li>Printed copy of the official Admit Card / Hall Ticket.</li>
+              <li>Valid original Government Photo ID (Aadhaar Card / PAN Card / Voter ID / Passport / Driving License).</li>
+              <li>Recent passport-size photographs matching the application form.</li>
+              <li>Necessary stationery and permitted items as specified in the official exam day instructions.</li>
             </ul>
           </div>
         </div>
@@ -261,35 +422,29 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
     },
     {
       id: 'result',
-      title: 'Result, Merit List & Qualifying Cutoff',
+      title: 'Result, Merit List & Selection Benchmarks',
       icon: Sparkles,
       iconColor: 'text-amber-600 bg-amber-50',
       content: (
         <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
-            NTA prepares the All India Merit List based on the percentile scores. Percentile represents the percentage of candidates who scored equal to or less than the particular score.
+            {conductingBody} evaluates candidate performances and declares stage-wise results and merit lists based on category cutoffs and aggregate score performance.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="font-bold text-slate-900 block">General / EWS Cutoff</span>
-              <span className="text-brand-600 font-extrabold">50th Percentile</span>
-              <p className="text-slate-500">Qualifying score typically ranges between 137 to 164 marks.</p>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="font-bold text-slate-900 block">OBC / SC / ST Cutoff</span>
-              <span className="text-emerald-600 font-extrabold">40th Percentile</span>
-              <p className="text-slate-500">Qualifying score typically ranges between 107 to 136 marks.</p>
-            </div>
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+            <span className="font-bold text-slate-900 block">Merit Determination:</span>
+            <p className="text-slate-600">
+              Selection lists are published on the official portal. Candidates securing scores at or above the category-wise cutoff marks qualify for subsequent stages, document verification, and final recommendation.
+            </p>
           </div>
         </div>
       ),
     },
     {
       id: 'counselling',
-      title: 'Counselling & Seat Allocation Process',
+      title: isNeet ? 'Counselling & Seat Allocation Process' : 'Final Selection & Service Allocation',
       icon: GraduationCap,
       iconColor: 'text-emerald-600 bg-emerald-50',
-      content: (
+      content: isNeet ? (
         <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
             Seat allotment for MBBS, BDS, and AYUSH courses is conducted across two main streams:
@@ -309,13 +464,33 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
             </div>
           </div>
         </div>
+      ) : (
+        <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p>
+            Final appointment and cadre allocation for <strong>{exam.name}</strong> proceeds through document verification, medical fitness, and commission recommendation:
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <h5 className="font-bold text-slate-900">1. Document Verification (DV)</h5>
+              <p className="text-slate-600 leading-relaxed">
+                Verification of original academic certificates, category and reservation documents, age proof, and character credentials.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <h5 className="font-bold text-slate-900">2. Service & Department Allocation</h5>
+              <p className="text-slate-600 leading-relaxed">
+                Post preferences and merit ranking determine final recommendation to respective government departments and administrative services.
+              </p>
+            </div>
+          </div>
+        </div>
       ),
     },
   ];
 
   return (
     <section id="exam-overview-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-      
+
       <div className="space-y-1">
         <div className="text-xs font-extrabold uppercase tracking-wider text-brand-600 flex items-center gap-1.5">
           <Building2 className="w-3.5 h-3.5" />
@@ -325,7 +500,7 @@ export const ExamOverview: React.FC<ExamOverviewProps> = ({ exam }) => {
           {isNeet ? 'NEET UG Exam Overview & Guidelines' : `${exam.name} Overview`}
         </h2>
         <p className="text-xs sm:text-sm text-slate-500">
-          Everything about eligibility, pattern, marking scheme, syllabus units, and admission counselling.
+          Everything about eligibility, pattern, marking scheme, syllabus units, and selection process.
         </p>
       </div>
 

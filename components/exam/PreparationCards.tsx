@@ -2,14 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { 
-  FileText, 
-  Clock, 
-  BookOpen, 
-  Sparkles, 
-  Award, 
-  Bell, 
-  ArrowRight, 
+import {
+  FileText,
+  Clock,
+  BookOpen,
+  Sparkles,
+  Award,
+  Bell,
+  ArrowRight,
   CheckCircle2,
   Layers,
   ChevronRight
@@ -55,7 +55,7 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
       id: 'study_material',
       title: 'Study Material',
       tagline: `Notes and resources for ${examName} preparation`,
-      features: isNeet 
+      features: isNeet
         ? ['Physics Formulas', 'Chemistry Reactions', 'Biology NCERT Notes']
         : ['Formula sheets', 'Revision capsules', 'Core concepts'],
       cta: 'View Material →',
@@ -68,7 +68,9 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
       id: 'current_affairs',
       title: 'Current Affairs',
       tagline: 'Stay updated with important developments',
-      features: ['Daily 10 MCQs', 'Health & Science news', 'Exam relevance'],
+      features: isNeet
+        ? ['Daily 10 MCQs', 'Health & Science news', 'Exam relevance']
+        : ['Daily 10 MCQs', 'National & Regional news', 'Exam relevance'],
       cta: 'Read Current Affairs →',
       icon: Sparkles,
       iconColor: 'text-purple-600 bg-purple-50 border-purple-200',
@@ -79,7 +81,9 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
       id: 'syllabus',
       title: 'Syllabus',
       tagline: `Complete ${examName} syllabus with subject-wise topics`,
-      features: ['Chapter weightage', 'Class 11 & 12 topics', 'NTA guidelines'],
+      features: isNeet
+        ? ['Chapter weightage', 'Class 11 & 12 topics', 'NTA guidelines']
+        : ['Tier/Stage breakdown', 'Subject-wise modules', 'Official guidelines'],
       cta: 'View Syllabus →',
       icon: Award,
       iconColor: 'text-blue-600 bg-blue-50 border-blue-200',
@@ -90,7 +94,9 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
       id: 'exam_updates',
       title: 'Exam Updates',
       tagline: 'Latest notifications, dates and important announcements',
-      features: ['Official notifications', 'Admit card alerts', 'Counselling dates'],
+      features: isNeet
+        ? ['Official notifications', 'Admit card alerts', 'Counselling dates']
+        : ['Official notifications', 'Admit card alerts', 'Result & Merit dates'],
       cta: 'View Updates →',
       icon: Bell,
       iconColor: 'text-rose-600 bg-rose-50 border-rose-200',
@@ -137,7 +143,7 @@ export const PreparationCards: React.FC<PreparationCardsProps> = ({
               className="clay-card p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 hover:shadow-lg transition-all duration-200 flex flex-col justify-between space-y-5 group"
             >
               <div className="space-y-4">
-                
+
                 {/* Header Icon + Title */}
                 <div className="flex items-center space-x-3.5">
                   <div className={`w-11 h-11 rounded-2xl ${card.iconColor} border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-2xs`}>

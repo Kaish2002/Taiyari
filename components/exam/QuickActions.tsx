@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Exam, Question } from '@/lib/types';
+import { MathRenderer } from '@/components/ui/MathRenderer';
 
 interface QuickActionsProps {
   exam: Exam;
@@ -34,7 +35,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
   const [activeModal, setActiveModal] = useState<'pyq_of_day' | 'weak_topics' | null>(null);
 
   const isNeet = exam.slug === 'neet' || exam.name.toLowerCase().includes('neet');
-  const examTitle = isNeet ? 'NEET' : exam.name;
+  const examTitle = isNeet ? 'NEET UG' : (exam.short_name || exam.name);
 
   return (
     <section id="quick-practice" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -222,44 +223,116 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
               </button>
             </div>
 
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2 text-xs">
-                <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                  Biology • Genetics
-                </span>
-                <span className="text-slate-400">•</span>
-                <span className="text-slate-500 font-medium">NEET UG Official</span>
+            {pyqOfTheDay ? (
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2 text-xs">
+                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                    {pyqOfTheDay.subject?.name || exam.name} {pyqOfTheDay.topic?.name ? `• ${pyqOfTheDay.topic.name}` : ''}
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-500 font-medium">
+                    {examTitle} {pyqOfTheDay.year || 'Official'} {pyqOfTheDay.shift ? `(${pyqOfTheDay.shift})` : ''}
+                  </span>
+                </div>
+
+                <div className="text-sm font-semibold text-slate-900 leading-relaxed">
+                  <MathRenderer content={pyqOfTheDay.question_text} />
+                </div>
+
+                {pyqOfTheDay.options && pyqOfTheDay.options.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                    {pyqOfTheDay.options.map((opt) => {
+                      const isCorrect = opt.option_key === pyqOfTheDay.correct_option;
+                      return (
+                        <div
+                          key={opt.option_key}
+                          className={`p-2.5 rounded-xl border flex items-start justify-between ${
+                            isCorrect
+                              ? 'border-emerald-500 bg-emerald-50 font-bold text-emerald-900'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-start space-x-1.5 flex-1 mr-1">
+                            <span className="font-black text-slate-500">{opt.option_key}.</span>
+                            <MathRenderer content={opt.option_text} />
+                          </div>
+                          {isCorrect && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {pyqOfTheDay.explanation && (
+                  <div className="p-3.5 rounded-2xl bg-slate-900 text-white text-xs space-y-1.5">
+                    <span className="font-bold text-amber-400 block text-[11px] uppercase tracking-wider">
+                      Verified Concept Derivation
+                    </span>
+                    <div className="text-slate-200 leading-relaxed text-[11px]">
+                      <MathRenderer content={pyqOfTheDay.explanation} />
+                    </div>
+                  </div>
+                )}
               </div>
+            ) : isNeet ? (
+              <div className="space-y-3">
+                <div className="flex items-center space-x-2 text-xs">
+                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                    Biology • Genetics
+                  </span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-500 font-medium">NEET UG Official</span>
+                </div>
 
-              <p className="text-sm font-semibold text-slate-900 leading-relaxed">
-                Which of the following codons functions both as the initiation codon for translation and codes for Methionine in eukaryotes?
-              </p>
-
-              <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                <div className="p-2.5 rounded-xl border border-emerald-500 bg-emerald-50 font-bold text-emerald-900 flex items-center justify-between">
-                  <span>A. AUG</span>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                  <span>B. UAA</span>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                  <span>C. UGA</span>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                  <span>D. GUG</span>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-900 text-white text-xs space-y-1.5">
-                <span className="font-bold text-amber-400 block text-[11px] uppercase tracking-wider">
-                  Verified Concept Derivation
-                </span>
-                <p className="text-slate-200 leading-relaxed text-[11px]">
-                  <strong>AUG</strong> is the universal initiator codon that codes for Methionine in eukaryotes. UAA, UAG, and UGA are non-sense stop codons.
+                <p className="text-sm font-semibold text-slate-900 leading-relaxed">
+                  Which of the following codons functions both as the initiation codon for translation and codes for Methionine in eukaryotes?
                 </p>
+
+                <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+                  <div className="p-2.5 rounded-xl border border-emerald-500 bg-emerald-50 font-bold text-emerald-900 flex items-center justify-between">
+                    <span>A. AUG</span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+                    <span>B. UAA</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+                    <span>C. UGA</span>
+                  </div>
+                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
+                    <span>D. GUG</span>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-900 text-white text-xs space-y-1.5">
+                  <span className="font-bold text-amber-400 block text-[11px] uppercase tracking-wider">
+                    Verified Concept Derivation
+                  </span>
+                  <p className="text-slate-200 leading-relaxed text-[11px]">
+                    <strong>AUG</strong> is the universal initiator codon that codes for Methionine in eukaryotes. UAA, UAG, and UGA are non-sense stop codons.
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="space-y-4 py-2 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
+                  <Sparkles className="w-6 h-6 text-emerald-600" />
+                </div>
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                    {examTitle} Official Question Bank
+                  </span>
+                  <h4 className="text-base font-bold text-slate-900">
+                    Practice {examTitle} Previous Year Questions
+                  </h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                    Access authentic {exam.name} previous year questions with detailed step-by-step solutions and sectional analysis.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="pt-2 flex items-center justify-between">
               <button

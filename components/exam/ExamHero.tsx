@@ -33,7 +33,7 @@ export const ExamHero: React.FC<ExamHeroProps> = ({
   const isNeet = exam.slug === 'neet' || exam.name.toLowerCase().includes('neet');
 
   // Derive stats dynamically or from exam metadata
-  const conductingBody = isNeet ? 'NTA (National Testing Agency)' : (exam.category?.name || 'Central Commission');
+  const conductingBody = isNeet ? 'NTA (National Testing Agency)' : (exam.conducting_body || exam.category?.name || 'Central Commission');
   const examMode = isNeet ? 'Pen & Paper (OMR) / CBT Simulation' : (exam.exam_pattern?.tiers?.[0]?.mode || 'Computer Based Test (CBT)');
   const durationText = isNeet 
     ? '3 Hours 20 Mins (200 Mins)' 
@@ -156,7 +156,7 @@ export const ExamHero: React.FC<ExamHeroProps> = ({
             <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 backdrop-blur-md space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Exam Mode</span>
               <span className="text-xs sm:text-sm font-bold text-emerald-300 truncate block">
-                {isNeet ? 'OMR / CBT' : 'Online CBT'}
+                {isNeet ? 'OMR / CBT' : examMode}
               </span>
             </div>
 

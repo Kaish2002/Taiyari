@@ -63,7 +63,9 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
             {isNeet ? 'NEET Study Material & NCERT Capsules' : `${examName} Study Material`}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Handcrafted formula sheets, organic reaction charts, and NCERT line-by-line summary books.
+            {isNeet
+              ? 'Handcrafted formula sheets, organic reaction charts, and NCERT line-by-line summary books.'
+              : `Handcrafted revision notes, formula sheets, and key concept summaries for ${examName}.`}
           </p>
         </div>
 
@@ -169,7 +171,9 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
             No {isNeet ? 'NEET' : examName} study material published for this subject yet.
           </h4>
           <p className="text-xs text-slate-400">
-            Verified NCERT line-by-line summary capsules and formula sheets are being reviewed. Check back soon.
+            {isNeet
+              ? 'Verified NCERT line-by-line summary capsules and formula sheets are being reviewed. Check back soon.'
+              : `Verified revision notes and concept sheets for ${examName} are being reviewed. Check back soon.`}
           </p>
         </div>
       )}

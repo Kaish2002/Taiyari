@@ -33,6 +33,7 @@ import { MockTestSection } from './MockTestSection';
 import { PYQSection } from './PYQSection';
 import { StudyMaterialSection } from './StudyMaterialSection';
 import { ExamComingSoon } from './ExamComingSoon';
+import { getCanonicalExam } from '@/lib/exams/canonicalExamRegistry';
 
 const DEFAULT_NEET_EXAM: Exam = {
   id: '22222222-2222-2222-2222-222222222212',
@@ -292,6 +293,8 @@ const DEFAULT_SSC_EXAM: Exam = {
 };
 
 const getInitialExam = (slug: string): Exam | null => {
+  const canonical = getCanonicalExam(slug);
+  if (canonical) return canonical as Exam;
   if (slug === 'neet') return DEFAULT_NEET_EXAM;
   if (slug === 'cuet' || slug === 'cuet-ug') return DEFAULT_CUET_EXAM;
   if (slug === 'upsc' || slug === 'upsc-cse') return DEFAULT_UPSC_EXAM;
@@ -361,6 +364,29 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
         }
       }
 
+      // Hydrate missing fields from canonical registry if database contains empty arrays/nulls
+      const canonical = getCanonicalExam(examData.slug);
+      if (canonical) {
+        if (!examData.exam_pattern?.tiers || examData.exam_pattern.tiers.length === 0) {
+          examData = { ...examData, exam_pattern: canonical.exam_pattern };
+        }
+        if (!examData.syllabus?.sections || examData.syllabus.sections.length === 0) {
+          examData = { ...examData, syllabus: canonical.syllabus };
+        }
+        if (!examData.important_dates || examData.important_dates.length === 0) {
+          examData = { ...examData, important_dates: canonical.important_dates };
+        }
+        if (!examData.eligibility && canonical.eligibility) {
+          examData = { ...examData, eligibility: canonical.eligibility };
+        }
+        if (!examData.selection_process && canonical.selection_process) {
+          examData = { ...examData, selection_process: canonical.selection_process };
+        }
+        if (!examData.conducting_body && canonical.conducting_body) {
+          examData = { ...examData, conducting_body: canonical.conducting_body };
+        }
+      }
+
       setExam(examData);
 
       if (examData.status === 'coming_soon') {
@@ -370,14 +396,25 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
 
       // 2. Concurrently fetch all associated exam modules
       let liveCategoryFilter: string[] = ['Other'];
-      if (slug === 'cuet' || slug === 'cuet-ug') {
+      const catSlug = examData.category?.slug?.toLowerCase() || '';
+      const catName = examData.category?.name?.toLowerCase() || '';
+
+      if (slug === 'cuet' || slug === 'cuet-ug' || catSlug.includes('university')) {
         liveCategoryFilter = ['University', 'Other'];
-      } else if (slug === 'upsc' || slug === 'upsc-cse') {
-        liveCategoryFilter = ['UPSC', 'Other'];
-      } else if (slug === 'ssc' || slug.startsWith('ssc-')) {
+      } else if (slug === 'upsc' || slug === 'upsc-cse' || catSlug.includes('civil')) {
+        liveCategoryFilter = ['UPSC', 'Civil Services', 'Other'];
+      } else if (slug === 'ssc' || slug.startsWith('ssc-') || catSlug.includes('ssc')) {
         liveCategoryFilter = ['SSC', 'Other'];
-      } else if (slug === 'neet') {
+      } else if (slug === 'neet' || catSlug.includes('medical')) {
         liveCategoryFilter = ['Medical', 'Other'];
+      } else if (slug === 'bpsc' || catSlug.includes('state') || catName.includes('state')) {
+        liveCategoryFilter = ['State Govt', 'State PSC', 'BPSC', 'Other'];
+      } else if (slug.includes('ibps') || slug.includes('sbi') || catSlug.includes('bank') || catName.includes('bank')) {
+        liveCategoryFilter = ['Banking', 'Bank', 'Other'];
+      } else if (slug.includes('rrb') || catSlug.includes('railway') || catName.includes('railway')) {
+        liveCategoryFilter = ['Railways', 'Railway', 'Other'];
+      } else if (slug === 'ctet' || catSlug.includes('teach') || catName.includes('teach')) {
+        liveCategoryFilter = ['Teaching', 'Teacher', 'Other'];
       }
 
       const [
@@ -684,6 +721,8 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
       <ImportantDates 
         examName={exam.name}
         dates={exam.important_dates}
+        examSlug={exam.slug}
+        conductingBody={exam.conducting_body}
       />
 
       {/* 8. CUTOFF & ADMISSION / RECRUITMENT TRENDS */}
