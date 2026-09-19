@@ -38,7 +38,7 @@ function OnboardingForm() {
   const redirectParam = searchParams.get('redirect') || searchParams.get('next');
   const isEditMode = searchParams.get('edit') === 'true';
 
-  const { profile, user, loading: authLoading, saveOnboardingProfile } = useAuth();
+  const { profile, user, loading: authLoading, saveOnboardingProfile, isAdmin } = useAuth();
 
   // 1. Target Exam state
   const [selectedExamId, setSelectedExamId] = useState<string>('');
@@ -78,7 +78,7 @@ function OnboardingForm() {
     if (profile && profile.onboarding_completed === true && !isEditMode) {
       const destination = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding')
         ? redirectParam
-        : profile.role === 'admin'
+        : isAdmin
           ? '/admin'
           : '/dashboard';
       window.location.href = destination;
@@ -247,7 +247,7 @@ function OnboardingForm() {
       } else {
         const destination = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding')
           ? redirectParam
-          : profile?.role === 'admin'
+          : isAdmin
             ? '/admin'
             : '/dashboard';
         window.location.href = destination;

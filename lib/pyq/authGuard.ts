@@ -44,17 +44,6 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
 
         if (adminUser) {
           isAuthorizedAdmin = true;
-        } else {
-          // profiles table role check
-          const { data: profile } = await dbClient
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (profile?.role === 'admin') {
-            isAuthorizedAdmin = true;
-          }
         }
       }
 

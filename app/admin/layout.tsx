@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 
 export const metadata: Metadata = {
@@ -9,6 +12,27 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect('/auth/login?redirect=/admin');
+  }
+
+  const isSuperAdminEmail = user.email?.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
+
+  const { data: adminRecord } = await supabase
+    .from('admin_users')
+    .select('role_id, status')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  const isAuthorizedAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && ['admin', 'super_admin', 'moderator'].includes(adminRecord.role_id));
+
+  if (!isAuthorizedAdmin) {
+    redirect('/dashboard?error=unauthorized');
+  }
+
   return <AdminLayoutClient>{children}</AdminLayoutClient>;
 }

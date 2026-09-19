@@ -202,6 +202,11 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // For dedicated full-screen auth/MFA views, render without chrome
+  if (pathname === '/admin/mfa-setup' || pathname === '/admin/mfa-verify') {
+    return <>{children}</>;
+  }
+
   // Determine current role badge text and color
   const roleLabel = isSuperAdmin ? 'Super Admin' : isModerator ? 'Moderator' : 'Admin';
   const roleBadgeStyle = isSuperAdmin

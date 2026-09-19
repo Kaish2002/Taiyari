@@ -1,10 +1,19 @@
 import { NextResponse } from 'next/server';
 import { createSampleZip } from '@/lib/pyq/zipUtils';
+import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    const { authorized } = await verifyAdminRequest();
+    if (!authorized) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { status: 403 }
+      );
+    }
+
     const zipBuffer = createSampleZip();
 
     return new NextResponse(new Uint8Array(zipBuffer), {

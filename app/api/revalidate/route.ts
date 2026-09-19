@@ -47,17 +47,6 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
     if (adminUser) {
       return true;
     }
-
-    // Fallback: profiles table role check
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (profile?.role === 'admin') {
-      return true;
-    }
   } catch (err) {
     console.error('[Revalidate Security] Verification error occurred.');
   }

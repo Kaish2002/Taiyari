@@ -37,6 +37,7 @@ export function AdminTeamClient() {
   const [targetAdmin, setTargetAdmin] = useState<AdminUser | null>(null);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('admin');
   const [addEmail, setAddEmail] = useState('');
+  const [addOtp, setAddOtp] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -75,48 +76,39 @@ export function AdminTeamClient() {
     }
   };
 
-  // Add / Assign new administrative role to an existing user by email
+  // Add / Assign new administrative role with Super Admin TOTP verification
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!addEmail.trim()) return;
 
+    if (!addOtp.trim() || addOtp.trim().length !== 6) {
+      showNotification('Please enter your 6-digit Super Admin authenticator code.', true);
+      return;
+    }
+
     setSaving(true);
     try {
-      // 1. Lookup user in profiles or auth
-      const { data: profile, error: pErr } = await supabase
-        .from('profiles')
-        .select('id, email, name')
-        .ilike('email', addEmail.trim())
-        .maybeSingle();
+      const res = await fetch('/api/admin/users/approve', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          targetEmail: addEmail.trim(),
+          roleId: selectedRoleId,
+          otpCode: addOtp.trim(),
+        }),
+      });
 
-      if (pErr || !profile) {
-        throw new Error(`No registered account found with email "${addEmail}". The user must first register an account on TaiyariBook.`);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to approve administrator.');
       }
 
-      // 2. Insert into admin_users
-      const payload = {
-        user_id: profile.id,
-        email: profile.email,
-        role_id: selectedRoleId,
-        status: 'active',
-        created_by: user?.id || null,
-      };
-
-      const { data, error } = await supabase
-        .from('admin_users')
-        .upsert([payload], { onConflict: 'user_id' })
-        .select('*, role:admin_roles(*)')
-        .single();
-
-      if (error) throw error;
-
-      // Also ensure profiles.role is synced to 'admin'
-      await supabase.from('profiles').update({ role: 'admin' }).eq('id', profile.id);
-
-      await logAdminActivity('admin.added', 'admin_users', data.id, { email: profile.email, role: selectedRoleId });
-      showNotification(`Assigned role "${selectedRoleId}" to ${profile.email}!`);
+      showNotification(data.message || `Admin access granted to ${addEmail.trim()}!`);
       setIsAddModalOpen(false);
       setAddEmail('');
+      setAddOtp('');
       loadData();
     } catch (err: any) {
       showNotification(err.message || 'Failed to add administrator', true);
@@ -132,6 +124,11 @@ export function AdminTeamClient() {
 
     if (targetAdmin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
       showNotification('Primary Super Admin account role cannot be modified.', true);
+      return;
+    }
+
+    if (selectedRoleId === 'super_admin') {
+      showNotification('Cannot assign Super Admin role. Only one Main Super Admin is permitted.', true);
       return;
     }
 
@@ -424,7 +421,7 @@ export function AdminTeamClient() {
                   onChange={(e) => setSelectedRoleId(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
                 >
-                  {roles.map((r) => (
+                  {roles.filter((r) => r.id !== 'super_admin').map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name} ({r.id})
                     </option>
@@ -432,20 +429,46 @@ export function AdminTeamClient() {
                 </select>
               </div>
 
+              {/* Super Admin OTP Verification Field */}
+              <div className="p-4 rounded-2xl bg-purple-50/80 border border-purple-200 space-y-2.5">
+                <div className="flex items-center space-x-2 text-purple-900 font-bold">
+                  <KeyRound className="w-4 h-4 text-purple-600 shrink-0" />
+                  <span>Confirm with Super Admin Authenticator *</span>
+                </div>
+                <p className="text-[11px] text-purple-700 leading-relaxed">
+                  Enter the current 6-digit code from your authenticator app to authorize adding this administrator.
+                </p>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  value={addOtp}
+                  onChange={(e) => setAddOtp(e.target.value.replace(/\D/g, ''))}
+                  placeholder="000000"
+                  className="w-full p-2.5 rounded-xl border border-purple-200 bg-white font-mono font-black text-center text-lg tracking-widest text-slate-900 placeholder:text-slate-300 focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                />
+              </div>
+
               <div className="flex justify-end space-x-2 pt-3 border-t">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setAddOtp('');
+                  }}
                   className="px-4 py-2 font-bold text-slate-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-md shadow-purple-500/20"
+                  disabled={saving || addOtp.length !== 6}
+                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold shadow-md shadow-purple-500/20 flex items-center space-x-2"
                 >
-                  {saving ? 'Assigning...' : 'Assign Role'}
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>{saving ? 'Verifying & Approving...' : 'Approve Admin'}</span>
                 </button>
               </div>
             </form>
@@ -477,7 +500,7 @@ export function AdminTeamClient() {
                   onChange={(e) => setSelectedRoleId(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
                 >
-                  {roles.map((r) => (
+                  {roles.filter((r) => r.id !== 'super_admin').map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name} ({r.id})
                     </option>

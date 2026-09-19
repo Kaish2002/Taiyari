@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
@@ -44,11 +45,20 @@ export async function GET(request: NextRequest) {
         
         const user = data.user || (await supabase.auth.getUser()).data.user;
         if (user) {
-          let { data: profile } = await supabase
-            .from('profiles')
-            .select('id, role, onboarding_completed')
-            .eq('id', user.id)
-            .maybeSingle();
+          const [profileRes, adminRes] = await Promise.all([
+            supabase
+              .from('profiles')
+              .select('id, role, onboarding_completed')
+              .eq('id', user.id)
+              .maybeSingle(),
+            supabase
+              .from('admin_users')
+              .select('status, role_id')
+              .eq('user_id', user.id)
+              .maybeSingle(),
+          ]);
+          let profile = profileRes.data;
+          const adminRecord = adminRes.data;
 
           // If profile hasn't been created yet by the database trigger, safely create it
           if (!profile) {
@@ -72,11 +82,13 @@ export async function GET(request: NextRequest) {
             profile = newProfile;
           }
 
+          const isSuperAdminEmail = user.email?.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
+          const isAuthorizedAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && ['admin', 'super_admin', 'moderator'].includes(adminRecord.role_id));
           const isOnboarded = profile?.onboarding_completed === true;
 
           if (!isOnboarded) {
             destination = '/onboarding';
-          } else if (profile?.role === 'admin') {
+          } else if (isAuthorizedAdmin) {
             destination = '/admin';
           } else if (
             redirectParam &&

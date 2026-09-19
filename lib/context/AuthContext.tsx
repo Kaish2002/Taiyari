@@ -502,7 +502,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const isAdmin = isSuperAdminState || isAdminState || isModeratorState || profile?.role === 'admin';
+  const isAdmin = isSuperAdminState || isAdminState || isModeratorState;
 
   const can = (permission: AdminPermissionId): boolean => {
     return hasPermission(adminPermissions, permission, isSuperAdminState);

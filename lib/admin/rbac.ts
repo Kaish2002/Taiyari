@@ -75,26 +75,19 @@ export async function getAdminAccess(userId: string, email?: string | null): Pro
       };
     }
 
-    // 2. Fallback check on profiles.role for backward compatibility
-    const { data: profData } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (profData?.role === 'admin' || isEmailSuper) {
-      // Grant standard admin permissions for legacy admin profile
+    // 2. Primary Super Admin bootstrap fallback
+    if (isEmailSuper) {
       const { data: allPerms } = await supabase
         .from('admin_role_permissions')
         .select('permission_id')
-        .eq('role_id', isEmailSuper ? 'super_admin' : 'admin');
+        .eq('role_id', 'super_admin');
 
       const perms = (allPerms || []).map((p: any) => p.permission_id as AdminPermissionId);
 
       return {
         adminUser: null,
         permissions: perms,
-        isSuperAdmin: isEmailSuper,
+        isSuperAdmin: true,
         isAdmin: true,
         isModerator: false,
       };

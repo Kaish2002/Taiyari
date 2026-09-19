@@ -52,7 +52,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const redirectParam = searchParams.get('redirect') || searchParams.get('next');
   const errorParam = searchParams.get('error');
 
-  const { profile, user, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle, logout } = useAuth();
+  const { profile, user, isAdmin, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle, logout } = useAuth();
 
   // Authentication mode: false = Sign In, true = Sign Up
   const [isSignUp, setIsSignUp] = useState<boolean>(initialMode === 'signup');
@@ -83,10 +83,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   // Error Messages
   const getInitialError = () => {
     if (errorParam === 'unauthorized') {
-      return 'Access denied. Admin privileges are required to view that page.';
-    }
-    if (errorParam === 'oauth_failed') {
-      return 'Google sign-in could not be completed. Please try again or use your email.';
+      return 'You do not have administrative privileges to access that area.';
     }
     return '';
   };
@@ -99,19 +96,19 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (!profile) return; // Wait until profile state has genuinely resolved
 
       const isOnboarded = profile.onboarding_completed === true;
-      const isUserAdmin = profile.role === 'admin' || user.email?.toLowerCase() === 'kaishmd2002@gmail.com';
+      const isUserAdmin = user.email?.toLowerCase() === 'kaishmd2002@gmail.com' || isAdmin;
 
       if (!isOnboarded && !isUserAdmin) {
         window.location.href = '/onboarding';
       } else if (isUserAdmin) {
         window.location.href = redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin';
-      } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding') && !redirectParam.startsWith('//')) {
+      } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding') && !redirectParam.startsWith('/admin') && !redirectParam.startsWith('//')) {
         window.location.href = redirectParam;
       } else {
         window.location.href = '/dashboard';
       }
     }
-  }, [user, profile, authLoading, redirectParam]);
+  }, [user, profile, isAdmin, authLoading, redirectParam]);
 
   // Mode switcher with shallow URL update (no page reload)
   const handleToggleMode = (signUpState: boolean) => {
@@ -132,7 +129,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
 
   // Redirect handler for successful login
   const handleSuccessfulLogin = (profileData?: any) => {
-    const isUserAdmin = profileData?.role === 'admin' || loginEmail.trim().toLowerCase() === 'kaishmd2002@gmail.com';
+    const isUserAdmin = loginEmail.trim().toLowerCase() === 'kaishmd2002@gmail.com' || isAdmin;
     const isOnboarded = profileData?.onboarding_completed === true;
 
     if (!isOnboarded && !isUserAdmin) {
@@ -141,7 +138,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     }
 
     const destination = (redirectParam && (redirectParam.startsWith('/admin') ? isUserAdmin : true))
-      ? redirectParam
+      ? (redirectParam.startsWith('/admin') && !isUserAdmin ? '/dashboard' : redirectParam)
       : (isUserAdmin ? '/admin' : '/dashboard');
     window.location.href = destination;
   };

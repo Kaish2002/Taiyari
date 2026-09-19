@@ -34,14 +34,6 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
       .maybeSingle();
 
     if (adminUser) return true;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (profile?.role === 'admin') return true;
   } catch (err) {
     console.error('[LiveForms Revalidate] Security check error occurred.');
   }

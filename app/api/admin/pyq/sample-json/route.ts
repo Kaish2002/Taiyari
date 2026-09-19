@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const { authorized } = await verifyAdminRequest();
+  if (!authorized) {
+    return NextResponse.json(
+      { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+      { status: 403 }
+    );
+  }
+
   const sampleData = {
     paper: {
       exam: 'BPSC',

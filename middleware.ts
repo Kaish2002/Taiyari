@@ -99,8 +99,8 @@ export async function middleware(request: NextRequest) {
   }
 
   const isSuperAdminEmail = user?.email?.toLowerCase() === 'kaishmd2002@gmail.com';
-  const isAdmin = isSuperAdminEmail || profile?.role === 'admin' || (adminRecord && adminRecord.status === 'active');
   const isSuperAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && adminRecord.role_id === 'super_admin');
+  const isAuthorizedAdmin = isSuperAdmin || (adminRecord && adminRecord.status === 'active' && ['admin', 'super_admin', 'moderator'].includes(adminRecord.role_id));
   const isOnboarded = profile?.onboarding_completed === true;
 
   // 1. Guard /onboarding route
@@ -127,7 +127,7 @@ export async function middleware(request: NextRequest) {
         return createRedirect(new URL(redirect, request.url), response);
       }
 
-      return createRedirect(new URL(isAdmin ? '/admin' : '/dashboard', request.url), response);
+      return createRedirect(new URL(isAuthorizedAdmin ? '/admin' : '/dashboard', request.url), response);
     }
   }
 
@@ -139,64 +139,62 @@ export async function middleware(request: NextRequest) {
       return createRedirect(loginUrl, response);
     }
 
-    if (user && !isAdmin) {
+    if (!isAuthorizedAdmin) {
       const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
       dashUrl.searchParams.set('error', 'unauthorized');
       return createRedirect(dashUrl, response);
     }
 
-    if (user && isAdmin) {
-      // Check Supabase Authenticator Assurance Level (AAL)
-      const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      const currentLevel = aalData?.currentLevel || 'aal1';
-      const nextLevel = aalData?.nextLevel || 'aal1';
+    // Check Supabase Authenticator Assurance Level (AAL)
+    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const currentLevel = aalData?.currentLevel || 'aal1';
+    const nextLevel = aalData?.nextLevel || 'aal1';
 
-      // MFA Setup Route
-      if (path === '/admin/mfa-setup') {
-        if (currentLevel === 'aal2') {
-          const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
-          return createRedirect(new URL(redirect, request.url), response);
-        }
-        return response;
+    // MFA Setup Route: Only unenrolled authorized admins can access; verified admins/super_admin are bounced to /admin
+    if (path === '/admin/mfa-setup') {
+      if (currentLevel === 'aal2' || nextLevel === 'aal2') {
+        const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+        return createRedirect(new URL(redirect, request.url), response);
       }
+      return response;
+    }
 
-      // MFA Challenge/Verification Route
-      if (path === '/admin/mfa-verify') {
-        if (currentLevel === 'aal2') {
-          const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
-          return createRedirect(new URL(redirect, request.url), response);
-        }
-        // If no factor has been enrolled yet, force enrollment first
-        if (nextLevel !== 'aal2') {
-          const setupUrl = new URL('/admin/mfa-setup', request.url);
-          const redirectParam = request.nextUrl.searchParams.get('redirect');
-          if (redirectParam) setupUrl.searchParams.set('redirect', redirectParam);
-          return createRedirect(setupUrl, response);
-        }
-        return response;
+    // MFA Challenge/Verification Route
+    if (path === '/admin/mfa-verify') {
+      if (currentLevel === 'aal2') {
+        const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+        return createRedirect(new URL(redirect, request.url), response);
       }
+      // If no factor has been enrolled yet, force enrollment first
+      if (nextLevel !== 'aal2') {
+        const setupUrl = new URL('/admin/mfa-setup', request.url);
+        const redirectParam = request.nextUrl.searchParams.get('redirect');
+        if (redirectParam) setupUrl.searchParams.set('redirect', redirectParam);
+        return createRedirect(setupUrl, response);
+      }
+      return response;
+    }
 
-      // All other /admin/* routes require AAL2
-      if (currentLevel !== 'aal2') {
-        if (nextLevel === 'aal2') {
-          // Admin has an enrolled TOTP factor -> Prompt for verification
-          const verifyUrl = new URL('/admin/mfa-verify', request.url);
-          verifyUrl.searchParams.set('redirect', path);
-          return createRedirect(verifyUrl, response);
-        } else {
-          // Admin has NOT yet enrolled TOTP -> Force enrollment
-          const setupUrl = new URL('/admin/mfa-setup', request.url);
-          setupUrl.searchParams.set('redirect', path);
-          return createRedirect(setupUrl, response);
-        }
+    // All other /admin/* routes require AAL2
+    if (currentLevel !== 'aal2') {
+      if (nextLevel === 'aal2') {
+        // Admin has an enrolled TOTP factor -> Prompt for verification
+        const verifyUrl = new URL('/admin/mfa-verify', request.url);
+        verifyUrl.searchParams.set('redirect', path);
+        return createRedirect(verifyUrl, response);
+      } else {
+        // Admin has NOT yet enrolled TOTP -> Force enrollment
+        const setupUrl = new URL('/admin/mfa-setup', request.url);
+        setupUrl.searchParams.set('redirect', path);
+        return createRedirect(setupUrl, response);
       }
+    }
 
-      // Access control routes (/admin/access) restricted to super_admin only
-      if (path.startsWith('/admin/access') && !isSuperAdmin) {
-        const adminHome = new URL('/admin', request.url);
-        adminHome.searchParams.set('error', 'super_admin_required');
-        return createRedirect(adminHome, response);
-      }
+    // Access control routes (/admin/access) restricted to super_admin only
+    if (path.startsWith('/admin/access') && !isSuperAdmin) {
+      const adminHome = new URL('/admin', request.url);
+      adminHome.searchParams.set('error', 'super_admin_required');
+      return createRedirect(adminHome, response);
     }
   }
 

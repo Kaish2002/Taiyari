@@ -313,8 +313,8 @@ async function runMfaVerificationSuite() {
   function simulateMiddleware(ctx: SimulationContext): { action: 'allow' | 'redirect'; target?: string } {
     const { path, user, profile, adminRecord, aalData } = ctx;
     const isSuperAdminEmail = user?.email?.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
-    const isAdmin = isSuperAdminEmail || profile?.role === 'admin' || (adminRecord && adminRecord.status === 'active');
     const isSuperAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && adminRecord.role_id === 'super_admin');
+    const isAdmin = isSuperAdmin || (adminRecord && adminRecord.status === 'active' && ['admin', 'super_admin', 'moderator'].includes(adminRecord.role_id));
     const isOnboarded = profile?.onboarding_completed === true;
 
     if (path.startsWith('/admin')) {
@@ -330,7 +330,7 @@ async function runMfaVerificationSuite() {
       const nextLevel = aalData.nextLevel || 'aal1';
 
       if (path === '/admin/mfa-setup') {
-        if (currentLevel === 'aal2') {
+        if (currentLevel === 'aal2' || nextLevel === 'aal2') {
           return { action: 'redirect', target: '/admin' };
         }
         return { action: 'allow' };
