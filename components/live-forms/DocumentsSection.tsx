@@ -206,6 +206,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
       {previewDoc && (
         <DocumentPreviewModal
           document={previewDoc}
+          formSlug={form.slug}
           isOpen={Boolean(previewDoc)}
           onClose={() => setPreviewDoc(null)}
         />

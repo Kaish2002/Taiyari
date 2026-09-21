@@ -71,6 +71,8 @@ import {
 import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { normalizePublicationStatus } from '@/lib/live-forms/liveFormsService';
+import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
 
 const CATEGORIES: LiveFormCategory[] = [
   'SSC',
@@ -155,6 +157,9 @@ export default function AdminLiveFormsClient() {
 
   // Documents Manager State
   const [formDocuments, setFormDocuments] = useState<LiveFormDocument[]>([]);
+  const [uploadingDocIdx, setUploadingDocIdx] = useState<number | null>(null);
+  const [adminPreviewDoc, setAdminPreviewDoc] = useState<LiveFormDocument | null>(null);
+  const docFileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   // Results & Lifecycle Updates State
   const [formUpdates, setFormUpdates] = useState<LiveFormUpdateItem[]>([]);
@@ -422,6 +427,55 @@ export default function AdminLiveFormsClient() {
       copy[targetIdx] = temp;
       return copy;
     });
+  };
+
+  const handleUploadOfficialDocument = async (file: File, index: number) => {
+    if (!file) return;
+    if (file.size > 35 * 1024 * 1024) {
+      showNotification('File size exceeds maximum 35MB limit.', true);
+      return;
+    }
+    setUploadingDocIdx(index);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('slug', formSlug || formTitle || 'recruitment');
+
+      const res = await fetch('/api/admin/live-forms/documents/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to upload document file');
+      }
+
+      setFormDocuments((prev) => {
+        const copy = [...prev];
+        const currentDoc = copy[index] || {};
+        const titleDerived = currentDoc.title || file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim();
+        copy[index] = {
+          ...currentDoc,
+          title: titleDerived,
+          url: data.previewUrl || currentDoc.url,
+          download_url: currentDoc.download_url || data.previewUrl || currentDoc.url,
+          storage_bucket: data.storageBucket,
+          storage_path: data.storagePath,
+          file_size: data.fileSize,
+          mime_type: data.mimeType,
+          updated_date: new Date().toISOString().split('T')[0],
+          is_verified: true,
+        };
+        return copy;
+      });
+
+      showNotification(`Document "${file.name}" uploaded to Cloud Storage successfully!`);
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to upload document file', true);
+    } finally {
+      setUploadingDocIdx(null);
+    }
   };
 
   // --- Cutoff Datasets Actions ---
@@ -957,9 +1011,9 @@ export default function AdminLiveFormsClient() {
       const cleanSlug = formSlug.trim() || formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'recruitment';
       const storagePath = `live-forms/guides/${cleanSlug}-${Date.now()}.pdf`;
 
-      // Upload to Supabase 'documents' bucket
+      // Upload to Supabase 'public-assets' bucket
       const { error: uploadError } = await supabase.storage
-        .from('documents')
+        .from('public-assets')
         .upload(storagePath, file, {
           cacheControl: '3600',
           upsert: true,
@@ -969,7 +1023,7 @@ export default function AdminLiveFormsClient() {
       if (uploadError) throw uploadError;
 
       const { data: publicUrlData } = supabase.storage
-        .from('documents')
+        .from('public-assets')
         .getPublicUrl(storagePath);
 
       const publicUrl = publicUrlData?.publicUrl || '';
@@ -977,7 +1031,7 @@ export default function AdminLiveFormsClient() {
 
       // Remove old file from storage if one existed
       if (formExamGuide?.file_storage_path && formExamGuide.file_storage_path !== storagePath) {
-        await supabase.storage.from('documents').remove([formExamGuide.file_storage_path]);
+        await supabase.storage.from('public-assets').remove([formExamGuide.file_storage_path]);
       }
 
       setFormExamGuide({
@@ -1004,7 +1058,7 @@ export default function AdminLiveFormsClient() {
     if (!confirm('Are you sure you want to delete this Complete Exam Guide PDF?')) return;
     try {
       if (formExamGuide?.file_storage_path) {
-        await supabase.storage.from('documents').remove([formExamGuide.file_storage_path]);
+        await supabase.storage.from('public-assets').remove([formExamGuide.file_storage_path]);
       }
       setFormExamGuide(null);
       showNotification('Complete Exam Guide PDF removed.');
@@ -1083,6 +1137,55 @@ export default function AdminLiveFormsClient() {
     e.preventDefault();
     if (!formTitle || !formOrg || !formAppUrl || !formStartDate || !formLastDate) {
       showNotification('Please fill in all required fields in General tab.', true);
+      return;
+    }
+
+    if (!isSafeUrl(formAppUrl)) {
+      showNotification('Official Application URL must be a valid HTTP or HTTPS URL.', true);
+      return;
+    }
+
+    if (formWebsite && !isSafeUrl(formWebsite)) {
+      showNotification('Official Website URL must be a valid HTTP or HTTPS URL.', true);
+      return;
+    }
+
+    for (const doc of formDocuments) {
+      if (doc.url && !isSafeUrl(doc.url)) {
+        showNotification(`Official Document "${doc.title || 'Untitled'}" has an invalid or unsafe URL.`, true);
+        return;
+      }
+      if (doc.download_url && !isSafeUrl(doc.download_url)) {
+        showNotification(`Official Document "${doc.title || 'Untitled'}" has an unsafe download URL.`, true);
+        return;
+      }
+    }
+
+    for (const ds of formCutoffDatasets) {
+      if (ds.source_url && !isSafeUrl(ds.source_url)) {
+        showNotification(`Cutoff Dataset "${ds.title || 'Untitled'}" has an unsafe source URL.`, true);
+        return;
+      }
+    }
+
+    for (const upd of formUpdates) {
+      if (upd.link_url && !isSafeUrl(upd.link_url)) {
+        showNotification(`Update stage "${upd.stage || 'Untitled'}" has an unsafe link URL.`, true);
+        return;
+      }
+      if (upd.download_url && !isSafeUrl(upd.download_url)) {
+        showNotification(`Update stage "${upd.stage || 'Untitled'}" has an unsafe download URL.`, true);
+        return;
+      }
+    }
+
+    if (formExamGuide?.file_url && !isSafeUrl(formExamGuide.file_url)) {
+      showNotification('Exam Guide file URL is unsafe.', true);
+      return;
+    }
+
+    if (formQuiz?.target_url && !isSafeUrl(formQuiz.target_url)) {
+      showNotification('Quiz target URL is unsafe.', true);
       return;
     }
 
@@ -2986,6 +3089,63 @@ export default function AdminLiveFormsClient() {
                             </div>
                           </div>
 
+                          {/* Cloud Storage & Upload Actions */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="file"
+                                ref={(el) => { docFileInputRefs.current[idx] = el; }}
+                                accept="application/pdf,image/webp,image/png,image/jpeg"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleUploadOfficialDocument(file, idx);
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => docFileInputRefs.current[idx]?.click()}
+                                disabled={uploadingDocIdx === idx}
+                                className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-colors"
+                              >
+                                {uploadingDocIdx === idx ? (
+                                  <>
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                    <span>Uploading...</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="w-3.5 h-3.5" />
+                                    <span>{doc.storage_path ? 'Replace Stored File' : 'Upload PDF / Document'}</span>
+                                  </>
+                                )}
+                              </button>
+
+                              {(doc.url || doc.storage_path) && (
+                                <button
+                                  type="button"
+                                  onClick={() => setAdminPreviewDoc(doc)}
+                                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs flex items-center space-x-1.5 transition-colors"
+                                  title="Test Preview in modal"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-slate-500" />
+                                  <span>Preview</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {doc.storage_path ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                                <span className="truncate max-w-[200px] sm:max-w-xs font-mono">
+                                  {doc.storage_bucket || 'documents'}/{doc.storage_path.split('/').pop()}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">Manual link or upload file to store</span>
+                            )}
+                          </div>
+
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div className="sm:col-span-2">
                               <label className="font-bold text-slate-700 block mb-0.5">Document Title *</label>
@@ -3019,8 +3179,8 @@ export default function AdminLiveFormsClient() {
                                 type="url"
                                 value={doc.url}
                                 onChange={(e) => handleUpdateDocument(idx, 'url', e.target.value)}
-                                placeholder="https://..."
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                placeholder="https://... (auto-filled on upload or enter external link)"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200 text-xs font-mono"
                               />
                             </div>
                             <div>
@@ -3029,8 +3189,8 @@ export default function AdminLiveFormsClient() {
                                 type="url"
                                 value={doc.download_url || ''}
                                 onChange={(e) => handleUpdateDocument(idx, 'download_url', e.target.value)}
-                                placeholder="https://..."
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                placeholder="https://... (official commission download page)"
+                                className="w-full p-2 bg-white rounded-xl border border-slate-200 text-xs font-mono"
                               />
                             </div>
                           </div>
@@ -3515,6 +3675,16 @@ export default function AdminLiveFormsClient() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Admin Document Preview Modal */}
+      {adminPreviewDoc && (
+        <DocumentPreviewModal
+          document={adminPreviewDoc}
+          formSlug={formSlug}
+          isOpen={Boolean(adminPreviewDoc)}
+          onClose={() => setAdminPreviewDoc(null)}
+        />
       )}
 
     </div>

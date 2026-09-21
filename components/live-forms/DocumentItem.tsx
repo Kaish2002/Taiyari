@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { LiveFormDocument } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
 interface DocumentItemProps {
   document: LiveFormDocument;
@@ -18,9 +19,14 @@ interface DocumentItemProps {
 }
 
 export const DocumentItem: React.FC<DocumentItemProps> = ({ document, onPreview }) => {
-  const isPdf = document.type.toLowerCase().includes('pdf') || 
-                document.url?.endsWith('.pdf') || 
-                document.download_url?.endsWith('.pdf');
+  const isImage = document.mime_type?.startsWith('image/') ||
+                  /\.(webp|png|jpe?g|gif|svg)(\?|$)/i.test(document.storage_path || document.url || '');
+  const isPdf = !isImage && (
+    document.type?.toLowerCase().includes('pdf') ||
+    document.mime_type === 'application/pdf' ||
+    /\.pdf(\?|$)/i.test(document.storage_path || document.url || '') ||
+    Boolean(document.storage_path)
+  );
 
   const handleView = (e: React.MouseEvent) => {
     if (onPreview) {
@@ -29,8 +35,8 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({ document, onPreview 
     }
   };
 
-  const docUrl = document.url || document.download_url || '#';
-  const downloadUrl = document.download_url || document.url || '#';
+  const safeDocUrl = getSafeUrl(document.url || document.download_url);
+  const safeDownloadUrl = getSafeUrl(document.download_url || document.url);
 
   return (
     <div className="p-3.5 sm:p-5 rounded-2xl bg-slate-50/80 hover:bg-slate-50 border border-slate-200/90 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 group min-w-0 overflow-hidden">
@@ -88,29 +94,43 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({ document, onPreview 
 
       {/* Action Buttons: View & Download */}
       <div className="flex items-center space-x-2 shrink-0 self-stretch sm:self-center w-full sm:w-auto pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 min-w-0">
-        <a
-          href={docUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={handleView}
-          className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs text-center"
-          title="View document"
-        >
-          <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <span>View</span>
-        </a>
+        {safeDocUrl ? (
+          <a
+            href={safeDocUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleView}
+            className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs text-center"
+            title="View document"
+          >
+            <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span>View</span>
+          </a>
+        ) : onPreview ? (
+          <button
+            type="button"
+            onClick={handleView}
+            className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs text-center"
+            title="View document"
+          >
+            <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span>View</span>
+          </button>
+        ) : null}
 
-        <a
-          href={downloadUrl}
-          download
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-md shadow-brand-500/15 shrink-0 text-center"
-          title="Download document file"
-        >
-          <Download className="w-3.5 h-3.5 shrink-0" />
-          <span>Download</span>
-        </a>
+        {safeDownloadUrl && (
+          <a
+            href={safeDownloadUrl}
+            download
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 sm:flex-initial min-h-[40px] px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-md shadow-brand-500/15 shrink-0 text-center"
+            title="Download document file"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>Download</span>
+          </a>
+        )}
       </div>
 
     </div>

@@ -30,6 +30,7 @@ import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { useAuth } from '@/lib/context/AuthContext';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
 export function LiveFormDetailClient({ slug, initialForm }: { slug: string; initialForm?: LiveForm | null }) {
   const { profile } = useAuth();
@@ -53,6 +54,7 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
           .from('live_forms')
           .select('*')
           .eq('slug', slug)
+          .eq('status', 'published')
           .single();
 
         if (error) throw error;
@@ -149,6 +151,12 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
 
   const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
 
+  const safeOfficialWebsite = getSafeUrl(form.official_website);
+  const safeApplyUrl = getSafeUrl(form.official_application_url || form.apply_url);
+  const safeNotificationUrl = getSafeUrl(form.notification_file || form.notification_url);
+  const safeAdmitCardUrl = getSafeUrl(form.admit_card_url);
+  const safeResultUrl = getSafeUrl(form.result_url);
+
   const examSlugMap: Record<string, string> = {
     'SSC': '/exams/ssc',
     'UPSC': '/exams/upsc',
@@ -232,9 +240,9 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-              {form.official_website && (
+              {safeOfficialWebsite && (
                 <a
-                  href={form.official_website}
+                  href={safeOfficialWebsite}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center text-center transition-all"
@@ -244,15 +252,21 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               )}
 
               {!deadline.isClosed ? (
-                <a
-                  href={form.official_application_url || form.apply_url || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs text-center shadow-md shadow-brand-500/20 flex items-center justify-center space-x-2 transition-all"
-                >
-                  <span>Apply Officially Online</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                </a>
+                safeApplyUrl ? (
+                  <a
+                    href={safeApplyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs text-center shadow-md shadow-brand-500/20 flex items-center justify-center space-x-2 transition-all"
+                  >
+                    <span>Apply Officially Online</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                ) : (
+                  <span className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center text-center">
+                    Link Not Available
+                  </span>
+                )
               ) : (
                 <span className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center text-center">
                   Application Closed
@@ -459,19 +473,21 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
-            <a
-              href={form.official_application_url || form.apply_url || '#'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-900 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-            >
-              <span className="truncate min-w-0">Apply Online (Official)</span>
-              <ExternalLink className="w-4 h-4 text-brand-600 shrink-0" />
-            </a>
-
-            {(form.notification_file || form.notification_url) && (
+            {safeApplyUrl && (
               <a
-                href={form.notification_file || form.notification_url || '#'}
+                href={safeApplyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-900 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
+              >
+                <span className="truncate min-w-0">Apply Online (Official)</span>
+                <ExternalLink className="w-4 h-4 text-brand-600 shrink-0" />
+              </a>
+            )}
+
+            {safeNotificationUrl && (
+              <a
+                href={safeNotificationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
@@ -481,9 +497,9 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               </a>
             )}
 
-            {form.official_website && (
+            {safeOfficialWebsite && (
               <a
-                href={form.official_website}
+                href={safeOfficialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
@@ -493,9 +509,9 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               </a>
             )}
 
-            {form.admit_card_url && (
+            {safeAdmitCardUrl && (
               <a
-                href={form.admit_card_url}
+                href={safeAdmitCardUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
@@ -505,9 +521,9 @@ export function LiveFormDetailClient({ slug, initialForm }: { slug: string; init
               </a>
             )}
 
-            {form.result_url && (
+            {safeResultUrl && (
               <a
-                href={form.result_url}
+                href={safeResultUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"

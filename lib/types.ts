@@ -541,6 +541,9 @@ export interface LiveFormDocument {
   file_size?: string | null;
   updated_date?: string | null;
   is_verified?: boolean;
+  storage_bucket?: string | null;
+  storage_path?: string | null;
+  mime_type?: string | null;
 }
 
 export type LiveFormStageType =

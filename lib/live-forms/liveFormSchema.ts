@@ -156,6 +156,12 @@ export interface LiveFormJsonDocument {
   is_verified?: boolean;
   updatedDate?: string;
   updated_date?: string;
+  storageBucket?: string;
+  storage_bucket?: string;
+  storagePath?: string;
+  storage_path?: string;
+  mimeType?: string;
+  mime_type?: string;
 }
 
 export interface LiveFormJsonLifecycleEvent {
@@ -247,14 +253,41 @@ export interface LiveFormJsonPayload {
 }
 
 // Helpers
-export function isValidUrl(urlString?: string): boolean {
-  if (!urlString) return false;
+/**
+ * Checks whether a URL is safe to use in href, iframe src, or storage URLs.
+ * Permits strictly http: and https: protocols, and safe root-relative paths starting with '/' (excluding '//' or '/\\').
+ * Explicitly rejects javascript:, data:, vbscript:, file:, blob:, about:, and protocol-relative '//'.
+ */
+export function isSafeUrl(urlString?: string | null): boolean {
+  if (!urlString || typeof urlString !== 'string') return false;
+  const trimmed = urlString.trim();
+  if (!trimmed) return false;
+
+  // Safe root-relative path (e.g. /live-forms/ssc-cgl, but NOT //malicious.com or /\\malicious.com)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
+    return true;
+  }
+
+  // Absolute URL validation
   try {
-    const url = new URL(urlString);
+    const url = new URL(trimmed);
     return url.protocol === 'http:' || url.protocol === 'https:';
   } catch {
     return false;
   }
+}
+
+/**
+ * Returns trimmed safe URL if valid, or fallback/null if unsafe or invalid.
+ */
+export function getSafeUrl(urlString?: string | null, fallback: string | null = null): string | null {
+  if (!urlString || typeof urlString !== 'string') return fallback;
+  const trimmed = urlString.trim();
+  return isSafeUrl(trimmed) ? trimmed : fallback;
+}
+
+export function isValidUrl(urlString?: string | null): boolean {
+  return isSafeUrl(urlString);
 }
 
 export function isValidDateFormat(dateString?: string): boolean {
@@ -408,12 +441,22 @@ export function validateLiveFormJson(json: any): ValidationResult {
       });
     }
 
-    if (officialApplicationUrl && !isValidUrl(officialApplicationUrl)) {
+    if (officialApplicationUrl && !isSafeUrl(officialApplicationUrl)) {
       issues.push({
         severity: 'error',
         section: 'Overview',
         path: 'form.officialApplicationUrl',
         message: `Overview: "officialApplicationUrl" must be a valid HTTP/HTTPS URL (received: "${officialApplicationUrl}").`,
+      });
+    }
+
+    const officialWebsite = overviewObj.officialWebsite || overviewObj.official_website || formData.officialWebsite || formData.official_website;
+    if (officialWebsite && !isSafeUrl(officialWebsite)) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.officialWebsite',
+        message: `Overview: "officialWebsite" must be a valid HTTP/HTTPS URL (received: "${officialWebsite}").`,
       });
     }
 
@@ -451,6 +494,16 @@ export function validateLiveFormJson(json: any): ValidationResult {
 
     cutoffDatasetsRaw.forEach((ds: LiveFormJsonCutoffDataset, dsIdx: number) => {
       const dsTitle = ds.datasetTitle || ds.title || `Dataset ${dsIdx + 1}`;
+      const sourceUrl = ds.sourceUrl || ds.source_url;
+      if (sourceUrl && !isSafeUrl(sourceUrl)) {
+        issues.push({
+          severity: 'error',
+          section: 'Cutoff Trends',
+          path: `cutoffDatasets[${dsIdx}].sourceUrl`,
+          message: `Cutoff Trends → "${dsTitle}": "sourceUrl" must be a valid HTTP/HTTPS URL (received: "${sourceUrl}").`,
+        });
+      }
+
       const entries = ds.entries || ds.records || [];
 
       if (!Array.isArray(entries)) {
@@ -576,12 +629,22 @@ export function validateLiveFormJson(json: any): ValidationResult {
           path: `${pathPrefix}.url`,
           message: `Official Documents → Item ${docIdx + 1}: "url" is required.`,
         });
-      } else if (!isValidUrl(doc.url)) {
+      } else if (!isSafeUrl(doc.url)) {
         issues.push({
-          severity: 'warning',
+          severity: 'error',
           section: 'Official Documents',
           path: `${pathPrefix}.url`,
-          message: `Official Documents → "${doc.title || docIdx + 1}": URL "${doc.url}" format might be invalid or relative.`,
+          message: `Official Documents → "${doc.title || docIdx + 1}": URL "${doc.url}" is invalid or uses an unsafe protocol. Must be HTTP/HTTPS or a safe relative path.`,
+        });
+      }
+
+      const downloadUrl = doc.downloadUrl || doc.download_url;
+      if (downloadUrl && !isSafeUrl(downloadUrl)) {
+        issues.push({
+          severity: 'error',
+          section: 'Official Documents',
+          path: `${pathPrefix}.download_url`,
+          message: `Official Documents → "${doc.title || docIdx + 1}": Download URL "${downloadUrl}" is invalid or uses an unsafe protocol.`,
         });
       }
     });
@@ -611,6 +674,26 @@ export function validateLiveFormJson(json: any): ValidationResult {
           section: 'Lifecycle',
           path: `${pathPrefix}.event`,
           message: `Lifecycle → Event ${evtIdx + 1}: "event" or "stage" name is required.`,
+        });
+      }
+
+      const linkUrl = event.link_url || (event as any).linkUrl;
+      if (linkUrl && !isSafeUrl(linkUrl)) {
+        issues.push({
+          severity: 'error',
+          section: 'Lifecycle',
+          path: `${pathPrefix}.linkUrl`,
+          message: `Lifecycle → Event ${evtIdx + 1}: Link URL "${linkUrl}" is invalid or uses an unsafe protocol.`,
+        });
+      }
+
+      const downloadUrl = event.download_url || (event as any).downloadUrl;
+      if (downloadUrl && !isSafeUrl(downloadUrl)) {
+        issues.push({
+          severity: 'error',
+          section: 'Lifecycle',
+          path: `${pathPrefix}.downloadUrl`,
+          message: `Lifecycle → Event ${evtIdx + 1}: Download URL "${downloadUrl}" is invalid or uses an unsafe protocol.`,
         });
       }
     });
@@ -657,6 +740,16 @@ export function validateLiveFormJson(json: any): ValidationResult {
             message: `Quiz Config → Question ${qIdx + 1}: "correctAnswer" is required.`,
           });
         }
+      });
+    }
+
+    const targetUrl = quizRaw.targetUrl || quizRaw.target_url;
+    if (targetUrl && !isSafeUrl(targetUrl)) {
+      issues.push({
+        severity: 'error',
+        section: 'Quiz Config',
+        path: 'quizConfig.targetUrl',
+        message: `Quiz Config: "targetUrl" ("${targetUrl}") is invalid or uses an unsafe protocol.`,
       });
     }
 

@@ -275,17 +275,44 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
   if (Array.isArray(docsRaw) && docsRaw.length > 0) {
     importedSections.push('Official Documents');
 
-    result.documents = docsRaw.map((doc: any, idx: number) => ({
-      id: doc.id || `doc-import-${Date.now()}-${idx}`,
-      title: String(doc.title || `Official Document ${idx + 1}`).trim(),
-      type: (doc.documentType || doc.type || 'Official Notification') as LiveFormDocumentType,
-      url: String(doc.url || doc.downloadUrl || doc.download_url || '').trim(),
-      download_url: doc.downloadUrl || doc.download_url || doc.url || '',
-      description: doc.description ? String(doc.description).trim() : null,
-      file_size: doc.fileSize || doc.file_size || 'Official Link',
-      updated_date: extractDateOnly(doc.updatedDate || doc.updated_date) || getIndianTodayDateString(),
-      is_verified: doc.isOfficial !== undefined ? Boolean(doc.isOfficial) : doc.is_verified !== undefined ? Boolean(doc.is_verified) : true,
-    }));
+    result.documents = docsRaw.map((doc: any, idx: number) => {
+      let rawUrl = String(doc.url || doc.downloadUrl || doc.download_url || '').trim();
+      let rawDownloadUrl = String(doc.downloadUrl || doc.download_url || doc.url || '').trim();
+
+      // Sanitize accidental trailing domain concatenation in URL query parameters (e.g. token=...://rrb...)
+      const accidentalUrlMatch = rawUrl.match(/^(https?:\/\/[^?]+(?:\?[^:]+)?):\/+(?:[a-zA-Z0-9.-]+.*)$/);
+      if (accidentalUrlMatch) {
+        rawUrl = accidentalUrlMatch[1];
+      }
+
+      // Check for storage bucket & storage path
+      let storageBucket = (doc.storage_bucket || doc.storageBucket || null)?.trim() || null;
+      let storagePath = (doc.storage_path || doc.storagePath || null)?.trim() || null;
+
+      // If not explicitly provided, try to extract bucket and path from Supabase storage URL
+      if (!storagePath && rawUrl) {
+        const supabaseMatch = rawUrl.match(/\/storage\/v1\/object\/(?:sign|public|authenticated)\/([^\/]+)\/([^?#]+)/);
+        if (supabaseMatch) {
+          storageBucket = storageBucket || supabaseMatch[1];
+          storagePath = decodeURIComponent(supabaseMatch[2]);
+        }
+      }
+
+      return {
+        id: doc.id || `doc-import-${Date.now()}-${idx}`,
+        title: String(doc.title || `Official Document ${idx + 1}`).trim(),
+        type: (doc.documentType || doc.type || 'Official Notification') as LiveFormDocumentType,
+        url: rawUrl,
+        download_url: rawDownloadUrl,
+        description: doc.description ? String(doc.description).trim() : null,
+        file_size: doc.fileSize || doc.file_size || 'Official Link',
+        updated_date: extractDateOnly(doc.updatedDate || doc.updated_date) || getIndianTodayDateString(),
+        is_verified: doc.isOfficial !== undefined ? Boolean(doc.isOfficial) : doc.is_verified !== undefined ? Boolean(doc.is_verified) : true,
+        storage_bucket: storageBucket,
+        storage_path: storagePath,
+        mime_type: doc.mime_type || doc.mimeType || null,
+      };
+    });
   }
 
   // --- 5. LIFECYCLE ---

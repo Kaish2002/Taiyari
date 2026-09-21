@@ -15,6 +15,7 @@ async function getLiveForm(slug: string) {
     .from('live_forms')
     .select('*')
     .eq('slug', slug)
+    .eq('status', 'published')
     .maybeSingle();
 
   return data;
@@ -62,6 +63,34 @@ export default async function LiveFormDetailPage({ params }: Props) {
     notFound();
   }
 
+  // Pre-resolve official documents with fresh temporary signed URLs during server-side render
+  let formWithResolvedDocs = form;
+  try {
+    if (Array.isArray(form.documents) && form.documents.length > 0) {
+      const { resolveLiveFormDocuments } = await import('@/lib/live-forms/documentUrlResolver');
+      const resolvedDocs = await resolveLiveFormDocuments(form.documents);
+      formWithResolvedDocs = {
+        ...form,
+        documents: resolvedDocs.map((rd) => ({
+          id: rd.id,
+          title: rd.title,
+          description: rd.description,
+          type: rd.type,
+          url: rd.previewUrl,
+          download_url: rd.downloadUrl,
+          file_size: rd.fileSize,
+          updated_date: rd.updatedDate,
+          is_verified: rd.isVerified,
+          storage_bucket: rd.storageBucket,
+          storage_path: rd.storagePath,
+          mime_type: rd.mimeType,
+        })),
+      };
+    }
+  } catch (resolveErr) {
+    console.warn('[LiveFormDetailPage] Could not pre-resolve document URLs server-side:', resolveErr);
+  }
+
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
     { name: 'Live Forms', url: '/live-forms' },
@@ -84,7 +113,7 @@ export default async function LiveFormDetailPage({ params }: Props) {
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
       {noticeJsonLd && <JsonLdScript data={noticeJsonLd} />}
-      <LiveFormDetailClient slug={slug} initialForm={form} />
+      <LiveFormDetailClient slug={slug} initialForm={formWithResolvedDocs} />
     </>
   );
 }

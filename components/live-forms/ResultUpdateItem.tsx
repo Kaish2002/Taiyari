@@ -10,12 +10,15 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import { LiveFormUpdateItem, LiveFormUpdateStatus } from '@/lib/types';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
 interface ResultUpdateItemProps {
   item: LiveFormUpdateItem;
 }
 
 export const ResultUpdateItem: React.FC<ResultUpdateItemProps> = ({ item }) => {
+  const safeLinkUrl = getSafeUrl(item.link_url);
+  const safeDownloadUrl = getSafeUrl(item.download_url);
   const getStatusConfig = (status: LiveFormUpdateStatus) => {
     switch (status) {
       case 'Released':
@@ -84,9 +87,9 @@ export const ResultUpdateItem: React.FC<ResultUpdateItemProps> = ({ item }) => {
           <span>{config.label}</span>
         </span>
 
-        {item.status !== 'Not Released' && item.link_url && (
+        {item.status !== 'Not Released' && safeLinkUrl && (
           <a
-            href={item.link_url}
+            href={safeLinkUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[36px] px-3 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs flex items-center space-x-1.5 transition-all shadow-2xs shrink-0"
@@ -96,9 +99,9 @@ export const ResultUpdateItem: React.FC<ResultUpdateItemProps> = ({ item }) => {
           </a>
         )}
 
-        {item.status !== 'Not Released' && item.download_url && (
+        {item.status !== 'Not Released' && safeDownloadUrl && (
           <a
-            href={item.download_url}
+            href={safeDownloadUrl}
             download
             target="_blank"
             rel="noopener noreferrer"

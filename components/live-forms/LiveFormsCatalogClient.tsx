@@ -45,6 +45,7 @@ import {
   isFormPublished 
 } from '@/lib/live-forms/liveFormsService';
 import { useAuth } from '@/lib/context/AuthContext';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
 const CATEGORIES: ('All' | LiveFormCategory)[] = [
   'All',
@@ -489,17 +490,20 @@ function LiveFormCard({ form, catTheme, isSaved, onToggleBookmark, onReport }: L
               <ChevronRight className="w-3 h-3 text-slate-400" />
             </Link>
 
-            {!deadline.isClosed && (
-              <a
-                href={form.official_application_url || form.apply_url || '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`py-2 px-2 rounded-xl bg-gradient-to-r ${catTheme.btnGradient} text-white font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs hover:shadow-xs active:scale-[0.98]`}
-              >
-                <span>Apply</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
+            {!deadline.isClosed && (() => {
+              const safeApply = getSafeUrl(form.official_application_url || form.apply_url);
+              return safeApply ? (
+                <a
+                  href={safeApply}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`py-2 px-2 rounded-xl bg-gradient-to-r ${catTheme.btnGradient} text-white font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs hover:shadow-xs active:scale-[0.98]`}
+                >
+                  <span>Apply</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : null;
+            })()}
           </div>
 
           <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
@@ -947,15 +951,20 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                       >
                         View Details
                       </Link>
-                      <a
-                        href={form.official_application_url || form.apply_url || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black text-center flex items-center justify-center space-x-1 transition-all shadow-sm"
-                      >
-                        <span>Apply</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      {(() => {
+                        const safeApply = getSafeUrl(form.official_application_url || form.apply_url);
+                        return safeApply ? (
+                          <a
+                            href={safeApply}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black text-center flex items-center justify-center space-x-1 transition-all shadow-sm"
+                          >
+                            <span>Apply</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
                 );

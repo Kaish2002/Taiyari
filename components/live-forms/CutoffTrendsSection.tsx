@@ -33,6 +33,7 @@ import {
 import { LiveForm, LiveFormCutoffDataset, LiveFormCutoffRecord } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { getCutoffSourceLabel } from '@/lib/cutoffs/cutoffImportPipeline';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
 interface CutoffTrendsSectionProps {
   form: LiveForm;
@@ -399,17 +400,20 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               <Camera className="w-4 h-4 text-white" />
               <span>{labels.buttonLabel}</span>
             </button>
-            {currentDataset.source_url && (
-              <a
-                href={currentDataset.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center space-x-1"
-              >
-                <span>External Link</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
+            {(() => {
+              const safeSourceUrl = getSafeUrl(currentDataset.source_url);
+              return safeSourceUrl ? (
+                <a
+                  href={safeSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center space-x-1"
+                >
+                  <span>External Link</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              ) : null;
+            })()}
           </div>
         </div>
 
@@ -445,15 +449,20 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <a
-                    href={cutoffLightbox.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    <span>Open in New Tab</span>
-                  </a>
+                  {(() => {
+                    const safeUrl = getSafeUrl(cutoffLightbox.url);
+                    return safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        <span>Open in New Tab</span>
+                      </a>
+                    ) : null;
+                  })()}
                   <button
                     type="button"
                     onClick={() => setCutoffLightbox(null)}
@@ -465,12 +474,14 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               </div>
 
               <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={cutoffLightbox.url}
-                  alt={cutoffLightbox.title}
-                  className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
-                />
+                {getSafeUrl(cutoffLightbox.url) && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={getSafeUrl(cutoffLightbox.url)!}
+                    alt={cutoffLightbox.title}
+                    className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -943,21 +954,24 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             </button>
           )}
 
-          {currentDataset.source_url && (
-            <a
-              href={currentDataset.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`px-3 py-1.5 rounded-xl border font-bold text-xs inline-flex items-center space-x-1 transition-colors shadow-2xs ${
-                currentDataset.is_verified
-                  ? 'bg-white hover:bg-emerald-100/50 border-emerald-200 text-emerald-900'
-                  : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-              }`}
-            >
-              <span>{currentDataset.is_verified ? 'View Official Source' : 'View Source Link'}</span>
-              <ExternalLink className="w-3 h-3 text-current" />
-            </a>
-          )}
+          {(() => {
+            const safeSourceUrl = getSafeUrl(currentDataset.source_url);
+            return safeSourceUrl ? (
+              <a
+                href={safeSourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`px-3 py-1.5 rounded-xl border font-bold text-xs inline-flex items-center space-x-1 transition-colors shadow-2xs ${
+                  currentDataset.is_verified
+                    ? 'bg-white hover:bg-emerald-100/50 border-emerald-200 text-emerald-900'
+                    : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
+                }`}
+              >
+                <span>{currentDataset.is_verified ? 'View Official Source' : 'View Source Link'}</span>
+                <ExternalLink className="w-3 h-3 text-current" />
+              </a>
+            ) : null;
+          })()}
         </div>
       </div>
 
@@ -993,15 +1007,20 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               </div>
 
               <div className="flex items-center space-x-2">
-                <a
-                  href={cutoffLightbox.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Open in New Tab</span>
-                </a>
+                {(() => {
+                  const safeUrl = getSafeUrl(cutoffLightbox.url);
+                  return safeUrl ? (
+                    <a
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Open in New Tab</span>
+                    </a>
+                  ) : null;
+                })()}
                 <button
                   type="button"
                   onClick={() => setCutoffLightbox(null)}
@@ -1013,12 +1032,14 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             </div>
 
             <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={cutoffLightbox.url}
-                alt={cutoffLightbox.title}
-                className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
-              />
+              {getSafeUrl(cutoffLightbox.url) && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={getSafeUrl(cutoffLightbox.url)!}
+                  alt={cutoffLightbox.title}
+                  className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+                />
+              )}
             </div>
           </div>
         </div>

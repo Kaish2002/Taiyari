@@ -385,7 +385,9 @@ export function JsonLdScript({ data }: { data: Record<string, unknown> | Record<
           key={index}
           type="application/ld+json"
           // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(item) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(item).replace(/</g, '\\u003c'),
+          }}
         />
       ))}
     </>
