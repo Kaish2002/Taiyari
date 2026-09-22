@@ -24,6 +24,12 @@ export async function middleware(request: NextRequest) {
   });
 
   const path = request.nextUrl.pathname;
+
+  // ⚠️ DEV ONLY: Skip all auth checks for /admin when bypass is enabled
+  if (path.startsWith('/admin') && (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true')) {
+    return response;
+  }
+
   const tab = request.nextUrl.searchParams.get('tab');
 
   // Permanent redirects for legacy support tab links
@@ -133,6 +139,11 @@ export async function middleware(request: NextRequest) {
 
   // 3. Guard /admin routes with mandatory TOTP MFA (AAL2)
   if (path.startsWith('/admin')) {
+    // ⚠️ DEV ONLY: Skip ALL admin auth checks (login, role, MFA) when ADMIN_DEV_BYPASS=true
+    if (process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
+      return response;
+    }
+
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
@@ -172,6 +183,11 @@ export async function middleware(request: NextRequest) {
         if (redirectParam) setupUrl.searchParams.set('redirect', redirectParam);
         return createRedirect(setupUrl, response);
       }
+      return response;
+    }
+
+    // ⚠️ DEV ONLY: Skip AAL2 MFA enforcement when ADMIN_DEV_BYPASS=true
+    if (process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
       return response;
     }
 

@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -45,5 +46,9 @@ export default async function AdminMfaVerifyPage() {
     redirect('/admin/mfa-setup');
   }
 
-  return <AdminMfaVerifyClient />;
+  return (
+    <Suspense fallback={null}>
+      <AdminMfaVerifyClient />
+    </Suspense>
+  );
 }

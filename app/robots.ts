@@ -12,6 +12,8 @@ export default function robots(): MetadataRoute.Robots {
     '/current-affairs/*',
     '/live-forms',
     '/live-forms/*',
+    '/exam-guides',
+    '/exam-guides/*',
     '/mock-tests',
     '/mock-tests/*',
     '/results',

@@ -20,6 +20,11 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
     }
   }
 
+  // ⚠️ DEV ONLY: Skip ALL admin API auth (login, role, MFA) when ADMIN_DEV_BYPASS=true
+  if (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
+    return { authorized: true, userId: undefined, aalLevel: 'aal2' };
+  }
+
   try {
     const serverSupabase = await createClient();
     const { data: { user } } = await serverSupabase.auth.getUser();
@@ -48,6 +53,11 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
       }
 
       if (isAuthorizedAdmin) {
+        // ⚠️ DEV ONLY: Skip AAL2 check when ADMIN_DEV_BYPASS=true (server env var, never exposed to client)
+        if (process.env.ADMIN_DEV_BYPASS === 'true') {
+          return { authorized: true, userId: user.id, aalLevel: 'aal2' };
+        }
+
         // 2. Check Authenticator Assurance Level (AAL)
         const { data: aalData } = await serverSupabase.auth.mfa.getAuthenticatorAssuranceLevel();
         const currentLevel = (aalData?.currentLevel as 'aal1' | 'aal2') || 'aal1';

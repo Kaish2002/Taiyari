@@ -136,6 +136,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       topicQuestionsRes,
       examSectionsRes,
       examTopicsRes,
+      examGuidesRes,
     ] = await Promise.all([
       supabase.from('exams').select('id, slug, updated_at, status').eq('active', true).neq('status', 'inactive'),
       supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")'),
@@ -148,6 +149,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(5000),
       supabase.from('exam_sections').select('id, exam_id, slug, is_active').eq('is_active', true),
       supabase.from('exam_topics').select('id, section_id, slug, is_active').eq('is_active', true).is('parent_topic_id', null),
+      supabase.from('exam_guides').select('slug, exam_slug, is_current_published, updated_at').eq('status', 'published').limit(100),
     ]);
 
     const exams = examsRes.data || [];
@@ -324,6 +326,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'weekly',
         priority: 0.85,
       });
+    });
+
+    // 9. Exam Intelligence Guides
+    const examGuides = examGuidesRes?.data || [];
+    examGuides.forEach((guide: any) => {
+      dynamicRoutes.push({
+        url: `${SITE_URL}/exam-guides/${guide.slug}`,
+        lastModified: guide.updated_at || currentDate,
+        changeFrequency: 'weekly',
+        priority: 0.85,
+      });
+      if (guide.is_current_published) {
+        dynamicRoutes.push({
+          url: `${SITE_URL}/exam-guides/${guide.exam_slug}`,
+          lastModified: guide.updated_at || currentDate,
+          changeFrequency: 'weekly',
+          priority: 0.85,
+        });
+      }
     });
 
   } catch (error) {

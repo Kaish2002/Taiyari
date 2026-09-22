@@ -49,3 +49,9 @@ next-env.d.ts
 
 # supabase
 supabase/.temp/
+
+# generated guide previews & pdf artifacts
+public/rrb-ntpc-2026-guide.pdf
+public/guide-preview.html
+public/preview-rrb-ntpc-guide.html
+public/previews/
