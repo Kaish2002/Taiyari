@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PYQCatalogClient } from '@/components/pyq/PYQCatalogClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -25,10 +25,33 @@ export default function PYQCatalogPage() {
     { name: 'Previous Year Question Papers', url: '/pyqs' },
   ]);
 
+  const plannedFeatures = [
+    {
+      icon: 'file',
+      title: 'Original Shift-Wise Question Papers',
+      description: 'Official test papers from recent examination cycles with authentic formatting and question IDs.',
+    },
+    {
+      icon: 'check',
+      title: 'Verified Official Answer Keys',
+      description: 'Every question cross-referenced with final answer keys and detailed bilingual explanations.',
+    },
+    {
+      icon: 'download',
+      title: 'Free Print-Friendly PDF Downloads',
+      description: 'Clean, ad-free PDFs designed for offline revision, mock timing, and physical annotation.',
+    },
+  ];
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <PYQCatalogClient />
+      <SectionComingSoon
+        title="Previous Year Question (PYQ) Papers"
+        subtitle="High-quality exam content is being prepared. Stay tuned."
+        description="Our academic curation team is digitizing, structuring, and verifying shift-wise question papers across SSC, UPSC, Banking, NEET, and CUET."
+        plannedFeatures={plannedFeatures}
+      />
     </>
   );
 }

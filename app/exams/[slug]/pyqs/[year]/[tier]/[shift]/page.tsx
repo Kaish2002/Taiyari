@@ -281,6 +281,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
+
 export default async function PublishedPyqPage({ params }: PageProps) {
   const { slug, year, tier, shift } = await params;
   const { exam, pyqPaper, yearNum } = await getPyqPaperData(slug, year, tier, shift);
@@ -295,6 +297,20 @@ export default async function PublishedPyqPage({ params }: PageProps) {
 
   const rawQuestions = (pyqPaper.questions || []).filter((q: any) => q.status !== 'archived');
   rawQuestions.sort((a: any, b: any) => (a.question_number || 0) - (b.question_number || 0));
+
+  if (rawQuestions.length === 0) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
+        <SectionComingSoon
+          title={`${examName} ${yearNum} ${formattedTier} (${formattedShift})`}
+          subtitle="Official shift paper questions and solutions are being prepared by our academic team. In the meantime, explore currently active job openings on Live Forms."
+          backUrl={`/exams/${slug}`}
+          backText={`Back to ${examName} Hub`}
+        />
+      </div>
+    );
+  }
+
   const questions: ExtractedQuestionData[] = rawQuestions.map((q: any) => {
     const optsObj: Record<string, string> = {};
     const optsHiObj: Record<string, string> = {};

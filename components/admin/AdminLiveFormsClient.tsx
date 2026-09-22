@@ -42,7 +42,9 @@ import {
   FileSpreadsheet,
   Maximize2,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  Copy,
+  RotateCcw
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { 
@@ -68,6 +70,7 @@ import {
   type ExtractedReviewRow,
   type CutoffDuplicateDetectionResult,
 } from '@/lib/cutoffs/cutoffImportPipeline';
+import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
 import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { normalizePublicationStatus } from '@/lib/live-forms/liveFormsService';
@@ -200,6 +203,23 @@ export default function AdminLiveFormsClient() {
     candidateRecords: LiveFormCutoffRecord[];
   } | null>(null);
   const [cutoffLightboxUrl, setCutoffLightboxUrl] = useState<{ url: string; title: string; isVerified?: boolean } | null>(null);
+  const [aiReviewModalData, setAiReviewModalData] = useState<{
+    dsIndex: number;
+    records: LiveFormCutoffRecord[];
+    reviewRows: ExtractedReviewRow[];
+    detectedCategories: string[];
+    detectedTitle?: string;
+    detectedMaxMarks?: number;
+    detectedScoreType?: string;
+    confidenceSummary?: {
+      total_records: number;
+      high_confidence: number;
+      needs_review_count: number;
+    } | null;
+    maxMarks: number;
+  } | null>(null);
+  const [newCustomCategoryInput, setNewCustomCategoryInput] = useState<string>('');
+  const [showAddCategoryInput, setShowAddCategoryInput] = useState(false);
   const cutoffImageFileInputRef = useRef<HTMLInputElement>(null);
 
   // TaiyariBook Complete Exam Guide State
@@ -328,7 +348,7 @@ export default function AdminLiveFormsClient() {
     setFormFeatured(f.featured);
     setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
-    const datasets = Array.isArray(f.cutoff_datasets) ? f.cutoff_datasets : [];
+    const datasets = normalizeCutoffDatasets(f.cutoff_datasets);
     setFormCutoffDatasets(datasets);
     const hasActiveDatasets = datasets.length > 0 ? datasets.some(ds => ds.is_enabled !== false) : true;
     setCutoffGlobalEnabled(hasActiveDatasets);
@@ -377,9 +397,10 @@ export default function AdminLiveFormsClient() {
     if (normalized.featured !== undefined) setFormFeatured(normalized.featured);
 
     if (normalized.cutoffDatasets !== undefined) {
-      setFormCutoffDatasets(normalized.cutoffDatasets);
+      const normalizedDatasets = normalizeCutoffDatasets(normalized.cutoffDatasets);
+      setFormCutoffDatasets(normalizedDatasets);
       setActiveDatasetIndex(0);
-      setCutoffGlobalEnabled(normalized.cutoffDatasets.length > 0);
+      setCutoffGlobalEnabled(normalizedDatasets.length > 0);
     }
 
     if (normalized.documents !== undefined) setFormDocuments(normalized.documents);
@@ -632,6 +653,237 @@ export default function AdminLiveFormsClient() {
     });
   };
 
+  // --- Dynamic Year x Category Matrix Handlers ---
+  const handleAddYearRow = (dsIndex: number) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const existingYears = (ds.records || []).map((r) => r.year);
+    const nextYear = existingYears.length > 0 ? Math.min(...existingYears) - 1 : new Date().getFullYear();
+
+    // Add default UR record with 0 so the row appears immediately in the table editor
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      const cur = copy[dsIndex];
+      const newRec: LiveFormCutoffRecord = {
+        year: nextYear,
+        category: 'UR',
+        cutoff_value: 0,
+        stage: cur.stage,
+        max_marks: cur.max_marks,
+        cutoff_type: cur.cutoff_type,
+      };
+      copy[dsIndex] = {
+        ...cur,
+        records: [newRec, ...(cur.records || [])].sort((a, b) => b.year - a.year),
+      };
+      return copy;
+    });
+    showNotification(`Added new year row for ${nextYear}. Click category cells to edit scores.`);
+  };
+
+  const handleDuplicateYearRow = (dsIndex: number, year: number, disc = '', zone = '') => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const targetRecords = (ds.records || []).filter(
+      (r) => r.year === year && (r.discipline || '') === disc && (r.zone || '') === zone
+    );
+    if (targetRecords.length === 0) return;
+    const newYear = year - 1;
+    const duplicated = targetRecords.map((r) => ({
+      ...r,
+      year: newYear,
+    }));
+    const filtered = (ds.records || []).filter(
+      (r) => !(r.year === newYear && (r.discipline || '') === disc && (r.zone || '') === zone)
+    );
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = {
+        ...copy[dsIndex],
+        records: [...filtered, ...duplicated].sort((a, b) => b.year - a.year),
+      };
+      return copy;
+    });
+    showNotification(`Duplicated year ${year} into year ${newYear}!`);
+  };
+
+  const handleClearYearRow = (dsIndex: number, year: number, disc = '', zone = '') => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const filtered = (ds.records || []).filter(
+      (r) => !(r.year === year && (r.discipline || '') === disc && (r.zone || '') === zone)
+    );
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = { ...copy[dsIndex], records: filtered };
+      return copy;
+    });
+    showNotification(`Cleared scores for year ${year}.`);
+  };
+
+  const handleDeleteYearRow = (dsIndex: number, year: number, disc = '', zone = '') => {
+    if (!confirm(`Are you sure you want to delete all cutoff records for year ${year}?`)) return;
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const filtered = (ds.records || []).filter(
+      (r) => !(r.year === year && (r.discipline || '') === disc && (r.zone || '') === zone)
+    );
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = { ...copy[dsIndex], records: filtered };
+      return copy;
+    });
+    showNotification(`Deleted cutoff records for year ${year}.`);
+  };
+
+  const handleUpdateCellScore = (
+    dsIndex: number,
+    year: number,
+    cat: string,
+    valStr: string,
+    disc = '',
+    zone = ''
+  ) => {
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const cleanCat = cat.trim().toUpperCase();
+    const trimmed = valStr.trim();
+
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      const targetDs = copy[dsIndex];
+      const records = targetDs.records || [];
+      const existingIndex = records.findIndex(
+        (r) =>
+          r.year === year &&
+          r.category.toUpperCase() === cleanCat &&
+          (r.discipline || '') === disc &&
+          (r.zone || '') === zone
+      );
+
+      if (trimmed === '') {
+        if (existingIndex >= 0) {
+          const updated = records.filter((_, i) => i !== existingIndex);
+          copy[dsIndex] = { ...targetDs, records: updated };
+        }
+      } else {
+        const numVal = parseFloat(trimmed);
+        if (!isNaN(numVal)) {
+          // Exact float precision preserved (never rounded)
+          const newRecord: LiveFormCutoffRecord = {
+            year,
+            category: cleanCat,
+            cutoff_value: numVal,
+            stage: targetDs.stage,
+            discipline: disc || undefined,
+            zone: zone || undefined,
+            max_marks: targetDs.max_marks,
+            cutoff_type: targetDs.cutoff_type,
+          };
+          const updated = [...records];
+          if (existingIndex >= 0) {
+            updated[existingIndex] = newRecord;
+          } else {
+            updated.push(newRecord);
+          }
+          copy[dsIndex] = { ...targetDs, records: updated };
+        }
+      }
+      return copy;
+    });
+  };
+
+  const handleAddCategoryColumn = (dsIndex: number, catName: string) => {
+    const clean = catName.trim().toUpperCase();
+    if (!clean) return;
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+    const cats = new Set(ds.available_categories || ['UR', 'OBC', 'EWS', 'SC', 'ST']);
+    cats.add(clean);
+    setFormCutoffDatasets((prev) => {
+      const copy = [...prev];
+      copy[dsIndex] = {
+        ...copy[dsIndex],
+        available_categories: Array.from(cats),
+      };
+      return copy;
+    });
+    setNewCustomCategoryInput('');
+    setShowAddCategoryInput(false);
+    showNotification(`Added category column: ${clean}`);
+  };
+
+  // --- AI Review Modal Handlers ---
+  const handleApproveAiReviewData = () => {
+    if (!aiReviewModalData) return;
+    const { dsIndex, records, reviewRows } = aiReviewModalData;
+    const ds = formCutoffDatasets[dsIndex];
+    if (!ds) return;
+
+    let candidateList: Partial<LiveFormCutoffRecord>[] = records;
+    if (reviewRows && reviewRows.length > 0) {
+      candidateList = convertReviewRowsToCandidateRecords(
+        reviewRows,
+        ds.stage,
+        ds.max_marks || aiReviewModalData.detectedMaxMarks,
+        ds.cutoff_type || aiReviewModalData.detectedScoreType
+      );
+    }
+
+    if (candidateList.length === 0) {
+      showNotification('Please provide at least one valid cutoff record.', true);
+      return;
+    }
+
+    const validation = validateAndSanitizeCutoffRecords(candidateList);
+    if (!validation.valid) {
+      showNotification(validation.errors[0] || 'Validation failed for cutoff records.', true);
+      return;
+    }
+
+    const dupResult = detectCutoffDuplicates(ds.records || [], validation.sanitizedRecords);
+    if (dupResult.hasDuplicates) {
+      setDuplicateConflictData({
+        dsIndex,
+        detection: dupResult,
+        candidateRecords: validation.sanitizedRecords,
+      });
+      setAiReviewModalData(null);
+      return;
+    }
+
+    applyMergedCutoffRecords(dsIndex, 'replace', validation.sanitizedRecords, false);
+    setAiReviewModalData(null);
+    showNotification(`Approved & saved ${validation.sanitizedRecords.length} cutoff records!`);
+  };
+
+  const handleUpdateAiReviewCell = (rowIndex: number, cat: string, val: string) => {
+    if (!aiReviewModalData) return;
+    const updatedReviewRows = [...aiReviewModalData.reviewRows];
+    updatedReviewRows[rowIndex] = {
+      ...updatedReviewRows[rowIndex],
+      [cat]: val,
+    };
+    setAiReviewModalData({
+      ...aiReviewModalData,
+      reviewRows: updatedReviewRows,
+    });
+  };
+
+  const handleUpdateAiReviewYear = (rowIndex: number, val: string) => {
+    if (!aiReviewModalData) return;
+    const yr = parseInt(val, 10) || aiReviewModalData.reviewRows[rowIndex]?.year || new Date().getFullYear();
+    const updatedReviewRows = [...aiReviewModalData.reviewRows];
+    updatedReviewRows[rowIndex] = {
+      ...updatedReviewRows[rowIndex],
+      year: yr,
+    };
+    setAiReviewModalData({
+      ...aiReviewModalData,
+      reviewRows: updatedReviewRows,
+    });
+  };
+
   // --- Cutoff Image Upload & Extraction Actions ---
   const handleSelectCutoffImage = (e: React.ChangeEvent<HTMLInputElement>, dsIndex: number) => {
     const file = e.target.files?.[0];
@@ -840,8 +1092,18 @@ export default function AdminLiveFormsClient() {
       const validation = validateAndSanitizeCutoffRecords(rawCandidates);
       const incomingRecords = validation.valid ? validation.sanitizedRecords : (rawCandidates as LiveFormCutoffRecord[]);
 
-      // Populate ds.records directly so Recorded Cutoff Values (N Entries) immediately updates!
-      applyMergedCutoffRecords(dsIndex, 'replace', incomingRecords, true);
+      // Human review gate: Open AI Extraction Review modal instead of auto-committing to ds.records
+      setAiReviewModalData({
+        dsIndex,
+        records: incomingRecords,
+        reviewRows: data.reviewRows && data.reviewRows.length > 0 ? data.reviewRows : [],
+        detectedCategories: data.detected_categories || [],
+        detectedTitle: data.dataset_title,
+        detectedMaxMarks: data.detected_max_marks,
+        detectedScoreType: data.detected_score_type,
+        confidenceSummary: data.confidence_summary || null,
+        maxMarks: ds.max_marks || data.detected_max_marks || 200,
+      });
 
       // Populate review rows for inline verification
       if (data.reviewRows && data.reviewRows.length > 0) {
@@ -851,9 +1113,9 @@ export default function AdminLiveFormsClient() {
 
       const reviewCount = data.confidence_summary?.needs_review_count || 0;
       if (reviewCount > 0) {
-        showNotification(`Extracted ${incomingRecords.length} scores (${reviewCount} flagged for review). Please verify below.`);
+        showNotification(`Extracted ${incomingRecords.length} scores (${reviewCount} flagged for review). Review in modal before saving.`);
       } else {
-        showNotification(`Successfully extracted ${incomingRecords.length} cutoff scores! Review rows below before final save.`);
+        showNotification(`Successfully extracted ${incomingRecords.length} cutoff scores! Review in modal before saving.`);
       }
     } catch (err: any) {
       setCutoffExtractionError({
@@ -1219,7 +1481,7 @@ export default function AdminLiveFormsClient() {
         official_application_url: formAppUrl.trim(),
         documents: formDocuments,
         updates: formUpdates,
-        cutoff_datasets: formCutoffDatasets.map((ds) => ({
+        cutoff_datasets: normalizeCutoffDatasets(formCutoffDatasets).map((ds) => ({
           ...ds,
           is_enabled: cutoffGlobalEnabled ? (ds.is_enabled ?? true) : false,
         })),
@@ -2214,112 +2476,287 @@ export default function AdminLiveFormsClient() {
                                       </div>
                                     </div>
 
-                                    {/* METHOD 1: YEAR-WISE CATEGORY MATRIX ENTRY (PRESERVED) */}
-                                    {cutoffEntryMethod === 'manual' && (
-                                      <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-indigo-200 space-y-3">
-                                        <div className="flex items-center justify-between">
-                                          <span className="font-black text-indigo-950 text-xs flex items-center space-x-1.5">
-                                            <Plus className="w-3.5 h-3.5 text-indigo-600" />
-                                            <span>Add Year-Wise Category Cutoff Row (Manual)</span>
-                                          </span>
-                                          <span className="text-[10px] text-slate-400">
-                                            Enter scores for UR, OBC, EWS, SC, ST for a target year
-                                          </span>
-                                        </div>
+                                     {/* METHOD 1: DYNAMIC YEAR X CATEGORY MATRIX EDITOR */}
+                                     {cutoffEntryMethod === 'manual' && (() => {
+                                       const activeCategories = Array.from(
+                                         new Set([
+                                           ...STANDARD_CATEGORIES,
+                                           ...(ds.available_categories || []),
+                                           ...(ds.records || []).map((r) => r.category.toUpperCase()),
+                                         ])
+                                       );
 
-                                        <div className="grid grid-cols-2 sm:grid-cols-8 gap-2">
-                                          <div>
-                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
-                                            <input
-                                              type="number"
-                                              value={matrixYear}
-                                              onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
-                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-black text-slate-900 text-xs"
-                                            />
-                                          </div>
+                                       // Group records into distinct rows: (year, discipline, zone)
+                                       const rowMap = new Map<string, { year: number; discipline: string; zone: string }>();
+                                       (ds.records || []).forEach((r) => {
+                                         const key = `${r.year}_${r.discipline || ''}_${r.zone || ''}`;
+                                         if (!rowMap.has(key)) {
+                                           rowMap.set(key, {
+                                             year: r.year,
+                                             discipline: r.discipline || '',
+                                             zone: r.zone || '',
+                                           });
+                                         }
+                                       });
 
-                                          <div>
-                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
-                                            <input
-                                              type="text"
-                                              value={matrixDiscipline}
-                                              onChange={(e) => setMatrixDiscipline(e.target.value)}
-                                              placeholder="e.g. Civil"
-                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
-                                            />
-                                          </div>
+                                       const matrixRows = Array.from(rowMap.values()).sort((a, b) => b.year - a.year);
 
-                                          <div>
-                                            <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
-                                            <input
-                                              type="text"
-                                              value={matrixZone}
-                                              onChange={(e) => setMatrixZone(e.target.value)}
-                                              placeholder="e.g. Chandigarh"
-                                              className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 text-xs"
-                                            />
-                                          </div>
+                                       return (
+                                         <div className="p-4 rounded-2xl bg-white border border-indigo-200 space-y-4">
+                                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                                             <div>
+                                               <h5 className="text-xs sm:text-sm font-black text-slate-900 flex items-center space-x-2">
+                                                 <Award className="w-4 h-4 text-indigo-600" />
+                                                 <span>Dynamic Year × Category Cutoff Editor</span>
+                                               </h5>
+                                               <p className="text-[11px] text-slate-500">
+                                                 Directly edit historical cutoff scores. Multi-year data and exact decimal values (e.g. 144.25858) are automatically preserved.
+                                               </p>
+                                             </div>
 
-                                          {STANDARD_CATEGORIES.map((cat) => (
-                                            <div key={cat}>
-                                              <label className="text-[10px] font-black text-indigo-900 block mb-0.5">{cat}</label>
-                                              <input
-                                                type="number"
-                                                step="0.01"
-                                                value={matrixScores[cat] || ''}
-                                                onChange={(e) => setMatrixScores({ ...matrixScores, [cat]: e.target.value })}
-                                                placeholder="Score"
-                                                className="w-full p-1.5 bg-slate-50 rounded-lg border border-slate-200 font-bold text-xs"
-                                              />
-                                            </div>
-                                          ))}
-                                        </div>
+                                             <div className="flex flex-wrap items-center gap-2">
+                                               {showAddCategoryInput ? (
+                                                 <div className="flex items-center space-x-1 bg-slate-50 p-1 rounded-xl border border-indigo-200">
+                                                   <input
+                                                     type="text"
+                                                     placeholder="Category (e.g. ESM)"
+                                                     value={newCustomCategoryInput}
+                                                     onChange={(e) => setNewCustomCategoryInput(e.target.value)}
+                                                     className="w-28 p-1 text-xs bg-white rounded-lg border border-slate-300 font-bold uppercase"
+                                                   />
+                                                   <button
+                                                     type="button"
+                                                     onClick={() => handleAddCategoryColumn(idx, newCustomCategoryInput)}
+                                                     className="px-2 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold"
+                                                   >
+                                                     Add
+                                                   </button>
+                                                   <button
+                                                     type="button"
+                                                     onClick={() => setShowAddCategoryInput(false)}
+                                                     className="p-1 text-slate-400 hover:text-slate-600 text-xs"
+                                                   >
+                                                     <X className="w-3.5 h-3.5" />
+                                                   </button>
+                                                 </div>
+                                               ) : (
+                                                 <button
+                                                   type="button"
+                                                   onClick={() => setShowAddCategoryInput(true)}
+                                                   className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-2xs"
+                                                 >
+                                                   <Plus className="w-3.5 h-3.5 text-slate-500" />
+                                                   <span>+ Add Category Column</span>
+                                                 </button>
+                                               )}
 
-                                        <button
-                                          type="button"
-                                          onClick={() => handleAddMatrixRecord(idx)}
-                                          className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs flex items-center space-x-1"
-                                        >
-                                          <Plus className="w-3.5 h-3.5" />
-                                          <span>+ Add Year Scores Row</span>
-                                        </button>
-                                      </div>
-                                    )}
+                                               <button
+                                                 type="button"
+                                                 onClick={() => handleAddYearRow(idx)}
+                                                 className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs"
+                                               >
+                                                 <Plus className="w-3.5 h-3.5" />
+                                                 <span>+ Add Year Row</span>
+                                               </button>
+                                             </div>
+                                           </div>
 
-                                    {/* METHOD 2: IMAGE IMPORT UI */}
-                                    {cutoffEntryMethod === 'image' && (
-                                      <div className="p-4 sm:p-5 rounded-xl bg-white border border-indigo-200 space-y-4">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                                          <div className="space-y-0.5">
-                                            <div className="flex items-center space-x-2">
-                                              <Camera className="w-4 h-4 text-indigo-600" />
-                                              <h5 className="font-black text-slate-900 text-xs sm:text-sm">
-                                                📷 Official Cutoff Table Image
-                                              </h5>
-                                              {ds.source_image_url && (
-                                                <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold flex items-center gap-1">
-                                                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                                                  <span>Image Attached</span>
-                                                </span>
-                                              )}
-                                            </div>
-                                            <p className="text-[11px] text-slate-500">
-                                              Upload the official cutoff table for reference and optionally extract cutoff values from the image.
-                                            </p>
-                                          </div>
+                                           {matrixRows.length === 0 ? (
+                                             <div className="p-8 text-center bg-slate-50/60 rounded-xl border border-dashed border-slate-200 space-y-3">
+                                               <Award className="w-8 h-8 text-slate-300 mx-auto" />
+                                               <p className="text-xs font-bold text-slate-600">No cutoff records in this dataset yet.</p>
+                                               <p className="text-[11px] text-slate-400">Click &ldquo;+ Add Year Row&rdquo; to start entering multi-year cutoffs, or use Image/PDF Import to extract automatically.</p>
+                                               <button
+                                                 type="button"
+                                                 onClick={() => handleAddYearRow(idx)}
+                                                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
+                                               >
+                                                 <Plus className="w-3.5 h-3.5" />
+                                                 <span>Add First Year Row</span>
+                                               </button>
+                                             </div>
+                                           ) : (
+                                             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                                               <table className="w-full text-left text-xs border-collapse min-w-[700px]">
+                                                 <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                                                   <tr>
+                                                     <th className="p-2.5">Year</th>
+                                                     <th className="p-2.5">Discipline / Post</th>
+                                                     <th className="p-2.5">Zone / Region</th>
+                                                     {activeCategories.map((cat) => (
+                                                       <th key={cat} className="p-2.5 text-center text-indigo-900">
+                                                         {cat}
+                                                       </th>
+                                                     ))}
+                                                     <th className="p-2.5 text-right">Actions</th>
+                                                   </tr>
+                                                 </thead>
+                                                 <tbody className="divide-y divide-slate-100 font-medium">
+                                                   {matrixRows.map((row, rIdx) => {
+                                                     const yrRecords = (ds.records || []).filter(
+                                                       (r) =>
+                                                         r.year === row.year &&
+                                                         (r.discipline || '') === row.discipline &&
+                                                         (r.zone || '') === row.zone
+                                                     );
 
-                                          <div className="text-[10px] text-slate-400 font-medium shrink-0">
-                                            Supported: JPG, PNG, WEBP (Max 15MB)
-                                          </div>
-                                        </div>
+                                                     return (
+                                                       <tr key={`${row.year}-${row.discipline}-${row.zone}-${rIdx}`} className="hover:bg-slate-50/80">
+                                                         <td className="p-2 font-bold text-slate-900">
+                                                           <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs font-black">
+                                                             {row.year}
+                                                           </span>
+                                                         </td>
+                                                         <td className="p-2 text-slate-600">
+                                                           {row.discipline || <span className="text-slate-300 italic text-[11px]">All</span>}
+                                                         </td>
+                                                         <td className="p-2 text-slate-600">
+                                                           {row.zone || <span className="text-slate-300 italic text-[11px]">All</span>}
+                                                         </td>
+                                                         {activeCategories.map((cat) => {
+                                                           const rec = yrRecords.find((r) => r.category.toUpperCase() === cat);
+                                                           const currentVal = rec && typeof rec.cutoff_value === 'number' ? rec.cutoff_value : '';
 
-                                        <input
-                                          type="file"
-                                          ref={cutoffImageFileInputRef}
-                                          onChange={(e) => handleSelectCutoffImage(e, idx)}
-                                          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                                          className="hidden"
-                                        />
+                                                           return (
+                                                             <td key={cat} className="p-2 text-center">
+                                                               <input
+                                                                 type="number"
+                                                                 step="any"
+                                                                 value={currentVal}
+                                                                 onChange={(e) =>
+                                                                   handleUpdateCellScore(
+                                                                     idx,
+                                                                     row.year,
+                                                                     cat,
+                                                                     e.target.value,
+                                                                     row.discipline,
+                                                                     row.zone
+                                                                   )
+                                                                 }
+                                                                 placeholder="—"
+                                                                 className="w-20 p-1 text-center bg-slate-50 hover:bg-white focus:bg-white rounded-lg border border-slate-200 focus:border-indigo-500 font-bold text-xs"
+                                                               />
+                                                             </td>
+                                                           );
+                                                         })}
+                                                         <td className="p-2 text-right whitespace-nowrap space-x-1">
+                                                           <button
+                                                             type="button"
+                                                             onClick={() => handleDuplicateYearRow(idx, row.year, row.discipline, row.zone)}
+                                                             className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                             title={`Duplicate year ${row.year} into year ${row.year - 1}`}
+                                                           >
+                                                             <Copy className="w-3.5 h-3.5" />
+                                                           </button>
+                                                           <button
+                                                             type="button"
+                                                             onClick={() => handleClearYearRow(idx, row.year, row.discipline, row.zone)}
+                                                             className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                                                             title="Clear row scores"
+                                                           >
+                                                             <RotateCcw className="w-3.5 h-3.5" />
+                                                           </button>
+                                                           <button
+                                                             type="button"
+                                                             onClick={() => handleDeleteYearRow(idx, row.year, row.discipline, row.zone)}
+                                                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                                             title="Delete year row"
+                                                           >
+                                                             <Trash2 className="w-3.5 h-3.5" />
+                                                           </button>
+                                                         </td>
+                                                       </tr>
+                                                     );
+                                                   })}
+                                                 </tbody>
+                                               </table>
+                                             </div>
+                                           )}
+
+                                           {/* Quick Add Row Expander if admin wants to add a specific year with custom zone/discipline */}
+                                           <details className="text-xs text-slate-500">
+                                             <summary className="cursor-pointer font-bold hover:text-indigo-600 select-none">
+                                               + Quick Add Year with Custom Zone / Discipline
+                                             </summary>
+                                             <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2">
+                                               <div>
+                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
+                                                 <input
+                                                   type="number"
+                                                   value={matrixYear}
+                                                   onChange={(e) => setMatrixYear(parseInt(e.target.value, 10))}
+                                                   className="w-full p-1.5 bg-white rounded-lg border border-slate-200 font-bold text-xs"
+                                                 />
+                                               </div>
+                                               <div>
+                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
+                                                 <input
+                                                   type="text"
+                                                   value={matrixDiscipline}
+                                                   onChange={(e) => setMatrixDiscipline(e.target.value)}
+                                                   placeholder="e.g. Civil"
+                                                   className="w-full p-1.5 bg-white rounded-lg border border-slate-200 text-xs"
+                                                 />
+                                               </div>
+                                               <div>
+                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
+                                                 <input
+                                                   type="text"
+                                                   value={matrixZone}
+                                                   onChange={(e) => setMatrixZone(e.target.value)}
+                                                   placeholder="e.g. Chandigarh"
+                                                   className="w-full p-1.5 bg-white rounded-lg border border-slate-200 text-xs"
+                                                 />
+                                               </div>
+                                               <div className="flex items-end">
+                                                 <button
+                                                   type="button"
+                                                   onClick={() => handleAddMatrixRecord(idx)}
+                                                   className="w-full p-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow-xs"
+                                                 >
+                                                   Add Entry
+                                                 </button>
+                                               </div>
+                                             </div>
+                                           </details>
+                                         </div>
+                                       );
+                                     })()}
+
+                                     {/* METHOD 2: IMAGE / PDF IMPORT UI */}
+                                     {cutoffEntryMethod === 'image' && (
+                                       <div className="p-4 sm:p-5 rounded-xl bg-white border border-indigo-200 space-y-4">
+                                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                           <div className="space-y-0.5">
+                                             <div className="flex items-center space-x-2">
+                                               <Camera className="w-4 h-4 text-indigo-600" />
+                                               <h5 className="font-black text-slate-900 text-xs sm:text-sm">
+                                                 📷 Official Cutoff Table Image / PDF Document
+                                               </h5>
+                                               {ds.source_image_url && (
+                                                 <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold flex items-center gap-1">
+                                                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                                   <span>Document Attached</span>
+                                                 </span>
+                                               )}
+                                             </div>
+                                             <p className="text-[11px] text-slate-500">
+                                               Upload the official cutoff table for reference and optionally extract cutoff values automatically with AI vision.
+                                             </p>
+                                           </div>
+
+                                           <div className="text-[10px] text-slate-400 font-medium shrink-0">
+                                             Supported: JPG, PNG, WEBP, PDF (Max 15MB)
+                                           </div>
+                                         </div>
+
+                                         <input
+                                           type="file"
+                                           ref={cutoffImageFileInputRef}
+                                           onChange={(e) => handleSelectCutoffImage(e, idx)}
+                                           accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+                                           className="hidden"
+                                         />
 
                                         {!cutoffImagePreviewUrl && !ds.source_image_url && !pendingCutoffFile ? (
                                           <div
@@ -3563,12 +4000,260 @@ export default function AdminLiveFormsClient() {
             </div>
 
             <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={cutoffLightboxUrl.url}
-                alt={cutoffLightboxUrl.title}
-                className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
-              />
+              {cutoffLightboxUrl.url.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={cutoffLightboxUrl.url}
+                  title={cutoffLightboxUrl.title}
+                  className="w-full h-[75vh] rounded-xl border border-slate-200 bg-white"
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={cutoffLightboxUrl.url}
+                  alt={cutoffLightboxUrl.title}
+                  className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-xs"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Extraction Review Screen Modal (Human Approval Gate) */}
+      {aiReviewModalData && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div
+            className="relative max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200 max-h-[92vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/80">
+              <div className="flex items-center space-x-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                    <span>AI Extracted Cutoff Data — Review Before Saving</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      Human Review Required
+                    </span>
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Review and verify all extracted scores before committing them to the official database.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAiReviewModalData(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
+                title="Discard extraction"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+              {/* Extraction Confidence & Stats */}
+              <div className="flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-700">
+                <span className="font-bold text-slate-900">Extracted Dataset:</span>
+                <span className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">
+                  {aiReviewModalData.detectedTitle || formCutoffDatasets[aiReviewModalData.dsIndex]?.title || 'Cutoff Dataset'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">
+                  {aiReviewModalData.records.length} scores detected
+                </span>
+                {aiReviewModalData.detectedMaxMarks && (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-semibold text-[11px]">
+                    Max Marks: {aiReviewModalData.detectedMaxMarks}
+                  </span>
+                )}
+                {aiReviewModalData.confidenceSummary?.high_confidence !== undefined && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
+                    ✓ {aiReviewModalData.confidenceSummary.high_confidence} high confidence
+                  </span>
+                )}
+                {(aiReviewModalData.confidenceSummary?.needs_review_count || 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center space-x-1">
+                    <AlertTriangle className="w-3 h-3 text-amber-600 inline" />
+                    <span>{aiReviewModalData.confidenceSummary?.needs_review_count} flagged for verification</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Suspicious Score Alert Banner */}
+              {(() => {
+                const max = aiReviewModalData.maxMarks || 200;
+                const suspicious: string[] = [];
+                aiReviewModalData.reviewRows.forEach((row) => {
+                  Object.entries(row).forEach(([k, v]) => {
+                    if (['id', 'year', 'zone', 'discipline', 'confidence', 'needs_review', 'review_reason', 'cell_flags'].includes(k)) return;
+                    const num = parseFloat(String(v));
+                    if (!isNaN(num)) {
+                      if (num < 0) suspicious.push(`Year ${row.year} ${k}: negative score (${num})`);
+                      if (num > max) suspicious.push(`Year ${row.year} ${k}: exceeds max marks (${num} > ${max})`);
+                    }
+                  });
+                });
+
+                if (suspicious.length === 0) return null;
+
+                return (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-start space-x-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="block font-bold">⚠ Attention: Suspicious Score Values Detected</strong>
+                      <p className="text-[11px] text-amber-800 mt-0.5">
+                        The following scores might have OCR errors or exceed maximum marks ({max}):
+                      </p>
+                      <ul className="list-disc list-inside mt-1 space-y-0.5 text-[11px] text-amber-900 font-semibold">
+                        {suspicious.slice(0, 4).map((s, idx) => (
+                          <li key={idx}>{s}</li>
+                        ))}
+                        {suspicious.length > 4 && <li>+{suspicious.length - 4} more warnings</li>}
+                      </ul>
+                      <p className="text-[10px] text-amber-700 mt-1">
+                        Please inspect and correct any values in the table below before clicking &ldquo;Approve & Save Cutoff Data&rdquo;.
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Inline Editable Table */}
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full text-left text-xs border-collapse min-w-[650px]">
+                  <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th className="p-2.5">Year</th>
+                      <th className="p-2.5">Discipline</th>
+                      <th className="p-2.5">Zone</th>
+                      {(() => {
+                        const cats = new Set<string>(STANDARD_CATEGORIES);
+                        (aiReviewModalData.detectedCategories || []).forEach((c) => cats.add(c));
+                        aiReviewModalData.reviewRows.forEach((r) => {
+                          Object.keys(r).forEach((k) => {
+                            if (!['id', 'year', 'zone', 'discipline', 'confidence', 'needs_review', 'review_reason', 'cell_flags'].includes(k)) {
+                              cats.add(k);
+                            }
+                          });
+                        });
+                        return Array.from(cats).map((cat) => (
+                          <th key={cat} className="p-2.5 text-center text-indigo-950">
+                            {cat}
+                          </th>
+                        ));
+                      })()}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {aiReviewModalData.reviewRows.map((row, rIdx) => {
+                      const cats = new Set<string>(STANDARD_CATEGORIES);
+                      (aiReviewModalData.detectedCategories || []).forEach((c) => cats.add(c));
+                      Object.keys(row).forEach((k) => {
+                        if (!['id', 'year', 'zone', 'discipline', 'confidence', 'needs_review', 'review_reason', 'cell_flags'].includes(k)) {
+                          cats.add(k);
+                        }
+                      });
+                      const allCols = Array.from(cats);
+
+                      return (
+                        <tr key={row.id || rIdx} className="hover:bg-slate-50/80">
+                          <td className="p-2">
+                            <input
+                              type="number"
+                              value={row.year}
+                              onChange={(e) => handleUpdateAiReviewYear(rIdx, e.target.value)}
+                              className="w-16 p-1 bg-slate-50 rounded border border-slate-200 font-bold text-xs"
+                            />
+                          </td>
+                          <td className="p-2 text-slate-600">
+                            {row.discipline || '—'}
+                          </td>
+                          <td className="p-2 text-slate-600">
+                            {row.zone || '—'}
+                          </td>
+                          {allCols.map((cat) => {
+                            const val = (row as any)[cat] ?? '';
+                            const isCellFlagged = row.cell_flags?.[cat]?.needs_review;
+                            const num = parseFloat(String(val));
+                            const isOutOfRange = !isNaN(num) && (num < 0 || num > (aiReviewModalData.maxMarks || 200));
+
+                            return (
+                              <td key={cat} className="p-2 text-center">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  value={val}
+                                  onChange={(e) => handleUpdateAiReviewCell(rIdx, cat, e.target.value)}
+                                  placeholder="—"
+                                  className={`w-20 p-1 text-center rounded border font-bold text-xs transition-colors ${
+                                    isOutOfRange || isCellFlagged
+                                      ? 'border-amber-400 bg-amber-50 text-amber-900 ring-1 ring-amber-300'
+                                      : 'bg-slate-50 border-slate-200 hover:bg-white focus:bg-white'
+                                  }`}
+                                />
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Modal Actions Footer */}
+            <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center space-x-2 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setAiReviewModalData(null)}
+                  className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors"
+                >
+                  Discard / Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSaveCutoffImageOnly(aiReviewModalData.dsIndex);
+                    setAiReviewModalData(null);
+                  }}
+                  className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors"
+                  title="Preserves the official image or PDF in storage without committing AI numbers"
+                >
+                  Save Image/PDF Only
+                </button>
+              </div>
+
+              <div className="flex items-center space-x-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = aiReviewModalData.dsIndex;
+                    setAiReviewModalData(null);
+                    handleStartExtraction(idx);
+                  }}
+                  className="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Extraction</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApproveAiReviewData}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1.5 transition-colors"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Approve & Save Cutoff Data</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

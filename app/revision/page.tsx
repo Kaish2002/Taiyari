@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { RevisionCenterClient } from '@/components/revision/RevisionCenterClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -11,5 +11,30 @@ export const metadata: Metadata = constructMetadata({
 });
 
 export default function RevisionCenterPage() {
-  return <RevisionCenterClient />;
+  const plannedFeatures = [
+    {
+      icon: 'clock',
+      title: 'Spaced Repetition Algorithm',
+      description: 'Scheduled re-testing intervals (1d, 3d, 7d, 14d, 30d) to cement memory retention scientifically.',
+    },
+    {
+      icon: 'book',
+      title: 'Automated Error Notebook',
+      description: 'Questions missed during CBT mock tests and practice sets automatically cataloged for targeted re-drilling.',
+    },
+    {
+      icon: 'award',
+      title: 'Weak-Topic Diagnostics',
+      description: 'Personalized identification of recurring errors by chapter and concept tag.',
+    },
+  ];
+
+  return (
+    <SectionComingSoon
+      title="Spaced Revision Center & Mistakes Engine"
+      subtitle="High-quality exam content is being prepared. Stay tuned."
+      description="The spaced repetition engine will activate alongside our question banks and CBT mock series."
+      plannedFeatures={plannedFeatures}
+    />
+  );
 }

@@ -15,6 +15,7 @@ import {
   Layers
 } from 'lucide-react';
 import { MockTest } from '@/lib/types';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface MockTestSectionProps {
   examSlug: string;
@@ -31,50 +32,7 @@ export const MockTestSection: React.FC<MockTestSectionProps> = ({
 }) => {
   const isNeet = examSlug === 'neet' || examName.toLowerCase().includes('neet');
 
-  // Fallback tests representation strictly for NEET when unseeded
-  const displayTests: MockTest[] = mockTests && mockTests.length > 0
-    ? mockTests
-    : isNeet ? [
-    {
-      id: '55555555-5555-5555-5555-555555555504',
-      exam_id: '1',
-      title: 'NEET UG 2026 All India Full Mock Test #1',
-      slug: 'neet-ug-2026-all-india-full-mock-1',
-      description: 'Complete exam-pattern full syllabus test with 180 questions across Physics, Chemistry, Botany, and Zoology.',
-      duration_minutes: 200,
-      total_marks: 720,
-      default_positive_marks: 4,
-      default_negative_marks: 1,
-      test_type: 'full_length',
-      difficulty: 'moderate',
-      status: 'published',
-      instructions: 'Standard NTA NEET UG instructions.',
-      sections_config: [
-        { name: 'Physics', marks: 180, questions_count: 45 },
-        { name: 'Chemistry', marks: 180, questions_count: 45 },
-        { name: 'Botany', marks: 180, questions_count: 45 },
-        { name: 'Zoology', marks: 180, questions_count: 45 }
-      ],
-      published_at: new Date().toISOString()
-    },
-    {
-      id: '55555555-5555-5555-5555-555555555505',
-      exam_id: '1',
-      title: 'NEET Biology High-Yield Master Test: Genetics & Human Physiology',
-      slug: 'neet-biology-genetics-physiology-speed-test',
-      description: 'Sectional mock test covering high-weightage NCERT biology chapters for speed and pinpoint accuracy.',
-      duration_minutes: 45,
-      total_marks: 180,
-      default_positive_marks: 4,
-      default_negative_marks: 1,
-      test_type: 'sectional',
-      difficulty: 'moderate',
-      status: 'published',
-      instructions: '45 Questions in 45 Minutes.',
-      sections_config: [{ name: 'Biology', marks: 180, questions_count: 45 }],
-      published_at: new Date().toISOString()
-    }
-  ] : [];
+  const displayTests: MockTest[] = mockTests && mockTests.length > 0 ? mockTests : [];
 
   return (
     <section id="mock-tests-preview" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -196,33 +154,11 @@ export const MockTestSection: React.FC<MockTestSectionProps> = ({
           })}
         </div>
       ) : (
-        <div className="clay-card rounded-3xl bg-white border border-slate-200/90 p-8 sm:p-10 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div className="space-y-1 max-w-md mx-auto">
-            <h3 className="text-base font-bold text-slate-900">
-              {examName} Full-Length CBT Tests in Curation
-            </h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Our academic team is developing authentic full-length mock tests matching the latest official pattern and negative marking for {examName}.
-            </p>
-          </div>
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <a
-              href="#pyq-experience"
-              className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-all shadow-sm"
-            >
-              Practice Verified PYQs
-            </a>
-            <Link
-              href="/mock-tests"
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
-            >
-              View Live Tests
-            </Link>
-          </div>
-        </div>
+        <SectionComingSoon
+          isEmbedded={true}
+          title={`${isNeet ? 'NEET UG' : examName} CBT Mock Tests`}
+          subtitle={`Full-length CBT mock tests matching official exam patterns and timers for ${examName} are currently being prepared by our academic team.`}
+        />
       )}
 
     </section>

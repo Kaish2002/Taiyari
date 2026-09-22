@@ -38,7 +38,6 @@ export const examResultsData: ExamResultItem[] = [
     officialUrl: 'https://ssc.gov.in',
     scorecardUrl: 'https://ssc.gov.in',
     meritListUrl: '/results/ssc-cgl-2026-tier-1#merit-list',
-    pdfUrl: '/ssc-cgl-pyq-demo.pdf',
     isFeatured: true,
   },
   {
@@ -56,7 +55,6 @@ export const examResultsData: ExamResultItem[] = [
     officialUrl: 'https://ibps.in',
     scorecardUrl: 'https://ibps.in',
     meritListUrl: '/results/ibps-po-2026-prelims#merit-list',
-    pdfUrl: '/ssc-cgl-pyq-demo.pdf',
     isFeatured: false,
   },
   {
@@ -74,7 +72,6 @@ export const examResultsData: ExamResultItem[] = [
     officialUrl: 'https://rrbcdg.gov.in',
     scorecardUrl: 'https://rrbcdg.gov.in',
     meritListUrl: '/results/rrb-ntpc-2026-cbt-1#merit-list',
-    pdfUrl: '/ssc-cgl-pyq-demo.pdf',
     isFeatured: false,
   },
   {
@@ -92,7 +89,6 @@ export const examResultsData: ExamResultItem[] = [
     officialUrl: 'https://upsc.gov.in',
     scorecardUrl: 'https://upsc.gov.in',
     meritListUrl: '/results/upsc-cds-2-2026-written#merit-list',
-    pdfUrl: '/ssc-cgl-pyq-demo.pdf',
     isFeatured: false,
   },
   // Upcoming result to verify that undeclared results are excluded

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, CheckCircle2, BookOpen, Sparkles, User } from 'lucide-react';
+import { Home, FileCheck, GraduationCap, BookOpen, User } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 
 export const MobileNav: React.FC = () => {
@@ -17,9 +17,9 @@ export const MobileNav: React.FC = () => {
 
   const navItems = [
     { name: 'Home', href: '/', icon: Home },
-    { name: 'Practice', href: '/pyqs/practice', icon: CheckCircle2 },
+    { name: 'Live Forms', href: '/live-forms', icon: FileCheck, isLive: true },
+    { name: 'Exams', href: '/exams', icon: GraduationCap },
     { name: 'PYQs', href: '/pyqs', icon: BookOpen },
-    { name: 'Current', href: '/current-affairs', icon: Sparkles },
     { name: 'Profile', href: profile ? '/dashboard' : '/auth/login', icon: User },
   ];
 
@@ -43,7 +43,14 @@ export const MobileNav: React.FC = () => {
                   : 'text-slate-500 hover:text-slate-900 font-medium hover:bg-slate-100/60'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-brand-600' : 'stroke-2'}`} />
+              <div className="relative">
+                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5] text-brand-600' : 'stroke-2'}`} />
+                {(item as any).isLive && (
+                  <span className="absolute -top-1.5 -right-3 px-1 py-0.2 text-[8px] font-black uppercase tracking-wider bg-rose-500 text-white rounded-full leading-tight shadow-xs animate-pulse">
+                    Live
+                  </span>
+                )}
+              </div>
               <span className="text-[10px] mt-0.5 tracking-tight font-semibold">{item.name}</span>
             </Link>
           );

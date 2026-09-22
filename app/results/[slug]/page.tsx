@@ -178,14 +178,26 @@ export default async function ResultDetailPage({ params }: ResultPageProps) {
                 <span className="font-bold text-slate-900">Available in PDF</span>
               </div>
             </div>
-            <a
-              href={result.pdfUrl || '/ssc-cgl-pyq-demo.pdf'}
-              download={`${result.slug}-cutoffs.pdf`}
-              className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
-            >
-              <FileText className="w-4 h-4" />
-              <span>Download Cut-off Notice PDF</span>
-            </a>
+            {result.pdfUrl ? (
+              <a
+                href={result.pdfUrl}
+                download={`${result.slug}-cutoffs.pdf`}
+                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Download Cut-off Notice PDF</span>
+              </a>
+            ) : result.officialUrl ? (
+              <a
+                href={result.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>View Official Cut-off Notice</span>
+              </a>
+            ) : null}
           </div>
 
           {/* Merit List & Scorecard */}

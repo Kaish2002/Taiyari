@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CurrentAffairsQuizClient } from '@/components/current-affairs/CurrentAffairsQuizClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -30,11 +30,34 @@ export default function CurrentAffairsQuizPage() {
     url: '/current-affairs/quiz',
   });
 
+  const plannedFeatures = [
+    {
+      icon: 'zap',
+      title: 'Daily 10-Question Retention Quiz',
+      description: 'Quick 10-minute speed tests based on the day\'s most crucial government and economic news.',
+    },
+    {
+      icon: 'clock',
+      title: 'Timed Examination Speed Simulation',
+      description: 'Accurate timer simulation with per-question speed insights and negative marking evaluation.',
+    },
+    {
+      icon: 'award',
+      title: 'Static & General Knowledge Linkages',
+      description: 'Deep-dive background notes connecting current developments with constitutional and syllabus concepts.',
+    },
+  ];
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
       <JsonLdScript data={quizJsonLd} />
-      <CurrentAffairsQuizClient />
+      <SectionComingSoon
+        title="Daily Current Affairs Speed Quiz"
+        subtitle="High-quality exam content is being prepared. Stay tuned."
+        description="Our quiz editorial system is finalizing question generation and verification pipelines for daily news retention."
+        plannedFeatures={plannedFeatures}
+      />
     </>
   );
 }

@@ -14,6 +14,7 @@ import {
   FileText,
   Clock
 } from 'lucide-react';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { Exam, Subject, Topic } from '@/lib/types';
 
 interface Props {
@@ -99,11 +100,11 @@ export function ExamSubjectClient({
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Verified Question Bank</span>
-              <span className="text-xl font-black text-brand-600">{questionCount} Qs Available</span>
+              <span className="text-xl font-black text-brand-600">{questionCount > 0 ? `${questionCount} Qs Available` : 'Coming Soon'}</span>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Solutions</span>
-              <span className="text-xl font-black text-emerald-600">100% Step-by-Step</span>
+              <span className="text-xl font-black text-emerald-600">{questionCount > 0 ? '100% Step-by-Step' : 'In Preparation'}</span>
             </div>
           </div>
 
@@ -151,19 +152,13 @@ export function ExamSubjectClient({
           </div>
 
           {topics.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3 max-w-md mx-auto">
-              <Layers className="w-12 h-12 text-slate-300 mx-auto" />
-              <h3 className="text-base font-bold text-slate-900">Chapters being updated</h3>
-              <p className="text-xs text-slate-500">
-                Our academic team is currently verifying topic breakdowns for {subject.name}.
-              </p>
-              <Link
-                href={`/pyqs/practice?exam=${exam.slug}&subject=${subject.slug}`}
-                className="inline-block px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold"
-              >
-                Launch Subject Practice
-              </Link>
-            </div>
+            <SectionComingSoon
+              isEmbedded={true}
+              title={`${subject.name} Chapters`}
+              subtitle={`Our academic team is currently structuring and verifying chapter syllabus and question sets for ${subject.name}.`}
+              backUrl={`/exams/${exam.slug}`}
+              backText={`Back to ${exam.name} Hub`}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {topics.map((topic, idx) => (

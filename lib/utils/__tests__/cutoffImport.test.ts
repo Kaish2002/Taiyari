@@ -25,20 +25,23 @@ test('1. validateCutoffImageFile accepts valid JPG, PNG, and WEBP formats', () =
   assert.equal(validateCutoffImageFile(webpFile).valid, true);
 });
 
-test('2. validateCutoffImageFile rejects unsupported MIME types and extensions', () => {
+test('2. validateCutoffImageFile accepts PDF and rejects unsupported MIME types', () => {
   const pdfFile = { name: 'cutoff.pdf', type: 'application/pdf', size: 1024 * 500 };
   const exeFile = { name: 'virus.exe', type: 'application/x-msdownload', size: 1024 };
   const svgFile = { name: 'image.svg', type: 'image/svg+xml', size: 1024 };
+  const txtFile = { name: 'document.txt', type: 'text/plain', size: 1024 };
 
   const resPdf = validateCutoffImageFile(pdfFile);
-  assert.equal(resPdf.valid, false);
-  assert.match(resPdf.error || '', /Unsupported image format/i);
+  assert.equal(resPdf.valid, true);
 
   const resExe = validateCutoffImageFile(exeFile);
   assert.equal(resExe.valid, false);
 
   const resSvg = validateCutoffImageFile(svgFile);
   assert.equal(resSvg.valid, false);
+
+  const resTxt = validateCutoffImageFile(txtFile);
+  assert.equal(resTxt.valid, false);
 });
 
 test('3. validateCutoffImageFile rejects empty files and oversized files (>15MB)', () => {
@@ -65,7 +68,7 @@ test('4. sanitizeStorageFileName sanitizes storage path and prevents directory t
   assert.match(sanitized, /^live-forms\/cutoffs\/rrb-ntpc-2026-cbt-1-\d+-[a-z0-9]+\.jpg$/);
 });
 
-test('5. normalizeCategoryKey maps standard variations and flags ambiguous categories', () => {
+test('5. normalizeCategoryKey maps standard variations and preserves dynamic categories', () => {
   // Aliases for UR
   assert.deepEqual(normalizeCategoryKey('GEN'), {
     category: 'UR',
@@ -88,11 +91,21 @@ test('5. normalizeCategoryKey maps standard variations and flags ambiguous categ
     original: 'OBC-NCL',
   });
 
-  // Unknown/Ambiguous category
+  // Official non-standard categories preserved
+  const esmRes = normalizeCategoryKey('ESM');
+  assert.equal(esmRes.category, 'ESM');
+  assert.equal(esmRes.isStandard, false);
+  assert.equal(esmRes.isAmbiguous, false);
+
+  // Dynamic custom category preserved
   const customRes = normalizeCategoryKey('SPECIAL_RESERVATION_XYZ');
   assert.equal(customRes.category, 'SPECIAL_RESERVATION_XYZ');
   assert.equal(customRes.isStandard, false);
-  assert.equal(customRes.isAmbiguous, true);
+  assert.equal(customRes.isAmbiguous, false);
+
+  // Empty category is flagged ambiguous
+  const emptyRes = normalizeCategoryKey('');
+  assert.equal(emptyRes.isAmbiguous, true);
 });
 
 test('6. validateAndSanitizeCutoffRecords validates years and numeric scores', () => {

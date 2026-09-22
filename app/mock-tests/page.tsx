@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { MockTestsCatalogClient } from '@/components/mock-tests/MockTestsCatalogClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -24,10 +24,33 @@ export default function MockTestsCatalogPage() {
     { name: 'Mock Tests Series', url: '/mock-tests' },
   ]);
 
+  const plannedFeatures = [
+    {
+      icon: 'clock',
+      title: 'Full CBT Simulation Engine',
+      description: 'Accurate TCS/NTA exam interface with section countdown timers, palette states, and question review markings.',
+    },
+    {
+      icon: 'award',
+      title: 'All-India Rank & Percentile',
+      description: 'Benchmark performance nationwide with sectional accuracy metrics, speed percentiles, and cutoff comparisons.',
+    },
+    {
+      icon: 'check',
+      title: 'Detailed Analytical Scorecard',
+      description: 'Pinpoint weak topics, time sinks, and negative-marking deductions with comprehensive step-by-step solutions.',
+    },
+  ];
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <MockTestsCatalogClient />
+      <SectionComingSoon
+        title="All-India Online CBT Mock Test Series"
+        subtitle="High-quality exam content is being prepared. Stay tuned."
+        description="Our examination engineering team is validating official exam patterns, negative marking schemes, and high-fidelity test simulations for upcoming 2026 cycles."
+        plannedFeatures={plannedFeatures}
+      />
     </>
   );
 }

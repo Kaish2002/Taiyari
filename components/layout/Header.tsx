@@ -179,9 +179,9 @@ export const Header: React.FC = () => {
 
   // Practice items
   const practiceItems = [
-    { name: 'Previous Year Papers (PYQs)', desc: 'PDF Library & official shift question papers', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50' },
-    { name: 'Online Mock Tests', desc: 'Exam-specific All India CBT live test series', href: '/mock-tests', icon: Clock, color: 'text-amber-600 bg-amber-50' },
-    { name: 'Topic-wise Practice', desc: 'Custom drills by exam, subject & difficulty', href: '/pyqs/practice', icon: Target, color: 'text-emerald-600 bg-emerald-50' },
+    { name: 'Previous Year Papers (PYQs)', desc: 'PDF Library & official shift question papers', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50', badge: 'Coming Soon' },
+    { name: 'Online Mock Tests', desc: 'Exam-specific All India CBT live test series', href: '/mock-tests', icon: Clock, color: 'text-amber-600 bg-amber-50', badge: 'Coming Soon' },
+    { name: 'Topic-wise Practice', desc: 'Custom drills by exam, subject & difficulty', href: '/pyqs/practice', icon: Target, color: 'text-emerald-600 bg-emerald-50', badge: 'Coming Soon' },
     { name: 'Saved / Bookmarked', desc: 'Access saved question papers, MCQs & mocks', href: '/bookmarks', icon: Bookmark, color: 'text-rose-600 bg-rose-50' },
     { name: 'My Performance', desc: 'Analytics, accuracy trends & weak-topic drills', href: '/dashboard', icon: BarChart3, color: 'text-purple-600 bg-purple-50' },
   ];
@@ -194,13 +194,15 @@ export const Header: React.FC = () => {
       href: '/study-material',
       icon: BookOpen,
       color: 'text-indigo-600 bg-indigo-50',
+      badge: 'Coming Soon',
     },
     {
       name: 'Static GK & Revision Notes',
       desc: 'Formulas, one-liners & quick revision',
-      href: '/study-material',
+      href: '/revision',
       icon: Brain,
       color: 'text-purple-600 bg-purple-50',
+      badge: 'Coming Soon',
     },
     {
       name: 'Current Affairs',
@@ -208,6 +210,7 @@ export const Header: React.FC = () => {
       href: '/current-affairs',
       icon: Sparkles,
       color: 'text-amber-600 bg-amber-50',
+      badge: 'Coming Soon',
     },
     {
       name: 'Daily Quiz',
@@ -215,6 +218,7 @@ export const Header: React.FC = () => {
       href: '/current-affairs/quiz',
       icon: Zap,
       color: 'text-emerald-600 bg-emerald-50',
+      badge: 'Coming Soon',
     },
   ];
 
@@ -225,6 +229,7 @@ export const Header: React.FC = () => {
       href: '/live-forms',
       icon: FileCheck,
       color: 'text-rose-600 bg-rose-50',
+      badge: 'LIVE',
     },
     {
       name: 'Exam Calendar',
@@ -297,6 +302,8 @@ export const Header: React.FC = () => {
                 <img 
                   src="/logo.png" 
                   alt="TaiyariBook Official Logo" 
+                  width={40}
+                  height={40}
                   className="w-full h-full object-cover rounded-full" 
                 />
               </div>
@@ -459,10 +466,17 @@ export const Header: React.FC = () => {
                             <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0`}>
                               <Icon className="w-4 h-4" />
                             </div>
-                            <div className="flex flex-col">
-                              <span className="text-xs font-bold text-slate-800 group-hover:text-brand-600 transition-colors">
-                                {item.name}
-                              </span>
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-800 group-hover:text-brand-600 transition-colors">
+                                  {item.name}
+                                </span>
+                                {(item as any).badge && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                    {(item as any).badge}
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[11px] text-slate-400 line-clamp-1">
                                 {item.desc}
                               </span>
@@ -559,11 +573,23 @@ export const Header: React.FC = () => {
                                 <Icon className="w-4 h-4" />
                               </div>
                               <div className="flex flex-col min-w-0">
-                                <span className={`text-xs font-bold transition-colors truncate ${
-                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }}`}>
-                                  {item.name}
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`text-xs font-bold transition-colors truncate ${
+                                    isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                  }`}>
+                                    {item.name}
+                                  </span>
+                                  {(item as any).badge === 'LIVE' ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200/90 text-[8px] font-black uppercase leading-tight shrink-0 shadow-2xs">
+                                      <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                                      <span>LIVE</span>
+                                    </span>
+                                  ) : (item as any).badge ? (
+                                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                      {(item as any).badge}
+                                    </span>
+                                  ) : null}
+                                </div>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
                                   {item.desc}
                                 </span>
@@ -599,11 +625,23 @@ export const Header: React.FC = () => {
                                 <Icon className="w-4 h-4" />
                               </div>
                               <div className="flex flex-col min-w-0">
-                                <span className={`text-xs font-bold transition-colors truncate ${
-                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
-                                }}`}>
-                                  {item.name}
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`text-xs font-bold transition-colors truncate ${
+                                    isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                  }`}>
+                                    {item.name}
+                                  </span>
+                                  {(item as any).badge === 'LIVE' ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200/90 text-[8px] font-black uppercase leading-tight shrink-0 shadow-2xs">
+                                      <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                                      <span>LIVE</span>
+                                    </span>
+                                  ) : (item as any).badge ? (
+                                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                      {(item as any).badge}
+                                    </span>
+                                  ) : null}
+                                </div>
                                 <span className="text-[11px] text-slate-500 line-clamp-1">
                                   {item.desc}
                                 </span>
@@ -981,9 +1019,14 @@ export const Header: React.FC = () => {
                         key={item.name}
                         href={item.href}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="block py-1.5 hover:text-brand-600"
+                        className="flex items-center justify-between py-1.5 hover:text-brand-600"
                       >
-                        {item.name}
+                        <span>{item.name}</span>
+                        {(item as any).badge && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60">
+                            {(item as any).badge}
+                          </span>
+                        )}
                       </Link>
                     ))}
                   </div>
@@ -1010,10 +1053,15 @@ export const Header: React.FC = () => {
               <Link
                 href="/current-affairs"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="flex items-center space-x-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors"
               >
-                <Sparkles className="w-4 h-4 text-purple-600" />
-                <span>Current Affairs</span>
+                <div className="flex items-center space-x-2.5">
+                  <Sparkles className="w-4 h-4 text-purple-600" />
+                  <span>Current Affairs</span>
+                </div>
+                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60">
+                  Coming Soon
+                </span>
               </Link>
 
               {/* More Resources Accordion */}
@@ -1041,10 +1089,17 @@ export const Header: React.FC = () => {
                           key={item.name}
                           href={item.href}
                           onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600"
+                          className="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600"
                         >
-                          <item.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-semibold">{item.name}</span>
+                          <div className="flex items-center space-x-2">
+                            <item.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="font-semibold">{item.name}</span>
+                          </div>
+                          {(item as any).badge && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60">
+                              {(item as any).badge}
+                            </span>
+                          )}
                         </Link>
                       ))}
                     </div>
@@ -1059,10 +1114,22 @@ export const Header: React.FC = () => {
                           key={item.name}
                           href={item.href}
                           onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600"
+                          className="flex items-center justify-between p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600"
                         >
-                          <item.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-semibold">{item.name}</span>
+                          <div className="flex items-center space-x-2">
+                            <item.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span className="font-semibold">{item.name}</span>
+                          </div>
+                          {(item as any).badge === 'LIVE' ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200/90 text-[8px] font-black uppercase leading-tight shrink-0 shadow-2xs">
+                              <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                              <span>LIVE</span>
+                            </span>
+                          ) : (item as any).badge ? (
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                              {(item as any).badge}
+                            </span>
+                          ) : null}
                         </Link>
                       ))}
                     </div>

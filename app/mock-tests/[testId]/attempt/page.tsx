@@ -28,6 +28,7 @@ import { formatSecondsToTime } from '@/lib/utils/formatters';
 import { evaluateTestSubmission } from '@/lib/utils/analytics';
 import { useAuth } from '@/lib/context/AuthContext';
 import { randomizeQuestionsOptions, DisplayOption } from '@/lib/utils/randomizeOptions';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 type ExamQuestionItem = Question & {
   section_name: string;
@@ -50,6 +51,7 @@ function MockTestAttemptInner() {
   const [activeSection, setActiveSection] = useState<string>('');
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isComingSoon, setIsComingSoon] = useState<boolean>(false);
   
   // User answers map: questionId -> answer state
   const [answers, setAnswers] = useState<Record<string, UserTestAnswer>>({});
@@ -100,8 +102,10 @@ function MockTestAttemptInner() {
         }
         const { data: testData, error: testErr } = await query.maybeSingle();
 
-        if (testErr || !testData) {
-          setFetchError('Mock test not found or unavailable.');
+        if (testErr || !testData || testData.status !== 'published') {
+          setTest(testData || null);
+          setIsComingSoon(true);
+          setLoading(false);
           return;
         }
         setTest(testData);
@@ -117,7 +121,8 @@ function MockTestAttemptInner() {
 
         if (startErr || !startData?.attempt_id) {
           console.error('start_test_attempt error:', startErr);
-          setFetchError(startErr?.message || 'Failed to initialize authenticated test attempt.');
+          setIsComingSoon(true);
+          setLoading(false);
           return;
         }
 
@@ -132,7 +137,8 @@ function MockTestAttemptInner() {
 
         if (qErr || !qData?.questions || qData.questions.length === 0) {
           console.error('get_attempt_questions error:', qErr);
-          setFetchError(qErr?.message || 'Unable to load sanitized exam questions.');
+          setIsComingSoon(true);
+          setLoading(false);
           return;
         }
 
@@ -471,7 +477,22 @@ function MockTestAttemptInner() {
     );
   }
 
-  // 2. Fetch Error Screen
+  // 2. Coming Soon Screen for Unfinished Content
+  if (isComingSoon) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+        <div className="max-w-3xl w-full">
+          <SectionComingSoon
+            title={test?.title || 'Online CBT Mock Test'}
+            subtitle="High-quality exam content is being prepared. Stay tuned."
+            description="This examination paper is currently undergoing sectional question bank curation and timing verification."
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Fetch Error Screen
   if (fetchError) {
     const isOnboardingError = fetchError.toLowerCase().includes('onboarding incomplete');
     return (

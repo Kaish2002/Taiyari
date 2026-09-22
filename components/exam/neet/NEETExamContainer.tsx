@@ -13,6 +13,7 @@ import { NEETPYQSection } from './NEETPYQSection';
 import { NEETCutoffTrends } from './NEETCutoffTrends';
 import { NEETFAQs } from './NEETFAQs';
 import { NEETCTA } from './NEETCTA';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 export const NEETExamContainer: React.FC = () => {
   const [pyqs, setPyqs] = useState<Question[]>([]);
@@ -65,7 +66,15 @@ export const NEETExamContainer: React.FC = () => {
         <NEETSubjectPreparation />
 
         {/* 5. Quick Practice / Daily Drills (Question of the Day) */}
-        <NEETQuickPractice />
+        <section id="quick-practice-section" className="scroll-mt-20">
+          <SectionComingSoon
+            isEmbedded={true}
+            title="NEET Daily Drill & Question of the Day"
+            subtitle="NCERT-standard daily practice drills and speed challenges are currently being prepared by our medical faculty."
+            backUrl="/exams/neet"
+            backText="Back to NEET Hub"
+          />
+        </section>
 
         {/* 6. NEET UG 2026 Official Information (Eligibility, 180-Q Pattern, Dates) */}
         <NEETOfficialInfo />

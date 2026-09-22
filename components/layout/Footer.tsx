@@ -49,7 +49,7 @@ export const Footer: React.FC = () => {
           <div className="space-y-2.5">
             <Link href="/" className="flex items-center space-x-2">
               <div className="w-7 h-7 rounded-full overflow-hidden border border-slate-700 bg-white flex items-center justify-center shrink-0">
-                <img src="/logo.png" alt="TaiyariBook Logo" className="w-full h-full object-cover" />
+                <img src="/logo.png" alt="TaiyariBook Logo" width={28} height={28} className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col">
                 <span className="text-base font-black tracking-tight text-white flex items-center gap-1 leading-none">
@@ -94,8 +94,18 @@ export const Footer: React.FC = () => {
                 <li><Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">UPSC CSE</Link></li>
                 <li><Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">NEET UG</Link></li>
                 <li><Link href="/exams/cuet" className="hover:text-white transition-colors block py-0.5">CUET UG</Link></li>
-                <li><Link href="/mock-tests" className="hover:text-white transition-colors block py-0.5">Mock Tests</Link></li>
-                <li><Link href="/pyqs" className="hover:text-white transition-colors block py-0.5">Previous Papers</Link></li>
+                <li>
+                  <Link href="/mock-tests" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                    <span>Mock Tests</span>
+                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                    <span>Previous Papers</span>
+                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -103,9 +113,24 @@ export const Footer: React.FC = () => {
             <div className="space-y-2">
               <h4 className="text-[10px] font-black text-white uppercase tracking-wider">TOOLS & SUPPORT</h4>
               <ul className="space-y-1 text-[11px] text-slate-400 font-medium">
-                <li><Link href="/live-forms" className="hover:text-white transition-colors block py-0.5">Live Govt Forms</Link></li>
-                <li><Link href="/current-affairs" className="hover:text-white transition-colors block py-0.5">Current Affairs</Link></li>
-                <li><Link href="/study-material" className="hover:text-white transition-colors block py-0.5">Study Material</Link></li>
+                <li>
+                  <Link href="/live-forms" className="text-white hover:text-rose-300 font-semibold transition-colors flex items-center justify-between py-0.5">
+                    <span>Live Govt Forms</span>
+                    <span className="text-[8px] bg-rose-950 text-rose-300 border border-rose-800 px-1 py-0.2 rounded font-black uppercase">LIVE</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/current-affairs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                    <span>Current Affairs</span>
+                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/study-material" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                    <span>Study Material</span>
+                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
+                  </Link>
+                </li>
                 <li><Link href="/dashboard" className="hover:text-white transition-colors block py-0.5">My Dashboard</Link></li>
                 <li><Link href="/bookmarks" className="hover:text-white transition-colors block py-0.5">Saved Questions</Link></li>
                 <li><Link href="/support" className="hover:text-white transition-colors block py-0.5">Help & Support</Link></li>
@@ -123,7 +148,7 @@ export const Footer: React.FC = () => {
           <div className="space-y-4 lg:pr-4">
             <Link href="/" className="flex items-center space-x-2.5 group">
               <div className="w-9 h-9 rounded-full overflow-hidden shadow-sm border border-slate-700 bg-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                <img src="/logo.png" alt="TaiyariBook Logo" className="w-full h-full object-cover" />
+                <img src="/logo.png" alt="TaiyariBook Logo" width={36} height={36} className="w-full h-full object-cover" />
               </div>
               <div className="flex flex-col">
                 <span className="text-lg font-black tracking-tight text-white flex items-center gap-1 leading-none">
@@ -204,38 +229,45 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-black text-white uppercase tracking-wider">PRACTICE & RESOURCES</h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
               <li>
-                <Link href="/mock-tests" className="hover:text-white transition-colors block py-0.5">
-                  Mock Tests
+                <Link href="/mock-tests" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Mock Tests</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/pyqs" className="hover:text-white transition-colors block py-0.5">
-                  Previous Year Questions
+                <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Previous Year Questions</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/pyqs/practice" className="hover:text-white transition-colors block py-0.5">
-                  Topic Tests
+                <Link href="/pyqs/practice" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Topic Tests</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/current-affairs/quiz" className="hover:text-white transition-colors block py-0.5">
-                  Daily Quiz
+                <Link href="/current-affairs/quiz" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Daily Quiz</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/current-affairs" className="hover:text-white transition-colors block py-0.5">
-                  Current Affairs
+                <Link href="/current-affairs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Current Affairs</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/study-material" className="hover:text-white transition-colors block py-0.5">
-                  Study Material
+                <Link href="/study-material" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Study Material</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
-                <Link href="/study-material" className="hover:text-white transition-colors block py-0.5">
-                  Static GK & Revision Notes
+                <Link href="/revision" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Static GK & Revision Notes</span>
+                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
             </ul>
@@ -246,8 +278,9 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-black text-white uppercase tracking-wider">LIVE & SUPPORT</h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
               <li>
-                <Link href="/live-forms" className="hover:text-white transition-colors block py-0.5">
-                  Live Government Forms
+                <Link href="/live-forms" className="text-white hover:text-rose-300 font-semibold transition-colors flex items-center justify-between py-0.5">
+                  <span>Live Government Forms</span>
+                  <span className="text-[9px] text-rose-300 font-bold bg-rose-950 border border-rose-800 px-1.5 py-0.2 rounded animate-pulse">LIVE</span>
                 </Link>
               </li>
               <li>

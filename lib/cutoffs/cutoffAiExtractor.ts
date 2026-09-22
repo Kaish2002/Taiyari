@@ -27,46 +27,55 @@ export interface CutoffExtractionContext {
   year?: number;
 }
 
-const CUTOFF_EXTRACTION_SYSTEM_PROMPT = `
-You are extracting structured data from an official examination cutoff table.
+export const CUTOFF_EXTRACTION_SYSTEM_PROMPT = `
+You are an expert OCR vision intelligence system specialized in extracting structured data from official examination cutoff marks tables and gazettes.
 
-Read ONLY values visibly present in the supplied image.
+Read ONLY authentic numbers and labels visibly present in the supplied image or PDF document.
 
-Identify table headers and map every row to:
-year
-zone
-discipline
-category
-cutoffValue
+RULES:
+1. STRICT JSON ONLY: Return pure JSON without conversational prose or markdown formatting outside of JSON.
+2. MULTI-YEAR EXTRACTION: If the table contains multiple years (e.g. 2025, 2024, 2023, 2022, 2021), extract all years. Do not drop previous years.
+3. DYNAMIC CATEGORIES: Do NOT restrict to UR, OBC, EWS, SC, ST only. Official tables frequently include ESM, OH, HH, VH, PwBD, PwBD Others, and other official reservation categories. Preserve exact official category names. Never discard a category.
+4. EXACT PRECISION: Preserve exact decimal numbers as given (e.g. 144.25858). Never round numbers to fewer decimal places.
+5. NO FABRICATION: Never invent or guess missing numbers. If a cell is blank or marked with a dash (—), omit that category or score for that year.
+6. MULTIPLE POST GROUPS / TABLES: If the source contains multiple separate cutoff tables for different post groups or disciplines (e.g. LDC/JSA vs DEO), detect each table and output them in the "datasets" array. Do not mix different post groups into one dataset.
 
-Return ONLY valid structured JSON.
-
-Rules:
-- Never infer or fabricate a cutoff value.
-- Preserve category names such as UR, OBC, EWS, SC, ST exactly where possible.
-- Convert numeric cutoff values to numbers.
-- Ignore page numbers, footnotes, advertisements, headers and unrelated text.
-- If the same table contains multiple zones/forces/disciplines, preserve each row separately.
-- Do not merge rows.
-- Do not drop rows merely because they have similar values.
-- If a value is unreadable, mark the row as uncertain rather than guessing.
-- Validate that every returned cutoffValue is numeric.
-
-EXPECTED RESPONSE FORMAT:
+EXPECTED JSON SCHEMA:
 {
-  "raw_title": "string or null",
-  "detected_year": 2024,
-  "detected_stage": "string or null",
+  "datasetTitle": "SSC CHSL Tier-I Cutoff Marks – LDC/JSA/Clerk-Cum-Typist",
+  "stage": "Tier-I",
+  "maxMarks": 200,
+  "scoreType": "Normalized Marks",
   "entries": [
     {
-      "year": 2024,
-      "zone": "Delhi Police",
-      "discipline": "Sub-Inspector (Executive)",
-      "category": "UR",
-      "cutoffValue": 76.34
+      "year": 2025,
+      "discipline": "LDC/JSA/Clerk-Cum-Typist",
+      "zone": "All India",
+      "categoryScores": {
+        "UR": 144.25858,
+        "OBC": 143.83055,
+        "EWS": 141.42492,
+        "SC": 125.40250,
+        "ST": 115.25399,
+        "ESM": 98.50,
+        "OH": 110.20
+      }
     }
   ],
   "warnings": []
+}
+
+If multiple tables are detected, use this wrapper format:
+{
+  "datasets": [
+    {
+      "datasetTitle": "Dataset 1 Name",
+      "stage": "Tier-I",
+      "maxMarks": 200,
+      "scoreType": "Normalized Marks",
+      "entries": [ ... ]
+    }
+  ]
 }
 `;
 
@@ -242,8 +251,51 @@ export async function extractCutoffsFromImage(params: {
   }
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
- * Call Google Gemini Vision REST API
+ * Resilient retry wrapper for Gemini Vision API calls.
+ * Retries on HTTP 503 (high demand) and HTTP 429 (rate limit) with backoff.
+ */
+export async function callGeminiVisionWithRetry<T>(
+  apiCall: () => Promise<T>,
+  maxAttempts = 3,
+  initialDelayMs = 2000
+): Promise<T> {
+  const delays = [initialDelayMs, initialDelayMs * 2.5];
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await apiCall();
+    } catch (err: any) {
+      const status = err?.status || err?.response?.status;
+      const isTransient =
+        status === 503 ||
+        status === 429 ||
+        status === 502 ||
+        status === 504 ||
+        (err?.message && (err.message.includes('503') || err.message.includes('429')));
+
+      if (isTransient && attempt < maxAttempts) {
+        const delay = delays[attempt - 1] || initialDelayMs;
+        await sleep(delay);
+        continue;
+      }
+      if (attempt === maxAttempts && isTransient) {
+        throw new Error(
+          `AI extraction service is temporarily unavailable after ${maxAttempts} attempts due to high traffic (503/429). Please try again in a few moments.`
+        );
+      }
+      throw err;
+    }
+  }
+  throw new Error('AI extraction failed');
+}
+
+/**
+ * Call Google Gemini Vision / Multimodal REST API
+ * Supports images (JPG, PNG, WEBP) and PDF documents natively.
+ * Includes resilient retry handling for HTTP 503 (high demand) and 429 (rate limits):
+ * Attempt 1 -> wait 2s -> Attempt 2 -> wait 5s -> Attempt 3.
  */
 async function callGeminiVision(
   apiKey: string,
@@ -251,17 +303,17 @@ async function callGeminiVision(
   mimeType: string,
   context?: CutoffExtractionContext
 ): Promise<CutoffExtractionResponse> {
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
-  const candidateModels = [primaryModel, 'gemini-3.6-flash', 'gemini-2.5-flash'];
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const candidateModels = [primaryModel, 'gemini-2.5-flash', 'gemini-1.5-flash'];
   // Deduplicate
   const modelsToTry = Array.from(new Set(candidateModels));
 
   const promptUser = `
-Examine this official examination cutoff table image carefully.
+Examine this official examination cutoff table or gazette document carefully.
 Context Hint:
 - Organization/Exam: ${context?.org || context?.title || 'Competitive Exam'}
-- Expected Year: ${context?.year || 'Visibly read from image'}
-- Stage: ${context?.stage || 'Visibly read from image'}
+- Expected Year: ${context?.year || 'Visibly read from document'}
+- Stage: ${context?.stage || 'Visibly read from document'}
 
 Extract all valid cutoff scores according to the rules. Return JSON ONLY matching schema.
 `;
@@ -287,65 +339,110 @@ Extract all valid cutoff scores according to the rules. Return JSON ONLY matchin
   };
 
   let lastErrorDetails = '';
+  let lastHttpStatus = 0;
+  const retryDelays = [2000, 5000]; // 2s after attempt 1, 5s after attempt 2
 
   for (const model of modelsToTry) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    try {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[CUTOFF_EXTRACTION_DEV] Invoking Gemini Vision model:', model);
-      }
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        lastErrorDetails = `Gemini API (${model}) status ${res.status}: ${errText.substring(0, 200)}`;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
         if (process.env.NODE_ENV === 'development') {
-          console.warn('[CUTOFF_EXTRACTION_DEV] Gemini model error:', model, res.status, errText.substring(0, 200));
+          console.log(`[CUTOFF_EXTRACTION_DEV] Invoking Gemini Vision model: ${model} (attempt ${attempt}/3)`);
         }
-        // If 404 model not found, try next candidate model
-        if (res.status === 404) {
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+        });
+
+        lastHttpStatus = res.status;
+
+        if (!res.ok) {
+          const errText = await res.text();
+          lastErrorDetails = `Gemini API (${model}) status ${res.status}: ${errText.substring(0, 200)}`;
+
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(`[CUTOFF_EXTRACTION_DEV] Gemini model error (${model}, attempt ${attempt}):`, res.status, errText.substring(0, 200));
+          }
+
+          // If model doesn't exist (404), break immediately to try next candidate model
+          if (res.status === 404) {
+            break;
+          }
+
+          // If 503 (high demand) or 429 (rate limit) or 502/504, retry with backoff
+          if (res.status === 503 || res.status === 429 || res.status === 502 || res.status === 504) {
+            if (attempt < 3) {
+              const backoff = retryDelays[attempt - 1] || 2000;
+              if (process.env.NODE_ENV === 'development') {
+                console.log(`[CUTOFF_EXTRACTION_DEV] Transient status ${res.status}. Waiting ${backoff}ms before attempt ${attempt + 1}...`);
+              }
+              await sleep(backoff);
+              continue;
+            } else {
+              // Exhausted all 3 attempts on this model with 503/429
+              break;
+            }
+          }
+
+          // Other non-retryable error
+          return {
+            success: false,
+            error: 'AI_EXTRACTION_FAILED',
+            details: lastErrorDetails,
+            message: 'Gemini vision service could not process the table image.',
+            entries: [],
+            records: [],
+            warnings: [lastErrorDetails],
+            confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+          };
+        }
+
+        const resJson = await res.json();
+        const candidateText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!candidateText) {
+          return {
+            success: false,
+            error: 'EMPTY_EXTRACTION',
+            details: 'Gemini model returned an empty text response.',
+            message: 'Gemini model returned an empty response.',
+            entries: [],
+            records: [],
+            warnings: ['Empty candidate text in Gemini response.'],
+            confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+          };
+        }
+
+        if (process.env.NODE_ENV === 'development') {
+          console.log('[CUTOFF_EXTRACTION_DEV] Raw candidate text length:', candidateText.length);
+        }
+
+        return parseAiJsonResponse(candidateText, 'gemini', context?.year);
+      } catch (err: any) {
+        lastErrorDetails = err.message || 'Network error calling Gemini API';
+        if (attempt < 3) {
+          const backoff = retryDelays[attempt - 1] || 2000;
+          await sleep(backoff);
           continue;
         }
-        return {
-          success: false,
-          error: 'AI_EXTRACTION_FAILED',
-          details: lastErrorDetails,
-          message: 'Gemini vision service could not process the table image.',
-          entries: [],
-          records: [],
-          warnings: [lastErrorDetails],
-          confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
-        };
       }
-
-      const resJson = await res.json();
-      const candidateText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!candidateText) {
-        return {
-          success: false,
-          error: 'EMPTY_EXTRACTION',
-          details: 'Gemini model returned an empty text response.',
-          message: 'Gemini model returned an empty response.',
-          entries: [],
-          records: [],
-          warnings: ['Empty candidate text in Gemini response.'],
-          confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
-        };
-      }
-
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[CUTOFF_EXTRACTION_DEV] Raw candidate text length:', candidateText.length);
-      }
-
-      return parseAiJsonResponse(candidateText, 'gemini', context?.year);
-    } catch (err: any) {
-      lastErrorDetails = err.message || 'Network error calling Gemini API';
     }
+  }
+
+  // If failed due to 503 or 429 after retries, return dedicated user-facing message
+  if (lastHttpStatus === 503 || lastHttpStatus === 429) {
+    return {
+      success: false,
+      error: 'AI_SERVICE_UNAVAILABLE',
+      details: lastErrorDetails || 'The AI model is currently experiencing high demand.',
+      message: 'AI extraction service is temporarily unavailable. Please try again or use manual entry.',
+      entries: [],
+      records: [],
+      warnings: ['AI model temporarily experiencing high demand (503/429).'],
+      confidence_summary: { total_records: 0, high_confidence: 0, needs_review_count: 0 },
+    };
   }
 
   return {

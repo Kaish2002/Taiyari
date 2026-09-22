@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TopicPracticeClient } from '@/components/pyq/TopicPracticeClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -24,10 +24,33 @@ export default function TopicPracticePage() {
     { name: 'Topic-wise Practice', url: '/pyqs/practice' },
   ]);
 
+  const plannedFeatures = [
+    {
+      icon: 'award',
+      title: 'Chapter & Topic Mastery Drills',
+      description: 'Micro-drills targeting specific high-yield subjects and syllabus chapters.',
+    },
+    {
+      icon: 'book',
+      title: 'Difficulty-Adaptive Practice',
+      description: 'Progress from foundational concepts to advanced multi-step application questions.',
+    },
+    {
+      icon: 'sparkles',
+      title: 'Instant Explanations & Shortcuts',
+      description: 'Step-by-step methods, formula references, and mnemonic aids for every question.',
+    },
+  ];
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <TopicPracticeClient />
+      <SectionComingSoon
+        title="Topic-wise Practice Drills & Question Bank"
+        subtitle="High-quality exam content is being prepared. Stay tuned."
+        description="Comprehensive chapter-wise question banks and adaptive practice engines are currently undergoing content verification."
+        plannedFeatures={plannedFeatures}
+      />
     </>
   );
 }

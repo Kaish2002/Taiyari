@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Question, Subject, Topic } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface PYQSectionProps {
   examSlug: string;
@@ -113,6 +114,20 @@ export const PYQSection: React.FC<PYQSectionProps> = ({
     ...(selectedYear !== 'all' && { year: selectedYear }),
     ...(selectedTopic !== 'all' && { topic: selectedTopic }),
   }).toString()}`;
+
+  if (!loading && (!questions || questions.length === 0)) {
+    return (
+      <section id="pyq-experience" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <SectionComingSoon
+          isEmbedded={true}
+          title={`${isNeet ? 'NEET' : examName} Previous Year Questions`}
+          subtitle={`Verified shift question papers with step-by-step explanations for ${examName} are currently being cataloged and uploaded.`}
+          backUrl={`/exams/${examSlug}`}
+          backText={`Back to ${examName} Hub`}
+        />
+      </section>
+    );
+  }
 
   return (
     <section id="pyq-experience" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">

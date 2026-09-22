@@ -190,7 +190,7 @@ test('6. Standard categories (UR, OBC, EWS, SC, ST) mapped and aliases normalize
   assert.equal(res.entries[4].category, 'ST');
 });
 
-test('7. Decimal cutoff values parsed accurately with two-decimal precision', () => {
+test('7. Decimal cutoff values parsed accurately preserving full precision', () => {
   const decimalJson = JSON.stringify({
     entries: [
       { year: 2024, zone: 'Zone A', discipline: 'Post 1', category: 'UR', cutoffValue: 76.3456 },
@@ -201,7 +201,7 @@ test('7. Decimal cutoff values parsed accurately with two-decimal precision', ()
 
   const res = parseAiJsonResponse(decimalJson, 'mock');
   assert.equal(res.success, true);
-  assert.equal(res.entries[0].cutoffValue, 76.35);
+  assert.equal(res.entries[0].cutoffValue, 76.3456);
   assert.equal(res.entries[1].cutoffValue, 71.5);
   assert.equal(res.entries[2].cutoffValue, 62.80);
 });

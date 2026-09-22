@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 2b. MIME Type Validation
-    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
     if (mimeType) {
       const cleanMime = String(mimeType).toLowerCase().trim();
       if (!allowedMimes.includes(cleanMime)) {
@@ -63,8 +63,8 @@ export async function POST(req: NextRequest) {
             success: false,
             entries: [],
             error: 'INVALID_IMAGE',
-            details: `Unsupported image MIME type "${mimeType}". Allowed formats: JPG, JPEG, PNG, WEBP.`,
-            message: `Unsupported image format "${mimeType}". Allowed formats: JPG, JPEG, PNG, WEBP.`,
+            details: `Unsupported MIME type "${mimeType}". Allowed formats: JPG, JPEG, PNG, WEBP, PDF.`,
+            message: `Unsupported format "${mimeType}". Allowed formats: JPG, JPEG, PNG, WEBP, PDF.`,
           },
           { status: 400, headers: { 'Content-Type': 'application/json' } }
         );
@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
             success: false,
             entries: [],
             error: 'INVALID_IMAGE',
-            details: 'Base64 image payload exceeds maximum allowed size limit of 15 MB.',
-            message: 'Image payload exceeds maximum allowed size of 15 MB.',
+            details: 'Base64 image/PDF payload exceeds maximum allowed size limit of 15 MB.',
+            message: 'File payload exceeds maximum allowed size of 15 MB.',
           },
           { status: 400, headers: { 'Content-Type': 'application/json' } }
         );
@@ -98,8 +98,8 @@ export async function POST(req: NextRequest) {
               success: false,
               entries: [],
               error: 'INVALID_IMAGE',
-              details: 'Image base64 data decoded to 0 bytes.',
-              message: 'Uploaded image file appears empty or corrupted.',
+              details: 'File base64 data decoded to 0 bytes.',
+              message: 'Uploaded file appears empty or corrupted.',
             },
             { status: 400, headers: { 'Content-Type': 'application/json' } }
           );
@@ -108,15 +108,16 @@ export async function POST(req: NextRequest) {
         const isPng = decodedBuffer.length >= 8 && decodedBuffer[0] === 0x89 && decodedBuffer[1] === 0x50 && decodedBuffer[2] === 0x4e && decodedBuffer[3] === 0x47;
         const isJpg = decodedBuffer.length >= 3 && decodedBuffer[0] === 0xff && decodedBuffer[1] === 0xd8 && decodedBuffer[2] === 0xff;
         const isWebp = decodedBuffer.length >= 12 && decodedBuffer.toString('ascii', 0, 4) === 'RIFF' && decodedBuffer.toString('ascii', 8, 12) === 'WEBP';
+        const isPdf = decodedBuffer.length >= 4 && decodedBuffer[0] === 0x25 && decodedBuffer[1] === 0x50 && decodedBuffer[2] === 0x44 && decodedBuffer[3] === 0x46;
 
-        if (!isPng && !isJpg && !isWebp) {
+        if (!isPng && !isJpg && !isWebp && !isPdf) {
           return NextResponse.json(
             {
               success: false,
               entries: [],
               error: 'INVALID_IMAGE',
-              details: 'Decoded binary bytes do not match valid PNG, JPEG, or WEBP image header signatures.',
-              message: 'Invalid image format: file contents do not match PNG, JPG, or WEBP format.',
+              details: 'Decoded binary bytes do not match valid PNG, JPEG, WEBP, or PDF header signatures.',
+              message: 'Invalid file format: contents do not match PNG, JPG, WEBP, or PDF format.',
             },
             { status: 400, headers: { 'Content-Type': 'application/json' } }
           );
@@ -271,6 +272,11 @@ export async function POST(req: NextRequest) {
         confidence_summary: extractionResult.confidence_summary,
         detected_year: extractionResult.detected_year,
         detected_stage: extractionResult.detected_stage,
+        dataset_title: extractionResult.dataset_title || extractionResult.raw_title,
+        detected_max_marks: extractionResult.detected_max_marks,
+        detected_score_type: extractionResult.detected_score_type,
+        detected_categories: extractionResult.detected_categories || [],
+        datasets: extractionResult.datasets || [],
         raw_title: extractionResult.raw_title,
       },
       { status: 200, headers: { 'Content-Type': 'application/json' } }

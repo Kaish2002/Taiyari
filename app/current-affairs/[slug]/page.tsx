@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { CurrentAffairsDetailClient } from '@/components/current-affairs/CurrentAffairsDetailClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
 
 interface Props {
@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!article) {
     return constructMetadata({
-      title: 'Article Not Found — TaiyariBook',
-      description: 'The requested current affairs article was not found on TaiyariBook.',
+      title: 'Current Affairs Article — TaiyariBook',
+      description: 'The requested current affairs article is currently being prepared.',
       canonicalPath: `/current-affairs/${slug}`,
       noIndex: true,
     });
@@ -58,33 +58,45 @@ export default async function CurrentAffairsDetailPage({ params }: Props) {
   const { slug } = await params;
   const article = await getArticle(slug);
 
-  if (!article) {
-    notFound();
+  // If article is not published or draft, render clean Coming Soon
+  if (!article || article.status !== 'published') {
+    const title = article?.title || `Current Affairs Article (${slug.replace(/-/g, ' ')})`;
+    const breadcrumbJsonLd = getBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Current Affairs', url: '/current-affairs' },
+    ]);
+
+    return (
+      <>
+        <JsonLdScript data={breadcrumbJsonLd} />
+        <SectionComingSoon
+          title={title}
+          subtitle="High-quality exam content is being prepared. Stay tuned."
+          description="This editorial article is currently undergoing fact-checking and static syllabus linkage compilation."
+        />
+      </>
+    );
   }
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
     { name: 'Current Affairs', url: '/current-affairs' },
-    { name: article?.title || 'Article Analysis', url: `/current-affairs/${slug}` },
+    { name: article.title, url: `/current-affairs/${slug}` },
   ]);
 
-  const articleJsonLd = article
-    ? getArticleJsonLd({
-        headline: article.title,
-        description: article.summary || article.content.slice(0, 160),
-        imageUrl: article.thumbnail_url,
-        datePublished: article.published_date || article.created_at,
-        dateModified: article.updated_at || article.published_date || article.created_at,
-        authorName: 'Taiyari Editorial Board',
-        publisherName: 'Taiyari',
-        url: `/current-affairs/${slug}`,
-      })
-    : null;
+  const articleJsonLd = getArticleJsonLd({
+    headline: article.title,
+    description: article.summary || article.importance || article.title,
+    datePublished: article.published_date || article.created_at,
+    dateModified: article.updated_at || article.created_at,
+    url: `/current-affairs/${slug}`,
+    imageUrl: article.thumbnail_url || undefined,
+  });
 
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      {articleJsonLd && <JsonLdScript data={articleJsonLd} />}
+      <JsonLdScript data={articleJsonLd} />
       <CurrentAffairsDetailClient slug={slug} initialItem={article} />
     </>
   );

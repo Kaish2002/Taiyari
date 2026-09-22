@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { StudyMaterialClient } from '@/components/study-material/StudyMaterialClient';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
@@ -22,10 +22,33 @@ export default function StudyMaterialPage() {
     { name: 'Study Material', url: '/study-material' },
   ]);
 
+  const plannedFeatures = [
+    {
+      icon: 'book',
+      title: 'High-Yield Formula Handbooks',
+      description: 'Comprehensive mathematical formulas, algebra shortcuts, and mensuration cheat sheets.',
+    },
+    {
+      icon: 'zap',
+      title: 'Static GK & Polity Revision Capsules',
+      description: 'Constitutional articles, historical timelines, and geographic tables summarized for quick memory recall.',
+    },
+    {
+      icon: 'download',
+      title: 'Verified Official PDF Downloads',
+      description: 'High-resolution, verified study documents stored securely in our official content repository.',
+    },
+  ];
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <StudyMaterialClient />
+      <SectionComingSoon
+        title="Comprehensive Study Material & Revision Notes"
+        subtitle="High-quality exam content is being prepared. Stay tuned."
+        description="Our academic subject experts are compiling verified formula sheets, static GK capsules, and fast-track revision notes for upcoming 2026 examinations."
+        plannedFeatures={plannedFeatures}
+      />
     </>
   );
 }

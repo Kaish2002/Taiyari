@@ -19,6 +19,7 @@ import {
 import { Exam, Subject, Topic, Question } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface Props {
   exam: Exam;
@@ -113,11 +114,11 @@ export function ExamTopicClient({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Total Questions</span>
-              <span className="text-lg font-black text-slate-900">{questions.length} Qs</span>
+              <span className="text-lg font-black text-slate-900">{questions.length > 0 ? `${questions.length} Qs` : 'Coming Soon'}</span>
             </div>
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Official PYQs</span>
-              <span className="text-lg font-black text-brand-600">{pyqCount} Solved</span>
+              <span className="text-lg font-black text-brand-600">{pyqCount > 0 ? `${pyqCount} Solved` : 'In Review'}</span>
             </div>
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Target Exam</span>
@@ -176,27 +177,13 @@ export function ExamTopicClient({
         </div>
 
         {questions.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-3">
-            <HelpCircle className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-900">Questions being added for {topic.name}</h3>
-            <p className="text-xs text-slate-500">
-              Our academic team is currently verifying and adding question sets for this chapter.
-            </p>
-            <div className="flex justify-center gap-3 pt-2">
-              <Link
-                href={`/exams/${exam.slug}/${subject.slug}`}
-                className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold"
-              >
-                Back to {subject.name} Chapters
-              </Link>
-              <Link
-                href={`/exams/${exam.slug}`}
-                className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-bold"
-              >
-                {exam.name} Hub
-              </Link>
-            </div>
-          </div>
+          <SectionComingSoon
+            isEmbedded={true}
+            title={`${topic.name} Practice Drills`}
+            subtitle={`Targeted chapter practice questions and official PYQs for ${topic.name} are currently being cataloged and verified by our academic team.`}
+            backUrl={`/exams/${exam.slug}/${subject.slug}`}
+            backText={`Back to ${subject.name} Chapters`}
+          />
         ) : (
           <div className="space-y-5">
             {displayQuestions.map((q, idx) => {

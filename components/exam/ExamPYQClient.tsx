@@ -21,6 +21,7 @@ import {
 import { Exam, PYQPaper, Question, Subject } from '@/lib/types';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface Props {
   exam: Exam;
@@ -171,29 +172,13 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-10">
         
         {totalContentItems === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 space-y-4 max-w-md mx-auto shadow-2xs">
-            <FileText className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-base font-bold text-slate-900">
-              {currentYear ? `No questions uploaded for ${currentYear} yet` : 'No previous year questions uploaded yet'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              Our academic team is currently verifying official shift papers for {exam.name}.
-            </p>
-            <div className="flex flex-col gap-2 pt-2">
-              <Link
-                href={`/exams/${exam.slug}`}
-                className="px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold text-center"
-              >
-                Back to {exam.name} Hub
-              </Link>
-              <Link
-                href="/pyqs"
-                className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-bold text-center"
-              >
-                Explore All PYQs
-              </Link>
-            </div>
-          </div>
+          <SectionComingSoon
+            isEmbedded={true}
+            title={`${exam.name} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
+            subtitle={`Comprehensive solved previous year question papers and shift-wise drills for ${exam.name} are currently being cataloged and verified by our academic team.`}
+            backUrl={`/exams/${exam.slug}`}
+            backText={`Back to ${exam.name} Hub`}
+          />
         ) : (
           <div className="space-y-10">
             

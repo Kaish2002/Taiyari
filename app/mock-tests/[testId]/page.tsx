@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { MockTestOverviewClient } from '@/components/mock-tests/MockTestOverviewClient';
-import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
+import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ testId: string }>;
@@ -27,18 +27,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!test) {
     return constructMetadata({
-      title: 'Mock Test Not Found — TaiyariBook',
-      description: 'The requested mock test was not found on TaiyariBook.',
+      title: 'Mock Test — TaiyariBook',
+      description: 'The requested mock test is currently being prepared.',
       canonicalPath: `/mock-tests/${testId}`,
       noIndex: true,
     });
   }
 
   const canonicalPath = `/mock-tests/${test.slug || test.id}`;
-  const title = `${test.title} — Online CBT Mock Test (${test.duration_minutes} Mins, ${test.total_marks} Marks)`;
+  const title = `${test.title} — Online CBT Mock Test (${test.duration_minutes || 60} Mins)`;
   const description =
     test.description ||
-    `Attempt ${test.title} for ${test.exam?.name || 'competitive exams'}. Duration: ${test.duration_minutes} mins, Marks: ${test.total_marks}. Includes negative marking and instant scorecard.`;
+    `Attempt ${test.title} for ${test.exam?.name || 'competitive exams'}. Real examination pattern CBT simulation.`;
 
   return constructMetadata({
     title,
@@ -58,28 +58,36 @@ export default async function MockTestOverviewPage({ params }: Props) {
   const { testId } = await params;
   const test = await getMockTest(testId);
 
-  if (!test) {
-    notFound();
+  // If test is unpublished or draft, render clean Coming Soon
+  if (!test || test.status !== 'published') {
+    const title = test?.title || `Mock Test (${testId})`;
+    const breadcrumbJsonLd = getBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Practice', url: '/mock-tests' },
+      { name: 'Mock Tests Series', url: '/mock-tests' },
+    ]);
+
+    return (
+      <>
+        <JsonLdScript data={breadcrumbJsonLd} />
+        <SectionComingSoon
+          title={title}
+          subtitle="High-quality exam content is being prepared. Stay tuned."
+          description="This CBT mock test simulation is currently undergoing sectional question bank curation and timing verification."
+        />
+      </>
+    );
   }
 
-  const canonicalPath = `/mock-tests/${test.slug || test.id}`;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
-    { name: 'Mock Tests', url: '/mock-tests' },
-    { name: test.title, url: canonicalPath },
+    { name: 'Practice', url: '/mock-tests' },
+    { name: test.title, url: `/mock-tests/${test.slug || test.id}` },
   ]);
-
-  const quizJsonLd = getQuizJsonLd({
-    name: test.title,
-    description: test.description || `Online mock test with ${test.total_marks} marks and ${test.duration_minutes} minutes duration.`,
-    educationalLevel: test.exam?.name || 'Competitive Exams',
-    url: canonicalPath,
-  });
 
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      {quizJsonLd && <JsonLdScript data={quizJsonLd} />}
       <MockTestOverviewClient testId={testId} initialTest={test} />
     </>
   );

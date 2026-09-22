@@ -33,6 +33,7 @@ import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSele
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
 import { LastDateReminder } from '@/components/live-forms/LastDateReminder';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface PublicMarketingHomepageProps {
   displayPYQs: Question[];
@@ -369,53 +370,65 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </Link>
           </div>
 
-          {/* Mobile View (< 768px / Horizontal Swipeable Carousel) */}
-          <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
-            {displayPYQs.map((q) => (
-              <div key={q.id} className="w-[85vw] max-w-[320px] shrink-0 snap-start">
-                <MobilePYQCard question={q} />
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop / Tablet View (>= 768px) */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {displayPYQs.map((q) => (
-              <div
-                key={q.id}
-                className="clay-card p-5 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-300 transition-all flex flex-col justify-between space-y-3 shadow-2xs"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-md">
-                      {(q.exam?.name || exams.find((e) => e.id === q.exam_id)?.name || 'Competitive Exam')} • {q.subject?.name || 'PYQ'}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-400">
-                      {q.year ? `${q.year} ${q.shift || ''}` : 'Official PYQ'}
-                    </span>
+          {/* Mobile View (< 768px / Horizontal Swipeable Carousel) & Desktop */}
+          {displayPYQs.length === 0 ? (
+            <SectionComingSoon
+              isEmbedded={true}
+              title="Previous Year Questions"
+              subtitle="Authentic shift-wise question papers with official answer keys and verified solutions are currently being cataloged and verified by our academic team."
+              backUrl="/live-forms"
+              backText="Explore Live Recruitment Forms"
+            />
+          ) : (
+            <>
+              <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
+                {displayPYQs.map((q) => (
+                  <div key={q.id} className="w-[85vw] max-w-[320px] shrink-0 snap-start">
+                    <MobilePYQCard question={q} />
                   </div>
-
-                  <div className="text-xs font-bold text-slate-900 line-clamp-3">
-                    <MathRenderer text={q.question_text} />
-                  </div>
-
-                  {q.topic?.name && (
-                    <span className="text-[10px] text-slate-500 font-medium block">
-                      Topic: {q.topic.name}
-                    </span>
-                  )}
-                </div>
-
-                <Link
-                  href={`/pyqs/practice?qid=${q.id}`}
-                  className="w-full py-2 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1"
-                >
-                  <span>Solve Question</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Desktop / Tablet View (>= 768px) */}
+              <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {displayPYQs.map((q) => (
+                  <div
+                    key={q.id}
+                    className="clay-card p-5 rounded-2xl bg-white border border-slate-200/90 hover:border-blue-300 transition-all flex flex-col justify-between space-y-3 shadow-2xs"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded-md">
+                          {(q.exam?.name || exams.find((e) => e.id === q.exam_id)?.name || 'Competitive Exam')} • {q.subject?.name || 'PYQ'}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {q.year ? `${q.year} ${q.shift || ''}` : 'Official PYQ'}
+                        </span>
+                      </div>
+
+                      <div className="text-xs font-bold text-slate-900 line-clamp-3">
+                        <MathRenderer text={q.question_text} />
+                      </div>
+
+                      {q.topic?.name && (
+                        <span className="text-[10px] text-slate-500 font-medium block">
+                          Topic: {q.topic.name}
+                        </span>
+                      )}
+                    </div>
+
+                    <Link
+                      href={`/pyqs/practice?qid=${q.id}`}
+                      className="w-full py-2 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1"
+                    >
+                      <span>Solve Question</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -444,54 +457,66 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </Link>
           </div>
 
-          {/* Mobile View (< 768px / Horizontal Swipeable Carousel) */}
-          <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
-            {displayMocks.map((test) => (
-              <div key={test.id} className="w-[82vw] max-w-[290px] shrink-0 snap-start">
-                <MobileMockCard
-                  test={test}
-                  targetExamName="All-India Mock"
-                  isPersonalizedMode={false}
-                />
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop / Tablet View (>= 768px) */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayMocks.map((test) => (
-              <div
-                key={test.id}
-                className="clay-card p-6 rounded-2xl bg-white border border-slate-200 hover:border-amber-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">
-                      {test.exam?.name || 'All-India CBT Mock'}
-                    </span>
-                    <span className="text-xs font-bold text-slate-400">{test.duration_minutes} Mins</span>
+          {/* Mobile View (< 768px / Horizontal Swipeable Carousel) & Desktop */}
+          {displayMocks.length === 0 ? (
+            <SectionComingSoon
+              isEmbedded={true}
+              title="All-India Live Mock Tests"
+              subtitle="Full-length CBT mock tests matching official exam patterns and negative marking schemes are being prepared."
+              backUrl="/live-forms"
+              backText="Explore Live Recruitment Forms"
+            />
+          ) : (
+            <>
+              <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
+                {displayMocks.map((test) => (
+                  <div key={test.id} className="w-[82vw] max-w-[290px] shrink-0 snap-start">
+                    <MobileMockCard
+                      test={test}
+                      targetExamName="All-India Mock"
+                      isPersonalizedMode={false}
+                    />
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 line-clamp-2">{test.title}</h3>
-                  <p className="text-xs text-slate-500 line-clamp-2">
-                    {test.description || `Official CBT test series with ${test.total_marks || 200} marks and detailed analytics.`}
-                  </p>
-                </div>
-
-                <div className="pt-2 flex items-center justify-between border-t border-slate-100 text-xs text-slate-500">
-                  <span>🎯 {test.total_marks || 200} Total Marks</span>
-                  <span className="font-bold text-emerald-600">CBT Active</span>
-                </div>
-
-                <Link
-                  href={`/mock-tests/${test.id}`}
-                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1 shadow-2xs"
-                >
-                  <span>Take Mock Test</span>
-                  <Clock className="w-3.5 h-3.5" />
-                </Link>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Desktop / Tablet View (>= 768px) */}
+              <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {displayMocks.map((test) => (
+                  <div
+                    key={test.id}
+                    className="clay-card p-6 rounded-2xl bg-white border border-slate-200 hover:border-amber-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">
+                          {test.exam?.name || 'All-India CBT Mock'}
+                        </span>
+                        <span className="text-xs font-bold text-slate-400">{test.duration_minutes} Mins</span>
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900 line-clamp-2">{test.title}</h3>
+                      <p className="text-xs text-slate-500 line-clamp-2">
+                        {test.description || `Official CBT test series with ${test.total_marks || 200} marks and detailed analytics.`}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 flex items-center justify-between border-t border-slate-100 text-xs text-slate-500">
+                      <span>🎯 {test.total_marks || 200} Total Marks</span>
+                      <span className="font-bold text-emerald-600">CBT Active</span>
+                    </div>
+
+                    <Link
+                      href={`/mock-tests/${test.id}`}
+                      className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1 shadow-2xs"
+                    >
+                      <span>Take Mock Test</span>
+                      <Clock className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -652,47 +677,59 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </Link>
           </div>
 
-          {/* Mobile View (< 768px / Horizontal Carousel) */}
-          <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
-            {displayCurrentAffairs.slice(0, 4).map((ca) => (
-              <div key={ca.id} className="w-[82vw] max-w-[280px] shrink-0 snap-start">
-                <MobileCurrentAffairsCard item={ca} />
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop / Tablet View (>= 768px) */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayCurrentAffairs.slice(0, 3).map((ca) => (
-              <div
-                key={ca.id}
-                className="clay-card p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-sky-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded">
-                      {ca.category || 'National News'}
-                    </span>
-                    <span>{formatIndianDate(ca.published_date)}</span>
+          {/* Mobile View (< 768px / Horizontal Carousel) & Desktop */}
+          {displayCurrentAffairs.length === 0 ? (
+            <SectionComingSoon
+              isEmbedded={true}
+              title="Daily Current Affairs & Analysis"
+              subtitle="Curated national, international, economic, and government scheme updates are being prepared."
+              backUrl="/live-forms"
+              backText="Explore Live Recruitment Forms"
+            />
+          ) : (
+            <>
+              <div className="flex space-x-3 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-4 px-4 pb-2 md:hidden">
+                {displayCurrentAffairs.slice(0, 4).map((ca) => (
+                  <div key={ca.id} className="w-[82vw] max-w-[280px] shrink-0 snap-start">
+                    <MobileCurrentAffairsCard item={ca} />
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900 line-clamp-2">
-                    {ca.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-                    {ca.summary || ca.content}
-                  </p>
-                </div>
-
-                <Link
-                  href={`/current-affairs/${ca.slug}`}
-                  className="pt-2 text-xs text-sky-700 font-bold hover:underline inline-flex items-center space-x-1"
-                >
-                  <span>Read Full Analysis</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
+                ))}
               </div>
-            ))}
-          </div>
+
+              {/* Desktop / Tablet View (>= 768px) */}
+              <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {displayCurrentAffairs.slice(0, 3).map((ca) => (
+                  <div
+                    key={ca.id}
+                    className="clay-card p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-sky-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded">
+                          {ca.category || 'National News'}
+                        </span>
+                        <span>{formatIndianDate(ca.published_date)}</span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 line-clamp-2">
+                        {ca.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
+                        {ca.summary || ca.content}
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/current-affairs/${ca.slug}`}
+                      className="pt-2 text-xs text-sky-700 font-bold hover:underline inline-flex items-center space-x-1"
+                    >
+                      <span>Read Full Analysis</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

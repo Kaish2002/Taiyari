@@ -13,6 +13,7 @@ import {
   Layers
 } from 'lucide-react';
 import { StudyMaterial, Subject } from '@/lib/types';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
 interface StudyMaterialSectionProps {
   examSlug: string;
@@ -165,17 +166,11 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 bg-white rounded-3xl border border-slate-200 space-y-3 max-w-md mx-auto p-6">
-          <BookOpen className="w-12 h-12 text-slate-300 mx-auto" />
-          <h4 className="text-base font-bold text-slate-800">
-            No {isNeet ? 'NEET' : examName} study material published for this subject yet.
-          </h4>
-          <p className="text-xs text-slate-400">
-            {isNeet
-              ? 'Verified NCERT line-by-line summary capsules and formula sheets are being reviewed. Check back soon.'
-              : `Verified revision notes and concept sheets for ${examName} are being reviewed. Check back soon.`}
-          </p>
-        </div>
+        <SectionComingSoon
+          isEmbedded={true}
+          title={`${isNeet ? 'NEET' : examName} Study Material`}
+          subtitle={`Handcrafted revision notes, formula capsules, and concept summaries for ${examName} are currently being prepared.`}
+        />
       )}
 
     </section>

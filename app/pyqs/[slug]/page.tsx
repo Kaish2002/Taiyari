@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
+import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
 
@@ -73,8 +73,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!pyqPaper) {
     return constructMetadata({
-      title: 'PYQ Paper Not Found — TaiyariBook',
-      description: 'The requested solved previous year question paper was not found on TaiyariBook.',
+      title: 'Previous Year Paper — TaiyariBook',
+      description: 'The requested Previous Year Question (PYQ) paper is currently being digitized and verified.',
       canonicalPath: `/pyqs/${slug}`,
       noIndex: true,
     });
@@ -82,11 +82,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
   const examName = examObj?.name || 'Competitive Exam';
-  const formattedTier = (pyqPaper.tier || 'Tier 1').replace(/-/g, ' ').toUpperCase();
-  const formattedShift = (pyqPaper.shift || 'Shift 1').replace(/-/g, ' ');
-
-  const title = `${pyqPaper.title || `${examName} ${pyqPaper.year} Solved Paper`} with Official Solutions`;
-  const description = `Practice verified questions from ${examName} ${pyqPaper.year} ${formattedTier} (${formattedShift}) with official answer keys, step-by-step explanations, and bilingual Hindi translation on TaiyariBook.`;
+  const title = `${pyqPaper.title} with Official Solutions — TaiyariBook`;
+  const description = `Practice ${pyqPaper.title} with verified official answer key, step-by-step bilingual explanations, and download free PDF.`;
 
   return constructMetadata({
     title,
@@ -107,8 +104,28 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
   const { slug } = await params;
   const pyqPaper = await getPyqPaperBySlug(slug);
 
-  if (!pyqPaper) {
-    notFound();
+  // If paper not found, unpublished, or has 0 verified questions, show clean Coming Soon
+  const rawQuestions = (pyqPaper?.questions || []).filter((q: any) => q.status !== 'archived');
+  const isReady = pyqPaper && pyqPaper.status === 'published' && rawQuestions.length > 0;
+
+  if (!isReady) {
+    const paperTitle = pyqPaper?.title || `Previous Year Paper (${slug.replace(/-/g, ' ')})`;
+    const breadcrumbJsonLd = getBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Practice', url: '/pyqs' },
+      { name: 'Previous Year Question Papers', url: '/pyqs' },
+    ]);
+
+    return (
+      <>
+        <JsonLdScript data={breadcrumbJsonLd} />
+        <SectionComingSoon
+          title={paperTitle}
+          subtitle="High-quality exam content is being prepared. Stay tuned."
+          description="This examination paper is currently undergoing OCR extraction and academic verification against official answer keys."
+        />
+      </>
+    );
   }
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
@@ -117,8 +134,6 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
   const formattedTier = (pyqPaper.tier || 'Tier 1').replace(/-/g, ' ').toUpperCase();
   const formattedShift = (pyqPaper.shift || 'Shift 1').replace(/-/g, ' ');
 
-  // Filter out any archived questions
-  const rawQuestions = (pyqPaper.questions || []).filter((q: any) => q.status !== 'archived');
   rawQuestions.sort((a: any, b: any) => (a.question_number || 0) - (b.question_number || 0));
 
   const questions: ExtractedQuestionData[] = rawQuestions.map((q: any) => {

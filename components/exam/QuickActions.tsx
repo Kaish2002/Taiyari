@@ -276,45 +276,6 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
                   </div>
                 )}
               </div>
-            ) : isNeet ? (
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2 text-xs">
-                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                    Biology • Genetics
-                  </span>
-                  <span className="text-slate-400">•</span>
-                  <span className="text-slate-500 font-medium">NEET UG Official</span>
-                </div>
-
-                <p className="text-sm font-semibold text-slate-900 leading-relaxed">
-                  Which of the following codons functions both as the initiation codon for translation and codes for Methionine in eukaryotes?
-                </p>
-
-                <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                  <div className="p-2.5 rounded-xl border border-emerald-500 bg-emerald-50 font-bold text-emerald-900 flex items-center justify-between">
-                    <span>A. AUG</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                    <span>B. UAA</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                    <span>C. UGA</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700">
-                    <span>D. GUG</span>
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-slate-900 text-white text-xs space-y-1.5">
-                  <span className="font-bold text-amber-400 block text-[11px] uppercase tracking-wider">
-                    Verified Concept Derivation
-                  </span>
-                  <p className="text-slate-200 leading-relaxed text-[11px]">
-                    <strong>AUG</strong> is the universal initiator codon that codes for Methionine in eukaryotes. UAA, UAG, and UGA are non-sense stop codons.
-                  </p>
-                </div>
-              </div>
             ) : (
               <div className="space-y-4 py-2 text-center">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
