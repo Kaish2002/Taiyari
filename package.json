@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test lib/utils/__tests__/*.test.ts"
+    "test": "node --test 'lib/**/__tests__/*.test.ts'"
   },
   "dependencies": {
     "@sparticuz/chromium": "131.0.1",

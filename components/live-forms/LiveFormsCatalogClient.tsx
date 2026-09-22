@@ -41,8 +41,8 @@ import { calculateFormDeadline, isNewThisWeek, formatIndianDate } from '@/lib/ut
 import { 
   getLiveFormLifecycleStatus, 
   computeLiveFormsMetrics, 
-  getDontMissTheseForms,
-  isFormPublished 
+  isFormPublished,
+  formatVacanciesDisplay
 } from '@/lib/live-forms/liveFormsService';
 import { useAuth } from '@/lib/context/AuthContext';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
@@ -327,20 +327,6 @@ function formatFeeDisplay(fee: any, feeDetails?: string | null): string {
   return str;
 }
 
-function formatVacanciesDisplay(vacancies?: string | number | null): { text: string; isMega: boolean } {
-  if (!vacancies) return { text: 'Official Posts', isMega: false };
-  const str = String(vacancies).trim();
-  const num = parseInt(str.replace(/[^0-9]/g, ''), 10);
-  const isMega = !isNaN(num) && num >= 1000;
-  
-  if (typeof vacancies === 'number') {
-    return { text: `${vacancies.toLocaleString()} Posts`, isMega };
-  }
-  
-  const text = str.toLowerCase().includes('post') ? str : `${str} Posts`;
-  return { text, isMega };
-}
-
 function extractQualificationBadge(form: LiveForm): { label: string; short: string } {
   const text = `${form.qualification || ''} ${form.educational_qualification || ''} ${form.eligibility || ''}`.toLowerCase();
 
@@ -589,10 +575,6 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
 
   const kpiMetrics = useMemo(() => {
     return computeLiveFormsMetrics(forms);
-  }, [forms]);
-
-  const dontMissTheseForms = useMemo(() => {
-    return getDontMissTheseForms(forms, new Date(), 3);
   }, [forms]);
 
   const filteredAndSortedForms = useMemo(() => {
@@ -882,96 +864,6 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
 
       {/* 3. MAIN SECTION BODY */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-6 sm:space-y-8">
-        
-        {dontMissTheseForms.length > 0 && selectedStatus !== 'closed' && (
-          <section className="p-6 sm:p-7 rounded-3xl bg-slate-900 text-white shadow-xl space-y-4 border border-slate-800">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Flame className="w-5 h-5 text-amber-400 fill-amber-400" />
-                <h3 className="text-base sm:text-lg font-black tracking-tight text-white">
-                  Don&apos;t Miss These
-                </h3>
-              </div>
-              <span className="text-xs font-extrabold text-amber-400 uppercase tracking-wider bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
-                Closing Soonest
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {dontMissTheseForms.map((form) => {
-                const deadline = getLiveFormLifecycleStatus(form);
-                const catTheme = getCategoryTheme(form.category);
-                const CatIcon = catTheme.icon;
-                const { text: vacancyText } = formatVacanciesDisplay(form.vacancies);
-
-                return (
-                  <div
-                    key={`dont-miss-${form.id}`}
-                    className="group rounded-2xl bg-white/5 border border-white/10 hover:border-amber-400/50 hover:bg-white/[0.07] transition-all flex flex-col justify-between space-y-4 overflow-hidden relative"
-                  >
-                    <div className={`h-1 w-full bg-gradient-to-r ${catTheme.gradientBar}`} />
-                    
-                    <div className="p-4 sm:p-5 pt-3 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-white/10 text-white border border-white/15 flex items-center gap-1">
-                          <CatIcon className="w-3 h-3" />
-                          <span>{form.category}</span>
-                        </span>
-                        <span className="text-xs font-black text-rose-400 flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-full">
-                          <span className="relative flex h-1.5 w-1.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-                          </span>
-                          <span>{deadline.timeRemainingText}</span>
-                        </span>
-                      </div>
-
-                      <div>
-                        <h4 className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-2 leading-snug">
-                          <Link href={`/live-forms/${form.slug}`}>
-                            {form.title}
-                          </Link>
-                        </h4>
-                        
-                        <p className="text-xs text-slate-400 truncate pt-1">
-                          {form.organization}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs text-amber-300 font-bold bg-white/5 p-2 rounded-xl border border-white/10">
-                        <span className="truncate">{vacancyText}</span>
-                        <span className="text-[11px] text-slate-300 shrink-0 font-normal">Closes {formatIndianDate(form.application_last_date)}</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 p-4 sm:p-5 pt-0">
-                      <Link
-                        href={`/live-forms/${form.slug}`}
-                        className="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold text-center transition-colors"
-                      >
-                        View Details
-                      </Link>
-                      {(() => {
-                        const safeApply = getSafeUrl(form.official_application_url || form.apply_url);
-                        return safeApply ? (
-                          <a
-                            href={safeApply}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black text-center flex items-center justify-center space-x-1 transition-all shadow-sm"
-                          >
-                            <span>Apply</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : null;
-                      })()}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
 
         {/* Filter Toolbar */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-4">

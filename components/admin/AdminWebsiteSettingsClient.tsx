@@ -38,7 +38,8 @@ export function AdminWebsiteSettingsClient() {
 
   // Social Links
   const [youtubeUrl, setYoutubeUrl] = useState('https://www.youtube.com/@Taiyaribookofficial');
-  const [telegramUrl, setTelegramUrl] = useState('https://t.me/taiyaribook');
+  const [telegramUrl, setTelegramUrl] = useState('');
+  const [whatsappUrl, setWhatsappUrl] = useState('https://whatsapp.com/channel/0029VbDREGRFnSzH6VoobR1W');
   const [twitterUrl, setTwitterUrl] = useState('https://twitter.com/taiyaribook');
   const [instagramUrl, setInstagramUrl] = useState('https://instagram.com/taiyaribook');
 
@@ -78,6 +79,7 @@ export function AdminWebsiteSettingsClient() {
             const v = row.value || {};
             if (v.youtube) setYoutubeUrl(v.youtube);
             if (v.telegram) setTelegramUrl(v.telegram);
+            if (v.whatsapp) setWhatsappUrl(v.whatsapp);
             if (v.twitter) setTwitterUrl(v.twitter);
             if (v.instagram) setInstagramUrl(v.instagram);
           }
@@ -125,6 +127,7 @@ export function AdminWebsiteSettingsClient() {
         value: {
           youtube: youtubeUrl.trim(),
           telegram: telegramUrl.trim(),
+          whatsapp: whatsappUrl.trim(),
           twitter: twitterUrl.trim(),
           instagram: instagramUrl.trim(),
         },
@@ -372,6 +375,17 @@ export function AdminWebsiteSettingsClient() {
                     type="url"
                     value={telegramUrl}
                     onChange={(e) => setTelegramUrl(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-[11px]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 mb-1 font-bold">WhatsApp Channel URL</label>
+                  <input
+                    type="url"
+                    value={whatsappUrl}
+                    onChange={(e) => setWhatsappUrl(e.target.value)}
+                    placeholder="https://whatsapp.com/channel/..."
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono text-[11px]"
                   />
                 </div>

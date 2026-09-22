@@ -32,6 +32,7 @@ import { MobileCurrentAffairsCard } from '@/components/home/mobile/MobileCurrent
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
+import { LastDateReminder } from '@/components/live-forms/LastDateReminder';
 
 interface PublicMarketingHomepageProps {
   displayPYQs: Question[];
@@ -695,96 +696,18 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
         </div>
       </section>
 
-      {/* 7. SECTION 6: LIVE RECRUITMENT FORMS TRACKER */}
-      <section className="bg-rose-50/40 border-y border-rose-100/70 py-6 sm:py-0 sm:bg-transparent sm:border-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3.5 sm:space-y-6">
-          <div className="flex flex-row items-end justify-between gap-2">
-            <div>
-              <div className="flex items-center space-x-1.5 sm:space-x-2 text-rose-600 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-0.5 sm:mb-1">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                <span>LIVE OPPORTUNITIES</span>
-              </div>
-              <h2 className="text-lg sm:text-2xl lg:text-3xl font-black text-slate-900 leading-tight">
-                Live Recruitment Forms
-              </h2>
-              <p className="text-[11px] sm:text-sm text-slate-500 line-clamp-1 sm:line-clamp-none mt-0.5">
-                Active central and state recruitment application windows with direct portal links.
-              </p>
-            </div>
-            <Link
-              href="/live-forms"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-rose-600 hover:text-rose-700 shrink-0 pb-0.5"
-            >
-              <span>View All</span>
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {/* Mobile View (< 768px) */}
-          <div className="grid grid-cols-1 gap-3 md:hidden">
-            {displayLiveForms.slice(0, 3).map((form) => (
-              <MobileLiveFormCard key={form.id} form={form} />
-            ))}
-          </div>
-
-          {/* Desktop / Tablet View (>= 768px) */}
-          <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayLiveForms.slice(0, 3).map((form) => {
-              const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
-              return (
-                <div
-                  key={form.id}
-                  className="clay-card p-6 rounded-2xl bg-white border border-slate-200/90 hover:border-rose-300 transition-all flex flex-col justify-between space-y-4 shadow-2xs"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                        {form.organization}
-                      </span>
-                      <span className={`text-[11px] font-extrabold px-2.5 py-1 rounded-lg border ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}>
-                        {deadline.timeRemainingText}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-bold text-slate-900 line-clamp-2">
-                      {form.title}
-                    </h3>
-
-                    <div className="flex items-center gap-4 text-xs text-slate-500 font-medium">
-                      {form.vacancies && (
-                        <span>
-                          🎯 {typeof form.vacancies === 'number' ? form.vacancies.toLocaleString() : form.vacancies}
-                        </span>
-                      )}
-                      <span>📅 Last Date: {formatIndianDate(form.application_last_date)}</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 flex items-center gap-2">
-                    <Link
-                      href={`/live-forms/${form.slug}`}
-                      className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center transition-colors"
-                    >
-                      View Details
-                    </Link>
-                    {form.official_application_url && (
-                      <a
-                        href={form.official_application_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 transition-colors"
-                        title="Apply on Official Portal"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* 7. SECTION 6: COMPACT LAST DATE REMINDER & COMMUNITY CTAS */}
+      {displayLiveForms.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <LastDateReminder
+            initialForms={displayLiveForms}
+            limit={3}
+            variant="homepage"
+            title="Last Date Reminder"
+            subtitle="Approaching application deadlines for active exams"
+          />
+        </section>
+      )}
 
       {/* LIVE RESULT UPDATE (Positioned directly below Live Recruitment Forms) */}
       <LiveResultUpdate />

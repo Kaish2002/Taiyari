@@ -32,7 +32,13 @@ import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHel
 import { useAuth } from '@/lib/context/AuthContext';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 
-export function LiveFormDetailClient({ slug, initialForm }: { slug: string; initialForm?: LiveForm | null }) {
+export function LiveFormDetailClient({
+  slug,
+  initialForm,
+}: {
+  slug: string;
+  initialForm?: LiveForm | null;
+}) {
   const { profile } = useAuth();
 
   const [form, setForm] = useState<LiveForm | null>(initialForm || null);

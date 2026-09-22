@@ -68,7 +68,7 @@ export function HomeClient() {
           supabase.from('topics').select('*').order('display_order', { ascending: true }),
           supabase.from('exam_sections').select('id, exam_id, name, slug, stage_id, display_order, topics:exam_topics(id, name, slug, parent_topic_id, is_high_yield)').eq('is_active', true).order('display_order', { ascending: true }),
           supabase.from('current_affairs').select('*').order('published_date', { ascending: false }).limit(6),
-          supabase.from('live_forms').select('*').not('status', 'in', '("draft","archived")').order('featured', { ascending: false }).order('application_last_date', { ascending: true }).limit(6),
+          supabase.from('live_forms').select('*').not('status', 'in', '("draft","archived")').order('application_last_date', { ascending: true }),
         ]);
 
         if (catRes.data && catRes.data.length > 0) {
@@ -340,7 +340,14 @@ export function HomeClient() {
     });
   }, [isPersonalizedMode, primaryTargetExam, liveForms]);
 
-  const displayLiveForms = isPersonalizedMode ? targetLiveForms : liveForms.slice(0, 3);
+  const displayLiveForms = useMemo(() => {
+    if (isPersonalizedMode && targetLiveForms.length > 0) {
+      return targetLiveForms;
+    }
+    const todayStr = new Date().toISOString().split('T')[0];
+    const active = liveForms.filter((f) => !f.application_last_date || f.application_last_date >= todayStr);
+    return active.length > 0 ? active : liveForms;
+  }, [isPersonalizedMode, targetLiveForms, liveForms]);
 
   return (
     <div className="space-y-8 sm:space-y-12 lg:space-y-20 pb-20">

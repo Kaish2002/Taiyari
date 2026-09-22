@@ -7,7 +7,7 @@
  */
 
 import type { LiveForm } from '../types.ts';
-import { extractDateOnly, getIndianTodayDateString, isNewThisWeek } from '../utils/deadlineHelper.ts';
+import { extractDateOnly, getIndianTodayDateString, isNewThisWeek, formatIndianDate } from '../utils/deadlineHelper.ts';
 
 export type LiveFormLifecycleType =
   | 'UPCOMING'
@@ -296,6 +296,239 @@ export function computeLiveFormsMetrics(
     startingSoonCount,
     newThisWeekCount,
   };
+}
+
+/**
+ * Canonical Vacancies Display Formatter.
+ * Uniform across Catalog, Detail pages, and Last Date Reminder widgets.
+ */
+export function formatVacanciesDisplay(vacancies?: string | number | null): { text: string; isMega: boolean; count: number | null } {
+  if (vacancies === undefined || vacancies === null || vacancies === '') {
+    return { text: 'Official Posts', isMega: false, count: null };
+  }
+  const str = String(vacancies).trim();
+  if (!str) return { text: 'Official Posts', isMega: false, count: null };
+
+  const num = parseInt(str.replace(/[^0-9]/g, ''), 10);
+  const isMega = !isNaN(num) && num >= 1000;
+  const count = !isNaN(num) ? num : null;
+
+  if (typeof vacancies === 'number') {
+    return { text: `${vacancies.toLocaleString('en-IN')} Posts`, isMega, count };
+  }
+
+  // When count is valid, format cleanly as "X,XXX Posts" (e.g. "1,748 Posts")
+  // Eliminates messy parentheses and trailing noise like "(Tentative)" that causes UI overflow
+  if (count !== null) {
+    return { text: `${count.toLocaleString('en-IN')} Posts`, isMega, count };
+  }
+
+  const text = str.toLowerCase().includes('post') ? str : `${str} Posts`;
+  return { text, isMega, count };
+}
+
+export interface DeadlineStatusResult {
+  label: string;
+  shortLabel: string;
+  daysRemaining: number;
+  isUrgent: boolean;
+  isToday: boolean;
+  isOneDayLeft: boolean;
+  badgeStyle: {
+    bg: string;
+    text: string;
+    border: string;
+    dot: string;
+  };
+}
+
+export interface DeadlineDateComponents {
+  day: string;
+  month: string;
+  year: string;
+}
+
+export function parseDeadlineDateComponents(dateStr?: string | null): DeadlineDateComponents {
+  const formatted = formatIndianDate(dateStr);
+  const parts = formatted.split(' ');
+  return {
+    day: parts[0] || '--',
+    month: (parts[1] || 'LAST').toUpperCase(),
+    year: parts[2] || '',
+  };
+}
+
+/**
+ * Smart deadline urgency evaluator.
+ * Returns humanized countdown label ("Closing Today", "1 Day Left", "2 Days Left", "Last Date: 30 Sep").
+ * Operates strictly in Indian Standard Time (Asia/Kolkata).
+ */
+export function getDeadlineStatus(
+  applicationLastDate?: string | null,
+  applicationStartDate?: string | null,
+  referenceDate: Date = new Date()
+): DeadlineStatusResult | null {
+  if (!applicationLastDate) return null;
+  const dateOnly = extractDateOnly(applicationLastDate);
+  if (!dateOnly) return null;
+
+  const lifecycle = getLiveFormLifecycleStatus(
+    {
+      application_last_date: applicationLastDate,
+      application_start_date: applicationStartDate,
+    },
+    referenceDate
+  );
+
+  // If application is expired / closed, return null so callers safely exclude it
+  if (lifecycle.isClosed || lifecycle.daysRemaining < 0) {
+    return null;
+  }
+
+  const days = lifecycle.daysRemaining;
+
+  // 1. Closing Today (Urgent styling: Rose)
+  if (days === 0) {
+    return {
+      label: 'Closing Today',
+      shortLabel: 'Today',
+      daysRemaining: 0,
+      isUrgent: true,
+      isToday: true,
+      isOneDayLeft: false,
+      badgeStyle: {
+        bg: 'bg-rose-50',
+        text: 'text-rose-700',
+        border: 'border-rose-200/90',
+        dot: 'bg-rose-500 animate-pulse',
+      },
+    };
+  }
+
+  // 2. 1 Day Left (Urgent styling: Rose)
+  if (days === 1) {
+    return {
+      label: '1 Day Left',
+      shortLabel: '1 Day',
+      daysRemaining: 1,
+      isUrgent: true,
+      isToday: false,
+      isOneDayLeft: true,
+      badgeStyle: {
+        bg: 'bg-rose-50',
+        text: 'text-rose-700',
+        border: 'border-rose-200/90',
+        dot: 'bg-rose-500 animate-pulse',
+      },
+    };
+  }
+
+  // 3. 2-3 Days Left (Warning styling: Amber/Orange)
+  if (days <= 3) {
+    return {
+      label: `${days} Days Left`,
+      shortLabel: `${days}d`,
+      daysRemaining: days,
+      isUrgent: true,
+      isToday: false,
+      isOneDayLeft: false,
+      badgeStyle: {
+        bg: 'bg-amber-50',
+        text: 'text-amber-800',
+        border: 'border-amber-200/90',
+        dot: 'bg-amber-500',
+      },
+    };
+  }
+
+  // 4. 4+ Days (Neutral / Informational styling: Slate)
+  const formattedDate = formatIndianDate(dateOnly);
+  const shortDate = formattedDate.split(' ').slice(0, 2).join(' '); // e.g. "30 Sep"
+  return {
+    label: days <= 7 ? `${days} Days Left` : `Last Date: ${shortDate}`,
+    shortLabel: `${days}d left`,
+    daysRemaining: days,
+    isUrgent: false,
+    isToday: false,
+    isOneDayLeft: false,
+    badgeStyle: {
+      bg: 'bg-slate-100',
+      text: 'text-slate-700',
+      border: 'border-slate-200/90',
+      dot: 'bg-slate-400',
+    },
+  };
+}
+
+export interface ApproachingReminderItem {
+  form: LiveForm;
+  deadlineStatus: DeadlineStatusResult;
+  deadlineDateFormatted: string;
+  dateComponents: DeadlineDateComponents;
+  vacanciesFormatted: { text: string; isMega: boolean; count: number | null };
+}
+
+/**
+ * Extracts currently active Live Forms whose application deadline is approaching.
+ *
+ * Filter:
+ * - Published / active only (excludes draft/archived)
+ * - Application open (not upcoming in future, not expired in past)
+ * - Valid deadline date exists
+ * - Application last date >= today (IST)
+ *
+ * Sort:
+ * - Application deadline ASC (nearest deadline first)
+ *
+ * Limit:
+ * - Default 5 (configurable)
+ */
+export function getApproachingDeadlineForms(
+  forms: LiveForm[],
+  options?: {
+    limit?: number;
+    referenceDate?: Date;
+  }
+): ApproachingReminderItem[] {
+  const limit = options?.limit ?? 5;
+  const refDate = options?.referenceDate ?? new Date();
+
+  const items: ApproachingReminderItem[] = [];
+
+  for (const form of forms) {
+    // 1. Must be published
+    if (!isFormPublished(form.status)) continue;
+
+    // 2. Must have a valid last date
+    if (!form.application_last_date) continue;
+    const dateOnly = extractDateOnly(form.application_last_date);
+    if (!dateOnly) continue;
+
+    // 3. Must be currently open and not expired
+    const deadlineStatus = getDeadlineStatus(
+      form.application_last_date,
+      form.application_start_date,
+      refDate
+    );
+    if (!deadlineStatus) continue;
+
+    // 4. Double-check lifecycle status
+    const lifecycle = getLiveFormLifecycleStatus(form, refDate);
+    if (!lifecycle.isOpen || lifecycle.isClosed) continue;
+
+    items.push({
+      form,
+      deadlineStatus,
+      deadlineDateFormatted: formatIndianDate(dateOnly),
+      dateComponents: parseDeadlineDateComponents(dateOnly),
+      vacanciesFormatted: formatVacanciesDisplay(form.vacancies),
+    });
+  }
+
+  // Sort by nearest upcoming deadline first (daysRemaining ASC)
+  items.sort((a, b) => a.deadlineStatus.daysRemaining - b.deadlineStatus.daysRemaining);
+
+  return items.slice(0, limit);
 }
 
 /**

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, LiveForm, CurrentAffairsItem, UserDashboardSummary, Exam } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { LastDateReminder } from '@/components/live-forms/LastDateReminder';
 import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 import { sanitizeExamDisplayName, isUuid, resolveCanonicalTargetExam } from '@/lib/utils/personalization';
@@ -540,6 +541,19 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
             </div>
           </Link>
         </div>
+
+        {/* Dynamic Last Date Reminder Card on Mobile */}
+        {liveForms.length > 0 && (
+          <div className="pt-2">
+            <LastDateReminder
+              initialForms={liveForms}
+              limit={3}
+              variant="sidebar"
+              title="Last Date Reminder"
+              subtitle="Applications closing soon"
+            />
+          </div>
+        )}
       </section>
 
       {/* 5. LIVE RESULT UPDATE */}
