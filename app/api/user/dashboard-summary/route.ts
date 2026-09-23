@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { getClerkServerSupabase } from '@/lib/supabase/clerkServerClient';
 import { UserDashboardSummary } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { normalizeExamToken, resolveCanonicalTargetExam, resolveExamDisplayName } from '@/lib/utils/personalization';
@@ -7,22 +7,26 @@ import { normalizeExamToken, resolveCanonicalTargetExam, resolveExamDisplayName 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const supabase = await createClient();
+  const { userId: clerkUserId, supabase } = await getClerkServerSupabase();
 
-  // 1. Resolve Current Authenticated User via Session
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
+  if (!clerkUserId) {
     return NextResponse.json(
       { error: 'Unauthorized', authenticated: false },
       { status: 401 }
     );
   }
 
-  const userId = user.id;
+  // Resolve internal profile UUID using the verified SECURITY DEFINER helper function
+  const { data: profileId, error: profileError } = await supabase.rpc('current_user_profile_id');
+
+  if (profileError || !profileId) {
+    return NextResponse.json(
+      { error: 'Profile not found', authenticated: false },
+      { status: 401 }
+    );
+  }
+
+  const userId = profileId;
 
   try {
     // 2. Compute IST Date Boundaries
@@ -116,7 +120,7 @@ export async function GET() {
     // User Display Identity
     const displayName = profile?.name
       ? profile.name.trim().split(' ')[0]
-      : (user.user_metadata?.full_name ? user.user_metadata.full_name.trim().split(' ')[0] : 'Aspirant');
+      : 'Aspirant';
 
     // Target Exam Resolution via Canonical Resolver
     let targetExamName = 'Select an exam';
