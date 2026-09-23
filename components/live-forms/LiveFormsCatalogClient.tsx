@@ -547,11 +547,12 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
         .from('live_forms')
         .select('*')
         .not('status', 'in', '("draft","archived")')
+        .not('publication_status', 'eq', 'draft')
         .order('application_last_date', { ascending: true });
 
       if (error) throw error;
       if (data) {
-        const published = data.filter((f) => isFormPublished(f.status));
+        const published = data.filter((f) => isFormPublished(f));
         setForms(published);
       }
 

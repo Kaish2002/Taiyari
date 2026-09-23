@@ -290,12 +290,14 @@ export function LiveFormDetailClient({
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1 text-xs">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Notification Date</span>
-              <span className="text-sm font-black text-slate-900">
-                {form.notification_date ? formatIndianDate(form.notification_date) : formatIndianDate(form.created_at)}
-              </span>
-            </div>
+            {form.notification_date && (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Notification Date</span>
+                <span className="text-sm font-black text-slate-900">
+                  {formatIndianDate(form.notification_date)}
+                </span>
+              </div>
+            )}
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
               <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Application Starts</span>

@@ -34,6 +34,7 @@ export interface NormalizedFormState {
   ageAsOnDate?: string;
   applicationFee?: string;
   vacancies?: string;
+  notificationDate?: string | null;
   applicationStartDate?: string;
   applicationLastDate?: string;
   feePaymentLastDate?: string;
@@ -44,6 +45,7 @@ export interface NormalizedFormState {
   examPattern?: string;
   officialWebsite?: string;
   officialApplicationUrl?: string;
+  publicationStatus?: 'published' | 'draft';
   status?: 'published' | 'draft' | 'archived';
   featured?: boolean;
   documents?: LiveFormDocument[];
@@ -141,6 +143,11 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
     }
     result.vacancies = overviewObj.vacancies || (json as any).vacancies !== undefined ? String(overviewObj.vacancies || (json as any).vacancies).trim() : undefined;
 
+    const rawNotification = overviewObj.notificationDate || overviewObj.notification_date || (json as any).notificationDate || (json as any).notification_date;
+    if (rawNotification) {
+      result.notificationDate = extractDateOnly(String(rawNotification));
+    }
+
     if (rawAppStart) {
       result.applicationStartDate = extractDateOnly(String(rawAppStart));
     }
@@ -184,7 +191,10 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       ? String(overviewObj.officialApplicationUrl || overviewObj.appUrl || overviewObj.official_application_url || (json as any).officialApplicationUrl || (json as any).appUrl || (json as any).official_application_url).trim()
       : undefined;
 
-    result.status = normalizePublicationStatus((json as any).status || overviewObj.status);
+    const rawPubStatus = overviewObj.publicationStatus || overviewObj.publication_status || (json as any).publicationStatus || (json as any).publication_status || (json as any).status || overviewObj.status;
+    const normPub = normalizePublicationStatus(rawPubStatus);
+    result.publicationStatus = normPub === 'draft' ? 'draft' : 'published';
+    result.status = normPub;
     result.featured = Boolean((json as any).featured || overviewObj.featured);
   }
 

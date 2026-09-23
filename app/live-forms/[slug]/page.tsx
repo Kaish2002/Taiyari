@@ -11,12 +11,17 @@ interface Props {
 
 async function getLiveForm(slug: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('live_forms')
     .select('*')
     .eq('slug', slug)
-    .eq('status', 'published')
+    .not('status', 'in', '("draft","archived")')
+    .not('publication_status', 'eq', 'draft')
     .maybeSingle();
+
+  if (error) {
+    console.error('[getLiveForm] Error fetching live form for slug:', slug, error);
+  }
 
   return data;
 }

@@ -61,8 +61,21 @@ export function normalizePublicationStatus(
  * Determines whether a form is eligible for public display based on publication status.
  * Strictly excludes draft and archived listings.
  */
-export function isFormPublished(rawStatus?: string | null): boolean {
-  return normalizePublicationStatus(rawStatus) === 'published';
+export function isFormPublished(
+  formOrStatus?: string | null | { status?: string | null; publication_status?: string | null; publicationStatus?: string | null },
+  rawPublicationStatus?: string | null
+): boolean {
+  if (typeof formOrStatus === 'object' && formOrStatus !== null) {
+    const pub = formOrStatus.publication_status || formOrStatus.publicationStatus;
+    if (pub !== undefined && pub !== null) {
+      if (normalizePublicationStatus(pub) !== 'published') return false;
+    }
+    return normalizePublicationStatus(formOrStatus.status) === 'published';
+  }
+  if (rawPublicationStatus !== undefined && rawPublicationStatus !== null) {
+    if (normalizePublicationStatus(rawPublicationStatus) !== 'published') return false;
+  }
+  return normalizePublicationStatus(formOrStatus) === 'published';
 }
 
 export interface LifecycleInput {
@@ -280,7 +293,7 @@ export function computeLiveFormsMetrics(
 
   forms.forEach((form) => {
     // Only count forms that are published (not draft/archived)
-    if (!isFormPublished(form.status)) return;
+    if (!isFormPublished(form)) return;
 
     const lifecycle = getLiveFormLifecycleStatus(form, referenceDate);
 
@@ -497,7 +510,7 @@ export function getApproachingDeadlineForms(
 
   for (const form of forms) {
     // 1. Must be published
-    if (!isFormPublished(form.status)) continue;
+    if (!isFormPublished(form)) continue;
 
     // 2. Must have a valid last date
     if (!form.application_last_date) continue;
@@ -541,7 +554,7 @@ export function getDontMissTheseForms(
 ): LiveForm[] {
   return forms
     .filter((f) => {
-      if (!isFormPublished(f.status)) return false;
+      if (!isFormPublished(f)) return false;
       const l = getLiveFormLifecycleStatus(f, referenceDate);
       return l.isOpen && !l.isClosed;
     })

@@ -10,6 +10,7 @@
     "test": "node --test 'lib/**/__tests__/*.test.ts'"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.9.5",
     "@sparticuz/chromium": "131.0.1",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.49.1",

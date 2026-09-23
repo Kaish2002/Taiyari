@@ -1,26 +1,24 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   TrendingUp, 
   TrendingDown,
   Minus,
   ShieldCheck, 
   ExternalLink, 
-  Filter, 
   Layers, 
   MapPin, 
   Briefcase, 
   Award, 
   HelpCircle,
   BarChart3,
-  Calendar,
-  AlertCircle,
   Camera,
   X,
   Maximize2,
   FileText,
-  Table
+  Table,
+  ChevronDown
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -94,31 +92,74 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     );
   }, [normalizedDatasets]);
 
-  // View Switcher: Trend Graph vs Year-Wise Cards vs Full Matrix Table
-  const [viewMode, setViewMode] = useState<'graph' | 'cards' | 'table'>('graph');
+  // Dynamic Stages extracted from active datasets
+  const availableStages = useMemo(() => {
+    const set = new Set<string>();
+    activeDatasets.forEach((ds) => {
+      const stg = ds.stage ? ds.stage.trim() : '';
+      if (stg) set.add(stg);
+    });
+    return Array.from(set);
+  }, [activeDatasets]);
+
+  // Stage Selector State
+  const [selectedStage, setSelectedStage] = useState<string>(
+    availableStages[0] || (activeDatasets[0]?.stage ? activeDatasets[0].stage.trim() : '')
+  );
+
+  // Sync selectedStage if availableStages changes
+  useEffect(() => {
+    if (availableStages.length > 0) {
+      if (!selectedStage || !availableStages.includes(selectedStage)) {
+        setSelectedStage(availableStages[0]);
+      }
+    }
+  }, [availableStages, selectedStage]);
+
+  // Datasets matching currently selected stage
+  const datasetsInStage = useMemo(() => {
+    if (!selectedStage) return activeDatasets;
+    const matched = activeDatasets.filter((ds) => (ds.stage?.trim() || '') === selectedStage);
+    return matched.length > 0 ? matched : activeDatasets;
+  }, [activeDatasets, selectedStage]);
 
   // Selected Dataset ID
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>(
-    activeDatasets.length > 0 ? activeDatasets[0].id : ''
+    datasetsInStage[0]?.id || activeDatasets[0]?.id || ''
   );
+
+  // Sync selectedDatasetId when stage changes
+  useEffect(() => {
+    if (datasetsInStage.length > 0) {
+      const exists = datasetsInStage.some((ds) => ds.id === selectedDatasetId);
+      if (!exists) {
+        setSelectedDatasetId(datasetsInStage[0].id);
+      }
+    }
+  }, [datasetsInStage, selectedDatasetId]);
+
+  // Active Dataset
+  const currentDataset = useMemo(() => {
+    const found = datasetsInStage.find((ds) => ds.id === selectedDatasetId);
+    return found || datasetsInStage[0] || activeDatasets[0] || null;
+  }, [datasetsInStage, selectedDatasetId, activeDatasets]);
+
+  // View Switcher: Trend Graph vs Category Cards vs Full Matrix Table
+  const [viewMode, setViewMode] = useState<'cards' | 'graph' | 'table'>('cards');
 
   // Cutoff Source Image/PDF Lightbox Modal State
   const [cutoffLightbox, setCutoffLightbox] = useState<{ url: string; title: string; isVerified?: boolean } | null>(null);
 
-  // Active Dataset
-  const currentDataset = useMemo(() => {
-    return activeDatasets.find((ds) => ds.id === selectedDatasetId) || activeDatasets[0] || null;
-  }, [activeDatasets, selectedDatasetId]);
-
-  // Extract available filter dimensions for the current dataset
-  const availableDisciplines = useMemo(() => {
+  // Extract available Post Groups / Disciplines for the current dataset
+  const availablePostGroups = useMemo(() => {
     if (!currentDataset) return [];
     if (currentDataset.available_disciplines && currentDataset.available_disciplines.length > 0) {
       return currentDataset.available_disciplines;
     }
     const set = new Set<string>();
     (currentDataset.records || []).forEach((r) => {
-      if (r.discipline) set.add(r.discipline);
+      const pg = r.discipline || (r as any).postGroup || (r as any).post_group;
+      if (pg && typeof pg === 'string' && pg.trim()) set.add(pg.trim());
     });
     return Array.from(set);
   }, [currentDataset]);
@@ -137,7 +178,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }, [currentDataset]);
 
   // Dimension filter states
-  const [selectedDiscipline, setSelectedDiscipline] = useState<string>('all');
+  const [selectedPostGroup, setSelectedPostGroup] = useState<string>('all');
   const [selectedZone, setSelectedZone] = useState<string>('all');
   const [visibleCategories, setVisibleCategories] = useState<string[]>([]);
 
@@ -145,18 +186,42 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   const filteredRecords = useMemo(() => {
     if (!currentDataset) return [];
     return (currentDataset.records || []).filter((r) => {
-      const matchDiscipline =
-        selectedDiscipline === 'all' ||
-        !r.discipline ||
-        r.discipline.toLowerCase() === selectedDiscipline.toLowerCase();
+      const pg = r.discipline || (r as any).postGroup || (r as any).post_group;
+      const matchPost =
+        selectedPostGroup === 'all' ||
+        !pg ||
+        String(pg).toLowerCase() === selectedPostGroup.toLowerCase();
       const matchZone =
         selectedZone === 'all' ||
         (!r.zone && !r.region) ||
         (r.zone && r.zone.toLowerCase() === selectedZone.toLowerCase()) ||
         (r.region && r.region.toLowerCase() === selectedZone.toLowerCase());
-      return matchDiscipline && matchZone;
+      return matchPost && matchZone;
     });
-  }, [currentDataset, selectedDiscipline, selectedZone]);
+  }, [currentDataset, selectedPostGroup, selectedZone]);
+
+  // Dynamic available years from dataset records (descending: newest year first)
+  const availableYears = useMemo(() => {
+    const set = new Set<number>();
+    filteredRecords.forEach((r) => {
+      if (r.year) set.add(r.year);
+    });
+    return Array.from(set).sort((a, b) => b - a);
+  }, [filteredRecords]);
+
+  // Year Selector State (defaults dynamically to newest available year)
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+
+  // Sync selectedYear to newest available year whenever availableYears changes
+  useEffect(() => {
+    if (availableYears.length > 0) {
+      if (selectedYear === null || !availableYears.includes(selectedYear)) {
+        setSelectedYear(availableYears[0]);
+      }
+    } else {
+      setSelectedYear(null);
+    }
+  }, [availableYears, selectedYear]);
 
   // Categories present in the filtered records
   const presentCategories = useMemo(() => {
@@ -167,20 +232,10 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     return Array.from(cats);
   }, [filteredRecords]);
 
-  // Distinct years sorted ascending for charts, descending for table and cards
-  const distinctYearsAsc = useMemo(() => {
-    const years = Array.from(new Set(filteredRecords.map((r) => r.year))).filter(Boolean);
-    return years.sort((a, b) => a - b);
-  }, [filteredRecords]);
-
-  const distinctYearsDesc = useMemo(() => {
-    return [...distinctYearsAsc].reverse();
-  }, [distinctYearsAsc]);
-
-  // Chart Data: { year: '2021', UR: 144.25858, OBC: 139.12, ... }
-  // EXACT numeric value preserved without rounding
+  // Chart Data: multi-year points with exact numeric decimal values
   const chartData = useMemo(() => {
-    return distinctYearsAsc.map((yr) => {
+    const sortedYearsAsc = [...availableYears].sort((a, b) => a - b);
+    return sortedYearsAsc.map((yr) => {
       const point: Record<string, any> = { year: String(yr) };
       presentCategories.forEach((cat) => {
         const match = filteredRecords.find(
@@ -192,9 +247,9 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
       });
       return point;
     });
-  }, [distinctYearsAsc, presentCategories, filteredRecords]);
+  }, [availableYears, presentCategories, filteredRecords]);
 
-  // Active categories for display
+  // Active categories for display on graph
   const activeDisplayCategories = useMemo(() => {
     if (visibleCategories.length > 0) {
       return visibleCategories;
@@ -258,8 +313,24 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     };
   }, [primaryCategory, chartData]);
 
-  // CLEAN EMPTY STATE: Never return null!
-  // If no datasets exist or no records have been populated, show friendly informational empty state.
+  // Filtered records specifically for selected year (Category Cards View)
+  const selectedYearRecords = useMemo(() => {
+    if (!selectedYear) return [];
+    return filteredRecords.filter((r) => r.year === selectedYear);
+  }, [filteredRecords, selectedYear]);
+
+  // Group selected year records by postGroup / discipline to prevent misleading flattening
+  const groupedYearRecords = useMemo(() => {
+    const groups: Record<string, LiveFormCutoffRecord[]> = {};
+    selectedYearRecords.forEach((r) => {
+      const key = r.discipline || (r as any).postGroup || (r as any).post_group || 'Standard Qualification';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(r);
+    });
+    return groups;
+  }, [selectedYearRecords]);
+
+  // CLEAN EMPTY STATE: Never return null
   if (!currentDataset || activeDatasets.length === 0) {
     return (
       <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 scroll-mt-20">
@@ -308,7 +379,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 flex-wrap">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                   Previous Year Cutoff Trends
                 </h2>
@@ -324,29 +395,6 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               </p>
             </div>
           </div>
-
-          {activeDatasets.length > 1 && (
-            <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-2xl shrink-0 overflow-x-auto">
-              {activeDatasets.map((ds) => (
-                <button
-                  key={ds.id}
-                  onClick={() => {
-                    setSelectedDatasetId(ds.id);
-                    setSelectedDiscipline('all');
-                    setSelectedZone('all');
-                    setVisibleCategories([]);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                    currentDataset.id === ds.id
-                      ? 'bg-white text-indigo-700 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {ds.title || ds.stage}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Official Cutoff Table Image/PDF Preservation Card */}
@@ -395,7 +443,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                 )}
               </div>
               <p className="text-xs text-slate-500 leading-relaxed max-w-lg">
-                The authentic cutoff notification for {currentDataset.stage || 'this recruitment'} has been preserved for candidate reference. View or inspect the original high-resolution gazette below.
+                The authentic cutoff notification for {currentDataset.stage || 'this recruitment'} has been preserved for candidate reference.
               </p>
               {currentDataset.source_name && (
                 <p className="text-[11px] text-slate-400 font-medium">
@@ -440,15 +488,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           </div>
         </div>
 
-        {/* Disclaimer */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-500 flex items-start space-x-2 leading-relaxed">
-          <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-          <p>
-            <strong>Notice & Disclaimer:</strong> Previous-year cutoffs are indicative reference benchmarks only. Actual cutoffs for the current recruitment may vary based on vacancies, question paper difficulty, normalization formulae, number of test-takers, and commission reservation policies.
-          </p>
-        </div>
-
-        {/* Document Lightbox Modal */}
+        {/* Lightbox Modal */}
         {cutoffLightbox && (
           <div 
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
@@ -464,38 +504,15 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                   <h4 className="font-black text-slate-900 text-sm">
                     {cutoffLightbox.isVerified ? '✓ Official Cutoff Document Reference' : 'Cutoff Document Reference'}
                   </h4>
-                  {cutoffLightbox.isVerified && (
-                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold">
-                      Official Source Verified
-                    </span>
-                  )}
                 </div>
-
-                <div className="flex items-center space-x-2">
-                  {(() => {
-                    const safeUrl = getSafeUrl(cutoffLightbox.url);
-                    return safeUrl ? (
-                      <a
-                        href={safeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Open in New Tab</span>
-                      </a>
-                    ) : null;
-                  })()}
-                  <button
-                    type="button"
-                    onClick={() => setCutoffLightbox(null)}
-                    className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setCutoffLightbox(null)}
+                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-white rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-
               <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-slate-950/5">
                 {getSafeUrl(cutoffLightbox.url) && (
                   cutoffLightbox.url.toLowerCase().endsWith('.pdf') ? (
@@ -522,16 +539,17 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }
 
   return (
-    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6 scroll-mt-20 min-w-0 overflow-hidden">
+    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 sm:space-y-5 scroll-mt-20 min-w-0 max-w-full overflow-hidden">
       
-      {/* 1. SECTION HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* 1. COMPACT HEADER & DYNAMIC YEAR/STAGE SELECTORS */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        {/* Header Left: Icon, Title, Subtitle, Verified Badge */}
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 flex-wrap">
               <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                 Previous Year Cutoff Trends
               </h2>
@@ -549,53 +567,103 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                     title: currentDataset.source_name || `${form.title} Cutoff Table`,
                     isVerified: currentDataset.is_verified,
                   })}
-                  className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full transition-all shadow-2xs border ${
-                    currentDataset.is_verified
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                      : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
-                  }`}
-                  title="Click to view original source cutoff table"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full transition-all border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  title="View original official gazette document"
                 >
                   <Camera className="w-3 h-3 text-current" />
-                  <span>{getCutoffSourceLabel(currentDataset).buttonLabel}</span>
+                  <span>Gazette</span>
                 </button>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Analyze multi-year historical cutoffs to understand competition and benchmark your target score.
+              Analyze historical cutoff trends and compare previous years.
             </p>
           </div>
         </div>
 
-        {/* Dataset / Stage Switcher (if multiple datasets exist) */}
-        {activeDatasets.length > 1 && (
-          <div className="flex items-center space-x-1.5 p-1 bg-slate-100 rounded-2xl shrink-0 overflow-x-auto">
-            {activeDatasets.map((ds) => (
-              <button
-                key={ds.id}
-                onClick={() => {
-                  setSelectedDatasetId(ds.id);
-                  setSelectedDiscipline('all');
-                  setSelectedZone('all');
-                  setVisibleCategories([]);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  currentDataset.id === ds.id
-                    ? 'bg-white text-indigo-700 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {ds.title || ds.stage}
-              </button>
-            ))}
+        {/* Header Right / Mobile Stack: Dynamic Compact Year & Stage Selectors */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Year Selector */}
+          <div className="flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-slate-600 shrink-0">Year</label>
+            {availableYears.length > 1 ? (
+              <div className="relative">
+                <select
+                  value={selectedYear || ''}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 font-black text-slate-900 text-xs focus:ring-2 focus:ring-indigo-500 shadow-2xs appearance-none cursor-pointer"
+                  aria-label="Select Cutoff Year"
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            ) : availableYears.length === 1 ? (
+              <span className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-black text-slate-800">
+                {availableYears[0]}
+              </span>
+            ) : null}
           </div>
-        )}
+
+          {/* Stage Selector */}
+          <div className="flex items-center space-x-1.5">
+            <label className="text-xs font-bold text-slate-600 shrink-0">Stage</label>
+            {availableStages.length > 1 ? (
+              <div className="relative">
+                <select
+                  value={selectedStage}
+                  onChange={(e) => {
+                    setSelectedStage(e.target.value);
+                    setSelectedPostGroup('all');
+                    setSelectedZone('all');
+                  }}
+                  className="bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500 shadow-2xs appearance-none cursor-pointer"
+                  aria-label="Select Examination Stage"
+                >
+                  {availableStages.map((stg) => (
+                    <option key={stg} value={stg}>
+                      {stg}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            ) : (
+              <span className="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold">
+                {availableStages[0] || currentDataset.stage || 'Cutoffs'}
+              </span>
+            )}
+          </div>
+
+          {/* Dataset Selector (if stage contains multiple distinct datasets/lists) */}
+          {datasetsInStage.length > 1 && (
+            <div className="relative">
+              <select
+                value={currentDataset.id}
+                onChange={(e) => setSelectedDatasetId(e.target.value)}
+                className="bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 font-medium text-slate-700 text-xs focus:ring-2 focus:ring-indigo-500 shadow-2xs appearance-none cursor-pointer max-w-[160px] truncate"
+                aria-label="Select Cutoff Dataset"
+              >
+                {datasetsInStage.map((ds) => (
+                  <option key={ds.id} value={ds.id}>
+                    {ds.title || ds.stage}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 2. VIEW SWITCHER & MULTI-DIMENSION FILTERS */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs">
-        {/* View Mode Toggle */}
-        <div className="flex items-center space-x-1 p-1 bg-slate-200/70 rounded-xl">
+      {/* 2. VIEW SWITCHER & MULTI-DIMENSION CONTEXT CONTROLS */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs">
+        {/* View Mode Switcher: Trend Graph | Category Cards | Full Matrix Table */}
+        <div className="flex items-center space-x-1 p-1 bg-slate-200/70 rounded-xl shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('graph')}
@@ -606,7 +674,8 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>Trend Graph</span>
+            <span className="hidden sm:inline">Trend Graph</span>
+            <span className="sm:hidden">Trend</span>
           </button>
           <button
             type="button"
@@ -618,7 +687,8 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Year-Wise Cards</span>
+            <span className="hidden sm:inline">Category Cards</span>
+            <span className="sm:hidden">Categories</span>
           </button>
           <button
             type="button"
@@ -630,23 +700,25 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             }`}
           >
             <Table className="w-3.5 h-3.5" />
-            <span>Full Matrix Table</span>
+            <span className="hidden sm:inline">Full Matrix Table</span>
+            <span className="sm:hidden">Table</span>
           </button>
         </div>
 
-        {/* Discipline / Zone Filters */}
-        <div className="flex flex-wrap items-center gap-3">
-          {availableDisciplines.length > 0 && (
+        {/* Discipline / Zone / Score Type Metadata */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 ml-auto">
+          {availablePostGroups.length > 1 && (
             <div className="flex items-center space-x-1.5">
               <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <select
-                value={selectedDiscipline}
-                onChange={(e) => setSelectedDiscipline(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500"
+                value={selectedPostGroup}
+                onChange={(e) => setSelectedPostGroup(e.target.value)}
+                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                aria-label="Filter Post Group"
               >
-                <option value="all">All Disciplines / Streams</option>
-                {availableDisciplines.map((d) => (
-                  <option key={d} value={d}>{d}</option>
+                <option value="all">All Post Groups</option>
+                {availablePostGroups.map((pg) => (
+                  <option key={pg} value={pg}>{pg}</option>
                 ))}
               </select>
             </div>
@@ -658,9 +730,10 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
-                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500"
+                className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold text-slate-800 text-xs focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                aria-label="Filter Zone or Region"
               >
-                <option value="all">All Zones / Regions</option>
+                <option value="all">All Zones</option>
                 {availableZones.map((z) => (
                   <option key={z} value={z}>{z}</option>
                 ))}
@@ -668,30 +741,17 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             </div>
           )}
 
-          {/* Dataset Metadata Badge */}
-          <div className="flex items-center space-x-2 text-[11px] text-slate-500 ml-auto">
-            <span className="font-semibold text-slate-700">{currentDataset.stage || 'Cutoffs'}</span>
-            {currentDataset.max_marks && (
-              <>
-                <span>•</span>
-                <span>Max Marks: <strong>{currentDataset.max_marks}</strong></span>
-              </>
-            )}
-            {currentDataset.cutoff_type && (
-              <>
-                <span>•</span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-800 font-bold text-[10px]">
-                  {currentDataset.cutoff_type}
-                </span>
-              </>
-            )}
-          </div>
+          {currentDataset.cutoff_type && (
+            <span className="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-800 font-bold text-[10px] hidden sm:inline-block">
+              {currentDataset.cutoff_type}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* 3. VIEW 1: TREND GRAPH & METRICS */}
+      {/* 3. VIEW 1: TREND GRAPH & INSIGHTS */}
       {viewMode === 'graph' && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Category Filter Pills on Chart */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -708,7 +768,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {presentCategories.map((cat, idx) => {
                 const isSelected = activeDisplayCategories.includes(cat);
                 const style = getCategoryColor(cat, idx);
@@ -718,7 +778,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                     key={cat}
                     type="button"
                     onClick={() => toggleCategory(cat)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center space-x-1.5 ${
+                    className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center space-x-1.5 ${
                       isSelected
                         ? `${style.bg} ${style.text} ${style.border} shadow-2xs`
                         : 'bg-white text-slate-400 border-slate-200 hover:text-slate-600'
@@ -736,7 +796,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           </div>
 
           {/* Recharts Responsive Line Chart */}
-          <div className="p-3.5 sm:p-6 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3 min-w-0 overflow-hidden">
+          <div className="p-3 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3 min-w-0 overflow-hidden">
             <div className="h-64 sm:h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
@@ -753,45 +813,39 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                   />
                   <YAxis
                     stroke="#64748b"
-                    fontSize={12}
+                    fontSize={11}
                     tickLine={false}
                     axisLine={{ stroke: '#cbd5e1' }}
-                    domain={['dataMin - 5', 'dataMax + 5']}
+                    domain={['auto', 'auto']}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
+                      backgroundColor: '#ffffff',
                       borderRadius: '16px',
-                      border: 'none',
-                      color: '#fff',
+                      border: '1px solid #e2e8f0',
+                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
                       fontSize: '12px',
-                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)',
-                      padding: '10px 14px',
                     }}
-                    labelStyle={{ fontWeight: 'bold', color: '#94a3b8', marginBottom: '4px' }}
-                    formatter={(val: any, name: any) => [
-                      `${val} ${currentDataset.max_marks ? `/ ${currentDataset.max_marks}` : 'Marks'}`,
-                      `${name} Category`,
+                    formatter={(value: any, name: any) => [
+                      <span key="val" className="font-mono font-bold text-slate-900">{value}</span>,
+                      <span key="name" className="font-bold text-slate-700">{name}</span>,
                     ]}
                   />
                   <Legend
-                    wrapperStyle={{ paddingTop: '10px', fontSize: '11px', fontWeight: 'bold' }}
+                    wrapperStyle={{ paddingTop: 12, fontSize: '11px', fontWeight: 700 }}
                   />
-                  {presentCategories.map((cat, idx) => {
-                    const isVisible = activeDisplayCategories.includes(cat);
-                    if (!isVisible) return null;
+                  {activeDisplayCategories.map((cat, idx) => {
                     const style = getCategoryColor(cat, idx);
-
                     return (
                       <Line
                         key={cat}
                         type="monotone"
                         dataKey={cat}
-                        name={`${cat}`}
+                        name={cat}
                         stroke={style.stroke}
-                        strokeWidth={cat === primaryCategory ? 3 : 2}
-                        dot={{ r: 4, fill: style.stroke, strokeWidth: 1, stroke: '#fff' }}
-                        activeDot={{ r: 6, stroke: '#fff', strokeWidth: 2 }}
+                        strokeWidth={2.5}
+                        dot={{ r: 4, fill: style.stroke, strokeWidth: 2, stroke: '#ffffff' }}
+                        activeDot={{ r: 6, fill: style.stroke }}
                         connectNulls
                       />
                     );
@@ -803,12 +857,12 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
 
           {/* Summary Insight Metrics */}
           {insights && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1">
                 <span className="text-[10px] font-extrabold uppercase text-indigo-700 block">
                   Latest Cutoff ({insights.category})
                 </span>
-                <div className="text-xl sm:text-2xl font-black text-indigo-950">
+                <div className="text-lg sm:text-2xl font-black text-indigo-950 font-mono">
                   {insights.latest}
                   {currentDataset.max_marks && (
                     <span className="text-xs text-indigo-700 font-semibold ml-1">
@@ -818,25 +872,25 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <span className="text-[10px] font-extrabold uppercase text-slate-500 block">
                   {insights.yearsCount}-Year Average
                 </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900">
+                <div className="text-lg sm:text-2xl font-black text-slate-900 font-mono">
                   {insights.avg}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <span className="text-[10px] font-extrabold uppercase text-slate-500 block">
                   Historical Range
                 </span>
-                <div className="text-sm font-black text-slate-900 pt-1">
+                <div className="text-xs sm:text-sm font-black text-slate-900 pt-1 font-mono">
                   {insights.lowest} <span className="text-slate-400 font-normal">to</span> {insights.highest}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
                 <span className="text-[10px] font-extrabold uppercase text-slate-500 block">
                   Trend Trajectory
                 </span>
@@ -864,94 +918,111 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
         </div>
       )}
 
-      {/* 4. VIEW 2: YEAR-WISE CARDS (MOBILE OPTIMIZED) */}
+      {/* 4. VIEW 2: CATEGORY CARDS (RESPONSIVE GRID FOR SELECTED YEAR) */}
       {viewMode === 'cards' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {distinctYearsDesc.map((yr) => {
-              const yrRecords = filteredRecords.filter((r) => r.year === yr);
-              const first = yrRecords[0];
+          {/* Header showing Selected Year Context */}
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="text-base sm:text-lg font-black text-slate-900">
+                  {selectedYear} Cutoff Benchmarks
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  {currentDataset.stage || 'Exam Stage'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Exact qualification marks for {selectedYear} recruitment cycle without rounding.
+              </p>
+            </div>
+            {currentDataset.max_marks && (
+              <span className="text-xs text-slate-500 font-semibold bg-slate-100 px-2.5 py-1 rounded-xl shrink-0">
+                Max Marks: <strong className="text-slate-900">{currentDataset.max_marks}</strong>
+              </span>
+            )}
+          </div>
 
-              return (
-                <div key={yr} className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs hover:border-indigo-300 transition-all space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-base font-black text-slate-900">{yr}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
-                        {currentDataset.stage || 'Exam Stage'}
+          {selectedYearRecords.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+              No cutoff entries found for year {selectedYear}.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {Object.entries(groupedYearRecords).map(([groupTitle, recs]) => (
+                <div key={groupTitle} className="space-y-2.5">
+                  {Object.keys(groupedYearRecords).length > 1 && (
+                    <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 pt-1">
+                      <Briefcase className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                      <span>{groupTitle}</span>
+                      <span className="text-[10px] text-slate-400 font-normal">
+                        ({recs.length} Categories)
                       </span>
-                    </div>
-
-                    {currentDataset.max_marks && (
-                      <span className="text-xs text-slate-500 font-semibold">
-                        Max: <strong>{currentDataset.max_marks}</strong>
-                      </span>
-                    )}
-                  </div>
-
-                  {(first?.discipline || first?.zone) && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      {first?.discipline && (
-                        <span className="inline-flex items-center gap-1">
-                          <Briefcase className="w-3 h-3 text-slate-400" />
-                          <span>{first.discipline}</span>
-                        </span>
-                      )}
-                      {first?.zone && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-slate-400" />
-                          <span>{first.zone}</span>
-                        </span>
-                      )}
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                    {presentCategories.map((cat, idx) => {
-                      const rec = yrRecords.find((r) => r.category?.toUpperCase() === cat);
-                      const style = getCategoryColor(cat, idx);
-
+                  {/* Clean responsive category card grid: 3 cols on desktop, 1 or 2 on mobile */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+                    {recs.map((rec, idx) => {
+                      const style = getCategoryColor(rec.category, idx);
                       return (
                         <div
-                          key={cat}
-                          className={`p-2.5 rounded-xl border flex flex-col justify-between ${style.bg} ${style.border}`}
+                          key={`${groupTitle}-${rec.category}`}
+                          className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex items-center justify-between shadow-2xs hover:shadow-sm ${style.bg} ${style.border}`}
                         >
-                          <span className={`text-[10px] font-extrabold uppercase ${style.text}`}>
-                            {cat}
-                          </span>
-                          <span className="text-sm font-black text-slate-900 mt-1">
-                            {rec && typeof rec.cutoff_value === 'number' ? rec.cutoff_value : '—'}
-                          </span>
+                          <div className="space-y-1">
+                            <span className={`inline-block px-2.5 py-1 rounded-xl text-xs font-black uppercase tracking-wider ${style.text} bg-white shadow-2xs border ${style.border}`}>
+                              {rec.category}
+                            </span>
+                            {groupTitle !== 'Standard Qualification' && Object.keys(groupedYearRecords).length === 1 && (
+                              <span className="text-[11px] text-slate-500 font-medium block truncate max-w-[130px]">
+                                {groupTitle}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <span className="text-base sm:text-xl font-black text-slate-900 font-mono tracking-tight block">
+                              {rec.cutoff_value}
+                            </span>
+                            {currentDataset.max_marks && (
+                              <span className="text-[10px] font-semibold text-slate-500 block">
+                                / {currentDataset.max_marks} marks
+                              </span>
+                            )}
+                          </div>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* 5. VIEW 3: FULL MATRIX TABLE (RENDERED IN TABLE MODE OR AT BOTTOM OF GRAPH MODE) */}
-      {(viewMode === 'table' || viewMode === 'graph') && (
-        <div className="space-y-3 pt-2">
+      {/* 5. VIEW 3: FULL MATRIX TABLE (CONTAINED HORIZONTAL SCROLL) */}
+      {viewMode === 'table' && (
+        <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
               <Award className="w-4 h-4 text-indigo-600" />
-              <span>Exact Year-Wise Cutoff Marks Matrix</span>
+              <span>Full Historical Cutoff Marks Matrix</span>
             </h3>
             <span className="text-[11px] text-slate-400">
-              {distinctYearsDesc.length} Years Archived
+              {availableYears.length} Years Archived
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-2xs">
+          {/* Contained horizontal scroll area: strictly isolates table overflow from whole page */}
+          <div className="overflow-x-auto max-w-full rounded-2xl border border-slate-200 shadow-2xs">
             <table className="w-full text-left text-xs border-collapse min-w-[500px]">
               <thead className="bg-slate-100/90 text-slate-800 font-bold border-b border-slate-200 text-[11px]">
                 <tr>
-                  <th className="py-3 px-4 font-black">Year</th>
-                  {(selectedDiscipline !== 'all' || availableDisciplines.length > 0) && (
+                  <th className="py-3 px-4 font-black sticky left-0 bg-slate-100 z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                    Year
+                  </th>
+                  {(selectedPostGroup !== 'all' || availablePostGroups.length > 0) && (
                     <th className="py-3 px-3">Discipline / Post</th>
                   )}
                   {(selectedZone !== 'all' || availableZones.length > 0) && (
@@ -968,19 +1039,33 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white font-medium text-slate-700">
-                {distinctYearsDesc.map((yr) => {
+                {availableYears.map((yr) => {
                   const yrRecords = filteredRecords.filter((r) => r.year === yr);
                   const first = yrRecords[0];
+                  const isSelected = yr === selectedYear;
 
                   return (
-                    <tr key={yr} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-black text-slate-900 text-sm">
-                        {yr}
+                    <tr
+                      key={yr}
+                      onClick={() => setSelectedYear(yr)}
+                      className={`hover:bg-indigo-50/40 transition-colors cursor-pointer ${
+                        isSelected ? 'bg-indigo-50/70 font-semibold' : ''
+                      }`}
+                    >
+                      <td className={`py-3 px-4 font-black text-sm sticky left-0 z-10 shadow-[1px_0_0_0_#e2e8f0] ${
+                        isSelected ? 'bg-indigo-50 text-indigo-900' : 'bg-white text-slate-900'
+                      }`}>
+                        <div className="flex items-center space-x-1.5">
+                          <span>{yr}</span>
+                          {isSelected && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
+                          )}
+                        </div>
                       </td>
 
-                      {(selectedDiscipline !== 'all' || availableDisciplines.length > 0) && (
+                      {(selectedPostGroup !== 'all' || availablePostGroups.length > 0) && (
                         <td className="py-3 px-3 text-slate-600 text-xs">
-                          {first?.discipline || (selectedDiscipline !== 'all' ? selectedDiscipline : 'All Posts')}
+                          {first?.discipline || ((first as any)?.postGroup) || ((first as any)?.post_group) || (selectedPostGroup !== 'all' ? selectedPostGroup : 'All Posts')}
                         </td>
                       )}
 
@@ -997,7 +1082,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
                         return (
                           <td key={cat} className="py-3 px-3 text-center">
                             {rec && typeof rec.cutoff_value === 'number' ? (
-                              <span className={`inline-block px-2.5 py-1 rounded-lg font-black text-xs ${style.bg} ${style.text} border ${style.border}`}>
+                              <span className={`inline-block px-2.5 py-1 rounded-lg font-black font-mono text-xs ${style.bg} ${style.text} border ${style.border}`}>
                                 {rec.cutoff_value}
                               </span>
                             ) : (

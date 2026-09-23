@@ -145,6 +145,7 @@ export default function AdminLiveFormsClient() {
   const [formAgeAsOnDate, setFormAgeAsOnDate] = useState('');
   const [formFee, setFormFee] = useState('General/OBC: ₹100 | SC/ST/Female: ₹0');
   const [formVacancies, setFormVacancies] = useState('10,000+ Posts');
+  const [formNotificationDate, setFormNotificationDate] = useState('');
   const [formStartDate, setFormStartDate] = useState('');
   const [formLastDate, setFormLastDate] = useState('');
   const [formFeePaymentLastDate, setFormFeePaymentLastDate] = useState('');
@@ -155,6 +156,7 @@ export default function AdminLiveFormsClient() {
   const [formExamPattern, setFormExamPattern] = useState('');
   const [formWebsite, setFormWebsite] = useState('https://ssc.gov.in');
   const [formAppUrl, setFormAppUrl] = useState('https://ssc.gov.in');
+  const [formPublicationStatus, setFormPublicationStatus] = useState<'published' | 'draft'>('published');
   const [formStatus, setFormStatus] = useState<'published' | 'draft' | 'archived'>('published');
   const [formFeatured, setFormFeatured] = useState(false);
 
@@ -285,6 +287,7 @@ export default function AdminLiveFormsClient() {
     setFormAgeAsOnDate('');
     setFormFee('General/OBC: ₹100 | SC/ST/Female: ₹0');
     setFormVacancies('10,000+ Posts');
+    setFormNotificationDate('');
     setFormStartDate(getIndianTodayDateString());
     const twentyDaysLater = new Date(Date.now() + 20 * 86400000);
     setFormLastDate(getIndianTodayDateString(twentyDaysLater));
@@ -296,6 +299,7 @@ export default function AdminLiveFormsClient() {
     setFormExamPattern('Tier-1 CBT: 100 MCQs (200 Marks) in 60 Minutes');
     setFormWebsite('https://ssc.gov.in');
     setFormAppUrl('https://ssc.gov.in');
+    setFormPublicationStatus('published');
     setFormStatus('published');
     setFormFeatured(false);
     setFormDocuments([]);
@@ -334,6 +338,7 @@ export default function AdminLiveFormsClient() {
     setFormAgeAsOnDate(f.age_as_on_date ? extractDateOnly(f.age_as_on_date) : '');
     setFormFee(f.application_fee);
     setFormVacancies(f.vacancies ? String(f.vacancies) : '');
+    setFormNotificationDate(f.notification_date ? extractDateOnly(f.notification_date) : '');
     setFormStartDate(extractDateOnly(f.application_start_date));
     setFormLastDate(extractDateOnly(f.application_last_date));
     setFormFeePaymentLastDate(extractDateOnly(f.fee_payment_last_date));
@@ -344,7 +349,9 @@ export default function AdminLiveFormsClient() {
     setFormExamPattern(f.exam_pattern || '');
     setFormWebsite(f.official_website || '');
     setFormAppUrl(f.official_application_url);
-    setFormStatus(normalizePublicationStatus(f.status));
+    const pubStatus = (f.publication_status || f.status) === 'draft' ? 'draft' : 'published';
+    setFormPublicationStatus(pubStatus);
+    setFormStatus(pubStatus);
     setFormFeatured(f.featured);
     setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
@@ -383,6 +390,7 @@ export default function AdminLiveFormsClient() {
     if (normalized.ageAsOnDate !== undefined) setFormAgeAsOnDate(normalized.ageAsOnDate);
     if (normalized.applicationFee !== undefined) setFormFee(normalized.applicationFee);
     if (normalized.vacancies !== undefined) setFormVacancies(normalized.vacancies);
+    if (normalized.notificationDate !== undefined) setFormNotificationDate(normalized.notificationDate || '');
     if (normalized.applicationStartDate !== undefined) setFormStartDate(normalized.applicationStartDate);
     if (normalized.applicationLastDate !== undefined) setFormLastDate(normalized.applicationLastDate);
     if (normalized.feePaymentLastDate !== undefined) setFormFeePaymentLastDate(normalized.feePaymentLastDate);
@@ -393,6 +401,7 @@ export default function AdminLiveFormsClient() {
     if (normalized.examPattern !== undefined) setFormExamPattern(normalized.examPattern);
     if (normalized.officialWebsite !== undefined) setFormWebsite(normalized.officialWebsite);
     if (normalized.officialApplicationUrl !== undefined) setFormAppUrl(normalized.officialApplicationUrl);
+    if (normalized.publicationStatus !== undefined) setFormPublicationStatus(normalized.publicationStatus);
     if (normalized.status !== undefined) setFormStatus(normalized.status);
     if (normalized.featured !== undefined) setFormFeatured(normalized.featured);
 
@@ -1469,6 +1478,7 @@ export default function AdminLiveFormsClient() {
         age_as_on_date: formAgeAsOnDate ? extractDateOnly(formAgeAsOnDate) : null,
         application_fee: formFee.trim(),
         vacancies: formVacancies.trim() || null,
+        notification_date: formNotificationDate ? extractDateOnly(formNotificationDate) : null,
         application_start_date: extractDateOnly(formStartDate),
         application_last_date: extractDateOnly(formLastDate),
         fee_payment_last_date: formFeePaymentLastDate ? extractDateOnly(formFeePaymentLastDate) : null,
@@ -1487,7 +1497,8 @@ export default function AdminLiveFormsClient() {
         })),
         exam_guide: formExamGuide,
         quiz: formQuiz,
-        status: normalizePublicationStatus(formStatus),
+        publication_status: formPublicationStatus,
+        status: formPublicationStatus,
         featured: formFeatured,
         updated_at: new Date().toISOString(),
       };
@@ -1535,6 +1546,42 @@ export default function AdminLiveFormsClient() {
       await triggerLiveFormsRevalidation();
     } catch (err: any) {
       showNotification(err.message || 'Failed to delete form', true);
+    }
+  };
+
+  const togglePublicationStatus = async (f: LiveForm) => {
+    const isCurrentlyPublished = (f.publication_status || f.status) === 'published';
+    const nextStatus: 'published' | 'draft' = isCurrentlyPublished ? 'draft' : 'published';
+
+    try {
+      const { error } = await supabase
+        .from('live_forms')
+        .update({
+          publication_status: nextStatus,
+          status: nextStatus,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', f.id);
+
+      if (error) throw error;
+
+      setForms((prev) =>
+        prev.map((item) =>
+          item.id === f.id
+            ? { ...item, publication_status: nextStatus, publicationStatus: nextStatus, status: nextStatus }
+            : item
+        )
+      );
+
+      showNotification(
+        nextStatus === 'published'
+          ? `${f.title} is now live.`
+          : `${f.title} moved to draft.`
+      );
+
+      await triggerLiveFormsRevalidation();
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to update publication status', true);
     }
   };
 
@@ -1654,7 +1701,8 @@ export default function AdminLiveFormsClient() {
                   <th className="py-3 px-3">Vacancies</th>
                   <th className="py-3 px-3">📊 Cutoff Trends</th>
                   <th className="py-3 px-3">📘 Exam Guide</th>
-                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3 text-center">Publication</th>
+                  <th className="py-3 px-3">Recruitment Status</th>
                   <th className="py-3 px-3 text-center">Featured</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -1737,6 +1785,29 @@ export default function AdminLiveFormsClient() {
                         )}
                       </td>
 
+                      {/* Publication Status Toggle (Live / Draft) */}
+                      <td className="py-3 px-3 text-center">
+                        {(() => {
+                          const isLive = (f.publication_status || f.status) === 'published';
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => togglePublicationStatus(f)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wide border transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 ${
+                                isLive
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                              }`}
+                              title={`Click to ${isLive ? 'move to draft' : 'publish live'}`}
+                            >
+                              <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                              <span>{isLive ? 'LIVE' : 'DRAFT'}</span>
+                            </button>
+                          );
+                        })()}
+                      </td>
+
+                      {/* Recruitment Status */}
                       <td className="py-3 px-3">
                         <span
                           className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}
@@ -1952,7 +2023,7 @@ export default function AdminLiveFormsClient() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">Category *</label>
                       <select
@@ -1976,34 +2047,36 @@ export default function AdminLiveFormsClient() {
                         className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
                       />
                     </div>
-
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Exam Date</label>
-                      <input
-                        type="text"
-                        value={formExamDate}
-                        onChange={(e) => setFormExamDate(e.target.value)}
-                        placeholder="e.g. Dec 2026 (CBT 1)"
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
                   </div>
 
-                  {/* Dates */}
+                  {/* Dates Section - EXACT ADMIN DATE ORDER */}
                   <div className="space-y-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
+                      Important Recruitment Dates
+                    </div>
+                    {/* Row 1: 1. Notification Date, 2. Application Start Date, 3. Application Last Date */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1 text-xs">Application Start Date *</label>
+                        <label className="font-bold text-slate-700 block mb-1 text-xs">1. Notification Date (Optional)</label>
+                        <input
+                          type="date"
+                          value={formNotificationDate}
+                          onChange={(e) => setFormNotificationDate(e.target.value)}
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1 text-xs">2. Application Start Date *</label>
                         <input
                           type="date"
                           required
                           value={formStartDate}
                           onChange={(e) => setFormStartDate(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold"
                         />
                       </div>
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1 text-xs">Application Last Date *</label>
+                        <label className="font-bold text-slate-700 block mb-1 text-xs">3. Application Last Date *</label>
                         <input
                           type="date"
                           required
@@ -2012,8 +2085,12 @@ export default function AdminLiveFormsClient() {
                           className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold text-sm text-rose-700"
                         />
                       </div>
+                    </div>
+
+                    {/* Row 2: 4. Fee Payment Last Date, 5. Correction Start Date, 6. Correction Last Date, 7. Exam Date */}
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200/80">
                       <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">Fee Payment Last Date (Optional)</label>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">4. Fee Payment Last Date</label>
                         <input
                           type="date"
                           value={formFeePaymentLastDate}
@@ -2021,10 +2098,8 @@ export default function AdminLiveFormsClient() {
                           className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
                         />
                       </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
                       <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">Correction Window Start (Optional)</label>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">5. Correction Start Date</label>
                         <input
                           type="date"
                           value={formCorrectionStart}
@@ -2033,12 +2108,22 @@ export default function AdminLiveFormsClient() {
                         />
                       </div>
                       <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">Correction Window End (Optional)</label>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">6. Correction Last Date</label>
                         <input
                           type="date"
                           value={formCorrectionLast}
                           onChange={(e) => setFormCorrectionLast(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm font-medium"
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-medium text-slate-700 block mb-1 text-xs">7. Exam Date</label>
+                        <input
+                          type="text"
+                          value={formExamDate}
+                          onChange={(e) => setFormExamDate(e.target.value)}
+                          placeholder="e.g. Dec 2026 (CBT 1)"
+                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
                         />
                       </div>
                     </div>
@@ -3934,13 +4019,16 @@ export default function AdminLiveFormsClient() {
                   </label>
 
                   <select
-                    value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as any)}
+                    value={formPublicationStatus}
+                    onChange={(e) => {
+                      const val = e.target.value as 'published' | 'draft';
+                      setFormPublicationStatus(val);
+                      setFormStatus(val);
+                    }}
                     className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
                   >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
+                    <option value="published">🟢 Published (Live)</option>
+                    <option value="draft">⚪ Draft</option>
                   </select>
                 </div>
 

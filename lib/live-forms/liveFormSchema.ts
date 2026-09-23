@@ -56,6 +56,8 @@ export interface LiveFormJsonOverview {
   category?: LiveFormCategory | string;
   description?: string;
   vacancies?: string | number;
+  notificationDate?: string | null;
+  notification_date?: string | null;
   examDate?: string;
   applicationStartDate?: string;
   application_start_date?: string;
@@ -95,6 +97,8 @@ export interface LiveFormJsonOverview {
   officialApplicationUrl?: string;
   official_application_url?: string;
   appUrl?: string;
+  publicationStatus?: 'published' | 'draft' | string;
+  publication_status?: 'published' | 'draft' | string;
   status?: 'published' | 'draft' | 'archived' | string;
   featured?: boolean;
 }
@@ -227,6 +231,8 @@ export interface LiveFormJsonPayload {
     organization?: string;
     category?: LiveFormCategory | string;
     vacancies?: string | number;
+    notificationDate?: string | null;
+    notification_date?: string | null;
     examDate?: string;
     applicationStartDate?: string;
     applicationLastDate?: string;
@@ -250,6 +256,8 @@ export interface LiveFormJsonPayload {
     officialWebsite?: string;
     officialApplicationUrl?: string;
     appUrl?: string;
+    publicationStatus?: 'published' | 'draft' | string;
+    publication_status?: 'published' | 'draft' | string;
     status?: 'published' | 'draft' | 'archived' | string;
     featured?: boolean;
 
@@ -374,6 +382,7 @@ export function validateLiveFormJson(json: any): ValidationResult {
   const title = overviewObj.title || formData.title;
   const organization = overviewObj.organization || formData.organization;
   const category = overviewObj.category || formData.category;
+  const notificationDate = overviewObj.notificationDate || overviewObj.notification_date || formData.notificationDate || formData.notification_date;
   const applicationStartDate = overviewObj.applicationStartDate || overviewObj.application_start_date || formData.applicationStartDate || formData.application_start_date;
   const applicationLastDate = overviewObj.applicationLastDate || overviewObj.application_last_date || formData.applicationLastDate || formData.application_last_date;
   const feePaymentLastDate = overviewObj.feePaymentLastDate || overviewObj.fee_payment_last_date || formData.feePaymentLastDate || formData.fee_payment_last_date;
@@ -387,13 +396,15 @@ export function validateLiveFormJson(json: any): ValidationResult {
   const examDate = overviewObj.examDate || overviewObj.exam_date || formData.examDate || formData.exam_date;
   const correctionStartDate = overviewObj.correctionStartDate || overviewObj.correction_start_date || formData.correctionStartDate || formData.correction_start_date;
   const correctionLastDate = overviewObj.correctionLastDate || overviewObj.correction_last_date || formData.correctionLastDate || formData.correction_last_date;
+  const publicationStatus = overviewObj.publicationStatus || overviewObj.publication_status || formData.publicationStatus || formData.publication_status;
 
   const hasOverviewFields = Boolean(
-    title || organization || category || applicationStartDate || applicationLastDate || feePaymentLastDate ||
+    title || organization || category || notificationDate || applicationStartDate || applicationLastDate || feePaymentLastDate ||
     vacancies !== undefined || examDate || correctionStartDate || correctionLastDate || eligibility ||
     educationalQualification || feeStructure !== undefined || selectionProcess || examPattern || officialApplicationUrl ||
     overviewObj.description || formData.description || overviewObj.slug || formData.slug ||
-    overviewObj.minAge !== undefined || overviewObj.maxAge !== undefined || overviewObj.age !== undefined
+    overviewObj.minAge !== undefined || overviewObj.maxAge !== undefined || overviewObj.age !== undefined ||
+    publicationStatus
   );
 
   if (hasOverviewFields) {
@@ -424,6 +435,27 @@ export function validateLiveFormJson(json: any): ValidationResult {
           section: 'Overview',
           path: 'form.category',
           message: `Overview: Unrecognized category "${category}". Defaulting to "SSC". Valid options: ${LIVE_FORM_CATEGORIES.join(', ')}.`,
+        });
+      }
+    }
+
+    if (notificationDate && !isValidDateFormat(notificationDate)) {
+      issues.push({
+        severity: 'error',
+        section: 'Overview',
+        path: 'form.notificationDate',
+        message: `Overview: "notificationDate" must be a valid date in YYYY-MM-DD format (received: "${notificationDate}").`,
+      });
+    }
+
+    if (publicationStatus) {
+      const pubLower = String(publicationStatus).toLowerCase().trim();
+      if (pubLower !== 'published' && pubLower !== 'draft') {
+        issues.push({
+          severity: 'warning',
+          section: 'Overview',
+          path: 'form.publicationStatus',
+          message: `Overview: "publicationStatus" should be "published" or "draft" (received: "${publicationStatus}").`,
         });
       }
     }

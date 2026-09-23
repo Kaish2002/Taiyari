@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
+import { ClerkProvider } from '@clerk/nextjs';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -103,22 +104,24 @@ export default function RootLayout({
         <JsonLdScript data={websiteJsonLd} />
       </head>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
-        <AuthProvider>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand-600 focus:text-white focus:font-bold focus:rounded-xl focus:shadow-lg focus:outline-none"
-          >
-            Skip to main content
-          </a>
-          <Header />
-          <main id="main-content" className="flex-1 w-full pb-16 lg:pb-0">
-            {children}
-          </main>
-          <Footer />
-          <MobileNav />
-          <GlobalCommandPalette />
-          <Analytics />
-        </AuthProvider>
+        <ClerkProvider>
+          <AuthProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand-600 focus:text-white focus:font-bold focus:rounded-xl focus:shadow-lg focus:outline-none"
+            >
+              Skip to main content
+            </a>
+            <Header />
+            <main id="main-content" className="flex-1 w-full pb-16 lg:pb-0">
+              {children}
+            </main>
+            <Footer />
+            <MobileNav />
+            <GlobalCommandPalette />
+            <Analytics />
+          </AuthProvider>
+        </ClerkProvider>
       </body>
     </html>
   );

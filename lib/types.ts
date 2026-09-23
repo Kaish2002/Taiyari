@@ -683,6 +683,8 @@ export interface LiveForm {
   verified_at?: string | null;
   last_verified_at?: string | null;
   is_verified?: boolean;
+  publication_status?: 'published' | 'draft';
+  publicationStatus?: 'published' | 'draft';
   status: 'published' | 'draft' | 'archived';
   featured: boolean;
   views_count?: number;

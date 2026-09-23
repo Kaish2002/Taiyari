@@ -37,7 +37,9 @@ export async function getLiveGovernmentForms(options?: {
     if (!options?.includeDrafts) {
       // Exclude drafts and archived forms.
       // This includes 'published', legacy 'LIVE', 'active', etc.
-      query = query.not('status', 'in', '("draft","archived")');
+      query = query
+        .not('status', 'in', '("draft","archived")')
+        .not('publication_status', 'eq', 'draft');
     }
 
     const { data, error } = await query.order('application_last_date', { ascending: true });
@@ -52,7 +54,7 @@ export async function getLiveGovernmentForms(options?: {
       return records;
     }
 
-    return records.filter((f) => isFormPublished(f.status));
+    return records.filter((f) => isFormPublished(f));
   } catch (err) {
     console.error('[getLiveGovernmentForms] Execution error:', err);
     return [];
