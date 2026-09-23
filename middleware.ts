@@ -1,3 +1,4 @@
+import { clerkMiddleware } from '@clerk/nextjs/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -9,7 +10,7 @@ function createRedirect(url: URL | string, sourceResponse: NextResponse) {
   return redirectResponse;
 }
 
-export async function middleware(request: NextRequest) {
+export default clerkMiddleware(async (auth, request: NextRequest) => {
   // Enforce canonical domain (redirect non-www taiyaribook.in to www.taiyaribook.in)
   const host = request.headers.get('host') || '';
   if (host === 'taiyaribook.in') {
@@ -81,10 +82,21 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh auth session
+  // Refresh Supabase auth session
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Fetch user profile and admin user record if logged in
+  // Check Clerk auth session
+  let clerkUserId: string | null = null;
+  try {
+    const clerkAuth = await auth();
+    clerkUserId = clerkAuth?.userId ?? null;
+  } catch {
+    // If Clerk auth resolution encounters an issue, fall back to Supabase session
+  }
+
+  const isAuthenticated = !!user || !!clerkUserId;
+
+  // Fetch user profile and admin user record if logged in via Supabase
   let profile: any = null;
   let adminRecord: any = null;
   if (user) {
@@ -111,7 +123,7 @@ export async function middleware(request: NextRequest) {
 
   // 1. Guard /onboarding route
   if (path === '/onboarding') {
-    if (!user) {
+    if (!isAuthenticated) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', '/onboarding');
       return createRedirect(loginUrl, response);
@@ -124,8 +136,8 @@ export async function middleware(request: NextRequest) {
 
   // 2. Guard auth routes for logged in users
   if (path === '/auth/login' || path === '/auth/signup') {
-    if (user) {
-      if (!isOnboarded) {
+    if (isAuthenticated) {
+      if (user && !isOnboarded) {
         return createRedirect(new URL('/onboarding', request.url), response);
       }
       const redirect = request.nextUrl.searchParams.get('redirect');
@@ -221,20 +233,20 @@ export async function middleware(request: NextRequest) {
     path.includes('/attempt');
 
   if (requiresOnboarding) {
-    if (!user) {
+    if (!isAuthenticated) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
       return createRedirect(loginUrl, response);
     }
 
-    if (!isOnboarded) {
+    if (user && !isOnboarded) {
       const onboardingUrl = new URL('/onboarding', request.url);
       return createRedirect(onboardingUrl, response);
     }
   }
 
   return response;
-}
+});
 
 export const config = {
   matcher: [

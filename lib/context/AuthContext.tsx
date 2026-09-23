@@ -1,10 +1,17 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { UserProfile, AdminUser, AdminPermissionId } from '@/lib/types';
 import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
 import { getAdminMfaStatus } from '@/lib/admin/mfa';
+import {
+  useAuth as useClerkAuth,
+  useUser as useClerkUser,
+  useClerk,
+  useSignIn,
+  useSignUp
+} from '@clerk/nextjs';
 
 interface AuthContextType {
   user: any | null;
@@ -45,15 +52,11 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Canonical origin helper for deterministic OAuth redirect resolution
-// Rules:
-// 1. Browser environments -> use window.location.origin (host-alignment for PKCE code_verifier)
-// 2. SSR / Server environments -> use NEXT_PUBLIC_SITE_URL (canonical production domain: https://www.taiyaribook.in)
 export const getCanonicalOrigin = (): string => {
   if (typeof window !== 'undefined') {
     return window.location.origin;
   }
 
-  // SSR / Server fallback
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (siteUrl) {
     return siteUrl.replace(/\/$/, '');
@@ -67,11 +70,17 @@ export const getCanonicalOrigin = (): string => {
     return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
   }
 
-  // Production web fallback
   return 'https://www.taiyaribook.in';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Clerk authentication state
+  const { isLoaded: clerkLoaded, userId } = useClerkAuth();
+  const { isLoaded: userLoaded, user: clerkUser } = useClerkUser();
+  const clerk = useClerk();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+
   const [user, setUser] = useState<any | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
@@ -111,41 +120,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { currentLevel: null, isEnrolled: false };
   };
 
-  // Fetch user profile from public.profiles
-  const fetchProfile = async (userId: string, email?: string): Promise<UserProfile | null> => {
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[PROFILE DIAGNOSTIC]', {
-          queriedUserId: userId,
-          dbProfileId: data?.id || null,
-          dbProfileEmail: data?.email || null,
-          dbProfileName: data?.name || null,
-          dbProfileRole: data?.role || null,
-        });
-      }
-
-      if (data) {
-        setProfile(data as UserProfile);
-        return data as UserProfile;
-      }
-
-      // If no profile row is found in the database yet, clear the profile state
-      // so stale profile data from a previous account does not persist in memory
-      setProfile(null);
-      return null;
-    } catch (e) {
-      console.error('Error in fetchProfile:', e);
-      setProfile(null);
-      return null;
-    }
-  };
-
   const resolveAdminData = async (userId: string, email?: string | null) => {
     try {
       const adminInfo = await getAdminAccess(userId, email);
@@ -174,15 +148,135 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsMfaEnrolled(false);
   };
 
+  // Resolve or link profile via Phase 3 identity bridge
+  const resolveProfile = useCallback(async (cUser: any): Promise<UserProfile | null> => {
+    if (!cUser) return null;
+    const primaryEmail = cUser.primaryEmailAddress?.emailAddress || '';
+
+    try {
+      // 1. Query by clerk_user_id
+      const { data: byClerkId } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('clerk_user_id', cUser.id)
+        .maybeSingle();
+
+      if (byClerkId) {
+        return byClerkId as UserProfile;
+      }
+
+      // 2. Fallback: Query by verified email to link existing unlinked profile to this Clerk user
+      const isEmailVerified = cUser.primaryEmailAddress?.verification?.status === 'verified';
+      if (primaryEmail && isEmailVerified) {
+        const { data: byEmail } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('email', primaryEmail)
+          .is('clerk_user_id', null)
+          .maybeSingle();
+
+        if (byEmail) {
+          const { data: linked } = await supabase
+            .from('profiles')
+            .update({ clerk_user_id: cUser.id })
+            .eq('id', byEmail.id)
+            .is('clerk_user_id', null)
+            .select('*')
+            .maybeSingle();
+
+          if (linked) {
+            return linked as UserProfile;
+          }
+        }
+      }
+
+      // 3. Fallback: Create new profile for first-time student
+      const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined;
+      const name = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
+      const avatar = cUser.imageUrl || null;
+
+      const { data: created } = await supabase
+        .from('profiles')
+        .upsert({
+          id: newId,
+          email: primaryEmail || null,
+          name,
+          avatar_url: avatar,
+          role: 'user',
+          clerk_user_id: cUser.id,
+          onboarding_completed: false,
+        })
+        .select('*')
+        .maybeSingle();
+
+      return (created || null) as UserProfile | null;
+    } catch (e) {
+      console.error('Error resolving profile for Clerk user:', e);
+      return null;
+    }
+  }, []);
+
+  // Synchronize Clerk authentication with AuthContext state
+  useEffect(() => {
+    let isMounted = true;
+
+    if (!clerkLoaded || !userLoaded) {
+      return;
+    }
+
+    const syncAuthState = async () => {
+      if (userId && clerkUser) {
+        const primaryEmail = clerkUser.primaryEmailAddress?.emailAddress || '';
+        const mappedUser = {
+          id: clerkUser.id,
+          email: primaryEmail,
+          user_metadata: {
+            name: clerkUser.fullName || clerkUser.firstName || clerkUser.username || 'Aspirant',
+            full_name: clerkUser.fullName || '',
+            avatar_url: clerkUser.imageUrl || '',
+          },
+          clerkUser,
+        };
+
+        const resolvedP = await resolveProfile(clerkUser);
+        const effectiveId = resolvedP?.id || clerkUser.id;
+
+        await Promise.all([
+          resolveAdminData(effectiveId, primaryEmail).catch(() => null),
+          resolveMfaStatus().catch(() => null),
+        ]);
+
+        if (isMounted) {
+          setUser(mappedUser);
+          setProfile(resolvedP);
+          setLoading(false);
+        }
+      } else {
+        if (isMounted) {
+          setUser(null);
+          setProfile(null);
+          clearAdminData();
+          setLoading(false);
+        }
+      }
+    };
+
+    syncAuthState();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [clerkLoaded, userLoaded, userId, clerkUser, resolveProfile]);
+
   const refreshSession = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const p = await fetchProfile(session.user.id, session.user.email);
-        await resolveAdminData(session.user.id, session.user.email);
-        await resolveMfaStatus();
-        setUser(session.user);
+      if (clerkUser) {
+        const primaryEmail = clerkUser.primaryEmailAddress?.emailAddress || '';
+        const p = await resolveProfile(clerkUser);
         setProfile(p);
+        const effectiveId = p?.id || clerkUser.id;
+        await resolveAdminData(effectiveId, primaryEmail);
+        await resolveMfaStatus();
       } else {
         setUser(null);
         setProfile(null);
@@ -195,150 +289,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Initialize auth session on mount & subscribe to changes atomically
-  useEffect(() => {
-    let isMounted = true;
-    let isResolved = false;
-
-    // Safety timeout: Ensure loading never hangs indefinitely if auth session or network stalls
-    const timeoutTimer = setTimeout(() => {
-      if (isMounted && !isResolved) {
-        setLoading(false);
-      }
-    }, 1500);
-
-    const initializeAuth = async () => {
-      try {
-        const sessionPromise = supabase.auth.getSession();
-        const timeoutPromise = new Promise<{ data: { session: null } }>((resolve) =>
-          setTimeout(() => resolve({ data: { session: null } }), 2000)
-        );
-
-        const { data: { session } } = await Promise.race([sessionPromise, timeoutPromise]);
-        if (session?.user) {
-          const [p] = await Promise.all([
-            fetchProfile(session.user.id, session.user.email).catch(() => null),
-            resolveAdminData(session.user.id, session.user.email).catch(() => null),
-            resolveMfaStatus().catch(() => null),
-          ]);
-          if (isMounted) {
-            setUser(session.user);
-            setProfile(p);
-          }
-        } else {
-          if (isMounted) {
-            setUser(null);
-            setProfile(null);
-            clearAdminData();
-          }
-        }
-      } catch (err) {
-        console.error('Error initializing auth session:', err);
-      } finally {
-        isResolved = true;
-        clearTimeout(timeoutTimer);
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    initializeAuth();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      // Ignore INITIAL_SESSION because initializeAuth handles the initial resolution atomically
-      if (event === 'INITIAL_SESSION') return;
-
-      if (event === 'SIGNED_OUT') {
-        if (isMounted) {
-          setUser(null);
-          setProfile(null);
-          clearAdminData();
-          setLoading(false);
-        }
-        return;
-      }
-
-      if (session?.user) {
-        const p = await fetchProfile(session.user.id, session.user.email);
-        await resolveAdminData(session.user.id, session.user.email);
-        await resolveMfaStatus();
-        if (isMounted) {
-          setUser(session.user);
-          setProfile(p);
-          setLoading(false);
-        }
-      } else {
-        if (isMounted) {
-          setUser(null);
-          setProfile(null);
-          clearAdminData();
-          setLoading(false);
-        }
-      }
-    });
-
-    return () => {
-      isMounted = false;
-      authListener?.subscription.unsubscribe();
-    };
-  }, []);
-
-  const mapAuthError = (err: any): string => {
-    if (!err) return '';
-    const msg = (err.message || '').toLowerCase();
-    if (msg.includes('invalid login credentials') || msg.includes('invalid_credentials')) {
-      return 'Email or password is incorrect. Please verify your credentials.';
-    }
-    if (msg.includes('email not confirmed')) {
-      return 'Email confirmation is required before signing in. Please check your inbox.';
-    }
-    if (msg.includes('user already registered') || msg.includes('already exists')) {
-      return 'An account with this email address already exists. Please sign in instead.';
-    }
-    if (msg.includes('password') && msg.includes('least')) {
-      return 'Password must be at least 6 characters long.';
-    }
-    if (msg.includes('rate limit') || msg.includes('too many requests')) {
-      return 'Too many attempts. Please wait a moment and try again.';
-    }
-    if (msg.includes('oauth') || msg.includes('google') || msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
-      return 'Google Sign-In is temporarily unavailable. Please verify provider settings or sign in with email.';
-    }
-    if (msg.includes('fetch') || msg.includes('network') || msg.includes('failed to fetch')) {
-      return 'Unable to reach the authentication service. Please check your internet connection.';
-    }
-    return err.message || 'Authentication error. Please try again.';
-  };
-
   const loginWithEmail = async (email: string, pass: string) => {
     try {
-      const res = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+      if (!signIn) {
+        return {
+          error: {
+            message: 'Authentication service is initializing. Please try again.',
+            userMessage: 'Authentication service is initializing. Please try again.',
+          },
+        };
+      }
+
+      const res = await signIn.create({
+        identifier: email.trim(),
         password: pass,
       });
 
       if (res.error) {
         return {
           error: {
-            ...res.error,
-            userMessage: mapAuthError(res.error),
+            message: res.error.message,
+            userMessage: res.error.message || 'Invalid email or password.',
           },
         };
       }
 
-      if (res.data?.user) {
-        const p = await fetchProfile(res.data.user.id, res.data.user.email);
-        setUser(res.data.user);
-        setProfile(p);
-        return { error: null, profile: p, user: res.data.user };
+      if (signIn.status === 'complete') {
+        await signIn.finalize();
+        return { error: null };
       }
-      return { error: null };
-    } catch (err: any) {
+
       return {
         error: {
-          message: err.message,
-          userMessage: mapAuthError(err),
+          message: `Verification step required: ${signIn.status}`,
+          userMessage: 'Additional verification step required to complete sign in.',
+        },
+      };
+    } catch (err: any) {
+      const clerkErr = err.errors?.[0];
+      const userMessage = clerkErr?.longMessage || clerkErr?.message || err.message || 'Invalid email or password.';
+      return {
+        error: {
+          message: clerkErr?.message || err.message,
+          userMessage,
         },
       };
     }
@@ -346,37 +339,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signupWithEmail = async (email: string, pass: string, name: string) => {
     try {
-      const res = await supabase.auth.signUp({
-        email: email.trim(),
-        password: pass,
-        options: {
-          data: {
-            name: name.trim(),
+      if (!signUp) {
+        return {
+          error: {
+            message: 'Authentication service is initializing. Please try again.',
+            userMessage: 'Authentication service is initializing. Please try again.',
           },
-        },
+        };
+      }
+
+      const parts = name.trim().split(' ');
+      const firstName = parts[0] || 'Aspirant';
+      const lastName = parts.slice(1).join(' ') || undefined;
+
+      const res = await signUp.create({
+        emailAddress: email.trim(),
+        password: pass,
+        firstName,
+        lastName,
       });
 
       if (res.error) {
         return {
           error: {
-            ...res.error,
-            userMessage: mapAuthError(res.error),
+            message: res.error.message,
+            userMessage: res.error.message || 'Registration failed. Please check details.',
           },
         };
       }
 
-      if (res.data?.user) {
-        const p = await fetchProfile(res.data.user.id, res.data.user.email);
-        setUser(res.data.user);
-        setProfile(p);
-        return { error: null, profile: p, user: res.data.user };
+      if (signUp.status === 'complete') {
+        await signUp.finalize();
+        return { error: null };
       }
-      return { error: null };
+
+      return { error: null, needsVerification: true };
     } catch (err: any) {
+      const clerkErr = err.errors?.[0];
+      const userMessage = clerkErr?.longMessage || clerkErr?.message || err.message || 'Registration failed. Please check details.';
       return {
         error: {
-          message: err.message,
-          userMessage: mapAuthError(err),
+          message: clerkErr?.message || err.message,
+          userMessage,
         },
       };
     }
@@ -384,43 +388,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (redirectPath?: string) => {
     try {
-      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-      const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
-      const origin = getCanonicalOrigin();
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
-      const callbackUrl = `${origin}/auth/callback?redirect=${encodeURIComponent(target)}`;
 
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[OAUTH REDIRECT]', {
-          platform: 'web',
-          redirectTo: callbackUrl,
-        });
+      if (!signIn) {
+        return {
+          error: {
+            message: 'Authentication service is initializing. Please try again.',
+            userMessage: 'Authentication service is initializing. Please try again.',
+          },
+        };
       }
 
-      const res = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: callbackUrl,
-          queryParams: {
-            prompt: 'select_account',
-          },
-        },
+      const res = await signIn.sso({
+        strategy: 'oauth_google',
+        redirectUrl: `${origin}${target}`,
+        redirectCallbackUrl: `${origin}/sso-callback`,
       });
 
       if (res.error) {
         return {
           error: {
-            ...res.error,
-            userMessage: mapAuthError(res.error),
+            message: res.error.message,
+            userMessage: res.error.message || 'Google sign-in failed. Please try again.',
           },
         };
       }
+
       return { error: null };
     } catch (err: any) {
+      const clerkErr = err.errors?.[0];
+      const userMessage = clerkErr?.longMessage || clerkErr?.message || err.message || 'Google sign-in failed. Please try again.';
       return {
         error: {
-          message: err.message,
-          userMessage: mapAuthError(err),
+          message: clerkErr?.message || err.message,
+          userMessage,
         },
       };
     }
@@ -428,7 +430,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      await clerk.signOut();
+      await supabase.auth.signOut().catch(() => {});
     } catch (err) {
       console.error('SignOut error:', err);
     } finally {
@@ -463,8 +466,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error };
       }
 
-      if (user?.id) {
-        await fetchProfile(user.id, user.email);
+      if (clerkUser) {
+        await refreshSession();
       }
       setIsOnboardingModalOpen(false);
       return { error: null, data };

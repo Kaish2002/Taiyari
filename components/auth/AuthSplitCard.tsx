@@ -16,8 +16,8 @@ import {
   Sparkles,
   KeyRound
 } from 'lucide-react';
-import { useAuth, getCanonicalOrigin } from '@/lib/context/AuthContext';
-import { supabase } from '@/lib/supabase/client';
+import { useAuth } from '@/lib/context/AuthContext';
+import { useSignIn } from '@clerk/nextjs';
 
 function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -53,6 +53,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const errorParam = searchParams.get('error');
 
   const { profile, user, isAdmin, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle, logout } = useAuth();
+  const { signIn } = useSignIn();
 
   // Authentication mode: false = Sign In, true = Sign Up
   const [isSignUp, setIsSignUp] = useState<boolean>(initialMode === 'signup');
@@ -215,20 +216,30 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setForgotSuccess('');
 
     try {
-      const origin = getCanonicalOrigin();
-      const redirectTo = `${origin}/auth/callback?redirect=/update-password`;
+      if (!signIn) {
+        setForgotError('Authentication service is initializing. Please try again.');
+        return;
+      }
 
-      const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail.trim(), {
-        redirectTo,
+      const createRes = await signIn.create({
+        identifier: forgotEmail.trim(),
       });
 
-      if (error) {
-        setForgotError(error.message || 'Failed to send password reset email. Please try again.');
-      } else {
-        setForgotSuccess('A password reset link has been sent to your email address.');
+      if (createRes.error) {
+        setForgotError(createRes.error.message || 'Unable to locate account with that email address.');
+        return;
       }
+
+      const resetRes = await signIn.resetPasswordEmailCode.sendCode();
+      if (resetRes.error) {
+        setForgotError(resetRes.error.message || 'Failed to send password reset code. Please try again.');
+        return;
+      }
+
+      setForgotSuccess('A password reset code has been sent to your email address.');
     } catch (err: any) {
-      setForgotError(err?.message || 'Something went wrong. Please check your network connection.');
+      const clerkErr = err?.errors?.[0];
+      setForgotError(clerkErr?.longMessage || clerkErr?.message || err?.message || 'Something went wrong. Please check your network connection.');
     } finally {
       setForgotLoading(false);
     }
