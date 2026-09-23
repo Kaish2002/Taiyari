@@ -148,13 +148,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsMfaEnrolled(false);
   };
 
-  // Resolve or link profile via Phase 3 identity bridge
+  // Resolve or link profile via Phase 3 identity bridge (safe fallback during webhook rollout)
   const resolveProfile = useCallback(async (cUser: any): Promise<UserProfile | null> => {
     if (!cUser) return null;
     const primaryEmail = cUser.primaryEmailAddress?.emailAddress || '';
 
     try {
-      // 1. Query by clerk_user_id
+      // 1. Check for existing profile by clerk_user_id first
       const { data: byClerkId } = await supabase
         .from('profiles')
         .select('*')
@@ -165,7 +165,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return byClerkId as UserProfile;
       }
 
-      // 2. Fallback: Query by verified email to link existing unlinked profile to this Clerk user
+      // If missing initially, wait briefly (350ms) to allow webhook provisioning to settle
+      await new Promise((res) => setTimeout(res, 350));
+
+      const { data: byClerkIdRetry } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('clerk_user_id', cUser.id)
+        .maybeSingle();
+
+      if (byClerkIdRetry) {
+        return byClerkIdRetry as UserProfile;
+      }
+
+      // 2. Fallback: Query by verified email to link existing unlinked legacy profile to this Clerk user
       const isEmailVerified = cUser.primaryEmailAddress?.verification?.status === 'verified';
       if (primaryEmail && isEmailVerified) {
         const { data: byEmail } = await supabase
@@ -190,22 +203,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
 
-      // 3. Fallback: Create new profile for first-time student
+      // 3. Fallback: Create new profile for first-time student only if genuinely missing
       const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined;
       const name = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
       const avatar = cUser.imageUrl || null;
 
       const { data: created } = await supabase
         .from('profiles')
-        .upsert({
-          id: newId,
-          email: primaryEmail || null,
-          name,
-          avatar_url: avatar,
-          role: 'user',
-          clerk_user_id: cUser.id,
-          onboarding_completed: false,
-        })
+        .upsert(
+          {
+            id: newId,
+            email: primaryEmail || null,
+            name,
+            avatar_url: avatar,
+            role: 'user',
+            clerk_user_id: cUser.id,
+            onboarding_completed: false,
+          },
+          { onConflict: 'clerk_user_id' }
+        )
         .select('*')
         .maybeSingle();
 
