@@ -1595,13 +1595,24 @@ export default function AdminLiveFormsClient() {
           </p>
         </div>
 
-        <button
-          onClick={() => openCreateModal()}
-          className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Post Live Form</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => openCreateModal()}
+            className="px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-900 dark:text-amber-200 font-bold text-xs flex items-center space-x-1.5 transition-all shrink-0 shadow-sm"
+            title="Import complete form, cutoff datasets and documents via JSON"
+          >
+            <Sparkles className="w-4 h-4 text-amber-600" />
+            <span>Import Form JSON</span>
+          </button>
+
+          <button
+            onClick={() => openCreateModal()}
+            className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Post Live Form</span>
+          </button>
+        </div>
       </div>
 
       {/* Search & Category Filter Bar */}

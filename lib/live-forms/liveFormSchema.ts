@@ -4,6 +4,7 @@
  */
 
 import type { LiveFormCategory } from '../types.ts';
+import { validateCutoffVerificationIntegrity, normalizeSingleDataset } from '../cutoffs/cutoffNormalizer.ts';
 
 export const SUPPORTED_SCHEMA_VERSION = '1.0';
 
@@ -68,17 +69,27 @@ export interface LiveFormJsonOverview {
   correction_last_date?: string;
   eligibilitySummary?: string;
   eligibility?: string;
+  eligibility_summary?: string;
   educationalQualification?: string;
+  educational_qualification?: string;
+  education?: string;
   minAge?: number;
   maxAge?: number;
+  age?: string | number | { min?: number; max?: number; asOnDate?: string; relaxation?: string };
   ageRelaxation?: string;
+  age_relaxation?: string;
   ageAsOnDate?: string;
   age_as_on_date?: string;
   feeStructure?: string;
   applicationFee?: string;
+  application_fee?: string;
+  fee?: string | Record<string, any>;
   selectionProcess?: string;
+  selection_process?: string;
+  selection?: string;
   examPatternScheme?: string;
   examPattern?: string;
+  exam_pattern?: string;
   officialWebsite?: string;
   official_website?: string;
   officialApplicationUrl?: string;
@@ -102,6 +113,7 @@ export interface LiveFormJsonCutoffEntry {
 }
 
 export interface LiveFormJsonCutoffDataset {
+  id?: string;
   datasetTitle?: string;
   title?: string;
   stage?: string;
@@ -113,6 +125,8 @@ export interface LiveFormJsonCutoffDataset {
   source_name?: string;
   sourceUrl?: string;
   source_url?: string;
+  sourceImageUrl?: string;
+  source_image_url?: string;
   verifiedOfficialSource?: boolean;
   is_verified?: boolean;
   datasetPubliclyActive?: boolean;
@@ -125,6 +139,7 @@ export interface LiveFormJsonCutoffDataset {
   availableCategories?: string[];
   entries?: LiveFormJsonCutoffEntry[];
   records?: LiveFormJsonCutoffEntry[];
+  categoryScores?: Record<string, Record<string, number>>;
 }
 
 export interface LiveFormJsonSyllabusTopic {
@@ -359,14 +374,27 @@ export function validateLiveFormJson(json: any): ValidationResult {
   const title = overviewObj.title || formData.title;
   const organization = overviewObj.organization || formData.organization;
   const category = overviewObj.category || formData.category;
-  const applicationStartDate = overviewObj.applicationStartDate || formData.applicationStartDate || formData.application_start_date;
-  const applicationLastDate = overviewObj.applicationLastDate || formData.applicationLastDate || formData.application_last_date;
+  const applicationStartDate = overviewObj.applicationStartDate || overviewObj.application_start_date || formData.applicationStartDate || formData.application_start_date;
+  const applicationLastDate = overviewObj.applicationLastDate || overviewObj.application_last_date || formData.applicationLastDate || formData.application_last_date;
   const feePaymentLastDate = overviewObj.feePaymentLastDate || overviewObj.fee_payment_last_date || formData.feePaymentLastDate || formData.fee_payment_last_date;
-  const officialApplicationUrl = overviewObj.officialApplicationUrl || overviewObj.appUrl || formData.officialApplicationUrl || formData.official_application_url || formData.appUrl;
-  const eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || formData.eligibilitySummary || formData.eligibility;
-  const feeStructure = overviewObj.feeStructure || overviewObj.applicationFee || formData.feeStructure || formData.application_fee;
+  const officialApplicationUrl = overviewObj.officialApplicationUrl || overviewObj.appUrl || overviewObj.official_application_url || formData.officialApplicationUrl || formData.official_application_url || formData.appUrl;
+  const eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || overviewObj.eligibility_summary || formData.eligibilitySummary || formData.eligibility || formData.eligibility_summary;
+  const educationalQualification = overviewObj.educationalQualification || overviewObj.educational_qualification || overviewObj.education || formData.educationalQualification || formData.educational_qualification || formData.education;
+  const feeStructure = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || overviewObj.fee || formData.feeStructure || formData.applicationFee || formData.application_fee || formData.fee;
+  const selectionProcess = overviewObj.selectionProcess || overviewObj.selection_process || overviewObj.selection || formData.selectionProcess || formData.selection_process || formData.selection;
+  const examPattern = overviewObj.examPatternScheme || overviewObj.examPattern || overviewObj.exam_pattern || formData.examPatternScheme || formData.examPattern || formData.exam_pattern;
+  const vacancies = overviewObj.vacancies !== undefined ? overviewObj.vacancies : formData.vacancies;
+  const examDate = overviewObj.examDate || overviewObj.exam_date || formData.examDate || formData.exam_date;
+  const correctionStartDate = overviewObj.correctionStartDate || overviewObj.correction_start_date || formData.correctionStartDate || formData.correction_start_date;
+  const correctionLastDate = overviewObj.correctionLastDate || overviewObj.correction_last_date || formData.correctionLastDate || formData.correction_last_date;
 
-  const hasOverviewFields = Boolean(title || organization || category || applicationStartDate || applicationLastDate || feePaymentLastDate);
+  const hasOverviewFields = Boolean(
+    title || organization || category || applicationStartDate || applicationLastDate || feePaymentLastDate ||
+    vacancies !== undefined || examDate || correctionStartDate || correctionLastDate || eligibility ||
+    educationalQualification || feeStructure !== undefined || selectionProcess || examPattern || officialApplicationUrl ||
+    overviewObj.description || formData.description || overviewObj.slug || formData.slug ||
+    overviewObj.minAge !== undefined || overviewObj.maxAge !== undefined || overviewObj.age !== undefined
+  );
 
   if (hasOverviewFields) {
     importedSections.push('Overview');
@@ -460,7 +488,7 @@ export function validateLiveFormJson(json: any): ValidationResult {
       });
     }
 
-    const rawMinAge = (overviewObj as any).minAge;
+    const rawMinAge = (overviewObj as any).minAge !== undefined ? (overviewObj as any).minAge : (overviewObj as any).age?.min;
     const parsedMinAge = typeof rawMinAge === 'number' ? rawMinAge : (typeof rawMinAge === 'string' && rawMinAge.trim() !== '' && !isNaN(Number(rawMinAge))) ? Number(rawMinAge) : rawMinAge;
     if (rawMinAge !== undefined && (typeof parsedMinAge !== 'number' || isNaN(parsedMinAge))) {
       issues.push({
@@ -471,7 +499,7 @@ export function validateLiveFormJson(json: any): ValidationResult {
       });
     }
 
-    const rawMaxAge = (overviewObj as any).maxAge;
+    const rawMaxAge = (overviewObj as any).maxAge !== undefined ? (overviewObj as any).maxAge : (overviewObj as any).age?.max;
     const parsedMaxAge = typeof rawMaxAge === 'number' ? rawMaxAge : (typeof rawMaxAge === 'string' && rawMaxAge.trim() !== '' && !isNaN(Number(rawMaxAge))) ? Number(rawMaxAge) : rawMaxAge;
     if (rawMaxAge !== undefined && (typeof parsedMaxAge !== 'number' || isNaN(parsedMaxAge))) {
       issues.push({
@@ -504,16 +532,97 @@ export function validateLiveFormJson(json: any): ValidationResult {
         });
       }
 
-      const entries = ds.entries || ds.records || [];
+      // Strict Verification Integrity Check
+      const isVerified = ds.is_verified !== undefined
+        ? Boolean(ds.is_verified)
+        : ds.verifiedOfficialSource !== undefined
+        ? Boolean(ds.verifiedOfficialSource)
+        : false;
 
-      if (!Array.isArray(entries)) {
+      if (isVerified) {
+        const normalizedDs = normalizeSingleDataset(ds, dsIdx);
+        if (normalizedDs) {
+          const integrityResult = validateCutoffVerificationIntegrity({
+            ...normalizedDs,
+            is_verified: true,
+          }, 2026);
+          if (!integrityResult.canBeVerified) {
+            integrityResult.issues.forEach((issueMsg) => {
+              issues.push({
+                severity: 'error',
+                section: 'Cutoff Trends',
+                path: `cutoffDatasets[${dsIdx}]`,
+                message: `Cutoff Trends → "${dsTitle}": Verification integrity check failed — ${issueMsg}`,
+              });
+            });
+          }
+        }
+      }
+
+      const dsMaxMarks = typeof ds.maxMarks === 'number' ? ds.maxMarks : typeof ds.max_marks === 'number' ? ds.max_marks : undefined;
+
+      const entries = Array.isArray(ds.entries) ? ds.entries : Array.isArray(ds.records) ? ds.records : [];
+      const hasCategoryScores = ds.categoryScores && typeof ds.categoryScores === 'object' && !Array.isArray(ds.categoryScores);
+
+      if (!Array.isArray(ds.entries) && !Array.isArray(ds.records) && !hasCategoryScores) {
         issues.push({
           severity: 'error',
           section: 'Cutoff Trends',
           path: `cutoffDatasets[${dsIdx}].entries`,
-          message: `Cutoff Trends → "${dsTitle}": "entries" must be an array.`,
+          message: `Cutoff Trends → "${dsTitle}": "entries" or "records" must be an array.`,
         });
         return;
+      }
+
+      // Check dataset-level categoryScores if present
+      if (hasCategoryScores) {
+        Object.entries(ds.categoryScores as Record<string, Record<string, number>>).forEach(([yearStr, catMap]) => {
+          const parsedYear = parseInt(yearStr, 10);
+          if (isNaN(parsedYear) || parsedYear < 1990) {
+            issues.push({
+              severity: 'error',
+              section: 'Cutoff Trends',
+              path: `cutoffDatasets[${dsIdx}].categoryScores.${yearStr}`,
+              message: `Cutoff Trends → "${dsTitle}": Year "${yearStr}" must be a valid numeric year >= 1990.`,
+            });
+          } else if (parsedYear > 2026) {
+            issues.push({
+              severity: 'error',
+              section: 'Cutoff Trends',
+              path: `cutoffDatasets[${dsIdx}].categoryScores.${yearStr}`,
+              message: `Cutoff Trends → "${dsTitle}": Year "${yearStr}" cannot be in the future (maximum allowed: 2026).`,
+            });
+          }
+
+          if (catMap && typeof catMap === 'object') {
+            Object.entries(catMap).forEach(([catKey, scoreVal]) => {
+              cutoffEntriesCount++;
+              const val = Number(scoreVal);
+              if (isNaN(val)) {
+                issues.push({
+                  severity: 'error',
+                  section: 'Cutoff Trends',
+                  path: `cutoffDatasets[${dsIdx}].categoryScores.${yearStr}.${catKey}`,
+                  message: `Cutoff Trends → "${dsTitle}" → ${yearStr} ${catKey}: cutoff score must be a number.`,
+                });
+              } else if (val < 0) {
+                issues.push({
+                  severity: 'error',
+                  section: 'Cutoff Trends',
+                  path: `cutoffDatasets[${dsIdx}].categoryScores.${yearStr}.${catKey}`,
+                  message: `Cutoff Trends → "${dsTitle}" → ${yearStr} ${catKey}: cutoff score cannot be negative (${val}).`,
+                });
+              } else if (dsMaxMarks !== undefined && val > dsMaxMarks) {
+                issues.push({
+                  severity: 'error',
+                  section: 'Cutoff Trends',
+                  path: `cutoffDatasets[${dsIdx}].categoryScores.${yearStr}.${catKey}`,
+                  message: `Cutoff Trends → "${dsTitle}" → ${yearStr} ${catKey}: cutoff score (${val}) exceeds maximum marks (${dsMaxMarks}).`,
+                });
+              }
+            });
+          }
+        });
       }
 
       cutoffEntriesCount += entries.length;
@@ -525,17 +634,54 @@ export function validateLiveFormJson(json: any): ValidationResult {
         // Check year (allow numeric strings)
         const rawYear = (entry as any).year;
         const parsedYear = typeof rawYear === 'number' ? rawYear : (typeof rawYear === 'string' && !isNaN(parseInt(rawYear, 10))) ? parseInt(rawYear, 10) : NaN;
-        if (isNaN(parsedYear) || parsedYear < 1990 || parsedYear > 2035) {
+        if (isNaN(parsedYear) || parsedYear < 1990) {
           issues.push({
             severity: 'error',
             section: 'Cutoff Trends',
             path: `${pathPrefix}.year`,
-            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "year" must be a valid numeric year (e.g. 2025).`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "year" must be a valid numeric year >= 1990 (received: ${rawYear}).`,
+          });
+        } else if (parsedYear > 2026) {
+          issues.push({
+            severity: 'error',
+            section: 'Cutoff Trends',
+            path: `${pathPrefix}.year`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "year" (${parsedYear}) cannot be in the future (maximum allowed: 2026).`,
           });
         }
 
+        // Support entry with categoryScores object: { year: 2025, categoryScores: { UR: 144.25858 } }
+        if ((entry as any).categoryScores && typeof (entry as any).categoryScores === 'object') {
+          Object.entries((entry as any).categoryScores).forEach(([catKey, scoreVal]) => {
+            const val = Number(scoreVal);
+            if (isNaN(val)) {
+              issues.push({
+                severity: 'error',
+                section: 'Cutoff Trends',
+                path: `${pathPrefix}.categoryScores.${catKey}`,
+                message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1} (${catKey}): score must be a number.`,
+              });
+            } else if (val < 0) {
+              issues.push({
+                severity: 'error',
+                section: 'Cutoff Trends',
+                path: `${pathPrefix}.categoryScores.${catKey}`,
+                message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1} (${catKey}): cutoff score cannot be negative (${val}).`,
+              });
+            } else if (dsMaxMarks !== undefined && val > dsMaxMarks) {
+              issues.push({
+                severity: 'error',
+                section: 'Cutoff Trends',
+                path: `${pathPrefix}.categoryScores.${catKey}`,
+                message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1} (${catKey}): cutoff score (${val}) exceeds maximum marks (${dsMaxMarks}).`,
+              });
+            }
+          });
+          return;
+        }
+
         // Check category
-        if (!entry.category || typeof entry.category !== 'string') {
+        if (!entry.category || typeof entry.category !== 'string' || !entry.category.trim()) {
           issues.push({
             severity: 'error',
             section: 'Cutoff Trends',
@@ -557,11 +703,21 @@ export function validateLiveFormJson(json: any): ValidationResult {
           });
         } else if (val < 0) {
           issues.push({
-            severity: 'warning',
+            severity: 'error',
             section: 'Cutoff Trends',
             path: `${pathPrefix}.cutoffValue`,
-            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "cutoffValue" is negative (${val}). Verify if this is correct.`,
+            message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "cutoffValue" cannot be negative (${val}).`,
           });
+        } else {
+          const entryMaxMarks = typeof (entry as any).maxMarks === 'number' ? (entry as any).maxMarks : typeof (entry as any).max_marks === 'number' ? (entry as any).max_marks : dsMaxMarks;
+          if (entryMaxMarks !== undefined && val > entryMaxMarks) {
+            issues.push({
+              severity: 'error',
+              section: 'Cutoff Trends',
+              path: `${pathPrefix}.cutoffValue`,
+              message: `Cutoff Trends → "${dsTitle}" → Entry ${entryIdx + 1}: "cutoffValue" (${val}) exceeds maximum marks (${entryMaxMarks}).`,
+            });
+          }
         }
 
         // Check duplicate record keys

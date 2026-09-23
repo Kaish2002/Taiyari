@@ -18,6 +18,7 @@ import { LIVE_FORM_CATEGORIES } from './liveFormSchema.ts';
 import type { LiveFormJsonPayload } from './liveFormSchema.ts';
 import { extractDateOnly, getIndianTodayDateString } from '../utils/deadlineHelper.ts';
 import { normalizePublicationStatus } from './liveFormsService.ts';
+import { normalizeCutoffDatasets } from '../cutoffs/cutoffNormalizer.ts';
 
 export interface NormalizedFormState {
   title?: string;
@@ -88,24 +89,39 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
     }
 
     result.description = overviewObj.description || (json as any).description ? String(overviewObj.description || (json as any).description).trim() : undefined;
-    result.eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || (json as any).eligibilitySummary || (json as any).eligibility
-      ? String(overviewObj.eligibilitySummary || overviewObj.eligibility || (json as any).eligibilitySummary || (json as any).eligibility).trim()
+    result.eligibility = overviewObj.eligibilitySummary || overviewObj.eligibility || overviewObj.eligibility_summary || (json as any).eligibilitySummary || (json as any).eligibility || (json as any).eligibility_summary
+      ? String(overviewObj.eligibilitySummary || overviewObj.eligibility || overviewObj.eligibility_summary || (json as any).eligibilitySummary || (json as any).eligibility || (json as any).eligibility_summary).trim()
       : undefined;
-    result.educationalQualification = overviewObj.educationalQualification || overviewObj.educational_qualification || (json as any).educationalQualification || (json as any).educational_qualification
-      ? String(overviewObj.educationalQualification || overviewObj.educational_qualification || (json as any).educationalQualification || (json as any).educational_qualification).trim()
+    result.educationalQualification = overviewObj.educationalQualification || overviewObj.educational_qualification || overviewObj.education || (json as any).educationalQualification || (json as any).educational_qualification || (json as any).education
+      ? String(overviewObj.educationalQualification || overviewObj.educational_qualification || overviewObj.education || (json as any).educationalQualification || (json as any).educational_qualification || (json as any).education).trim()
       : undefined;
-    const rawMinAge = overviewObj.minAge !== undefined ? overviewObj.minAge : (json as any).minAge;
-    const rawMaxAge = overviewObj.maxAge !== undefined ? overviewObj.maxAge : (json as any).maxAge;
+
+    const rawAge = overviewObj.age || (json as any).age;
+    const rawMinAge = overviewObj.minAge !== undefined ? overviewObj.minAge : (json as any).minAge !== undefined ? (json as any).minAge : rawAge?.min;
+    const rawMaxAge = overviewObj.maxAge !== undefined ? overviewObj.maxAge : (json as any).maxAge !== undefined ? (json as any).maxAge : rawAge?.max;
     result.minAge = typeof rawMinAge === 'number' ? rawMinAge : (typeof rawMinAge === 'string' && !isNaN(Number(rawMinAge))) ? Number(rawMinAge) : undefined;
     result.maxAge = typeof rawMaxAge === 'number' ? rawMaxAge : (typeof rawMaxAge === 'string' && !isNaN(Number(rawMaxAge))) ? Number(rawMaxAge) : undefined;
-    result.ageRelaxation = overviewObj.ageRelaxation || overviewObj.age_relaxation || (json as any).ageRelaxation || (json as any).age_relaxation
-      ? String(overviewObj.ageRelaxation || overviewObj.age_relaxation || (json as any).ageRelaxation || (json as any).age_relaxation).trim()
-      : undefined;
-    const rawAgeAsOn = overviewObj.ageAsOnDate || overviewObj.age_as_on_date || (json as any).ageAsOnDate || (json as any).age_as_on_date;
+
+    const rawAgeRel = overviewObj.ageRelaxation || overviewObj.age_relaxation || (json as any).ageRelaxation || (json as any).age_relaxation || rawAge?.relaxation;
+    result.ageRelaxation = rawAgeRel ? String(rawAgeRel).trim() : undefined;
+
+    const rawAgeAsOn = overviewObj.ageAsOnDate || overviewObj.age_as_on_date || (json as any).ageAsOnDate || (json as any).age_as_on_date || rawAge?.asOnDate;
     if (rawAgeAsOn) {
       result.ageAsOnDate = extractDateOnly(String(rawAgeAsOn));
     }
-    const rawFee = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee;
+
+    if (typeof rawAge === 'string') {
+      const ageMatch = rawAge.match(/(\d{1,2})\s*[-–to]+\s*(\d{1,2})/);
+      if (ageMatch) {
+        if (result.minAge === undefined) result.minAge = Number(ageMatch[1]);
+        if (result.maxAge === undefined) result.maxAge = Number(ageMatch[2]);
+      }
+      if (!result.ageRelaxation) {
+        result.ageRelaxation = rawAge.trim();
+      }
+    }
+
+    const rawFee = overviewObj.feeStructure || overviewObj.applicationFee || overviewObj.application_fee || overviewObj.fee || (json as any).feeStructure || (json as any).applicationFee || (json as any).application_fee || (json as any).fee;
     if (rawFee !== undefined && rawFee !== null) {
       if (typeof rawFee === 'object') {
         try {
@@ -152,8 +168,8 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       result.correctionLastDate = extractDateOnly(String(rawCorrLast));
     }
 
-    result.selectionProcess = overviewObj.selectionProcess || overviewObj.selection_process || (json as any).selectionProcess || (json as any).selection_process
-      ? String(overviewObj.selectionProcess || overviewObj.selection_process || (json as any).selectionProcess || (json as any).selection_process).trim()
+    result.selectionProcess = overviewObj.selectionProcess || overviewObj.selection_process || overviewObj.selection || (json as any).selectionProcess || (json as any).selection_process || (json as any).selection
+      ? String(overviewObj.selectionProcess || overviewObj.selection_process || overviewObj.selection || (json as any).selectionProcess || (json as any).selection_process || (json as any).selection).trim()
       : undefined;
 
     result.examPattern = overviewObj.examPatternScheme || overviewObj.examPattern || overviewObj.exam_pattern || (json as any).examPatternScheme || (json as any).examPattern || (json as any).exam_pattern
@@ -173,71 +189,10 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
   }
 
   // --- 2. CUTOFF TRENDS ---
-  const cutoffDatasetsRaw = (json as any).cutoffDatasets || (json as any).cutoff_datasets;
-  if (Array.isArray(cutoffDatasetsRaw) && cutoffDatasetsRaw.length > 0) {
+  const cutoffDatasetsRaw = (json as any).cutoffDatasets !== undefined ? (json as any).cutoffDatasets : (json as any).cutoff_datasets;
+  if (cutoffDatasetsRaw !== undefined && (Array.isArray(cutoffDatasetsRaw) ? cutoffDatasetsRaw.length > 0 : Boolean(cutoffDatasetsRaw))) {
     importedSections.push('Cutoff Trends');
-
-    result.cutoffDatasets = cutoffDatasetsRaw.map((ds: any, idx: number) => {
-      const title = ds.datasetTitle || ds.title || `Cutoff Dataset ${idx + 1}`;
-      const stage = ds.stage || 'CBT 1';
-      const maxMarks = typeof ds.maxMarks === 'number' ? ds.maxMarks : typeof ds.max_marks === 'number' ? ds.max_marks : 100;
-      const cutoffType = ds.cutoffScoreType || ds.cutoff_type || 'Normalized Marks';
-      const sourceName = ds.sourceName || ds.source_name || 'Official Recruitment Result';
-      const sourceUrl = ds.sourceUrl || ds.source_url || '';
-      const isVerified = ds.verifiedOfficialSource !== undefined ? Boolean(ds.verifiedOfficialSource) : ds.is_verified !== undefined ? Boolean(ds.is_verified) : true;
-      const isEnabled = ds.datasetPubliclyActive !== undefined ? Boolean(ds.datasetPubliclyActive) : ds.is_enabled !== undefined ? Boolean(ds.is_enabled) : true;
-      const verifiedDate = extractDateOnly(ds.verificationDate || ds.verified_date) || getIndianTodayDateString();
-
-      const entriesRaw = ds.entries || ds.records || [];
-      const discSet = new Set<string>();
-      const zoneSet = new Set<string>();
-      const catSet = new Set<string>();
-
-      const records: LiveFormCutoffRecord[] = Array.isArray(entriesRaw)
-        ? entriesRaw.map((e: any) => {
-            const year = Number(e.year);
-            const category = String(e.category || 'UR').toUpperCase().trim();
-            const cutoffValue = Number(e.cutoffValue !== undefined ? e.cutoffValue : e.cutoff_value || 0);
-            const discipline = e.discipline ? String(e.discipline).trim() : undefined;
-            const zone = e.zone ? String(e.zone).trim() : undefined;
-
-            if (discipline) discSet.add(discipline);
-            if (zone) zoneSet.add(zone);
-            if (category) catSet.add(category);
-
-            return {
-              year,
-              category,
-              cutoff_value: cutoffValue,
-              stage: e.stage || stage,
-              discipline,
-              zone,
-              paper: e.paper ? String(e.paper).trim() : undefined,
-              max_marks: typeof e.maxMarks === 'number' ? e.maxMarks : typeof e.max_marks === 'number' ? e.max_marks : maxMarks,
-              cutoff_type: e.cutoff_type || cutoffType,
-              notes: e.notes ? String(e.notes).trim() : undefined,
-            };
-          }).sort((a, b) => b.year - a.year)
-        : [];
-
-      return {
-        id: ds.id || `ds-import-${Date.now()}-${idx}`,
-        title,
-        stage,
-        max_marks: maxMarks,
-        cutoff_type: cutoffType,
-        available_disciplines: ds.availableDisciplines || Array.from(discSet),
-        available_zones: ds.availableZones || Array.from(zoneSet),
-        available_categories: ds.availableCategories || Array.from(catSet),
-        records,
-        source_name: sourceName,
-        source_url: sourceUrl,
-        is_verified: isVerified,
-        verified_date: verifiedDate,
-        notes: ds.notes || '',
-        is_enabled: isEnabled,
-      };
-    });
+    result.cutoffDatasets = normalizeCutoffDatasets(cutoffDatasetsRaw);
   }
 
   // --- 3. EXAM GUIDE ---
