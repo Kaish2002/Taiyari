@@ -151,12 +151,17 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setLoginLoading(true);
     setLoginErrorMsg('');
 
-    const res = await loginWithEmail(loginEmail, loginPassword);
-    if (res.error) {
-      setLoginErrorMsg(res.error.userMessage || res.error.message || 'Login failed. Please check your credentials.');
+    try {
+      const res = await loginWithEmail(loginEmail, loginPassword);
+      if (res?.error) {
+        setLoginErrorMsg(res.error.userMessage || res.error.message || 'Login failed. Please check your credentials.');
+        setLoginLoading(false);
+      } else {
+        handleSuccessfulLogin(res?.profile);
+      }
+    } catch (err: any) {
+      setLoginErrorMsg(err?.message || 'Login failed. Please try again.');
       setLoginLoading(false);
-    } else {
-      handleSuccessfulLogin(res.profile);
     }
   };
 
@@ -166,11 +171,16 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setLoginGoogleLoading(true);
     setLoginErrorMsg('');
 
-    const targetDestination = redirectParam && redirectParam.startsWith('/') ? redirectParam : '/dashboard';
-    const res = await loginWithGoogle(targetDestination);
+    try {
+      const targetDestination = redirectParam && redirectParam.startsWith('/') ? redirectParam : '/dashboard';
+      const res = await loginWithGoogle(targetDestination);
 
-    if (res?.error) {
-      setLoginErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-In.');
+      if (res?.error) {
+        setLoginErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-In.');
+        setLoginGoogleLoading(false);
+      }
+    } catch (err: any) {
+      setLoginErrorMsg(err?.message || 'Unable to connect to Google Sign-In.');
       setLoginGoogleLoading(false);
     }
   };
@@ -183,13 +193,18 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setSignupErrorMsg('');
     setSignupSuccessMsg('');
 
-    const res = await signupWithEmail(signupEmail, signupPassword, signupName);
-    if (res.error) {
-      setSignupErrorMsg(res.error.userMessage || res.error.message || 'Registration failed. Please try again.');
+    try {
+      const res = await signupWithEmail(signupEmail, signupPassword, signupName);
+      if (res?.error) {
+        setSignupErrorMsg(res.error.userMessage || res.error.message || 'Registration failed. Please try again.');
+        setSignupLoading(false);
+      } else {
+        setSignupSuccessMsg('Account created successfully! Directing to onboarding setup...');
+        window.location.href = '/onboarding';
+      }
+    } catch (err: any) {
+      setSignupErrorMsg(err?.message || 'Registration failed. Please try again.');
       setSignupLoading(false);
-    } else {
-      setSignupSuccessMsg('Account created successfully! Directing to onboarding setup...');
-      window.location.href = '/onboarding';
     }
   };
 
@@ -200,9 +215,14 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setSignupErrorMsg('');
     setSignupSuccessMsg('');
 
-    const res = await loginWithGoogle('/onboarding');
-    if (res?.error) {
-      setSignupErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
+    try {
+      const res = await loginWithGoogle('/onboarding');
+      if (res?.error) {
+        setSignupErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
+        setSignupGoogleLoading(false);
+      }
+    } catch (err: any) {
+      setSignupErrorMsg(err?.message || 'Unable to connect to Google Sign-Up.');
       setSignupGoogleLoading(false);
     }
   };

@@ -305,21 +305,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const withAuthTimeout = <T,>(
+    promise: Promise<T>,
+    timeoutMs = 10000,
+    timeoutMessage = 'Authentication request timed out. Please check your connection and try again.'
+  ): Promise<T> => {
+    return Promise.race([
+      promise,
+      new Promise<T>((_, reject) => setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)),
+    ]);
+  };
+
   const loginWithEmail = async (email: string, pass: string) => {
     try {
-      if (!signIn) {
+      if (!clerkLoaded || !clerk?.loaded || !signIn) {
         return {
           error: {
-            message: 'Authentication service is initializing. Please try again.',
-            userMessage: 'Authentication service is initializing. Please try again.',
+            message: 'Authentication service is initializing. Please wait a moment and try again.',
+            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
           },
         };
       }
 
-      const res = await signIn.create({
-        identifier: email.trim(),
-        password: pass,
-      });
+      const res = await withAuthTimeout(
+        signIn.create({
+          identifier: email.trim(),
+          password: pass,
+        })
+      );
 
       if (res.error) {
         return {
@@ -331,7 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (signIn.status === 'complete') {
-        await signIn.finalize();
+        await withAuthTimeout(signIn.finalize());
         return { error: null };
       }
 
@@ -355,11 +368,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signupWithEmail = async (email: string, pass: string, name: string) => {
     try {
-      if (!signUp) {
+      if (!clerkLoaded || !clerk?.loaded || !signUp) {
         return {
           error: {
-            message: 'Authentication service is initializing. Please try again.',
-            userMessage: 'Authentication service is initializing. Please try again.',
+            message: 'Authentication service is initializing. Please wait a moment and try again.',
+            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
           },
         };
       }
@@ -368,12 +381,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const firstName = parts[0] || 'Aspirant';
       const lastName = parts.slice(1).join(' ') || undefined;
 
-      const res = await signUp.create({
-        emailAddress: email.trim(),
-        password: pass,
-        firstName,
-        lastName,
-      });
+      const res = await withAuthTimeout(
+        signUp.create({
+          emailAddress: email.trim(),
+          password: pass,
+          firstName,
+          lastName,
+        })
+      );
 
       if (res.error) {
         return {
@@ -385,7 +400,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (signUp.status === 'complete') {
-        await signUp.finalize();
+        await withAuthTimeout(signUp.finalize());
         return { error: null };
       }
 
@@ -407,20 +422,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
 
-      if (!signIn) {
+      if (!clerkLoaded || !clerk?.loaded || !signIn) {
         return {
           error: {
-            message: 'Authentication service is initializing. Please try again.',
-            userMessage: 'Authentication service is initializing. Please try again.',
+            message: 'Authentication service is initializing. Please wait a moment and try again.',
+            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
           },
         };
       }
 
-      const res = await signIn.sso({
-        strategy: 'oauth_google',
-        redirectUrl: `${origin}${target}`,
-        redirectCallbackUrl: `${origin}/sso-callback`,
-      });
+      const res = await withAuthTimeout(
+        signIn.sso({
+          strategy: 'oauth_google',
+          redirectUrl: `${origin}${target}`,
+          redirectCallbackUrl: `${origin}/sso-callback`,
+        })
+      );
 
       if (res.error) {
         return {

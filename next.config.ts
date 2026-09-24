@@ -36,11 +36,12 @@ const nextConfig: NextConfig = {
   async headers() {
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://accounts.google.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://accounts.google.com https://desired-pup-9624.clerk.accounts.dev",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
-      "img-src 'self' data: blob: https://fgeynvegdligvuqwprks.supabase.co https://*.googleusercontent.com https://images.unsplash.com https://www.taiyaribook.in https://taiyaribook.in",
-      "connect-src 'self' https://fgeynvegdligvuqwprks.supabase.co wss://fgeynvegdligvuqwprks.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com https://accounts.google.com",
+      "img-src 'self' data: blob: https://fgeynvegdligvuqwprks.supabase.co https://*.googleusercontent.com https://images.unsplash.com https://www.taiyaribook.in https://taiyaribook.in https://img.clerk.com",
+      "connect-src 'self' https://fgeynvegdligvuqwprks.supabase.co wss://fgeynvegdligvuqwprks.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com https://accounts.google.com https://desired-pup-9624.clerk.accounts.dev",
+      "worker-src 'self' blob:",
       "frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://fgeynvegdligvuqwprks.supabase.co",
       "object-src 'self' https://fgeynvegdligvuqwprks.supabase.co",
       "frame-ancestors 'none'",
