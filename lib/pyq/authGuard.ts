@@ -1,3 +1,4 @@
+import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { validateMutationOrigin } from '@/lib/security/originProtection';
@@ -13,6 +14,7 @@ export interface VerifyAdminResult {
 export async function verifyAdminRequest(options?: { requireAal2?: boolean; request?: NextRequest }): Promise<VerifyAdminResult> {
   const requireAal2 = options?.requireAal2 !== false; // Default true
 
+  // 1. Origin and CSRF validation
   if (options?.request) {
     const originCheck = validateMutationOrigin(options.request);
     if (!originCheck.valid) {
@@ -20,26 +22,99 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
     }
   }
 
-  // ⚠️ DEV ONLY: Skip ALL admin API auth (login, role, MFA) when ADMIN_DEV_BYPASS=true
+  // 2. ⚠️ DEV ONLY: Skip ALL admin API auth (login, role, MFA) when ADMIN_DEV_BYPASS=true
   if (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
     return { authorized: true, userId: undefined, aalLevel: 'aal2' };
   }
 
   try {
+    const { getPyqServerSupabase, isServiceRoleConfigured } = await import('@/lib/supabase/pyqServerClient');
     const serverSupabase = await createClient();
+    const dbClient = isServiceRoleConfigured() ? getPyqServerSupabase() : serverSupabase;
+
+    // 3. Attempt Clerk server authentication
+    let clerkUserId: string | null = null;
+    try {
+      const clerkAuth = await auth();
+      clerkUserId = clerkAuth?.userId ?? null;
+    } catch {
+      // Unauthenticated or outside Next.js request context; fall back to Supabase
+    }
+
+    if (clerkUserId) {
+      // 4. Resolve the application profile using clerk_user_id
+      const { data: profile } = await dbClient
+        .from('profiles')
+        .select('id, email')
+        .eq('clerk_user_id', clerkUserId)
+        .maybeSingle();
+
+      // 5. If no matching profile exists, deny access
+      if (!profile) {
+        return {
+          authorized: false,
+          error: 'FORBIDDEN_INSUFFICIENT_ROLE',
+        };
+      }
+
+      // 6. Check admin authorization (Primary Super Admin email or active admin_users record)
+      let isAuthorizedAdmin = false;
+
+      if (profile.email && profile.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
+        isAuthorizedAdmin = true;
+      } else {
+        const { data: adminUser } = await dbClient
+          .from('admin_users')
+          .select('role_id, status')
+          .eq('user_id', profile.id)
+          .eq('status', 'active')
+          .maybeSingle();
+
+        if (adminUser) {
+          isAuthorizedAdmin = true;
+        }
+      }
+
+      // 7. If the user is not an active admin and not super admin, deny access
+      if (!isAuthorizedAdmin) {
+        return {
+          authorized: false,
+          userId: profile.id,
+          error: 'FORBIDDEN_INSUFFICIENT_ROLE',
+        };
+      }
+
+      // 8. Authorized Clerk admin: enforce MFA / AAL2 requirements
+      if (process.env.ADMIN_DEV_BYPASS === 'true') {
+        return { authorized: true, userId: profile.id, aalLevel: 'aal2' };
+      }
+
+      if (requireAal2) {
+        // Do not fake MFA assurance: Phase 4E-2 precedes Clerk MFA (Phase 4E-3)
+        return {
+          authorized: false,
+          userId: profile.id,
+          aalLevel: 'aal1',
+          error: 'MFA_REQUIRED_AAL2',
+        };
+      }
+
+      return {
+        authorized: true,
+        userId: profile.id,
+        aalLevel: 'aal1',
+      };
+    }
+
+    // 9. Legacy Supabase Auth fallback
     const { data: { user } } = await serverSupabase.auth.getUser();
 
     if (user) {
-      // 1. Identify admin authorization (Super admin email, admin_users, profiles)
       let isAuthorizedAdmin = false;
 
       if (user.email && user.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
         isAuthorizedAdmin = true;
       } else {
-        const { getPyqServerSupabase, isServiceRoleConfigured } = await import('@/lib/supabase/pyqServerClient');
-        const dbClient = isServiceRoleConfigured() ? getPyqServerSupabase() : serverSupabase;
-
-        // Active record in admin_users table
         const { data: adminUser } = await dbClient
           .from('admin_users')
           .select('role_id, status')
@@ -53,12 +128,10 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
       }
 
       if (isAuthorizedAdmin) {
-        // ⚠️ DEV ONLY: Skip AAL2 check when ADMIN_DEV_BYPASS=true (server env var, never exposed to client)
         if (process.env.ADMIN_DEV_BYPASS === 'true') {
           return { authorized: true, userId: user.id, aalLevel: 'aal2' };
         }
 
-        // 2. Check Authenticator Assurance Level (AAL)
         const { data: aalData } = await serverSupabase.auth.mfa.getAuthenticatorAssuranceLevel();
         const currentLevel = (aalData?.currentLevel as 'aal1' | 'aal2') || 'aal1';
 
@@ -78,7 +151,6 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
         };
       }
 
-      // Authenticated user exists but lacks admin authorization
       return {
         authorized: false,
         userId: user.id,
@@ -86,7 +158,7 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
       };
     }
 
-    // No user session found
+    // No user session found (neither Clerk nor Supabase)
     return { authorized: false, error: 'UNAUTHORIZED' };
   } catch (err: any) {
     return { authorized: false, error: err?.message || 'AUTH_GUARD_EXCEPTION' };
