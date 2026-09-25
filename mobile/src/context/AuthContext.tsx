@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
-import { useAuth as useClerkAuth, useUser as useClerkUser } from "@clerk/clerk-expo";
+import { useAuth as useClerkAuth, useUser as useClerkUser, useOAuth } from "@clerk/clerk-expo";
 import { supabase, setClerkTokenGetter } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { UserProfile } from "@shared/types";
@@ -56,6 +56,7 @@ const USER_QUERY_KEYS = [
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded: isAuthLoaded, isSignedIn, getToken, signOut: clerkSignOut } = useClerkAuth();
   const { isLoaded: isUserLoaded, user: clerkUser } = useClerkUser();
+  const { startOAuthFlow } = useOAuth({ strategy: "oauth_google" });
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(false);
@@ -234,12 +235,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { user: authUser };
   }, [isAuthenticated, authUser, profile]);
 
-  // Compatibility stub for Google OAuth pending Phase 4F-5
+  // Native Google OAuth using Clerk's oauth_google strategy
   const signInWithGoogle = useCallback(async () => {
-    return {
-      error: new Error("Google Sign-In is migrating to Clerk in Phase 4F-5."),
-    };
-  }, []);
+    try {
+      const { createdSessionId, setActive } = await startOAuthFlow();
+
+      if (createdSessionId) {
+        if (setActive) {
+          await setActive({ session: createdSessionId });
+        }
+        return { error: null };
+      }
+
+      return { error: new Error("Google Sign-In was cancelled or incomplete.") };
+    } catch (err: any) {
+      console.warn("[AuthContext] signInWithGoogle error:", err?.message || err);
+      return {
+        error: err instanceof Error ? err : new Error(String(err?.message || "Google Sign-In failed.")),
+      };
+    }
+  }, [startOAuthFlow]);
 
   const value = useMemo<AuthContextType>(
     () => ({

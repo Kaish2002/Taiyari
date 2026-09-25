@@ -4,10 +4,14 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ClerkProvider } from "@clerk/clerk-expo";
+import * as WebBrowser from "expo-web-browser";
 import { tokenCache } from "@/lib/tokenCache";
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { queryClient } from "@/lib/queryClient";
 import "../global.css";
+
+// Complete any pending browser-based auth sessions (e.g. for web/Android redirect handling)
+WebBrowser.maybeCompleteAuthSession();
 
 const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
