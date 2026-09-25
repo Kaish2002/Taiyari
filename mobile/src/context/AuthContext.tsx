@@ -32,9 +32,7 @@ export interface AuthContextType {
   updateTargetExams: (exams: string[]) => Promise<boolean>;
   touchStreak: () => Promise<void>;
 
-  // Compatibility stubs for screens to be migrated in Phase 4F-3 & 4F-4
-  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithEmail: (email: string, password: string, name: string) => Promise<{ error: Error | null }>;
+  // Compatibility stub for Google OAuth pending Phase 4F-5
   signInWithGoogle: () => Promise<{ error: Error | null }>;
 }
 
@@ -74,25 +72,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isSignedIn, getToken]);
 
-  // Profile resolution strictly by clerk_user_id (server-side webhook owns creation/linking)
-  const fetchProfile = useCallback(async (clerkId: string): Promise<UserProfile | null> => {
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("clerk_user_id", clerkId)
-        .maybeSingle();
+  // Profile resolution strictly by clerk_user_id with bounded retry for asynchronous webhook propagation
+  const fetchProfile = useCallback(
+    async (clerkId: string, maxRetries = 3, retryDelayMs = 500): Promise<UserProfile | null> => {
+      let attempts = 0;
+      while (attempts <= maxRetries) {
+        try {
+          const { data, error } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("clerk_user_id", clerkId)
+            .maybeSingle();
 
-      if (error) {
-        console.warn("[AuthContext] fetchProfile error:", error.message);
-        return null;
+          if (error) {
+            console.warn("[AuthContext] fetchProfile error:", error.message);
+            return null;
+          }
+          if (data) {
+            return data as UserProfile;
+          }
+        } catch (err) {
+          console.warn("[AuthContext] fetchProfile exception:", err);
+          return null;
+        }
+
+        attempts++;
+        if (attempts <= maxRetries) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        }
       }
-      return (data as UserProfile) || null;
-    } catch (err) {
-      console.warn("[AuthContext] fetchProfile exception:", err);
+      // Bounded retry completed without finding profile -> return null (controlled unresolved-profile state)
       return null;
-    }
-  }, []);
+    },
+    []
+  );
 
   const refreshProfile = useCallback(
     async (targetClerkId?: string): Promise<UserProfile | null> => {
@@ -101,7 +114,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
         return null;
       }
-      const userProfile = await fetchProfile(targetId);
+      // refreshProfile does a direct attempt without long delays
+      const userProfile = await fetchProfile(targetId, 0);
       setProfile(userProfile);
       return userProfile;
     },
@@ -220,22 +234,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { user: authUser };
   }, [isAuthenticated, authUser, profile]);
 
-  // Compatibility stubs for legacy auth screens pending Phase 4F-3 & 4F-4
-  const signInWithEmail = useCallback(async () => {
-    return {
-      error: new Error("Email/password sign-in is migrating to Clerk in Phase 4F-4. Please sign in via the web platform."),
-    };
-  }, []);
-
-  const signUpWithEmail = useCallback(async () => {
-    return {
-      error: new Error("Registration is migrating to Clerk in Phase 4F-4. Please sign up via the web platform."),
-    };
-  }, []);
-
+  // Compatibility stub for Google OAuth pending Phase 4F-5
   const signInWithGoogle = useCallback(async () => {
     return {
-      error: new Error("Google Sign-In is migrating to Clerk in Phase 4F-3."),
+      error: new Error("Google Sign-In is migrating to Clerk in Phase 4F-5."),
     };
   }, []);
 
@@ -255,8 +257,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateTargetExams,
       touchStreak,
 
-      signInWithEmail,
-      signUpWithEmail,
       signInWithGoogle,
     }),
     [
@@ -271,8 +271,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshProfile,
       updateTargetExams,
       touchStreak,
-      signInWithEmail,
-      signUpWithEmail,
       signInWithGoogle,
     ]
   );

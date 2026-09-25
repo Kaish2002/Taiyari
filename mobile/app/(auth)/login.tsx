@@ -5,11 +5,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "@/components/ui/Text";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/AuthContext";
-import { Lock, Mail, ArrowRight, ShieldCheck, Sparkles } from "lucide-react-native";
+import { useSignIn, isClerkAPIResponseError } from "@clerk/clerk-expo";
+import { Lock, Mail, ArrowRight, Sparkles } from "lucide-react-native";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { signInWithEmail, signInWithGoogle } = useAuth();
+  const { signInWithGoogle } = useAuth();
+  const { isLoaded, signIn, setActive } = useSignIn();
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleGoogleLogin = async () => {
@@ -38,17 +40,34 @@ export default function LoginScreen() {
       return;
     }
 
+    if (!isLoaded || !signIn) {
+      setErrorMsg("Authentication service is loading. Please try again in a moment.");
+      return;
+    }
+
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { error } = await signInWithEmail(email, password);
-      if (error) {
-        setErrorMsg(error.message || "Invalid email or password.");
-      } else {
+      const result = await signIn.create({
+        identifier: email.trim(),
+        password,
+      });
+
+      if (result.status === "complete") {
+        await setActive({ session: result.createdSessionId });
         router.replace("/(tabs)");
+      } else {
+        console.warn("[LoginScreen] Sign-in status incomplete:", result.status);
+        setErrorMsg(`Sign-in requires additional verification (${result.status}).`);
       }
     } catch (err: any) {
-      setErrorMsg(err.message || "An unexpected error occurred.");
+      console.warn("[LoginScreen] handleLogin error:", err);
+      if (isClerkAPIResponseError(err)) {
+        const firstError = err.errors?.[0];
+        setErrorMsg(firstError?.longMessage || firstError?.message || "Invalid email or password.");
+      } else {
+        setErrorMsg(err.message || "An unexpected error occurred during sign-in.");
+      }
     } finally {
       setLoading(false);
     }
