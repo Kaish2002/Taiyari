@@ -1,6 +1,7 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 
 function createRedirect(url: URL | string, sourceResponse: NextResponse) {
   const redirectResponse = NextResponse.redirect(url);
@@ -18,9 +19,12 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     return NextResponse.redirect(canonicalUrl, 301);
   }
 
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-current-path', request.nextUrl.pathname);
+
   let response = NextResponse.next({
     request: {
-      headers: request.headers,
+      headers: requestHeaders,
     },
   });
 
@@ -89,9 +93,11 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   // Check Clerk auth session
   let clerkUserId: string | null = null;
+  let clerkFactorVerificationAge: [number, number] | null | undefined = undefined;
   try {
     const clerkAuth = await auth();
     clerkUserId = clerkAuth?.userId ?? null;
+    clerkFactorVerificationAge = clerkAuth?.factorVerificationAge ?? null;
   } catch {
     // If Clerk auth resolution encounters an issue, fall back to Supabase session
   }
@@ -206,10 +212,36 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(dashUrl, response);
       }
 
-      // Clerk-authenticated admin does not use Supabase MFA setup or verify pages
-      if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
-        const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
-        return createRedirect(new URL(redirectParam, request.url), response);
+      const isMfaVerified = hasVerifiedClerkSecondFactor(clerkFactorVerificationAge);
+
+      // MFA Setup Route: Only unenrolled or unverified authorized admins can access; verified admins are bounced to /admin
+      if (path === '/admin/mfa-setup') {
+        if (isMfaVerified) {
+          const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
+          return createRedirect(new URL(redirectParam, request.url), response);
+        }
+        return response;
+      }
+
+      // MFA Verify Route: If already verified, bounce to /admin. Otherwise direct to /admin/mfa-setup
+      if (path === '/admin/mfa-verify') {
+        if (isMfaVerified) {
+          const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
+          return createRedirect(new URL(redirectParam, request.url), response);
+        }
+        const setupUrl = new URL('/admin/mfa-setup', request.url);
+        const redirectParam = request.nextUrl.searchParams.get('redirect');
+        if (redirectParam) {
+          setupUrl.searchParams.set('redirect', redirectParam);
+        }
+        return createRedirect(setupUrl, response);
+      }
+
+      // If second factor is not verified, require MFA setup before accessing any other admin route
+      if (!isMfaVerified) {
+        const setupUrl = new URL('/admin/mfa-setup', request.url);
+        setupUrl.searchParams.set('redirect', path);
+        return createRedirect(setupUrl, response);
       }
 
       // Access control routes (/admin/access) restricted to super_admin only
@@ -219,7 +251,7 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(adminHome, response);
       }
 
-      // Authorized Clerk admin: allow request through
+      // Authorized Clerk admin with verified MFA: allow request through
       return response;
     }
 

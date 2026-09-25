@@ -5,7 +5,9 @@ import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { AdminMfaSetupClient } from '@/components/admin/AdminMfaSetupClient';
+import { AdminClerkMfaSetupClient } from '@/components/admin/AdminClerkMfaSetupClient';
 import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/pyqServerClient';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 
 export const metadata: Metadata = {
   title: 'Two-Factor Authentication Setup — TaiyariBook Admin',
@@ -22,9 +24,11 @@ export default async function AdminMfaSetupPage() {
 
   // 1. Clerk session check
   let clerkUserId: string | null = null;
+  let factorVerificationAge: [number, number] | null | undefined = undefined;
   try {
     const clerkAuth = await auth();
     clerkUserId = clerkAuth?.userId ?? null;
+    factorVerificationAge = clerkAuth?.factorVerificationAge;
   } catch {
     // Outside Clerk context, fall through to Supabase
   }
@@ -58,9 +62,16 @@ export default async function AdminMfaSetupPage() {
       redirect('/dashboard?error=unauthorized');
     }
 
-    // Clerk-authenticated admin does not use Supabase MFA setup.
-    // Redirect to /admin so they do not enter a dead-end Supabase MFA flow.
-    redirect('/admin');
+    // If Clerk second factor is already verified, forward to /admin
+    if (hasVerifiedClerkSecondFactor(factorVerificationAge)) {
+      redirect('/admin');
+    }
+
+    return (
+      <Suspense fallback={null}>
+        <AdminClerkMfaSetupClient />
+      </Suspense>
+    );
   }
 
   // 2. Legacy Supabase Auth fallback

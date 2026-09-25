@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { headers } from 'next/headers';
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/pyqServerClient';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 
 export const metadata: Metadata = {
   title: 'Admin Control Center — TaiyariBook',
@@ -25,9 +27,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // 2. Clerk session check
   let clerkUserId: string | null = null;
+  let factorVerificationAge: [number, number] | null | undefined = undefined;
   try {
     const clerkAuth = await auth();
     clerkUserId = clerkAuth?.userId ?? null;
+    factorVerificationAge = clerkAuth?.factorVerificationAge;
   } catch {
     // Outside Clerk request context or error, fall through to Supabase
   }
@@ -60,6 +64,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
     if (!isAuthorizedAdmin) {
       redirect('/dashboard?error=unauthorized');
+    }
+
+    // Defense-in-depth check for Clerk MFA verification:
+    // If not on mfa-setup/mfa-verify, require verified second factor
+    const headerList = await headers();
+    const currentPath = headerList.get('x-current-path') || '';
+    const isMfaPage = currentPath.startsWith('/admin/mfa-setup') || currentPath.startsWith('/admin/mfa-verify');
+
+    if (!isMfaPage && currentPath.startsWith('/admin') && !hasVerifiedClerkSecondFactor(factorVerificationAge)) {
+      redirect('/admin/mfa-setup?redirect=/admin');
     }
 
     return <AdminLayoutClient>{children}</AdminLayoutClient>;

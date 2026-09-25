@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { validateMutationOrigin } from '@/lib/security/originProtection';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 import { NextRequest } from 'next/server';
 
 export interface VerifyAdminResult {
@@ -33,9 +34,10 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
     const dbClient = isServiceRoleConfigured() ? getPyqServerSupabase() : serverSupabase;
 
     // 3. Attempt Clerk server authentication
+    let clerkAuth: any = null;
     let clerkUserId: string | null = null;
     try {
-      const clerkAuth = await auth();
+      clerkAuth = await auth();
       clerkUserId = clerkAuth?.userId ?? null;
     } catch {
       // Unauthenticated or outside Next.js request context; fall back to Supabase
@@ -84,25 +86,34 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
         };
       }
 
-      // 8. Authorized Clerk admin: enforce MFA / AAL2 requirements
+      // 8. Authorized Clerk admin: enforce genuine MFA assurance
       if (process.env.ADMIN_DEV_BYPASS === 'true') {
         return { authorized: true, userId: profile.id, aalLevel: 'aal2' };
       }
 
+      const isMfaVerified = hasVerifiedClerkSecondFactor(clerkAuth?.factorVerificationAge);
+
       if (requireAal2) {
-        // Do not fake MFA assurance: Phase 4E-2 precedes Clerk MFA (Phase 4E-3)
+        if (!isMfaVerified) {
+          return {
+            authorized: false,
+            userId: profile.id,
+            aalLevel: 'aal1',
+            error: 'MFA_REQUIRED_AAL2',
+          };
+        }
+
         return {
-          authorized: false,
+          authorized: true,
           userId: profile.id,
-          aalLevel: 'aal1',
-          error: 'MFA_REQUIRED_AAL2',
+          aalLevel: 'aal2',
         };
       }
 
       return {
         authorized: true,
         userId: profile.id,
-        aalLevel: 'aal1',
+        aalLevel: isMfaVerified ? 'aal2' : 'aal1',
       };
     }
 

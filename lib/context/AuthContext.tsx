@@ -5,9 +5,11 @@ import { supabase } from '@/lib/supabase/client';
 import { UserProfile, AdminUser, AdminPermissionId } from '@/lib/types';
 import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
 import { getAdminMfaStatus } from '@/lib/admin/mfa';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 import {
   useAuth as useClerkAuth,
   useUser as useClerkUser,
+  useSession as useClerkSession,
   useClerk,
   useSignIn,
   useSignUp
@@ -77,6 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Clerk authentication state
   const { isLoaded: clerkLoaded, userId } = useClerkAuth();
   const { isLoaded: userLoaded, user: clerkUser } = useClerkUser();
+  const { session: clerkSession } = useClerkSession();
   const clerk = useClerk();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
@@ -108,6 +111,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const resolveMfaStatus = async () => {
     try {
+      if (clerkUser) {
+        const isVerified = hasVerifiedClerkSecondFactor(clerkSession?.factorVerificationAge);
+        const isEnrolled = clerkUser.twoFactorEnabled === true;
+        const currentLevel: 'aal1' | 'aal2' = isVerified ? 'aal2' : 'aal1';
+        setMfaLevel(currentLevel);
+        setIsMfaEnrolled(isEnrolled);
+        return { currentLevel, isEnrolled };
+      }
+
       const { data } = await getAdminMfaStatus(supabase);
       if (data) {
         setMfaLevel(data.currentLevel);
@@ -282,7 +294,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, [clerkLoaded, userLoaded, userId, clerkUser, resolveProfile]);
+  }, [clerkLoaded, userLoaded, userId, clerkUser, clerkSession, resolveProfile]);
 
   const refreshSession = async () => {
     try {
