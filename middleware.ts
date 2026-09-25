@@ -82,6 +82,8 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     },
   });
 
+  const PRIMARY_SUPER_ADMIN_EMAIL = 'kaishmd2002@gmail.com';
+
   // Refresh Supabase auth session
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -96,17 +98,48 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   const isAuthenticated = !!user || !!clerkUserId;
 
-  // Fetch user profile and admin user record if logged in via Supabase
+  // Administrative database client for secure server-side role resolution without browser cookies
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const adminDbClient = serviceRoleKey && serviceRoleKey !== 'placeholder-key'
+    ? createServerClient(supabaseUrl, serviceRoleKey, {
+        cookies: {
+          getAll: () => [],
+          setAll: () => {},
+        },
+      })
+    : supabase;
+
+  // Resolve profile and admin record across both providers
   let profile: any = null;
   let adminRecord: any = null;
-  if (user) {
+
+  if (clerkUserId) {
+    // 1. Clerk provider: resolve profiles.clerk_user_id -> profiles.id -> admin_users.user_id
+    const { data: cProfile } = await adminDbClient
+      .from('profiles')
+      .select('id, email, onboarding_completed')
+      .eq('clerk_user_id', clerkUserId)
+      .maybeSingle();
+
+    if (cProfile) {
+      profile = cProfile;
+      const { data: cAdmin } = await adminDbClient
+        .from('admin_users')
+        .select('role_id, status')
+        .eq('user_id', cProfile.id)
+        .maybeSingle();
+
+      adminRecord = cAdmin;
+    }
+  } else if (user) {
+    // 2. Legacy Supabase provider: resolve profiles.id and admin_users.user_id = user.id
     const [{ data: pData }, { data: aData }] = await Promise.all([
-      supabase
+      adminDbClient
         .from('profiles')
-        .select('role, onboarding_completed')
+        .select('role, onboarding_completed, email')
         .eq('id', user.id)
         .maybeSingle(),
-      supabase
+      adminDbClient
         .from('admin_users')
         .select('role_id, status')
         .eq('user_id', user.id)
@@ -116,7 +149,8 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     adminRecord = aData;
   }
 
-  const isSuperAdminEmail = user?.email?.toLowerCase() === 'kaishmd2002@gmail.com';
+  const activeEmail = (user?.email || profile?.email || '')?.toLowerCase();
+  const isSuperAdminEmail = activeEmail === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
   const isSuperAdmin = isSuperAdminEmail || (adminRecord && adminRecord.status === 'active' && adminRecord.role_id === 'super_admin');
   const isAuthorizedAdmin = isSuperAdmin || (adminRecord && adminRecord.status === 'active' && ['admin', 'super_admin', 'moderator'].includes(adminRecord.role_id));
   const isOnboarded = profile?.onboarding_completed === true;
@@ -149,13 +183,47 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     }
   }
 
-  // 3. Guard /admin routes with mandatory TOTP MFA (AAL2)
+  // 3. Guard /admin routes with dual-stack Clerk and Supabase authorization
   if (path.startsWith('/admin')) {
-    // ⚠️ DEV ONLY: Skip ALL admin auth checks (login, role, MFA) when ADMIN_DEV_BYPASS=true
-    if (process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
+    // 1. ⚠️ DEV ONLY: Skip ALL admin auth checks (login, role, MFA) when ADMIN_DEV_BYPASS=true
+    if (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
       return response;
     }
 
+    // 2. Clerk authentication branch
+    if (clerkUserId) {
+      if (!profile) {
+        // Authenticated Clerk user has no mapped profile in database
+        const dashUrl = new URL('/dashboard', request.url);
+        dashUrl.searchParams.set('error', 'unauthorized');
+        return createRedirect(dashUrl, response);
+      }
+
+      if (!isAuthorizedAdmin) {
+        // Authenticated Clerk student or unauthorized user
+        const dashUrl = new URL(isOnboarded ? '/dashboard' : '/onboarding', request.url);
+        dashUrl.searchParams.set('error', 'unauthorized');
+        return createRedirect(dashUrl, response);
+      }
+
+      // Clerk-authenticated admin does not use Supabase MFA setup or verify pages
+      if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
+        const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
+        return createRedirect(new URL(redirectParam, request.url), response);
+      }
+
+      // Access control routes (/admin/access) restricted to super_admin only
+      if (path.startsWith('/admin/access') && !isSuperAdmin) {
+        const adminHome = new URL('/admin', request.url);
+        adminHome.searchParams.set('error', 'super_admin_required');
+        return createRedirect(adminHome, response);
+      }
+
+      // Authorized Clerk admin: allow request through
+      return response;
+    }
+
+    // 3. Legacy Supabase Auth fallback branch
     if (!user) {
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
@@ -198,12 +266,7 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
       return response;
     }
 
-    // ⚠️ DEV ONLY: Skip AAL2 MFA enforcement when ADMIN_DEV_BYPASS=true
-    if (process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
-      return response;
-    }
-
-    // All other /admin/* routes require AAL2
+    // All other /admin/* routes require AAL2 for legacy Supabase users
     if (currentLevel !== 'aal2') {
       if (nextLevel === 'aal2') {
         // Admin has an enrolled TOTP factor -> Prompt for verification
