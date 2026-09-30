@@ -147,14 +147,14 @@ test('WEB-OAUTH-5: next.config.ts explicitly includes Clerk domain in frame-src 
   const cspHeader = rootRule.headers.find((h: any) => h.key.toLowerCase() === 'content-security-policy')?.value;
   assert.ok(cspHeader, 'Content-Security-Policy header must exist');
 
-  // Verify frame-src contains the configured Clerk dev instance
+  // Verify frame-src contains the production Clerk domain
   assert.ok(
     cspHeader.includes('frame-src'),
     'CSP must contain frame-src directive'
   );
   assert.ok(
-    cspHeader.includes('https://desired-pup-9624.clerk.accounts.dev'),
-    'CSP frame-src must include https://desired-pup-9624.clerk.accounts.dev'
+    cspHeader.includes('https://clerk.taiyaribook.in'),
+    'CSP frame-src must include https://clerk.taiyaribook.in'
   );
 
   // Verify existing origins in frame-src are intact
