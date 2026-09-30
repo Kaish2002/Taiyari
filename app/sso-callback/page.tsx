@@ -11,7 +11,7 @@ export default function SSOCallbackPage() {
         <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
         <h2 className="text-lg font-bold text-slate-800">Signing you in...</h2>
         <p className="text-xs text-slate-500">Completing authentication and redirecting to TaiyariBook.</p>
-        <AuthenticateWithRedirectCallback signInForceRedirectUrl="/dashboard" signUpForceRedirectUrl="/onboarding" />
+        <AuthenticateWithRedirectCallback signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/onboarding" />
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   Mail, 
@@ -80,6 +80,17 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const [signupLoading, setSignupLoading] = useState(false);
   const [signupGoogleLoading, setSignupGoogleLoading] = useState(false);
   const [signupSuccessMsg, setSignupSuccessMsg] = useState('');
+
+  // Bounded timeouts for Google OAuth redirection
+  const googleLoginTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const googleSignupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (googleLoginTimeoutRef.current) clearTimeout(googleLoginTimeoutRef.current);
+      if (googleSignupTimeoutRef.current) clearTimeout(googleSignupTimeoutRef.current);
+    };
+  }, []);
 
   // Error Messages
   const getInitialError = () => {
@@ -178,6 +189,12 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (res?.error) {
         setLoginErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-In.');
         setLoginGoogleLoading(false);
+      } else {
+        if (googleLoginTimeoutRef.current) clearTimeout(googleLoginTimeoutRef.current);
+        googleLoginTimeoutRef.current = setTimeout(() => {
+          setLoginGoogleLoading(false);
+          setLoginErrorMsg('Redirection to Google took longer than expected. Please try again.');
+        }, 8000);
       }
     } catch (err: any) {
       setLoginErrorMsg(err?.message || 'Unable to connect to Google Sign-In.');
@@ -220,6 +237,12 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (res?.error) {
         setSignupErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
         setSignupGoogleLoading(false);
+      } else {
+        if (googleSignupTimeoutRef.current) clearTimeout(googleSignupTimeoutRef.current);
+        googleSignupTimeoutRef.current = setTimeout(() => {
+          setSignupGoogleLoading(false);
+          setSignupErrorMsg('Redirection to Google took longer than expected. Please try again.');
+        }, 8000);
       }
     } catch (err: any) {
       setSignupErrorMsg(err?.message || 'Unable to connect to Google Sign-Up.');

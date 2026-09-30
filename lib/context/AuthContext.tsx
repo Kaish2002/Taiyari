@@ -431,7 +431,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (redirectPath?: string) => {
     try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
 
       if (!clerkLoaded || !clerk?.loaded || !signIn) {
@@ -443,22 +442,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      const res = await withAuthTimeout(
-        signIn.sso({
+      const authSignIn: any = clerk.client?.signIn || signIn;
+      await withAuthTimeout(
+        authSignIn.authenticateWithRedirect({
           strategy: 'oauth_google',
-          redirectUrl: `${origin}${target}`,
-          redirectCallbackUrl: `${origin}/sso-callback`,
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: target,
         })
       );
-
-      if (res.error) {
-        return {
-          error: {
-            message: res.error.message,
-            userMessage: res.error.message || 'Google sign-in failed. Please try again.',
-          },
-        };
-      }
 
       return { error: null };
     } catch (err: any) {
