@@ -3,12 +3,5 @@ import { createBrowserClient } from '@supabase/ssr';
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
 
-export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey, {
-  accessToken: async () => {
-    if (typeof window !== 'undefined' && (window as any).Clerk?.session) {
-      return (window as any).Clerk.session.getToken();
-    }
-    return null;
-  },
-});
+export const supabase = createBrowserClient(supabaseUrl, supabaseAnonKey);
 

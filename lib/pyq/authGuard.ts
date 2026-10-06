@@ -44,7 +44,7 @@ export async function verifyAdminRequest(options?: { requireAal2?: boolean; requ
       };
     }
 
-    if (requireAal2 && authResult.aalLevel !== 'aal2') {
+    if (authResult.authSource === 'supabase' && requireAal2 && authResult.aalLevel !== 'aal2') {
       return {
         authorized: false,
         userId: authResult.userId,

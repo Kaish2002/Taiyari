@@ -252,36 +252,10 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(dashUrl, response);
       }
 
-      const isMfaVerified = hasVerifiedClerkSecondFactor(clerkFactorVerificationAge);
-
-      // MFA Setup Route: Only unenrolled or unverified authorized admins can access; verified admins are bounced to /admin
-      if (path === '/admin/mfa-setup') {
-        if (isMfaVerified) {
-          const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
-          return createRedirect(new URL(redirectParam, request.url), response);
-        }
-        return response;
-      }
-
-      // MFA Verify Route: If already verified, bounce to /admin. Otherwise direct to /admin/mfa-setup
-      if (path === '/admin/mfa-verify') {
-        if (isMfaVerified) {
-          const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
-          return createRedirect(new URL(redirectParam, request.url), response);
-        }
-        const setupUrl = new URL('/admin/mfa-setup', request.url);
-        const redirectParam = request.nextUrl.searchParams.get('redirect');
-        if (redirectParam) {
-          setupUrl.searchParams.set('redirect', redirectParam);
-        }
-        return createRedirect(setupUrl, response);
-      }
-
-      // If second factor is not verified, require MFA setup before accessing any other admin route
-      if (!isMfaVerified) {
-        const setupUrl = new URL('/admin/mfa-setup', request.url);
-        setupUrl.searchParams.set('redirect', path);
-        return createRedirect(setupUrl, response);
+      // For Clerk administrators: MFA setup and verify routes are not required on Clerk free tier; forward directly to /admin
+      if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
+        const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
+        return createRedirect(new URL(redirectParam, request.url), response);
       }
 
       // Access control routes (/admin/access) restricted to super_admin only

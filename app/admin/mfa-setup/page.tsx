@@ -28,16 +28,7 @@ export default async function AdminMfaSetupPage() {
 
   // 1. Clerk authentication branch
   if (authResult.authSource === 'clerk') {
-    // If Clerk second factor is already verified, forward to /admin
-    if (authResult.isMfaVerified) {
-      redirect('/admin');
-    }
-
-    return (
-      <Suspense fallback={null}>
-        <AdminClerkMfaSetupClient />
-      </Suspense>
-    );
+    redirect('/admin');
   }
 
   // 2. Legacy Supabase Auth fallback
