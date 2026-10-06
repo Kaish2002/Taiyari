@@ -2,7 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { constructMetadata, SITE_URL } from '@/lib/seo';
+import { constructMetadata, SITE_URL, JsonLdScript } from '@/lib/seo';
 import { ExamGuideRecord } from '@/lib/exam-guides/types';
 import { PublicExamGuideClient } from '@/components/exam-guide/PublicExamGuideClient';
 
@@ -124,10 +124,7 @@ export default async function PublicExamGuidePage({ params }: PageProps) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLdScript data={jsonLd as unknown as Record<string, unknown>} />
       <PublicExamGuideClient guide={guide} />
     </>
   );

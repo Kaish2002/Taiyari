@@ -24,10 +24,11 @@ interface ProfileSettingsModalProps {
 }
 
 export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalProps) {
-  const { profile, saveOnboardingProfile, updateProfile } = useAuth();
+  const { profile, user, saveOnboardingProfile, updateProfile } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'profile' | 'exams'>('profile');
-  const [name, setName] = useState(profile?.name || '');
+  const initialName = profile?.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '';
+  const [name, setName] = useState(initialName);
   const [dob, setDob] = useState<string>(profile?.date_of_birth || '');
   const [gender, setGender] = useState<UserGender>((profile?.gender as UserGender) || 'prefer_not_to_say');
   const [selectedExamIds, setSelectedExamIds] = useState<string[]>([]);
@@ -44,11 +45,13 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
 
   useEffect(() => {
     if (profile) {
-      setName(profile.name || '');
+      setName(profile.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
       setDob(profile.date_of_birth || '');
       setGender((profile.gender as UserGender) || 'prefer_not_to_say');
+    } else if (user) {
+      setName((user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
     }
-  }, [profile]);
+  }, [profile, user]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,7 +84,7 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
     };
 
     loadData();
-  }, [isOpen, profile?.id]);
+  }, [isOpen, profile?.id, profile?.target_exams]);
 
   if (!isOpen) return null;
 
@@ -242,7 +245,7 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
                 </label>
                 <input
                   type="email"
-                  value={profile?.email || ''}
+                  value={profile?.email || user?.email || ''}
                   disabled
                   className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 cursor-not-allowed outline-none"
                 />

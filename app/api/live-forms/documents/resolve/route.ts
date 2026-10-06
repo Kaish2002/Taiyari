@@ -32,7 +32,8 @@ export async function GET(req: NextRequest) {
       .from('live_forms')
       .select('id, title, status, documents')
       .eq('slug', cleanSlug)
-      .eq('status', 'published')
+      .not('status', 'in', '("draft","archived")')
+      .not('publication_status', 'eq', 'draft')
       .maybeSingle();
 
     if (error || !form) {

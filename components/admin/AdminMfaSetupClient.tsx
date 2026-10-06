@@ -25,7 +25,7 @@ export function AdminMfaSetupClient() {
   const searchParams = useSearchParams();
   const redirectParam = getSafeAdminRedirect(searchParams.get('redirect'));
 
-  const { user, profile, isAdmin, loading: authLoading, logout, refreshMfa, refreshSession } = useAuth();
+  const { user, profile, isAdmin, isSuperAdmin, loading: authLoading, logout, refreshMfa, refreshSession } = useAuth();
 
   const [enrollment, setEnrollment] = useState<TotpEnrollmentData | null>(null);
   const [initLoading, setInitLoading] = useState(true);
@@ -49,7 +49,7 @@ export function AdminMfaSetupClient() {
       return;
     }
 
-    if (!isAdmin) {
+    if (!isAdmin && !isSuperAdmin) {
       router.replace('/dashboard?error=unauthorized');
       return;
     }

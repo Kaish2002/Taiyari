@@ -7,6 +7,7 @@ export interface UserProfile {
   email: string | null;
   avatar_url: string | null;
   role: UserRole;
+  clerk_user_id?: string | null;
   date_of_birth?: string | null;
   gender?: UserGender | null;
   preferred_language: 'en' | 'hi';

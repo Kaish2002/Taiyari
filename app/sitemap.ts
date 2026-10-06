@@ -139,7 +139,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       examGuidesRes,
     ] = await Promise.all([
       supabase.from('exams').select('id, slug, updated_at, status').eq('active', true).neq('status', 'inactive'),
-      supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")'),
+      supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")').not('publication_status', 'eq', 'draft'),
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
       supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),

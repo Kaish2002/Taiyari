@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { validateMutationOrigin } from '@/lib/security/originProtection';
 import { checkRateLimit, recordFailedAttempt, resetRateLimit } from '@/lib/security/rateLimit';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,19 +20,56 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Authenticate caller session
-    const serverSupabase = await createClient();
-    const { data: { user }, error: authErr } = await serverSupabase.auth.getUser();
+    // 2. Authenticate caller session (Dual-stack: Clerk + Supabase)
+    let authType: 'clerk' | 'supabase' = 'supabase';
+    let userEmail: string | null = null;
+    let userId: string | null = null;
+    let isClerkMfaValid = false;
 
-    if (authErr || !user) {
+    try {
+      const clerkAuth = await auth();
+      if (clerkAuth?.userId) {
+        const { getPyqServerSupabase, isServiceRoleConfigured } = await import('@/lib/supabase/pyqServerClient');
+        const dbClient = isServiceRoleConfigured() ? getPyqServerSupabase() : await createClient();
+        const { data: profile } = await dbClient
+          .from('profiles')
+          .select('id, email')
+          .eq('clerk_user_id', clerkAuth.userId)
+          .maybeSingle();
+
+        if (profile?.email) {
+          authType = 'clerk';
+          userEmail = profile.email;
+          userId = profile.id;
+          isClerkMfaValid = hasVerifiedClerkSecondFactor(clerkAuth.factorVerificationAge);
+        }
+      }
+    } catch {
+      // Fall through to Supabase auth
+    }
+
+    let serverSupabase: any = null;
+    if (!userEmail) {
+      serverSupabase = await createClient();
+      const { data: { user: sbUser }, error: authErr } = await serverSupabase.auth.getUser();
+      if (!authErr && sbUser?.email) {
+        authType = 'supabase';
+        userEmail = sbUser.email;
+        userId = sbUser.id;
+      }
+    }
+
+    if (!userEmail || !userId) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Authentication required.', code: 'UNAUTHORIZED' },
         { status: 401 }
       );
     }
 
+    const user = { id: userId, email: userEmail };
+
     // 3. Verify caller is strictly the SUPER ADMIN
-    const isSuperAdminEmail = user.email?.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
+    const isSuperAdminEmail = userEmail.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
     if (!isSuperAdminEmail) {
       return NextResponse.json(
         { success: false, error: 'Forbidden: Only the Primary Super Admin can approve administrators.', code: 'FORBIDDEN' },
@@ -38,7 +77,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Rate limiting: Brute-force protection for OTP verification
+    // 4. Rate limiting: Brute-force protection
     const rateLimitKey = `otp:superadmin:${user.id}`;
     const rlStatus = checkRateLimit(rateLimitKey, 5, 15 * 60 * 1000);
     if (!rlStatus.allowed) {
@@ -59,56 +98,67 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanedOtp = (otpCode || '').replace(/\s+/g, '').trim();
-    if (!cleanedOtp || cleanedOtp.length !== 6 || !/^\d{6}$/.test(cleanedOtp)) {
-      recordFailedAttempt(rateLimitKey);
-      return NextResponse.json(
-        { success: false, error: 'A valid 6-digit Super Admin authenticator code is required.', code: 'INVALID_OTP' },
-        { status: 400 }
+    // 6. Verify caller MFA assurance
+    if (authType === 'clerk') {
+      if (!isClerkMfaValid) {
+        recordFailedAttempt(rateLimitKey);
+        return NextResponse.json(
+          { success: false, error: 'Super Admin two-factor authentication is required. Please verify MFA.', code: 'MFA_REQUIRED' },
+          { status: 403 }
+        );
+      }
+    } else {
+      const cleanedOtp = (otpCode || '').replace(/\s+/g, '').trim();
+      if (!cleanedOtp || cleanedOtp.length !== 6 || !/^\d{6}$/.test(cleanedOtp)) {
+        recordFailedAttempt(rateLimitKey);
+        return NextResponse.json(
+          { success: false, error: 'A valid 6-digit Super Admin authenticator code is required.', code: 'INVALID_OTP' },
+          { status: 400 }
+        );
+      }
+
+      // Verify caller's TOTP factor server-side via Supabase MFA
+      const factorsRes = await serverSupabase.auth.mfa.listFactors();
+      if (factorsRes.error || !factorsRes.data) {
+        return NextResponse.json(
+          { success: false, error: 'Failed to inspect authentication factors.', code: 'AUTH_ERROR' },
+          { status: 500 }
+        );
+      }
+
+      const allFactors = (factorsRes.data.all || factorsRes.data.totp || []) as Array<{
+        id: string;
+        factor_type: string;
+        status: string;
+      }>;
+
+      const verifiedTotpFactor = allFactors.find(
+        (f) => f.factor_type === 'totp' && f.status === 'verified'
       );
+
+      if (!verifiedTotpFactor) {
+        return NextResponse.json(
+          { success: false, error: 'Super Admin two-factor authentication is not configured.', code: 'MFA_NOT_CONFIGURED' },
+          { status: 400 }
+        );
+      }
+
+      // Challenge & verify the Super Admin's TOTP code
+      const { error: verifyError } = await serverSupabase.auth.mfa.challengeAndVerify({
+        factorId: verifiedTotpFactor.id,
+        code: cleanedOtp,
+      });
+
+      if (verifyError) {
+        recordFailedAttempt(rateLimitKey);
+        return NextResponse.json(
+          { success: false, error: 'Invalid authenticator code. Verification failed.', code: 'INVALID_OTP' },
+          { status: 400 }
+        );
+      }
     }
 
-    // 6. Verify caller's TOTP factor server-side via Supabase MFA
-    const factorsRes = await serverSupabase.auth.mfa.listFactors();
-    if (factorsRes.error || !factorsRes.data) {
-      return NextResponse.json(
-        { success: false, error: 'Failed to inspect authentication factors.', code: 'AUTH_ERROR' },
-        { status: 500 }
-      );
-    }
-
-    const allFactors = (factorsRes.data.all || factorsRes.data.totp || []) as Array<{
-      id: string;
-      factor_type: string;
-      status: string;
-    }>;
-
-    const verifiedTotpFactor = allFactors.find(
-      (f) => f.factor_type === 'totp' && f.status === 'verified'
-    );
-
-    if (!verifiedTotpFactor) {
-      return NextResponse.json(
-        { success: false, error: 'Super Admin two-factor authentication is not configured.', code: 'MFA_NOT_CONFIGURED' },
-        { status: 400 }
-      );
-    }
-
-    // Challenge & verify the Super Admin's TOTP code
-    const { error: verifyError } = await serverSupabase.auth.mfa.challengeAndVerify({
-      factorId: verifiedTotpFactor.id,
-      code: cleanedOtp,
-    });
-
-    if (verifyError) {
-      recordFailedAttempt(rateLimitKey);
-      return NextResponse.json(
-        { success: false, error: 'Invalid authenticator code. Verification failed.', code: 'INVALID_OTP' },
-        { status: 400 }
-      );
-    }
-
-    // Reset rate limit upon successful OTP validation
+    // Reset rate limit upon successful validation
     resetRateLimit(rateLimitKey);
 
     // 7. Validate target user

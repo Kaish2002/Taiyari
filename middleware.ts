@@ -30,8 +30,12 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   const path = request.nextUrl.pathname;
 
-  // ⚠️ DEV ONLY: Skip all auth checks for /admin when bypass is enabled
-  if (path.startsWith('/admin') && (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true')) {
+  // ⚠️ DEV ONLY: Skip all auth checks for /admin when bypass is enabled in non-production environments
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    path.startsWith('/admin') &&
+    (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true')
+  ) {
     return response;
   }
 
@@ -77,7 +81,9 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
           request.cookies.set(name, value)
         );
         response = NextResponse.next({
-          request,
+          request: {
+            headers: requestHeaders,
+          },
         });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options)
@@ -121,11 +127,42 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   if (clerkUserId) {
     // 1. Clerk provider: resolve profiles.clerk_user_id -> profiles.id -> admin_users.user_id
-    const { data: cProfile } = await adminDbClient
+    let { data: cProfile } = await adminDbClient
       .from('profiles')
       .select('id, email, onboarding_completed')
       .eq('clerk_user_id', clerkUserId)
       .maybeSingle();
+
+    if (!cProfile) {
+      // If profile not yet linked by clerk_user_id, attempt safe auto-linking via verified email
+      try {
+        const { clerkClient } = await import('@clerk/nextjs/server');
+        const clerk = await clerkClient();
+        const cUser = await clerk.users.getUser(clerkUserId);
+        const verifiedEmails = (cUser.emailAddresses || [])
+          .filter((e) => e.verification?.status === 'verified')
+          .map((e) => e.emailAddress.trim().toLowerCase());
+
+        if (verifiedEmails.length > 0) {
+          const { data: legacyProfile } = await adminDbClient
+            .from('profiles')
+            .select('id, email, onboarding_completed')
+            .in('email', verifiedEmails)
+            .is('clerk_user_id', null)
+            .maybeSingle();
+
+          if (legacyProfile) {
+            await adminDbClient
+              .from('profiles')
+              .update({ clerk_user_id: clerkUserId, updated_at: new Date().toISOString() })
+              .eq('id', legacyProfile.id);
+            cProfile = legacyProfile;
+          }
+        }
+      } catch {
+        // Fall through safely
+      }
+    }
 
     if (cProfile) {
       profile = cProfile;
@@ -191,8 +228,11 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   // 3. Guard /admin routes with dual-stack Clerk and Supabase authorization
   if (path.startsWith('/admin')) {
-    // 1. ⚠️ DEV ONLY: Skip ALL admin auth checks (login, role, MFA) when ADMIN_DEV_BYPASS=true
-    if (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true') {
+    // 1. ⚠️ DEV ONLY: Skip ALL admin auth checks (login, role, MFA) when ADMIN_DEV_BYPASS=true in non-production environments
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.ADMIN_DEV_BYPASS === 'true' || process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true')
+    ) {
       return response;
     }
 

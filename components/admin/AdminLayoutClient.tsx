@@ -166,6 +166,11 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // For dedicated full-screen auth/MFA views, render without chrome
+  if (pathname === '/admin/mfa-setup' || pathname === '/admin/mfa-verify') {
+    return <>{children}</>;
+  }
+
   if (!isAdmin && !isDevBypass) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
@@ -203,11 +208,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
-  }
-
-  // For dedicated full-screen auth/MFA views, render without chrome
-  if (pathname === '/admin/mfa-setup' || pathname === '/admin/mfa-verify') {
-    return <>{children}</>;
   }
 
   // Determine current role badge text and color

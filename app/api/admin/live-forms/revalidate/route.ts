@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag, revalidatePath } from 'next/cache';
-import { createClient } from '@/lib/supabase/server';
-import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
-
+import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { isValidRevalidateSecret } from '@/lib/utils/revalidationSecurity';
 
 export const dynamic = 'force-dynamic';
@@ -18,22 +16,8 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
   }
 
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return false;
-
-    if (user.email && user.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
-      return true;
-    }
-
-    const { data: adminUser } = await supabase
-      .from('admin_users')
-      .select('role_id, status')
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .maybeSingle();
-
-    if (adminUser) return true;
+    const adminCheck = await verifyAdminRequest({ requireAal2: false, request });
+    if (adminCheck.authorized) return true;
   } catch (err) {
     console.error('[LiveForms Revalidate] Security check error occurred.');
   }

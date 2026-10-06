@@ -135,18 +135,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resolveAdminData = async (userId: string, email?: string | null) => {
     try {
       const adminInfo = await getAdminAccess(userId, email);
-      setAdminUser(adminInfo.adminUser);
-      setAdminPermissions(adminInfo.permissions);
-      setIsSuperAdminState(adminInfo.isSuperAdmin);
-      setIsAdminState(adminInfo.isAdmin);
-      setIsModeratorState(adminInfo.isModerator);
+      if (adminInfo.isAdmin || adminInfo.isSuperAdmin || adminInfo.adminUser) {
+        setAdminUser(adminInfo.adminUser);
+        setAdminPermissions(adminInfo.permissions);
+        setIsSuperAdminState(adminInfo.isSuperAdmin);
+        setIsAdminState(adminInfo.isAdmin);
+        setIsModeratorState(adminInfo.isModerator);
+      }
     } catch (err) {
-      console.error('Error resolving admin data:', err);
-      setAdminUser(null);
-      setAdminPermissions([]);
-      setIsSuperAdminState(false);
-      setIsAdminState(false);
-      setIsModeratorState(false);
+      console.warn('Error resolving client admin data:', err);
     }
   };
 
@@ -160,13 +157,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsMfaEnrolled(false);
   };
 
-  // Resolve or link profile via Phase 3 identity bridge (safe fallback during webhook rollout)
+  // Resolve or link profile via authoritative server endpoint with safe identity fallback
   const resolveProfile = useCallback(async (cUser: any): Promise<UserProfile | null> => {
     if (!cUser) return null;
     const primaryEmail = cUser.primaryEmailAddress?.emailAddress || '';
+    const fallbackName = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
+
+    // Synthetic baseline profile ensuring identity is never blank during loading
+    const baselineProfile: UserProfile = {
+      id: cUser.id,
+      clerk_user_id: cUser.id,
+      email: primaryEmail,
+      name: fallbackName,
+      avatar_url: cUser.imageUrl || null,
+      role: 'user',
+      preferred_language: 'en',
+      target_exams: [],
+      preparation_level: 'beginner',
+      streak_count: 0,
+      longest_streak: 0,
+      last_active_date: '',
+      date_of_birth: null,
+      gender: null,
+      onboarding_completed: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
 
     try {
-      // 1. Check for existing profile by clerk_user_id first
+      // 1. Authoritative resolution via server profile route
+      const res = await fetch('/api/user/profile', {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.profile) {
+          if (json.adminUser !== undefined || json.isAdmin !== undefined) {
+            setAdminUser(json.adminUser || null);
+            setAdminPermissions(json.permissions || []);
+            setIsSuperAdminState(Boolean(json.isSuperAdmin));
+            setIsAdminState(Boolean(json.isAdmin));
+            setIsModeratorState(Boolean(json.isModerator));
+          }
+          return json.profile as UserProfile;
+        }
+      }
+    } catch (apiErr) {
+      console.warn('[AuthContext] Server profile endpoint unreachable, falling back to direct bridge:', apiErr);
+    }
+
+    try {
+      // 2. Direct client-side bridge fallback
       const { data: byClerkId } = await supabase
         .from('profiles')
         .select('*')
@@ -177,20 +220,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return byClerkId as UserProfile;
       }
 
-      // If missing initially, wait briefly (350ms) to allow webhook provisioning to settle
-      await new Promise((res) => setTimeout(res, 350));
-
-      const { data: byClerkIdRetry } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('clerk_user_id', cUser.id)
-        .maybeSingle();
-
-      if (byClerkIdRetry) {
-        return byClerkIdRetry as UserProfile;
-      }
-
-      // 2. Fallback: Query by verified email to link existing unlinked legacy profile to this Clerk user
       const isEmailVerified = cUser.primaryEmailAddress?.verification?.status === 'verified';
       if (primaryEmail && isEmailVerified) {
         const { data: byEmail } = await supabase
@@ -214,34 +243,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       }
-
-      // 3. Fallback: Create new profile for first-time student only if genuinely missing
-      const newId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined;
-      const name = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
-      const avatar = cUser.imageUrl || null;
-
-      const { data: created } = await supabase
-        .from('profiles')
-        .upsert(
-          {
-            id: newId,
-            email: primaryEmail || null,
-            name,
-            avatar_url: avatar,
-            role: 'user',
-            clerk_user_id: cUser.id,
-            onboarding_completed: false,
-          },
-          { onConflict: 'clerk_user_id' }
-        )
-        .select('*')
-        .maybeSingle();
-
-      return (created || null) as UserProfile | null;
-    } catch (e) {
-      console.error('Error resolving profile for Clerk user:', e);
-      return null;
+    } catch (directErr) {
+      console.warn('[AuthContext] Direct bridge query error:', directErr);
     }
+
+    return baselineProfile;
   }, []);
 
   // Synchronize Clerk authentication with AuthContext state
@@ -486,27 +492,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!profile) return;
     const updated = { ...profile, ...data };
     setProfile(updated);
-    await supabase.from('profiles').update(data).eq('id', profile.id);
+
+    try {
+      await fetch('/api/user/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+    } catch (e) {
+      console.warn('[AuthContext] Error updating profile via API:', e);
+    }
+
+    try {
+      await supabase.from('profiles').update(data).eq('id', profile.id);
+    } catch {
+      // Best-effort direct sync
+    }
   };
 
   const saveOnboardingProfile = async (dob: string | null, gender: string | null, examIds: string[]) => {
     try {
-      const { data, error } = await supabase.rpc('save_user_onboarding_profile', {
-        p_date_of_birth: dob || null,
-        p_gender: gender || null,
-        p_exam_ids: examIds && examIds.length > 0 ? examIds : null,
-      });
+      let savedProfile: any = null;
 
-      if (error) {
-        console.error('RPC save_user_onboarding_profile error:', error);
-        return { error };
+      // 1. Authoritative server update
+      try {
+        const res = await fetch('/api/user/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            date_of_birth: dob || null,
+            gender: gender || null,
+            target_exams: examIds && examIds.length > 0 ? examIds : [],
+            onboarding_completed: true,
+          }),
+        });
+
+        if (res.ok) {
+          const json = await res.json();
+          if (json.profile) {
+            savedProfile = json.profile;
+            setProfile(json.profile);
+          }
+        }
+      } catch (apiErr) {
+        console.warn('[AuthContext] Server onboarding update error, attempting RPC:', apiErr);
+      }
+
+      // 2. Direct RPC fallback
+      if (!savedProfile) {
+        const { data, error } = await supabase.rpc('save_user_onboarding_profile', {
+          p_date_of_birth: dob || null,
+          p_gender: gender || null,
+          p_exam_ids: examIds && examIds.length > 0 ? examIds : null,
+        });
+
+        if (error && !savedProfile) {
+          console.error('RPC save_user_onboarding_profile error:', error);
+          return { error };
+        }
       }
 
       if (clerkUser) {
         await refreshSession();
       }
       setIsOnboardingModalOpen(false);
-      return { error: null, data };
+      return { error: null, data: savedProfile };
     } catch (err: any) {
       console.error('Error in saveOnboardingProfile:', err);
       return { error: err };

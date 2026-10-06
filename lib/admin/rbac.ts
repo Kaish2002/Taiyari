@@ -48,12 +48,33 @@ export async function getAdminAccess(userId: string, email?: string | null): Pro
   try {
     const isEmailSuper = email ? email.trim().toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase() : false;
 
-    // 1. Fetch record from admin_users
-    const { data: adminData, error: adminErr } = await supabase
-      .from('admin_users')
-      .select('*, role:admin_roles(*)')
-      .eq('user_id', userId)
-      .maybeSingle();
+    // Check if userId is a valid UUID
+    const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let targetProfileId: string | null = UUID_REGEX.test(userId) ? userId : null;
+
+    if (!targetProfileId && userId) {
+      // If a Clerk ID (user_...) was passed, resolve to profiles.id UUID first
+      const { data: matchedProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('clerk_user_id', userId)
+        .maybeSingle();
+
+      if (matchedProfile?.id && UUID_REGEX.test(matchedProfile.id)) {
+        targetProfileId = matchedProfile.id;
+      }
+    }
+
+    // 1. Fetch record from admin_users using UUID
+    let adminData: any = null;
+    if (targetProfileId) {
+      const { data, error: adminErr } = await supabase
+        .from('admin_users')
+        .select('*, role:admin_roles(*)')
+        .eq('user_id', targetProfileId)
+        .maybeSingle();
+      adminData = data;
+    }
 
     if (adminData && adminData.status === 'active') {
       const isSuper = isEmailSuper || adminData.role_id === 'super_admin';

@@ -21,7 +21,7 @@ export function AdminMfaVerifyClient() {
   const searchParams = useSearchParams();
   const redirectParam = getSafeAdminRedirect(searchParams.get('redirect'));
 
-  const { user, isAdmin, loading: authLoading, logout, refreshMfa, refreshSession } = useAuth();
+  const { user, isAdmin, isSuperAdmin, loading: authLoading, logout, refreshMfa, refreshSession } = useAuth();
 
   const [factorId, setFactorId] = useState<string | null>(null);
   const [initLoading, setInitLoading] = useState(true);
@@ -44,7 +44,7 @@ export function AdminMfaVerifyClient() {
       return;
     }
 
-    if (!isAdmin) {
+    if (!isAdmin && !isSuperAdmin) {
       router.replace('/dashboard?error=unauthorized');
       return;
     }
