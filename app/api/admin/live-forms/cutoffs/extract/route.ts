@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { extractCutoffsFromImage } from '@/lib/cutoffs/cutoffAiExtractor';
 import { convertAiRecordsToReviewRows } from '@/lib/cutoffs/cutoffImportPipeline';
+import { isSafeExternalUrl } from '@/lib/security/ssrfProtection';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,78 +137,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2d. SSRF Protection for external imageUrl
+    // 2d. SSRF Protection for external imageUrl (IPv4 + IPv6 comprehensive defense)
     if (imageUrl && typeof imageUrl === 'string') {
-      try {
-        const parsedUrl = new URL(imageUrl);
-        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-          return NextResponse.json(
-            {
-              success: false,
-              entries: [],
-              error: 'INVALID_IMAGE',
-              details: 'Image URL must use http or https protocol.',
-              message: 'Image URL must use http or https protocol.',
-            },
-            { status: 400, headers: { 'Content-Type': 'application/json' } }
-          );
-        }
-
-        const hostname = parsedUrl.hostname.toLowerCase();
-        const forbiddenHostnames = [
-          'localhost',
-          '127.0.0.1',
-          '0.0.0.0',
-          '169.254.169.254',
-          'metadata.google.internal',
-        ];
-
-        if (forbiddenHostnames.includes(hostname) || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
-          return NextResponse.json(
-            {
-              success: false,
-              entries: [],
-              error: 'INVALID_IMAGE',
-              details: 'Fetching internal or loopback addresses is forbidden (SSRF protection).',
-              message: 'Fetching internal addresses is forbidden.',
-            },
-            { status: 400, headers: { 'Content-Type': 'application/json' } }
-          );
-        }
-
-        // Check private IPv4 ranges
-        const ipMatch = hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-        if (ipMatch) {
-          const p1 = parseInt(ipMatch[1], 10);
-          const p2 = parseInt(ipMatch[2], 10);
-          if (
-            p1 === 127 ||
-            p1 === 10 ||
-            p1 === 0 ||
-            (p1 === 172 && p2 >= 16 && p2 <= 31) ||
-            (p1 === 192 && p2 === 168) ||
-            (p1 === 169 && p2 === 254)
-          ) {
-            return NextResponse.json(
-              {
-                success: false,
-                entries: [],
-                error: 'INVALID_IMAGE',
-                details: 'Fetching private IP addresses is forbidden (SSRF protection).',
-                message: 'Fetching private IP addresses is forbidden.',
-              },
-              { status: 400, headers: { 'Content-Type': 'application/json' } }
-            );
-          }
-        }
-      } catch {
+      const ssrfCheck = isSafeExternalUrl(imageUrl);
+      if (!ssrfCheck.safe) {
         return NextResponse.json(
           {
             success: false,
             entries: [],
             error: 'INVALID_IMAGE',
-            details: 'Provided image URL is invalid or malformed.',
-            message: 'Provided image URL is invalid or malformed.',
+            details: ssrfCheck.reason || 'Image URL failed SSRF security verification.',
+            message: ssrfCheck.reason || 'Image URL is not allowed for security reasons.',
           },
           { status: 400, headers: { 'Content-Type': 'application/json' } }
         );

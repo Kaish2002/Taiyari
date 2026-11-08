@@ -2,6 +2,8 @@ import { clerkMiddleware } from '@clerk/nextjs/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
 
 function createRedirect(url: URL | string, sourceResponse: NextResponse) {
   const redirectResponse = NextResponse.redirect(url);
@@ -92,8 +94,6 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     },
   });
 
-  const PRIMARY_SUPER_ADMIN_EMAIL = 'kaishmd2002@gmail.com';
-
   // Refresh Supabase auth session
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -109,6 +109,24 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
   }
 
   const isAuthenticated = !!user || !!clerkUserId;
+
+  const requiresOnboarding = 
+    path.startsWith('/dashboard') ||
+    path.startsWith('/bookmarks') ||
+    path.includes('/attempt');
+
+  const isGuardedRoute =
+    path.startsWith('/admin') ||
+    path === '/onboarding' ||
+    path === '/auth/login' ||
+    path === '/auth/signup' ||
+    requiresOnboarding;
+
+  // Performance & Latency optimization:
+  // On public routes, avoid heavy DB queries to profiles and admin_users.
+  if (!isGuardedRoute) {
+    return response;
+  }
 
   // Administrative database client for secure server-side role resolution without browser cookies
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -218,7 +236,7 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(new URL('/onboarding', request.url), response);
       }
       const redirect = request.nextUrl.searchParams.get('redirect');
-      if (redirect && redirect.startsWith('/') && !redirect.startsWith('/onboarding') && !redirect.startsWith('//')) {
+      if (redirect && isSafeInternalRedirect(redirect) && !redirect.startsWith('/onboarding')) {
         return createRedirect(new URL(redirect, request.url), response);
       }
 
@@ -254,7 +272,8 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
       // For Clerk administrators: MFA setup and verify routes are not required on Clerk free tier; forward directly to /admin
       if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
-        const redirectParam = request.nextUrl.searchParams.get('redirect') || '/admin';
+        const rawRedirect = request.nextUrl.searchParams.get('redirect');
+        const redirectParam = getSafeRedirect(rawRedirect, '/admin');
         return createRedirect(new URL(redirectParam, request.url), response);
       }
 
@@ -290,7 +309,8 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     // MFA Setup Route: Only unenrolled authorized admins can access; verified admins/super_admin are bounced to /admin
     if (path === '/admin/mfa-setup') {
       if (currentLevel === 'aal2' || nextLevel === 'aal2') {
-        const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+        const rawRedirect = request.nextUrl.searchParams.get('redirect');
+        const redirect = getSafeRedirect(rawRedirect, '/admin');
         return createRedirect(new URL(redirect, request.url), response);
       }
       return response;
@@ -299,14 +319,17 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
     // MFA Challenge/Verification Route
     if (path === '/admin/mfa-verify') {
       if (currentLevel === 'aal2') {
-        const redirect = request.nextUrl.searchParams.get('redirect') || '/admin';
+        const rawRedirect = request.nextUrl.searchParams.get('redirect');
+        const redirect = getSafeRedirect(rawRedirect, '/admin');
         return createRedirect(new URL(redirect, request.url), response);
       }
       // If no factor has been enrolled yet, force enrollment first
       if (nextLevel !== 'aal2') {
         const setupUrl = new URL('/admin/mfa-setup', request.url);
         const redirectParam = request.nextUrl.searchParams.get('redirect');
-        if (redirectParam) setupUrl.searchParams.set('redirect', redirectParam);
+        if (redirectParam && isSafeInternalRedirect(redirectParam)) {
+          setupUrl.searchParams.set('redirect', redirectParam);
+        }
         return createRedirect(setupUrl, response);
       }
       return response;

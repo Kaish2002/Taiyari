@@ -224,23 +224,11 @@ export async function unenrollAdminTotp(
   }
 }
 
+import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
+
 /**
  * Validates and sanitizes internal administrative redirect targets to prevent open redirect vulnerabilities.
  */
 export function getSafeAdminRedirect(rawRedirect?: string | null, fallback = '/admin'): string {
-  if (!rawRedirect || typeof rawRedirect !== 'string') {
-    return fallback;
-  }
-  const trimmed = rawRedirect.trim();
-  if (
-    trimmed.startsWith('/') &&
-    !trimmed.startsWith('//') &&
-    !trimmed.includes('\\') &&
-    !trimmed.toLowerCase().startsWith('/\\') &&
-    !trimmed.toLowerCase().includes('javascript:') &&
-    !trimmed.toLowerCase().includes('data:')
-  ) {
-    return trimmed;
-  }
-  return fallback;
+  return getSafeRedirect(rawRedirect, fallback);
 }

@@ -17,6 +17,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Exam, ExamCategory, UserGender } from '@/lib/types';
+import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
 
 // Fallback exams matching the exact database exams taxonomy
 const FALLBACK_POPULAR_EXAMS: { id: string; name: string; categoryName: string }[] = [
@@ -76,8 +77,9 @@ function OnboardingForm() {
       return;
     }
     if (profile && profile.onboarding_completed === true && !isEditMode) {
-      const destination = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding')
-        ? redirectParam
+      const isSafe = isSafeInternalRedirect(redirectParam) && !redirectParam?.startsWith('/onboarding');
+      const destination = isSafe
+        ? (redirectParam as string)
         : isAdmin
           ? '/admin'
           : '/dashboard';
@@ -245,8 +247,9 @@ function OnboardingForm() {
         setErrorMsg(res.error.message || 'Failed to complete personalization. Please try again.');
         setSubmitting(false);
       } else {
-        const destination = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding')
-          ? redirectParam
+        const isSafe = isSafeInternalRedirect(redirectParam) && !redirectParam?.startsWith('/onboarding');
+        const destination = isSafe
+          ? (redirectParam as string)
           : isAdmin
             ? '/admin'
             : '/dashboard';

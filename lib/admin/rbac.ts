@@ -1,7 +1,11 @@
 import { supabase } from '@/lib/supabase/client';
 import { AdminPermissionId, AdminRoleId, AdminUser } from '@/lib/types';
 
-export const PRIMARY_SUPER_ADMIN_EMAIL = 'kaishmd2002@gmail.com';
+export const PRIMARY_SUPER_ADMIN_EMAIL = (
+  process.env.PRIMARY_SUPER_ADMIN_EMAIL ||
+  process.env.ADMIN_EMAIL ||
+  'kaishmd2002@gmail.com'
+).toLowerCase().trim();
 
 export interface AdminContextState {
   adminUser: AdminUser | null;

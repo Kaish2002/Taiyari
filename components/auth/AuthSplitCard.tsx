@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useSignIn } from '@clerk/nextjs';
+import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 
 function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -108,14 +110,15 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (!profile) return; // Wait until profile state has genuinely resolved
 
       const isOnboarded = profile.onboarding_completed === true;
-      const isUserAdmin = user.email?.toLowerCase() === 'kaishmd2002@gmail.com' || isAdmin;
+      const isUserAdmin = user.email?.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase() || isAdmin;
+      const safeRedirect = isSafeInternalRedirect(redirectParam) ? redirectParam : null;
 
       if (!isOnboarded && !isUserAdmin) {
         window.location.href = '/onboarding';
       } else if (isUserAdmin) {
-        window.location.href = redirectParam && redirectParam.startsWith('/admin') ? redirectParam : '/admin';
-      } else if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('/onboarding') && !redirectParam.startsWith('/admin') && !redirectParam.startsWith('//')) {
-        window.location.href = redirectParam;
+        window.location.href = safeRedirect && safeRedirect.startsWith('/admin') ? safeRedirect : '/admin';
+      } else if (safeRedirect && !safeRedirect.startsWith('/onboarding') && !safeRedirect.startsWith('/admin')) {
+        window.location.href = safeRedirect;
       } else {
         window.location.href = '/dashboard';
       }
@@ -141,7 +144,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
 
   // Redirect handler for successful login
   const handleSuccessfulLogin = (profileData?: any) => {
-    const isUserAdmin = loginEmail.trim().toLowerCase() === 'kaishmd2002@gmail.com' || isAdmin;
+    const isUserAdmin = loginEmail.trim().toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase() || isAdmin;
     const isOnboarded = profileData?.onboarding_completed === true;
 
     if (!isOnboarded && !isUserAdmin) {
@@ -149,8 +152,9 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       return;
     }
 
-    const destination = (redirectParam && (redirectParam.startsWith('/admin') ? isUserAdmin : true))
-      ? (redirectParam.startsWith('/admin') && !isUserAdmin ? '/dashboard' : redirectParam)
+    const safeRedirect = isSafeInternalRedirect(redirectParam) ? redirectParam : null;
+    const destination = (safeRedirect && (safeRedirect.startsWith('/admin') ? isUserAdmin : true))
+      ? (safeRedirect.startsWith('/admin') && !isUserAdmin ? '/dashboard' : safeRedirect)
       : (isUserAdmin ? '/admin' : '/dashboard');
     window.location.href = destination;
   };
@@ -183,7 +187,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setLoginErrorMsg('');
 
     try {
-      const targetDestination = redirectParam && redirectParam.startsWith('/') ? redirectParam : '/dashboard';
+      const targetDestination = isSafeInternalRedirect(redirectParam) ? redirectParam : '/dashboard';
       const res = await loginWithGoogle(targetDestination);
 
       if (res?.error) {

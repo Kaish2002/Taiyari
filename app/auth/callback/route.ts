@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
@@ -92,9 +93,7 @@ export async function GET(request: NextRequest) {
             destination = '/admin';
           } else if (
             redirectParam &&
-            redirectParam.startsWith('/') &&
-            !redirectParam.startsWith('//') &&
-            !redirectParam.includes('\\') &&
+            isSafeInternalRedirect(redirectParam) &&
             !redirectParam.startsWith('/onboarding')
           ) {
             destination = redirectParam;

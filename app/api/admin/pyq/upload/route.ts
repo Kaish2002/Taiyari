@@ -34,12 +34,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+    if (file.size > MAX_PDF_SIZE_BYTES) {
+      return NextResponse.json(
+        { success: false, error: 'File size exceeds maximum allowed limit of 50 MB.', code: 'FILE_TOO_LARGE' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Sanitize filename
-    const fileExt = file.name.split('.').pop() || 'pdf';
-    const sanitizedFileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9]/g, '_')}.${fileExt}`;
+    // Validate PDF magic bytes: %PDF
+    const isPdf =
+      buffer.length >= 4 &&
+      buffer[0] === 0x25 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x44 &&
+      buffer[3] === 0x46;
+
+    if (!isPdf) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid file format: uploaded file is not a valid PDF document.', code: 'INVALID_FILE_TYPE' },
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Sanitize filename strictly enforcing .pdf extension
+    const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50) || 'document';
+    const sanitizedFileName = `${Date.now()}_${baseName}.pdf`;
     const storagePath = `pyq_raw_pdfs/${sanitizedFileName}`;
 
     // STEP 3: Upload PDF to Storage
@@ -47,7 +70,7 @@ export async function POST(req: NextRequest) {
     const { data: storageData, error: storageErr } = await supabase.storage
       .from('documents')
       .upload(storagePath, buffer, {
-        contentType: file.type || 'application/pdf',
+        contentType: 'application/pdf',
         upsert: true,
       });
 
