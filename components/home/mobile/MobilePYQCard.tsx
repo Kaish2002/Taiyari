@@ -59,10 +59,10 @@ export const MobilePYQCard: React.FC<MobilePYQCardProps> = ({ question, exams = 
       {/* Primary CTA Button */}
       <Link
         href={`/pyqs/practice?qid=${question.id}`}
-        className="w-full min-h-[44px] rounded-xl bg-slate-100 hover:bg-brand-600 active:bg-brand-700 hover:text-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-2xs group"
+        className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:from-blue-700 active:to-indigo-700 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-blue-500/25 group"
       >
         <span>Solve Question</span>
-        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
       </Link>
     </div>
   );

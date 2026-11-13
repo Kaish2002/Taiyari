@@ -133,9 +133,11 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
               </div>
             </div>
 
-            <div className="pt-2 border-t border-indigo-100/80 flex items-center justify-between text-xs font-bold text-indigo-700">
-              <span>Start MCQs Drill</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <div className="pt-2 border-t border-indigo-100/80">
+              <div className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-xs flex items-center justify-between shadow-md shadow-indigo-500/25 group-hover:shadow-indigo-500/40 transition-all">
+                <span>Start MCQs Drill</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
             </div>
           </button>
 
@@ -167,9 +169,11 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
               </div>
             </div>
 
-            <div className="pt-2 border-t border-blue-100/80 flex items-center justify-between text-xs font-bold text-blue-700">
-              <span>Solve Authentic Shifts</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <div className="pt-2 border-t border-blue-100/80">
+              <div className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold text-xs flex items-center justify-between shadow-md shadow-blue-500/25 group-hover:shadow-blue-500/40 transition-all">
+                <span>Solve Authentic Shifts</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
             </div>
           </button>
 
@@ -201,9 +205,11 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
               </div>
             </div>
 
-            <div className="pt-2 border-t border-amber-100/80 flex items-center justify-between text-xs font-bold text-amber-800">
-              <span>Attempt Full Mock</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <div className="pt-2 border-t border-amber-100/80">
+              <div className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-black text-xs flex items-center justify-between shadow-md shadow-amber-500/25 group-hover:shadow-amber-500/40 transition-all">
+                <span>Attempt Full CBT Mock</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
             </div>
           </button>
 
@@ -235,9 +241,11 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
               </div>
             </div>
 
-            <div className="pt-2 border-t border-cyan-100/80 flex items-center justify-between text-xs font-bold text-cyan-800">
-              <span>Download Demo PDF</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <div className="pt-2 border-t border-cyan-100/80">
+              <div className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 via-teal-600 to-emerald-600 hover:from-cyan-500 hover:to-emerald-500 text-white font-bold text-xs flex items-center justify-between shadow-md shadow-cyan-500/25 group-hover:shadow-cyan-500/40 transition-all">
+                <span>Download Demo PDF</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
             </div>
           </button>
         </div>
@@ -255,8 +263,12 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
               Learn, Revise & Stay Updated
             </h2>
           </div>
-          <Link href="/study-material" className="text-xs font-bold text-emerald-700 hover:underline">
-            Explore Study Library →
+          <Link
+            href="/study-material"
+            className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200/90 transition-all text-xs font-bold shadow-2xs hover:shadow-emerald-500/20 hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <span>Explore Study Library</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -363,7 +375,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </div>
             <Link
               href="/pyqs"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-blue-600 hover:text-blue-700 shrink-0 pb-0.5"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200/90 transition-all text-xs font-bold shadow-2xs hover:shadow-blue-500/20 hover:-translate-y-0.5 active:translate-y-0 shrink-0 pb-0.5"
             >
               <span>View All PYQs</span>
               <ChevronRight className="w-4 h-4" />
@@ -419,7 +431,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
                     <Link
                       href={`/pyqs/practice?qid=${q.id}`}
-                      className="w-full py-2 rounded-xl bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1"
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-blue-500/20 hover:shadow-blue-500/35 hover:-translate-y-0.5 active:translate-y-0"
                     >
                       <span>Solve Question</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -450,7 +462,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </div>
             <Link
               href="/mock-tests"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-amber-700 hover:text-amber-800 shrink-0 pb-0.5"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-500 text-amber-900 hover:text-slate-950 border border-amber-300 transition-all text-xs font-bold shadow-2xs hover:shadow-amber-500/20 hover:-translate-y-0.5 active:translate-y-0 shrink-0 pb-0.5"
             >
               <span>Explore All Mocks</span>
               <ChevronRight className="w-4 h-4" />
@@ -507,7 +519,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
                     <Link
                       href={`/mock-tests/${test.id}`}
-                      className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1 shadow-2xs"
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0"
                     >
                       <span>Take Mock Test</span>
                       <Clock className="w-3.5 h-3.5" />
@@ -538,10 +550,10 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </div>
             <Link
               href="/pyqs/practice?mode=adaptive"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-indigo-700 hover:text-indigo-800 shrink-0 pb-0.5"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition-all text-xs font-bold shadow-2xs hover:shadow-indigo-500/20 hover:-translate-y-0.5 active:translate-y-0 shrink-0 pb-0.5"
             >
               <span>Adaptive Feed</span>
-              <Zap className="w-3.5 h-3.5 fill-indigo-600" />
+              <Zap className="w-3.5 h-3.5 fill-current" />
             </Link>
           </div>
 
@@ -636,14 +648,14 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/exams"
-              className="w-full sm:w-auto min-h-[40px] sm:min-h-[44px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all text-center flex items-center justify-center space-x-2"
+              className="w-full sm:w-auto min-h-[42px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 hover:from-indigo-400 hover:to-pink-400 active:from-indigo-600 active:to-pink-600 text-white font-black text-xs sm:text-sm shadow-lg shadow-indigo-500/30 hover:shadow-purple-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all text-center flex items-center justify-center space-x-2"
             >
               <span>Explore All Exams</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/study-material"
-              className="w-full sm:w-auto min-h-[40px] sm:min-h-[44px] px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 text-white border border-white/20 font-bold text-xs sm:text-sm transition-all text-center flex items-center justify-center space-x-2"
+              className="w-full sm:w-auto min-h-[42px] px-6 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 active:bg-amber-500/40 text-amber-300 border border-amber-400/40 hover:border-amber-300 font-bold text-xs sm:text-sm shadow-sm hover:shadow-amber-500/20 hover:-translate-y-0.5 active:translate-y-0 transition-all text-center flex items-center justify-center space-x-2 backdrop-blur-sm"
             >
               <BookMarked className="w-4 h-4 text-amber-300" />
               <span>Revision Notes</span>
@@ -670,7 +682,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
             </div>
             <Link
               href="/current-affairs"
-              className="inline-flex items-center space-x-1 text-xs sm:text-sm font-bold text-sky-700 hover:text-sky-800 shrink-0 pb-0.5"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 transition-all text-xs font-bold shadow-2xs hover:shadow-sky-500/20 hover:-translate-y-0.5 active:translate-y-0 shrink-0 pb-0.5"
             >
               <span>View All</span>
               <ChevronRight className="w-4 h-4" />
@@ -768,7 +780,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
             <Link
               href="/about"
-              className="inline-flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-brand-400 hover:text-brand-300 transition-colors shrink-0"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-brand-600/30 to-purple-600/30 hover:from-brand-600/50 hover:to-purple-600/50 text-brand-200 border border-brand-400/40 text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-brand-500/20 hover:-translate-y-0.5 active:translate-y-0 shrink-0"
             >
               <span>Read Our Full Story & Mission</span>
               <ArrowRight className="w-4 h-4" />

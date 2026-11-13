@@ -359,11 +359,6 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
   }
 
   // 4. Guard protected student routes requiring completed onboarding
-  const requiresOnboarding = 
-    path.startsWith('/dashboard') ||
-    path.startsWith('/bookmarks') ||
-    path.includes('/attempt');
-
   if (requiresOnboarding) {
     if (!isAuthenticated) {
       const loginUrl = new URL('/auth/login', request.url);

@@ -205,16 +205,16 @@ export function HeroSlideMock({
           <div className="flex flex-row items-center justify-start gap-3.5 pt-2">
             <Link
               href={primaryCtaUrl}
-              className="w-auto px-7 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+              className="shimmer-button w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white font-black text-sm sm:text-base shadow-xl shadow-indigo-600/35 hover:shadow-purple-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 border border-white/20 active:translate-y-0"
             >
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
               <span>{primaryCtaLabel}</span>
             </Link>
             <Link
               href={secondaryCtaUrl}
-              className="w-auto px-7 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 border border-slate-700 font-semibold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+              className="w-auto px-7 py-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-sky-400/40 hover:border-sky-300 font-bold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 backdrop-blur-md shadow-lg shadow-sky-950/40 hover:shadow-sky-500/20 active:translate-y-0"
             >
-              <GraduationCap className="w-4 h-4 text-brand-300" />
+              <GraduationCap className="w-4 h-4 text-sky-400" />
               <span>{secondaryCtaLabel}</span>
             </Link>
           </div>
@@ -291,7 +291,7 @@ export function HeroSlideMock({
 
               <Link
                 href={`/pyqs/practice?exam=${targetExamSlug}`}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm text-center shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center space-x-2 group"
+                className="shimmer-button w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white font-bold text-sm text-center shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center space-x-2 group border border-blue-400/30 hover:-translate-y-0.5 active:translate-y-0"
               >
                 <BookOpen className="w-4 h-4 fill-white group-hover:scale-110 transition-transform" />
                 <span>Practice {targetExamName} PYQs Instead</span>
@@ -340,9 +340,9 @@ export function HeroSlideMock({
 
               <Link
                 href={heroMockCandidate ? `/mock-tests/${heroMockCandidate.id}` : '/mock-tests'}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm text-center shadow-lg shadow-brand-600/30 transition-all flex items-center justify-center space-x-2 group"
+                className="shimmer-button w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm text-center shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 transition-all flex items-center justify-center space-x-2 group border border-emerald-300/40 hover:-translate-y-0.5 active:translate-y-0"
               >
-                <Play className="w-4 h-4 fill-white group-hover:scale-110 transition-transform" />
+                <Play className="w-4 h-4 fill-slate-950 group-hover:scale-110 transition-transform" />
                 <span>Attempt CBT Mock Test</span>
               </Link>
             </div>

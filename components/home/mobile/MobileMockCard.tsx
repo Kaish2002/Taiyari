@@ -50,7 +50,7 @@ export const MobileMockCard: React.FC<MobileMockCardProps> = ({
       {/* Primary CTA Button */}
       <Link
         href={`/mock-tests/${test.id}`}
-        className="w-full min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-xs group"
+        className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:from-amber-500 active:to-orange-500 text-slate-950 font-black text-xs text-center transition-all flex items-center justify-center space-x-1.5 shadow-md shadow-amber-500/25 group"
       >
         <span>Take Mock Test</span>
         <Play className="w-3.5 h-3.5 fill-slate-950 group-hover:scale-110 transition-transform" />
