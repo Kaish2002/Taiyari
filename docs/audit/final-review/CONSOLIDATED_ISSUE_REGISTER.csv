@@ -12,7 +12,7 @@ TB-P0-005,CONFIRMED,P0-LAUNCH,Recruitment Data,public.live_forms,/live-forms sho
 TB-P0-006,CONFIRMED,P0-LAUNCH,Results Module,lib/data/resultsData.ts,Declared exam results are hardcoded static 2026 data,Source & live browser
 TB-SEC-P1-001,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P1,Admin View,public.v_admin_questions_status,SECURITY DEFINER view exposed to anon & authenticated,2026112905 + BATCH-A-5 (Staging DB UNVERIFIED)
 TB-P1-005,CONFIRMED,P1,Admin API CSRF,lib/pyq/authGuard.ts:21; clear-bank/route.ts,Several admin mutation APIs call verifyAdminRequest() without { request },Source verified
-TB-P1-001,CONFIRMED,P1,QA / Unit Tests,resolve/route.ts; officialDocumentsArchitecture.test.ts,DOCS-PUBLIC-1 unit test fails (434/435 pass; exit 1),Executed node --test
+TB-P1-001,IMPLEMENTED_LOCALLY,P1,QA / Unit Tests,resolve/route.ts; officialDocumentsArchitecture.test.ts,DOCS-PUBLIC-1 unit test fixed (443/443 pass; exit 0),Executed npm test (443/443 pass)
 TB-QB-P1-001,CONFIRMED,P1,AI Structurer,lib/pyq/pyqAiStructurer.ts:120,Missing attachedAnswer defaults to 'A' instead of null/review,Source verified
 TB-P2-005,CONFIRMED,P1,CBT Autosave,app/mock-tests/[testId]/attempt/page.tsx:247-253,In-progress CBT answers only saved to localStorage (save_test_answer unwired),Source verified
 TB-P1-002,CONFIRMED,P1,Responsive UI,Footer.tsx:42; MobileNav.tsx:29,MobileNav occludes Footer legal links between 768px and 1023px,Live browser screenshot

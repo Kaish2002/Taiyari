@@ -21,7 +21,15 @@
 | `2026112904_restrict_question_answer_confidentiality.sql` | `TB-SEC-P0-005` | Pass (`BATCH-A-4`) | **UNVERIFIED (BLOCKED)** | Not Applied |
 | `2026112905_harden_views_and_function_search_paths.sql` | `TB-SEC-P1-001`, mutable `search_path` | Pass (`BATCH-A-5`) | **UNVERIFIED (BLOCKED)** | Not Applied |
 
-**Why Isolated DB Execution is UNVERIFIED:** No Docker daemon, no local PostgreSQL binary, and no active staging Supabase project are available without manual user action (`TESTING_INFRASTRUCTURE_STATUS.md`). Production `fgeynvegdligvuqwprks` was intentionally left untouched.
+**Why Isolated DB Execution is UNVERIFIED:** No Docker/container runtime, no local PostgreSQL binary, `supabase/config.toml` is absent, disk space is 2.0 GiB free, and no active staging Supabase project is available without manual user action (`TESTING_INFRASTRUCTURE_STATUS.md`). Production `fgeynvegdligvuqwprks` and inactive `rauydmmkezymesblrojo` were intentionally left untouched.
+
+### Read-Only Production Compatibility Check (`fgeynvegdligvuqwprks`)
+Verified via read-only `pg_proc`, `pg_policies`, and `pg_class` inspection on `fgeynvegdligvuqwprks`:
+- All 5 `*_for_test` functions exist with exact signatures matching `2026112901`.
+- All 8 student lifecycle RPCs exist with exact signatures matching `2026112901`.
+- All 8 mutable `search_path` functions in `2026112905` exist with `proconfig = null` and exact matching signatures.
+- Target policies on `public.pyq_processing_jobs`, `public.question_attempts`, and `storage.objects` (`documents_read_authenticated`, `CA bucket read authenticated`, `exam_guides_admin_storage`) exist as expected by `2026112902` and `2026112903`.
+- `public.v_admin_questions_status` exists with `reloptions = null` (`security_invoker` unset).
 
 ## 3. Recovery Script Safety Verification (`supabase/recovery/batch-a/`)
 

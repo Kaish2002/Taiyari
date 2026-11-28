@@ -7,11 +7,14 @@
 
 | Tool | Status | Path / Notes |
 | --- | --- | --- |
-| Supabase CLI | Installed | `/opt/homebrew/bin/supabase` |
-| Docker | **Missing** | `docker not found` (`DOCKER_RUNNING=false`) |
+| Supabase CLI | Installed (`2.117.0`) | `/opt/homebrew/bin/supabase` |
+| `supabase/config.toml` | **Missing** | Project has not been initialized with `supabase init` |
+| Docker / Podman / Colima / OrbStack | **Missing** | `docker not found` (`DOCKER_RUNNING=false`) |
 | Local PostgreSQL (`postgres`, `psql`, `initdb`, `pg_ctl`) | **Missing** | Not installed on host |
+| Available Disk Space | **2.0 GiB free** | `200Gi / 228Gi` used (100% capacity on `/System/Volumes/Data`) |
+| Environment Files | Present | `.env.example` and `.env.local` exist (secrets not exposed) |
 
-**Impact:** `supabase start` cannot run locally without Docker Desktop (or OrbStack/Colima). No local PostgreSQL instance is available for running migrations `2026112901`–`2026112905` or the 14 real PostgreSQL authorization tests.
+**Impact:** `supabase start` cannot run locally without Docker Desktop (or OrbStack/Colima) and sufficient free disk space. No local PostgreSQL instance is available for running migrations `2026112901`–`2026112905` or the 14 real PostgreSQL authorization tests.
 
 ## 2. Remote Supabase Projects
 
