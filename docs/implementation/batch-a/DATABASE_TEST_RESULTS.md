@@ -1,7 +1,7 @@
 # Batch A — Database Authorization Test Results
 
 **Date:** 2026-11-29  
-**Target Database:** None available (Staging `rauydmmkezymesblrojo` is `INACTIVE`; Docker/Postgres absent locally; Production `fgeynvegdligvuqwprks` untouched).
+**Target Database:** None executed yet (`rauydmmkezymesblrojo` is `INACTIVE`; local Docker/Postgres absent; Production `fgeynvegdligvuqwprks` untouched; CI workflow `.github/workflows/db-security-tests.yml` + `scripts/ci/batch-a-db-security-tests.sql` prepared and awaiting user `git push`).
 
 ## 1. Live PostgreSQL Authorization Test Matrix (14 Tests)
 
