@@ -28,7 +28,14 @@ export default async function AdminMfaSetupPage() {
 
   // 1. Clerk authentication branch
   if (authResult.authSource === 'clerk') {
-    redirect('/admin');
+    if (authResult.isMfaVerified) {
+      redirect('/admin');
+    }
+    return (
+      <Suspense fallback={null}>
+        <AdminClerkMfaSetupClient />
+      </Suspense>
+    );
   }
 
   // 2. Legacy Supabase Auth fallback

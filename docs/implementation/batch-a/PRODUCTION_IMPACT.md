@@ -1,0 +1,5 @@
+# Batch A — Production Impact Assessment
+
+- **Public Visitors (`/`, `/exams`, `/live-forms`, `/age-calculator`, `/cgpa-calculator`, `/support`, legal pages):** **Zero negative impact.** `app/api/feed/route.ts` continues returning public PYQ previews without exposing `correct_option`. Published document downloads continue working via `service_role` signed URLs.
+- **Temporary Restriction — Clerk Administrators (`TB-P0-002`):** Once deployed, Clerk-authenticated administrators who do **not** have a verified second factor (`factorVerificationAge[1] >= 0`) will be redirected to `/admin/mfa-setup` and blocked (`403 MFA_REQUIRED_AAL2`) from `/api/admin/**`. Legacy Supabase administrators with verified TOTP (`aal2`) remain unaffected.
+- **Potential Regressions:** Direct anon/client queries to `questions.correct_option` on `/exams/[slug]/pyq/**` or `/exams/[slug]/[subject]/[topic]` will be denied by Postgres until Batch F server-mediated grading is added (currently `questions` has `0` rows in production).
