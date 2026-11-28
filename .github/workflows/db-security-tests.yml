@@ -1,0 +1,68 @@
+name: TaiyariBook Ephemeral DB Security Tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'fix/**'
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/config.toml'
+      - 'scripts/ci/batch-a-db-security-tests.sql'
+      - '.github/workflows/db-security-tests.yml'
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: db-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ephemeral-postgres-tests:
+    name: Local Ephemeral Supabase + 14 DB Auth Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Safety check — ensure no rollback files in supabase/migrations/
+        run: |
+          set -euo pipefail
+          if find supabase/migrations -maxdepth 1 -type f -iname '*rollback*' | grep -q .; then
+            echo "ERROR: Rollback script detected inside supabase/migrations/"
+            exit 1
+          fi
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start ephemeral local Supabase (Docker)
+        run: |
+          set -euo pipefail
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+
+      - name: Verify target is strictly localhost (never production)
+        run: |
+          set -euo pipefail
+          STATUS_ENV=$(supabase status -o env)
+          echo "$STATUS_ENV" | grep -qE '^DB_URL="?postgresql://postgres:postgres@(127\.0\.0\.1|localhost):54322/postgres"?$'
+          if echo "$STATUS_ENV" | grep -q "fgeynvegdligvuqwprks"; then
+            echo "ABORT: Production project reference detected!"
+            exit 1
+          fi
+
+      - name: Execute 14 real PostgreSQL Batch A authorization tests
+        run: |
+          set -euo pipefail
+          DB_CONTAINER=$(docker ps --filter "name=supabase_db_" --format "{{.Names}}" | head -n 1)
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/ci/batch-a-db-security-tests.sql
+
+      - name: Stop ephemeral Supabase
+        if: always()
+        run: supabase stop --no-backup || true
