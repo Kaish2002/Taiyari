@@ -87,11 +87,14 @@ test('BATCH-A-7: /api/feed does not expose correct_option or explanation in anon
   assert.ok(!feedRoute.includes('correct_option'), '/api/feed must not select correct_option directly');
 });
 
-test('BATCH-A-8: Batch A rollback scripts are outside supabase/migrations/ in supabase/recovery/batch-a/', async () => {
+test('BATCH-A-8: No rollback scripts exist in supabase/migrations/ and recovery scripts are isolated', async () => {
   const migFiles = await fs.readdir(path.join(ROOT, 'supabase/migrations'));
-  const batchARollbacksInMigrations = migFiles.filter((f) => f.startsWith('20261129') && f.includes('rollback'));
-  assert.equal(batchARollbacksInMigrations.length, 0, 'Batch A rollback scripts must NOT reside in supabase/migrations/');
+  const rollbacksInMigrations = migFiles.filter((f) => f.toLowerCase().includes('rollback'));
+  assert.equal(rollbacksInMigrations.length, 0, `Rollback scripts must NOT reside in supabase/migrations/: ${rollbacksInMigrations.join(', ')}`);
 
   const recFiles = await fs.readdir(path.join(ROOT, 'supabase/recovery/batch-a'));
   assert.equal(recFiles.filter((f) => f.endsWith('_rollback.sql')).length, 5, 'All 5 Batch A rollback scripts must exist in supabase/recovery/batch-a/');
+
+  const legacyRecFiles = await fs.readdir(path.join(ROOT, 'supabase/recovery/legacy'));
+  assert.ok(legacyRecFiles.includes('20261002_admin_identity_bridge_rollback.sql'), 'Legacy rollback must reside in supabase/recovery/legacy/');
 });

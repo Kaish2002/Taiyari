@@ -1,0 +1,80 @@
+name: TaiyariBook Engineering CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Tests, Build & Migration Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Synthetic placeholder values only — never use production secrets in CI
+      NEXT_PUBLIC_SUPABASE_URL: https://example-staging-placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role-key
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXItY2xlcmsuYWNjb3VudHMuZGV2JA
+      CLERK_SECRET_KEY: sk_test_ci_placeholder_clerk_secret_key
+      REVALIDATE_SECRET: ci-placeholder-revalidate-secret
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Supabase migration hygiene
+        run: |
+          set -euo pipefail
+          if find supabase/migrations -maxdepth 1 -type f -iname '*rollback*' | grep -q .; then
+            echo "ERROR: Rollback script found inside supabase/migrations/:"
+            find supabase/migrations -maxdepth 1 -type f -iname '*rollback*'
+            exit 1
+          fi
+          for f in supabase/migrations/*.sql; do
+            base=$(basename "$f")
+            if ! [[ "$base" =~ ^[0-9]{8,14}_[a-zA-Z0-9_]+\.sql$ ]]; then
+              echo "ERROR: Invalid migration filename: $base"
+              exit 1
+            fi
+          done
+          echo "Migration hygiene check passed."
+
+      - name: Run TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run targeted Batch A security regression tests
+        run: >
+          node --test
+          lib/utils/__tests__/batchAEmergencySecurity.test.ts
+          lib/utils/__tests__/adminClerkMfa.test.ts
+          lib/utils/__tests__/securityRegressionP0.test.ts
+          lib/utils/__tests__/securityRegressionP1.test.ts
+
+      - name: Run unit test suite
+        run: npm test
+
+      - name: Run production Next.js build
+        run: npm run build
+
+      - name: Run npm dependency audit (informational high/critical)
+        run: npm audit --audit-level=high || true

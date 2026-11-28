@@ -1,18 +1,24 @@
-# Batch A — Production Release Plan (Do Not Execute Without Approval)
+# Batch A — Production Release Plan
 
-## 1. Pre-Deployment Requirements
-1. Restore/activate isolated staging project (`rauydmmkezymesblrojo`) or run on Docker-enabled CI runner and execute all 14 Step-10 database security tests against `2026112901`..`2026112905`.
-2. Take full `pg_dump` backup of production `fgeynvegdligvuqwprks`.
-3. Confirm Primary Super Admin has an active 2FA factor enrolled (Clerk 2FA or Supabase AAL2).
+**Date:** 2026-11-29  
+**Branch:** `fix/batch-a-emergency-security`
 
-## 2. Exact Production Migration & Deployment Sequence
-1. Apply `supabase/migrations/2026112901_drop_test_rpcs_and_revoke_anon_definer.sql`
-2. Apply `supabase/migrations/2026112902_harden_pyq_jobs_and_question_attempts_rls.sql`
-3. Apply `supabase/migrations/2026112903_harden_storage_buckets_rls.sql`
-4. Apply `supabase/migrations/2026112904_restrict_question_answer_confidentiality.sql`
-5. Apply `supabase/migrations/2026112905_harden_views_and_function_search_paths.sql`
-6. Merge `fix/batch-a-emergency-security` -> `main` and deploy to Vercel.
+## Option A — Full Batch A Release (Recommended)
 
-## 3. Post-Migration Verification & Secure Recovery
-- Run Supabase Security Advisor (`get_advisors`) and verify 0 `*_for_test` functions, 0 `{public}` `true` policies, 0 `SECURITY DEFINER` views, and 0 mutable `search_path` functions.
-- **Recovery:** Prefer forward-fix migrations; if emergency rollback is required, execute scripts from `supabase/recovery/batch-a/` in reverse order (`2026112905` -> `2026112901`) and roll back Vercel to `4c764c44c7ce0ef1302cf36937cf7d6d1f54cb14`.
+1. **Provision Isolated DB (User Action):** Restore `rauydmmkezymesblrojo` (after confirming no unrelated data) OR create a new Free-tier staging project in `ap-northeast-1` OR install Docker Desktop and run `supabase start`.
+2. **Staging Migration & DB Auth Tests:** Apply `2026112901`–`2026112905` to the isolated DB (confirming target != `fgeynvegdligvuqwprks`) and execute all 14 PostgreSQL authorization tests (`DATABASE_TEST_RESULTS.md`).
+3. **CI Verification:** Push `fix/batch-a-emergency-security` to GitHub and verify `.github/workflows/ci.yml` passes `tsc --noEmit`, targeted security tests, and `npm run build`. (Resolve or triage pre-existing `DOCS-PUBLIC-1` in `npm test`.)
+4. **Production Apply:** With explicit user approval, apply `2026112901`–`2026112905` to `fgeynvegdligvuqwprks` in a maintenance window, merge `fix/batch-a-emergency-security` -> `main`, and deploy to Vercel.
+5. **Post-Deploy Smoke Checks:**
+   - Verify unauthenticated access to `/admin` redirects to `/admin/mfa-setup` or sign-in.
+   - Verify `/api/feed` returns 200 without `correct_option` or `explanation`.
+   - Verify `anon` calls to `*_for_test` RPCs fail with function-not-found and `questions.correct_option` returns permission denied.
+
+## Option B — Minimal Emergency Containment (Fallback)
+
+If staging setup is delayed, request explicit user approval to execute `EMERGENCY_CONTAINMENT_OPTION.md` SQL on `fgeynvegdligvuqwprks` alongside deploying the Clerk Admin MFA (`middleware.ts`, `authGuard.ts`, `app/admin/layout.tsx`, `app/admin/mfa-setup/page.tsx`) and `/api/feed` code fixes.
+
+## Rollback / Forward-Fix Policy
+- **Prefer forward-fix migrations** over rollbacks.
+- Never place rollback scripts in `supabase/migrations/`; keep them in `supabase/recovery/batch-a/` and `supabase/recovery/legacy/`.
+- Never run `2026112904_..._rollback.sql` in production unless an emergency requires it, as it re-exposes `correct_option` (`TB-SEC-P0-005`).

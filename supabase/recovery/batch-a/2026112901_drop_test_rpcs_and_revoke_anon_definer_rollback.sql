@@ -6,13 +6,13 @@
 
 BEGIN;
 
-GRANT EXECUTE ON FUNCTION public.start_test_attempt(uuid) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.get_attempt_questions(uuid) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.save_test_answer(uuid, uuid, text, integer, boolean) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.submit_test_attempt(uuid, jsonb) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.get_attempt_percentile(uuid) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.record_question_revision_attempt(uuid, text, integer) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.save_user_onboarding_profile(date, text, text[]) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.touch_streak(uuid) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.start_test_attempt(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_attempt_questions(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.save_test_answer(uuid, uuid, text, integer, boolean) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_test_attempt(uuid, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_attempt_percentile(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.record_question_revision_attempt(uuid, text, integer) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.save_user_onboarding_profile(date, text, text[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.touch_streak(uuid) TO authenticated;
 
 COMMIT;

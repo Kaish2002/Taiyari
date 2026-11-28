@@ -10,7 +10,7 @@ TB-P0-003,CONFIRMED,P0-LAUNCH,Onboarding Guard,middleware.ts:235,369,Clerk users
 TB-P0-004,CONFIRMED,P0-LAUNCH,Homepage / IA,PublicMarketingHomepage.tsx,Promotes Coming Soon PYQs/Mocks and duplicates Coming Soon block 3x,Live browser & source
 TB-P0-005,CONFIRMED,P0-LAUNCH,Recruitment Data,public.live_forms,/live-forms shows 0 Open (only 2 expired rows: 2026-10-07 & 2026-09-21),Live DB & browser
 TB-P0-006,CONFIRMED,P0-LAUNCH,Results Module,lib/data/resultsData.ts,Declared exam results are hardcoded static 2026 data,Source & live browser
-TB-SEC-P1-001,CONFIRMED,P1,Admin View,public.v_admin_questions_status,SECURITY DEFINER view exposed to anon & authenticated,Live pg_class & Security Advisor
+TB-SEC-P1-001,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P1,Admin View,public.v_admin_questions_status,SECURITY DEFINER view exposed to anon & authenticated,2026112905 + BATCH-A-5 (Staging DB UNVERIFIED)
 TB-P1-005,CONFIRMED,P1,Admin API CSRF,lib/pyq/authGuard.ts:21; clear-bank/route.ts,Several admin mutation APIs call verifyAdminRequest() without { request },Source verified
 TB-P1-001,CONFIRMED,P1,QA / Unit Tests,resolve/route.ts; officialDocumentsArchitecture.test.ts,DOCS-PUBLIC-1 unit test fails (434/435 pass; exit 1),Executed node --test
 TB-QB-P1-001,CONFIRMED,P1,AI Structurer,lib/pyq/pyqAiStructurer.ts:120,Missing attachedAnswer defaults to 'A' instead of null/review,Source verified
@@ -31,5 +31,5 @@ TB-P2-003,CONFIRMED,P2,Admin Overview,app/admin/page.tsx:82,Queries current_affa
 TB-P2-007,CONFIRMED,P2,Academic Content,neetData.ts; sscData.ts,Hardcoded 2026 year constants instead of exam_cycles table,Source verified
 TB-P2-008,CONFIRMED,P2,Performance / Sitemap,app/sitemap.ts:146,149,Queries 5000 questions twice on sitemap generation,Source verified
 TB-P2-009,CONFIRMED,P2,Backend / Counters,pyq/download & exam-guides/download,Non-atomic read-then-write download_count,Source verified
-TB-P2-010,CONFIRMED,P2,Infrastructure / Docs,.env.example; .github/,Missing CI/CD workflows & outdated .env.example,Source verified
+TB-P2-010,PARTIALLY_IMPLEMENTED,P2,Infrastructure / Docs,.env.example; .github/,Missing CI/CD workflows & outdated .env.example,.github/workflows/ci.yml created; .env.example pending
 TB-P3-001,CONFIRMED,P3,UI / Mobile Ticker,LiveNotificationStrip.tsx,Ticker & hero subtitle clip mid-word on 390px-768px,Live browser
