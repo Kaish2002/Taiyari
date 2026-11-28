@@ -187,7 +187,10 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setLoginErrorMsg('');
 
     try {
-      const targetDestination = isSafeInternalRedirect(redirectParam) ? redirectParam : '/dashboard';
+      const targetDestination =
+        typeof redirectParam === 'string' && isSafeInternalRedirect(redirectParam)
+          ? redirectParam
+          : '/dashboard';
       const res = await loginWithGoogle(targetDestination);
 
       if (res?.error) {
