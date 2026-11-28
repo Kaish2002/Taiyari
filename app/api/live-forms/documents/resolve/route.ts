@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       .select('id, title, status, documents')
       .eq('slug', cleanSlug)
       .not('status', 'in', '("draft","archived")')
-      .not('publication_status', 'eq', 'draft')
+      .eq('publication_status', 'published')
       .maybeSingle();
 
     if (error || !form) {

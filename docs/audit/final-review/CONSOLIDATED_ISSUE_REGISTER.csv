@@ -1,0 +1,35 @@
+Issue ID,Consolidated Status,Priority,Module,Affected File / DB Object,Summary,Verification Evidence
+TB-SEC-P0-001,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P0-EMERGENCY,Database RPCs,public.*_for_test (5 functions),5 SECURITY DEFINER test RPCs executable by anon with mutable search_path,2026112901 + BATCH-A-1 (Staging DB UNVERIFIED)
+TB-SEC-P0-002,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P0-EMERGENCY,PYQ Pipeline RLS,public.pyq_processing_jobs,Policy grants ALL (qual=true with_check=true) to {public},2026112902 + BATCH-A-2 (Staging DB UNVERIFIED)
+TB-SEC-P0-003,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P0-EMERGENCY,Student Attempts RLS,public.question_attempts,INSERT policy grants with_check=true to {anon authenticated},2026112902 + BATCH-A-2 (Staging DB UNVERIFIED)
+TB-SEC-P0-004,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P0-EMERGENCY,Storage RLS,storage.objects (documents & CA),All authenticated users can read unpublished objects; admin policies use auth.uid(),2026112903 + BATCH-A-3 (Staging DB UNVERIFIED)
+TB-SEC-P0-005,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P0-EMERGENCY,Question Bank / CBT,public.questions (correct_option),anon & authenticated have column SELECT on correct_option & explanation,2026112904 + /api/feed + BATCH-A-4/7 (Staging DB UNVERIFIED)
+TB-P0-002,IMPLEMENTED_LOCALLY_PENDING_DEPLOY,P0-EMERGENCY,Admin Auth / MFA,middleware.ts:273; lib/pyq/authGuard.ts:47,Clerk admins bypass 2FA/AAL2 enforcement,authGuard/middleware/layout/mfa-setup + 46/46 tests pass
+TB-P0-001,CONFIRMED,P0-LAUNCH,Client Auth / CBT,lib/supabase/client.ts:1-7,Browser Supabase client lacks Clerk JWT; client RPCs/queries fail as anon,Source & architecture verified
+TB-P0-003,CONFIRMED,P0-LAUNCH,Onboarding Guard,middleware.ts:235,369,Clerk users bypass /onboarding check (checks legacy user only),Source verified
+TB-P0-004,CONFIRMED,P0-LAUNCH,Homepage / IA,PublicMarketingHomepage.tsx,Promotes Coming Soon PYQs/Mocks and duplicates Coming Soon block 3x,Live browser & source
+TB-P0-005,CONFIRMED,P0-LAUNCH,Recruitment Data,public.live_forms,/live-forms shows 0 Open (only 2 expired rows: 2026-10-07 & 2026-09-21),Live DB & browser
+TB-P0-006,CONFIRMED,P0-LAUNCH,Results Module,lib/data/resultsData.ts,Declared exam results are hardcoded static 2026 data,Source & live browser
+TB-SEC-P1-001,IMPLEMENTED_LOCALLY_PENDING_STAGING_DB,P1,Admin View,public.v_admin_questions_status,SECURITY DEFINER view exposed to anon & authenticated,2026112905 + BATCH-A-5 (Staging DB UNVERIFIED)
+TB-P1-005,CONFIRMED,P1,Admin API CSRF,lib/pyq/authGuard.ts:21; clear-bank/route.ts,Several admin mutation APIs call verifyAdminRequest() without { request },Source verified
+TB-P1-001,IMPLEMENTED_LOCALLY,P1,QA / Unit Tests,resolve/route.ts; officialDocumentsArchitecture.test.ts,DOCS-PUBLIC-1 unit test fixed (443/443 pass; exit 0),Executed npm test (443/443 pass)
+TB-QB-P1-001,CONFIRMED,P1,AI Structurer,lib/pyq/pyqAiStructurer.ts:120,Missing attachedAnswer defaults to 'A' instead of null/review,Source verified
+TB-P2-005,CONFIRMED,P1,CBT Autosave,app/mock-tests/[testId]/attempt/page.tsx:247-253,In-progress CBT answers only saved to localStorage (save_test_answer unwired),Source verified
+TB-P1-002,CONFIRMED,P1,Responsive UI,Footer.tsx:42; MobileNav.tsx:29,MobileNav occludes Footer legal links between 768px and 1023px,Live browser screenshot
+TB-P1-003,CONFIRMED,P1,Responsive UI,MobileNav.tsx:40-54,Live Forms wraps and LIVE pill protrudes at 320px,Live browser screenshot
+TB-P1-004,CONFIRMED,P1,Security Headers,next.config.ts:39,43,45,Production CSP includes Clerk dev domain and unsafe-eval/unsafe-inline,Source verified
+TB-P1-006,CONFIRMED,P1,Rate Limiting,lib/security/rateLimit.ts:6,In-memory Map rate limiter ineffective on Vercel serverless,Source verified
+TB-P1-007,CONFIRMED,P1,SEO / Indexing,app/robots.ts; app/sitemap.ts,Coming Soon pages indexed & 404 /exam-guides allowed in robots.txt,Live browser & source
+TB-P1-008,CONFIRMED,P1,SEO / Crawlability,ExamsCatalogClient.tsx,Exam catalog is 100% CSR (0 exams in static HTML),Source verified
+TB-P1-009,CONFIRMED,P1,Waitlist / Privacy,SectionComingSoon.tsx:64-82,Get Notified email form is simulated (localStorage only),Source verified
+TB-P1-010,CONFIRMED,P1,Accessibility,Header.tsx:106-115,Desktop header dropdowns open on hover only,Live browser & source
+TB-P1-011,CONFIRMED,P1,Privacy / Compliance,docs/PRIVACY_COMPLIANCE_AUDIT.md,Outdated privacy audit (omits Clerk & minor age-gate),Source verified
+TB-P1-012,CONFIRMED,P1,QA / Build Hygiene,next.config.ts:8; package.json:9,ESLint unconfigured and ignoreDuringBuilds: true,Source & CLI verified
+TB-DB-P1-001,CONFIRMED,P1,Exam Hubs Queries,postgres logs (2026-11-28),Missing columns queried in prod: closing_rank; published_date; display_order,Live postgres logs
+TB-PERF-P2-001,CONFIRMED,P2,Database Performance,58 FKs + 8 RLS initplans,Unindexed foreign keys and per-row auth.uid() RLS evaluations,Live Performance Advisor
+TB-P2-003,CONFIRMED,P2,Admin Overview,app/admin/page.tsx:82,Queries current_affairs_days instead of current_affairs,Source verified
+TB-P2-007,CONFIRMED,P2,Academic Content,neetData.ts; sscData.ts,Hardcoded 2026 year constants instead of exam_cycles table,Source verified
+TB-P2-008,CONFIRMED,P2,Performance / Sitemap,app/sitemap.ts:146,149,Queries 5000 questions twice on sitemap generation,Source verified
+TB-P2-009,CONFIRMED,P2,Backend / Counters,pyq/download & exam-guides/download,Non-atomic read-then-write download_count,Source verified
+TB-P2-010,PARTIALLY_IMPLEMENTED,P2,Infrastructure / Docs,.env.example; .github/,Missing CI/CD workflows & outdated .env.example,.github/workflows/ci.yml created; .env.example pending
+TB-P3-001,CONFIRMED,P3,UI / Mobile Ticker,LiveNotificationStrip.tsx,Ticker & hero subtitle clip mid-word on 390px-768px,Live browser

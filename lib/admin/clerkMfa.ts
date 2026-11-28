@@ -38,7 +38,7 @@ export function hasVerifiedClerkSecondFactor(
 
   return (
     typeof secondFactorAge === 'number' &&
-    !Number.isNaN(secondFactorAge) &&
+    Number.isFinite(secondFactorAge) &&
     secondFactorAge >= 0
   );
 }

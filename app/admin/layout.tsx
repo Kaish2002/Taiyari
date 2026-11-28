@@ -37,10 +37,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const currentPath = headerList.get('x-current-path') || '';
   const isMfaPage = currentPath.startsWith('/admin/mfa-setup') || currentPath.startsWith('/admin/mfa-verify');
 
-  if (authResult.authSource === 'supabase') {
-    if (!isMfaPage && currentPath.startsWith('/admin') && authResult.aalLevel !== 'aal2') {
-      redirect('/admin/mfa-setup?redirect=/admin');
-    }
+  if (!isMfaPage && currentPath.startsWith('/admin') && authResult.aalLevel !== 'aal2') {
+    redirect('/admin/mfa-setup?redirect=/admin');
   }
 
   return <AdminLayoutClient>{children}</AdminLayoutClient>;

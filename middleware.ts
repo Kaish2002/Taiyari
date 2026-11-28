@@ -270,11 +270,31 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(dashUrl, response);
       }
 
-      // For Clerk administrators: MFA setup and verify routes are not required on Clerk free tier; forward directly to /admin
+      const isClerkMfaVerified = hasVerifiedClerkSecondFactor(clerkFactorVerificationAge);
+
+      // Fail-closed MFA containment for Clerk administrators (TB-P0-002):
+      // Require verified second factor before accessing /admin or /admin/access.
       if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
-        const rawRedirect = request.nextUrl.searchParams.get('redirect');
-        const redirectParam = getSafeRedirect(rawRedirect, '/admin');
-        return createRedirect(new URL(redirectParam, request.url), response);
+        if (isClerkMfaVerified) {
+          const rawRedirect = request.nextUrl.searchParams.get('redirect');
+          const redirectParam = getSafeRedirect(rawRedirect, '/admin');
+          return createRedirect(new URL(redirectParam, request.url), response);
+        }
+        if (path === '/admin/mfa-verify') {
+          const setupUrl = new URL('/admin/mfa-setup', request.url);
+          const rawRedirect = request.nextUrl.searchParams.get('redirect');
+          if (rawRedirect && isSafeInternalRedirect(rawRedirect)) {
+            setupUrl.searchParams.set('redirect', rawRedirect);
+          }
+          return createRedirect(setupUrl, response);
+        }
+        return response;
+      }
+
+      if (!isClerkMfaVerified) {
+        const setupUrl = new URL('/admin/mfa-setup', request.url);
+        setupUrl.searchParams.set('redirect', path);
+        return createRedirect(setupUrl, response);
       }
 
       // Access control routes (/admin/access) restricted to super_admin only

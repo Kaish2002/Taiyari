@@ -205,8 +205,9 @@ test('DOCS-PUBLIC-1: Public resolve endpoint exists and filters for published fo
   );
 
   assert.ok(
-    resolveRouteContent.includes(".eq('status', 'published')"),
-    'Public resolve endpoint must strictly gate access to published live forms'
+    resolveRouteContent.includes(".eq('publication_status', 'published')") &&
+      resolveRouteContent.includes(`.not('status', 'in', '("draft","archived")')`),
+    'Public resolve endpoint must strictly gate access to published live forms (publication_status=published and non-draft/non-archived status)'
   );
   assert.ok(
     resolveRouteContent.includes('resolveOfficialDocumentUrl'),
