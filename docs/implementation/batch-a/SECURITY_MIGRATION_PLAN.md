@@ -1,6 +1,6 @@
 # Batch A — Security Migration Plan
 
-All 5 migrations are narrowly scoped, transactional (`BEGIN; ... COMMIT;`), and paired with `*_rollback.sql` files in `supabase/migrations/`.
+All 5 migrations are narrowly scoped, transactional (`BEGIN; ... COMMIT;`), and paired with `*_rollback.sql` files stored outside `supabase/migrations/` in `supabase/recovery/batch-a/`.
 
 | Order | Migration File | Issue IDs | Target Objects |
 | :---: | :--- | :--- | :--- |

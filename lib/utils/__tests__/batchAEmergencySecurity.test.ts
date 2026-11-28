@@ -86,3 +86,12 @@ test('BATCH-A-7: /api/feed does not expose correct_option or explanation in anon
   const feedRoute = await fs.readFile(path.join(ROOT, 'app/api/feed/route.ts'), 'utf8');
   assert.ok(!feedRoute.includes('correct_option'), '/api/feed must not select correct_option directly');
 });
+
+test('BATCH-A-8: Batch A rollback scripts are outside supabase/migrations/ in supabase/recovery/batch-a/', async () => {
+  const migFiles = await fs.readdir(path.join(ROOT, 'supabase/migrations'));
+  const batchARollbacksInMigrations = migFiles.filter((f) => f.startsWith('20261129') && f.includes('rollback'));
+  assert.equal(batchARollbacksInMigrations.length, 0, 'Batch A rollback scripts must NOT reside in supabase/migrations/');
+
+  const recFiles = await fs.readdir(path.join(ROOT, 'supabase/recovery/batch-a'));
+  assert.equal(recFiles.filter((f) => f.endsWith('_rollback.sql')).length, 5, 'All 5 Batch A rollback scripts must exist in supabase/recovery/batch-a/');
+});
