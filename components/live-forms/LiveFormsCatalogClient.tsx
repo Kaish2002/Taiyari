@@ -528,19 +528,20 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
             <span className="text-white font-semibold">Live Forms</span>
           </nav>
 
-          <div className="mt-4 sm:mt-6 grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-10 items-end">
+          <div className="mt-3 sm:mt-6 grid lg:grid-cols-[1.25fr_1fr] gap-4 sm:gap-6 lg:gap-10 items-end">
             <div className="space-y-3 sm:space-y-4">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-[11px] sm:text-xs font-semibold">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 animate-ping" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                 </span>
-                Live government forms, checked against official notices
+                <span className="sm:hidden">Live govt forms</span>
+                <span className="hidden sm:inline">Live government forms, checked against official notices</span>
               </span>
-              <h1 className="font-display text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.1]">
+              <h1 className="font-display text-[26px] sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.1]">
                 Every open form with its <span className="text-saffron-300">dates and fees</span> up front
               </h1>
-              <p className="text-sm sm:text-base text-white/70 max-w-xl">
+              <p className="hidden sm:block text-sm sm:text-base text-white/70 max-w-xl">
                 See when each application opens, when it closes and what it costs. Open any form for the full notice: eligibility, vacancies, selection process and official links.
               </p>
               <div className="relative max-w-xl">
@@ -550,7 +551,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                   placeholder="Search by exam, post or organisation"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-11 sm:pl-12 pr-10 py-3 sm:py-3.5 rounded-2xl bg-white text-sm text-slate-900 placeholder-slate-400 shadow-xl shadow-brand-950/30 focus:outline-none focus:ring-4 focus:ring-saffron-300/40"
+                  className="w-full pl-11 sm:pl-12 pr-10 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-white text-sm text-slate-900 placeholder-slate-400 shadow-xl shadow-brand-950/30 focus:outline-none focus:ring-4 focus:ring-saffron-300/40"
                 />
                 {searchQuery && (
                   <button
@@ -580,8 +581,8 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                     onClick={() => setSelectedStatus(stat.id)}
                     className={`text-left rounded-2xl p-2.5 sm:p-4 ring-1 transition-colors ${active ? 'bg-white/20 ring-white/40' : 'bg-white/[0.07] ring-white/10 hover:bg-white/[0.12]'}`}
                   >
-                    <StatIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.tone}`} />
-                    <div className="mt-1.5 sm:mt-3 font-display text-xl sm:text-3xl font-extrabold leading-none">{stat.value}</div>
+                    <StatIcon className={`hidden sm:block w-5 h-5 ${stat.tone}`} />
+                    <div className="sm:mt-3 font-display text-xl sm:text-3xl font-extrabold leading-none">{stat.value}</div>
                     <div className="mt-1 text-[10px] sm:text-xs text-white/65 leading-tight">{stat.label}</div>
                   </button>
                 );
@@ -595,7 +596,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 relative space-y-6 sm:space-y-8">
 
         {/* Filter toolbar */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-lg shadow-slate-900/5">
+        <div className="relative z-20 bg-white rounded-2xl border border-slate-200/90 shadow-lg shadow-slate-900/5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 p-1.5 border-b border-slate-100">
           <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0">
             {STATUS_FILTERS.map((s) => {
@@ -651,7 +652,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                 <button
                   type="button"
                   onClick={() => setGroupByCategory(!groupByCategory)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold border transition-colors ${
+                  className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold border transition-colors ${
                     groupByCategory ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
                   title={groupByCategory ? 'Show one list' : 'Group forms by category'}
@@ -680,7 +681,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
             </div>
           </div>
 
-          <div className="p-3 sm:p-4">
+          <div className="px-3 pb-3 pt-1 sm:p-4">
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat;

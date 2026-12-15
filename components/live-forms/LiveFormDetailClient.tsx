@@ -89,7 +89,7 @@ function SectionCard({ id, icon: Icon, title, tint, children, aside }: {
     <section id={id} className="scroll-mt-36 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
         <h2 className="flex items-center gap-2.5 font-display text-base sm:text-lg font-bold text-slate-900">
-          <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${tint}`}>
+          <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center ${tint}`}>
             <Icon className="w-4 h-4" />
           </span>
           {title}
@@ -359,7 +359,7 @@ export function LiveFormDetailClient({
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
         <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 sm:pb-28">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-20 sm:pb-28">
           <div className="flex items-center justify-between gap-3">
             <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/60 min-w-0">
               <Link href="/" className="hover:text-white shrink-0">Home</Link>
@@ -386,7 +386,7 @@ export function LiveFormDetailClient({
             </div>
           </div>
 
-          <div className="mt-6 sm:mt-8 flex items-start gap-3 sm:gap-4">
+          <div className="mt-4 sm:mt-8 flex items-start gap-3 sm:gap-4">
             <span className={`hidden sm:flex w-14 h-14 rounded-2xl bg-gradient-to-br ${look.tile} items-center justify-center shrink-0 shadow-lg ring-4 ring-white/10`}>
               <CatIcon className="w-7 h-7" />
             </span>
@@ -397,7 +397,7 @@ export function LiveFormDetailClient({
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight break-words">{form.title}</h1>
               {form.description && (
-                <p className="text-sm text-white/70 max-w-3xl leading-relaxed line-clamp-3 sm:line-clamp-none">{form.description}</p>
+                <p className="text-sm text-white/70 max-w-3xl leading-relaxed line-clamp-2 sm:line-clamp-none">{form.description}</p>
               )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ring-1 ${pill.cls}`}>
@@ -452,25 +452,21 @@ export function LiveFormDetailClient({
 
           {/* OVERVIEW */}
           <SectionCard id="overview" icon={Info} title="Recruitment overview" tint="bg-brand-50 text-brand-600">
-            <div className="rounded-xl border border-slate-200/80 overflow-hidden">
-              <table className="w-full text-sm">
-                <tbody className="divide-y divide-slate-100">
-                  {overviewRows.map((row) => (
-                    <tr key={row.label} className="align-top">
-                      <th scope="row" className="w-[38%] sm:w-[32%] px-3 sm:px-4 py-2.5 text-left text-xs sm:text-[13px] font-semibold text-slate-500 bg-slate-50/70">{row.label}</th>
-                      <td className="px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-800 break-words">{row.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <dl className="rounded-xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+              {overviewRows.map((row) => (
+                <div key={row.label} className="flex items-start justify-between gap-4 sm:grid sm:grid-cols-[32%_1fr] sm:gap-0">
+                  <dt className="shrink-0 px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-500 sm:bg-slate-50/70">{row.label}</dt>
+                  <dd className="px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-800 text-right sm:text-left break-words min-w-0">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
           </SectionCard>
 
           {/* DATES */}
           <SectionCard id="dates" icon={CalendarDays} title="Important dates" tint="bg-rose-50 text-rose-600">
             <ol className="relative">
               {timeline.map((step, i) => (
-                <li key={step.label} className="relative flex gap-3 sm:gap-4 pb-4 last:pb-0">
+                <li key={step.label} className="relative flex gap-3 sm:gap-4 pb-3 sm:pb-4 last:pb-0">
                   {i < timeline.length - 1 && (
                     <span aria-hidden className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200'}`} />
                   )}
@@ -479,9 +475,9 @@ export function LiveFormDetailClient({
                   }`}>
                     {step.state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : step.state === 'current' ? <Clock className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />}
                   </span>
-                  <div className={`flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3 rounded-xl px-3 py-2 -mt-1 ${step.highlight ? 'bg-rose-50 ring-1 ring-rose-100' : ''}`}>
-                    <span className={`text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
-                    <span className={`text-sm font-bold ${step.highlight ? 'text-rose-700' : step.state === 'next' ? 'text-slate-500' : 'text-slate-900'}`}>{step.value}</span>
+                  <div className={`flex-1 min-w-0 flex items-center justify-between gap-3 rounded-xl px-3 py-2 -mt-1 ${step.highlight ? 'bg-rose-50 ring-1 ring-rose-100' : ''}`}>
+                    <span className={`text-[13px] sm:text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
+                    <span className={`text-[13px] sm:text-sm font-bold text-right ${step.highlight ? 'text-rose-700' : step.state === 'next' ? 'text-slate-500' : 'text-slate-900'}`}>{step.value}</span>
                   </div>
                 </li>
               ))}
@@ -522,8 +518,10 @@ export function LiveFormDetailClient({
             )}
             <p className="mt-3 text-xs text-slate-500 flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 mt-px shrink-0" />
-              Pay online through debit card, credit card, net banking or UPI.
-              {form.fee_payment_last_date && <> Last date for payment is <strong className="text-slate-700">{displayDate(form.fee_payment_last_date)}</strong>.</>}
+              <span>
+                Pay online through debit card, credit card, net banking or UPI.
+                {form.fee_payment_last_date && <> Last date for payment is <strong className="text-slate-700">{displayDate(form.fee_payment_last_date)}</strong>.</>}
+              </span>
             </p>
           </SectionCard>
 
@@ -659,7 +657,7 @@ export function LiveFormDetailClient({
 
         {/* SIDEBAR */}
         <aside className="space-y-5 lg:sticky lg:top-36 min-w-0">
-          <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/5 overflow-hidden">
+          <div className="hidden lg:block rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/5 overflow-hidden">
             <div className={`px-5 py-4 ${status.isUrgent ? 'bg-gradient-to-br from-rose-500 to-orange-500' : status.isClosed ? 'bg-slate-700' : status.isUpcoming ? 'bg-gradient-to-br from-sky-500 to-indigo-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600'} text-white`}>
               <div className="text-xs font-semibold uppercase tracking-wider text-white/80">
                 {status.isClosed ? 'Application window' : status.isUpcoming ? 'Opens in' : 'Time left to apply'}
