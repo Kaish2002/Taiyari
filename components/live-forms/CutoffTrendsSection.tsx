@@ -333,13 +333,13 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   // CLEAN EMPTY STATE: Never return null
   if (!currentDataset || activeDatasets.length === 0) {
     return (
-      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 scroll-mt-20">
+      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-36">
         <div className="flex items-center space-x-2.5 border-b border-slate-100 pb-4">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-tight">
               Previous Year Cutoff Trends
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -371,7 +371,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     const isPdf = currentDataset.source_image_url.toLowerCase().endsWith('.pdf') || currentDataset.source_image_name?.toLowerCase().endsWith('.pdf');
 
     return (
-      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6 scroll-mt-20 min-w-0 overflow-hidden">
+      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5 sm:space-y-6 scroll-mt-36 min-w-0 overflow-hidden">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center space-x-3">
@@ -380,7 +380,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
             </div>
             <div>
               <div className="flex items-center space-x-2 flex-wrap">
-                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-tight">
                   Previous Year Cutoff Trends
                 </h2>
                 {currentDataset.is_verified && (
@@ -539,7 +539,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }
 
   return (
-    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 sm:space-y-5 scroll-mt-20 min-w-0 max-w-full overflow-hidden">
+    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 sm:space-y-5 scroll-mt-36 min-w-0 max-w-full overflow-hidden">
       
       {/* 1. COMPACT HEADER & DYNAMIC YEAR/STAGE SELECTORS */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -550,7 +550,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           </div>
           <div>
             <div className="flex items-center space-x-2 flex-wrap">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+              <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-tight">
                 Previous Year Cutoff Trends
               </h2>
               {currentDataset.is_verified && (

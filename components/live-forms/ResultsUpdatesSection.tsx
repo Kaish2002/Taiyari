@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Activity, ShieldCheck } from 'lucide-react';
+import { Activity, CheckCircle2, Clock, ExternalLink, Lock, ShieldCheck } from 'lucide-react';
 import { LiveForm, LiveFormUpdateItem } from '@/lib/types';
-import { ResultUpdateItem } from './ResultUpdateItem';
+import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
 
 interface ResultsUpdatesSectionProps {
@@ -110,39 +110,76 @@ export const ResultsUpdatesSection: React.FC<ResultsUpdatesSectionProps> = ({ fo
     });
   }
 
+  const doneCount = updatesList.filter((u) => u.status === 'Released' || u.status === 'Closed').length;
+  const currentIndex = updatesList.findIndex((u) => u.status === 'Upcoming' || u.status === 'Not Released');
+
   return (
-    <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-            <Activity className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-              Results & Exam Updates
-            </h2>
-            <p className="text-xs text-slate-500">
-              Live lifecycle tracker from application submission to final merit list announcement.
-            </p>
-          </div>
-        </div>
+    <section id="updates" className="scroll-mt-36 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
+        <h2 className="flex items-center gap-2.5 font-display text-base sm:text-lg font-bold text-slate-900">
+          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <Activity className="w-4 h-4" />
+          </span>
+          Recruitment tracker
+        </h2>
+        <span className="text-xs font-semibold text-slate-500">
+          <span className="text-slate-900 font-bold">{doneCount}</span> of {updatesList.length} stages out
+        </span>
+      </div>
 
-        <div className="flex items-center space-x-2 text-xs text-slate-500">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Verified from <strong>{form.organization}</strong></span>
+      <div className="px-4 sm:px-6 pt-3">
+        <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
+          <div className="h-full rounded-full bg-gradient-to-r from-purple-500 to-indigo-500" style={{ width: `${Math.max((doneCount / Math.max(updatesList.length, 1)) * 100, 4)}%` }} />
         </div>
       </div>
 
-      {/* Lifecycle Updates List */}
-      <div className="space-y-2.5">
-        {updatesList.map((item) => (
-          <ResultUpdateItem
-            key={item.id || item.stage}
-            item={item}
-          />
-        ))}
+      <ol className="px-4 sm:px-6 pt-4 pb-4 sm:pb-6">
+        {updatesList.map((item, i) => {
+          const released = item.status === 'Released';
+          const closed = item.status === 'Closed';
+          const upcoming = item.status === 'Upcoming';
+          const isNext = i === currentIndex;
+          const link = getSafeUrl(item.link_url) || getSafeUrl(item.download_url);
+          return (
+            <li key={item.id || item.stage} className="relative flex gap-3 pb-3 last:pb-0">
+              {i < updatesList.length - 1 && (
+                <span aria-hidden className={`absolute left-[11px] top-7 bottom-0 w-0.5 ${released || closed ? 'bg-purple-200' : 'bg-slate-100'}`} />
+              )}
+              <span className={`relative z-10 mt-1 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ring-4 ring-white ${
+                released ? 'bg-emerald-500 text-white' : closed ? 'bg-slate-400 text-white' : isNext || upcoming ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-400'
+              }`}>
+                {released ? <CheckCircle2 className="w-3.5 h-3.5" /> : closed ? <Lock className="w-3 h-3" /> : isNext || upcoming ? <Clock className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />}
+              </span>
+              <div className={`flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 ${
+                isNext ? 'bg-purple-50/70 ring-1 ring-purple-100' : released ? 'bg-emerald-50/40' : ''
+              }`}>
+                <div className="min-w-0">
+                  <div className={`text-[13px] sm:text-sm font-semibold ${released || isNext || upcoming ? 'text-slate-900' : 'text-slate-500'}`}>{item.stage}</div>
+                  {item.date_text && <div className={`text-xs ${released ? 'text-emerald-700 font-medium' : 'text-slate-500'}`}>{item.date_text}</div>}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide ${
+                    released ? 'bg-emerald-100 text-emerald-800' : closed ? 'bg-slate-200 text-slate-600' : upcoming ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-500'
+                  }`}>
+                    {released ? 'Out' : closed ? 'Closed' : upcoming ? 'Upcoming' : 'Awaited'}
+                  </span>
+                  {link && (released || upcoming) && (
+                    <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold hover:bg-brand-700">
+                      {item.action_label || 'Open'} <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="flex items-center gap-2 px-4 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        Stages are updated from {form.organization} announcements.
       </div>
-    </div>
+    </section>
   );
 };
 

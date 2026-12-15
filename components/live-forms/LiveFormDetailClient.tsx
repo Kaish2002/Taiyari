@@ -78,6 +78,49 @@ function splitSteps(text?: string | null): string[] {
   return parts.length >= 2 && parts.every((p) => p.length <= 70) ? parts : [];
 }
 
+
+function parseRelaxation(text?: string | null): { group: string; value: string }[] {
+  if (!text) return [];
+  const parts = text.split(/\s*(?:,(?![^()]*\))|;|\n|\|)\s*/).map((p) => p.trim()).filter(Boolean);
+  const rows: { group: string; value: string }[] = [];
+  for (const part of parts) {
+    const m = part.match(/^(.{2,40}?)\s*(?::|\s[–-]\s)\s*(.+)$/);
+    if (!m) return [];
+    rows.push({ group: m[1].trim(), value: m[2].trim() });
+  }
+  return rows.length >= 2 ? rows : [];
+}
+
+function parsePattern(text?: string | null): { title: string; body: string }[] {
+  if (!text) return [];
+  const chunks = text
+    .split(/\s*(?=\b(?:Tier|Paper|Stage|Phase|Part)\s*[-\s]?(?:[IVX]+|\d+)\b\s*:)|\s*(?=\b(?:Prelims|Mains|Interview|Skill Test|Typing Test|PET|PST)\s*:)/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const rows = chunks
+    .map((c) => {
+      const m = c.match(/^([^:]{2,40}):\s*([\s\S]+)$/);
+      return m ? { title: m[1].trim(), body: m[2].trim().replace(/\.$/, '') } : null;
+    })
+    .filter(Boolean) as { title: string; body: string }[];
+  return rows.length >= 2 ? rows : [];
+}
+
+function googleCalendarUrl(title: string, isoDate?: string | null): string | null {
+  const m = isoDate ? String(isoDate).match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
+  if (!m) return null;
+  const start = `${m[1]}${m[2]}${m[3]}`;
+  const next = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1));
+  const end = `${next.getUTCFullYear()}${String(next.getUTCMonth() + 1).padStart(2, '0')}${String(next.getUTCDate()).padStart(2, '0')}`;
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Last date: ${title}`,
+    dates: `${start}/${end}`,
+    details: 'Reminder from TaiyariBook Live Forms. Apply before the last date on the official website.',
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 function SectionCard({ id, icon: Icon, title, tint, children, aside }: {
   id: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -117,6 +160,23 @@ export function LiveFormDetailClient({
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const keyFactsRef = useRef<HTMLDivElement | null>(null);
   const [showMobileBar, setShowMobileBar] = useState<boolean>(false);
+  const [activeSection, setActiveSection] = useState<string>('overview');
+
+  // Highlight the section in view in the jump nav.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
+    if (!sections.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActiveSection(visible[0].target.id);
+      },
+      { rootMargin: '-140px 0px -60% 0px' }
+    );
+    sections.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [form]);
 
   // The mobile apply bar only appears once the key facts card has scrolled out of view.
   useEffect(() => {
@@ -249,6 +309,10 @@ export function LiveFormDetailClient({
   const age = ageLabel(form);
   const progress = applicationWindowProgress(form);
   const selectionSteps = splitSteps(form.selection_process);
+  const relaxationRows = parseRelaxation(form.age_relaxation);
+  const patternRows = parsePattern(form.exam_pattern);
+  const calendarUrl = googleCalendarUrl(form.title, form.application_last_date);
+  const hasFreeCategory = feeRows.some((r) => /nil|exempt|free|₹\s*0\b/i.test(r.amount));
 
   const safeOfficialWebsite = getSafeUrl(form.official_website);
   const safeApplyUrl = getSafeUrl(form.official_application_url || form.apply_url);
@@ -321,7 +385,10 @@ export function LiveFormDetailClient({
     { id: 'eligibility', label: 'Eligibility' },
     { id: 'vacancies', label: 'Vacancies' },
     ...(form.selection_process || form.exam_pattern ? [{ id: 'selection', label: 'Selection' }] : []),
+    { id: 'how-to-apply', label: 'How to apply' },
+    { id: 'updates', label: 'Tracker' },
     { id: 'links', label: 'Links' },
+    { id: 'faq', label: 'FAQs' },
   ];
 
   const pill = status.isClosed
@@ -501,7 +568,13 @@ export function LiveFormDetailClient({
       <div className="sticky top-14 sm:top-16 lg:top-20 z-30 mt-5 sm:mt-6 bg-slate-50/90 backdrop-blur border-b border-slate-200/70">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto scrollbar-none py-2">
           {jumpLinks.map((l) => (
-            <a key={l.id} href={`#${l.id}`} className="shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white hover:text-brand-700 hover:shadow-sm transition-all">
+            <a
+              key={l.id}
+              href={`#${l.id}`}
+              className={`shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+                activeSection === l.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-brand-700 hover:shadow-sm'
+              }`}
+            >
               {l.label}
             </a>
           ))}
@@ -511,33 +584,63 @@ export function LiveFormDetailClient({
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 sm:gap-6 items-start">
         <div className="space-y-5 sm:space-y-6 min-w-0">
 
-          {/* OVERVIEW */}
-          <SectionCard id="overview" icon={Info} title="Recruitment overview" tint="bg-brand-50 text-brand-600">
-            <dl className="rounded-xl border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
-              {overviewRows.map((row) => (
-                <div key={row.label} className="flex items-start justify-between gap-4 sm:grid sm:grid-cols-[32%_1fr] sm:gap-0">
-                  <dt className="shrink-0 px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-500 sm:bg-slate-50/70">{row.label}</dt>
-                  <dd className="px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-800 text-right sm:text-left break-words min-w-0">{row.value}</dd>
+          {/* OVERVIEW: notice summary like Adda247/Testbook, plus quick downloads */}
+          <SectionCard
+            id="overview"
+            icon={Info}
+            title="Recruitment overview"
+            tint="bg-brand-50 text-brand-600"
+            aside={safeNotificationUrl ? (
+              <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-brand-700 transition-colors">
+                <Download className="w-3.5 h-3.5" /> Notification PDF
+              </a>
+            ) : undefined}
+          >
+            {form.description && (
+              <p className="mb-4 text-sm text-slate-600 leading-relaxed">{form.description}</p>
+            )}
+            <dl className="grid sm:grid-cols-2 gap-px rounded-xl overflow-hidden bg-slate-200/70 ring-1 ring-slate-200/70">
+              {overviewRows.map((row, i) => (
+                <div key={row.label} className={`bg-white px-3.5 py-3 flex items-start justify-between gap-4 sm:block ${i === overviewRows.length - 1 && overviewRows.length % 2 === 1 ? 'sm:col-span-2' : ''}`}>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{row.label}</dt>
+                  <dd className="sm:mt-1 text-[13px] sm:text-sm font-semibold text-slate-800 text-right sm:text-left break-words min-w-0">{row.value}</dd>
                 </div>
               ))}
             </dl>
           </SectionCard>
 
-          {/* DATES */}
-          <SectionCard id="dates" icon={CalendarDays} title="Important dates" tint="bg-rose-50 text-rose-600">
+          {/* DATES: timeline with live state + calendar reminder */}
+          <SectionCard
+            id="dates"
+            icon={CalendarDays}
+            title="Important dates"
+            tint="bg-rose-50 text-rose-600"
+            aside={calendarUrl && !status.isClosed ? (
+              <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 ring-1 ring-rose-100 text-xs font-bold hover:bg-rose-100 transition-colors">
+                <CalendarCheck2 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Add last date to</span> Calendar
+              </a>
+            ) : undefined}
+          >
             <ol className="relative">
               {timeline.map((step, i) => (
-                <li key={step.label} className="relative flex gap-3 sm:gap-4 pb-3 sm:pb-4 last:pb-0">
+                <li key={step.label} className="relative flex gap-3 sm:gap-4 pb-3 last:pb-0">
                   {i < timeline.length - 1 && (
-                    <span aria-hidden className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                    <span aria-hidden className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${step.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200 [background-image:repeating-linear-gradient(to_bottom,transparent_0_4px,white_4px_8px)]'}`} />
                   )}
-                  <span className={`relative z-10 mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ring-4 ring-white ${
-                    step.state === 'done' ? 'bg-emerald-500 text-white' : step.state === 'current' ? 'bg-rose-500 text-white' : 'bg-slate-200 text-slate-500'
+                  <span className={`relative z-10 w-7 h-7 rounded-full flex items-center justify-center shrink-0 ring-4 ring-white ${
+                    step.state === 'done' ? 'bg-emerald-500 text-white' : step.state === 'current' ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/40' : 'bg-white text-slate-400 ring-slate-100 border-2 border-slate-200'
                   }`}>
-                    {step.state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : step.state === 'current' ? <Clock className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />}
+                    {step.state === 'done' ? <CheckCircle2 className="w-4 h-4" /> : step.state === 'current' ? <Clock className="w-4 h-4" /> : <span className="text-[10px] font-black">{i + 1}</span>}
                   </span>
-                  <div className={`flex-1 min-w-0 flex items-center justify-between gap-3 rounded-xl px-3 py-2 -mt-1 ${step.highlight ? 'bg-rose-50 ring-1 ring-rose-100' : ''}`}>
-                    <span className={`text-[13px] sm:text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
+                  <div className={`flex-1 min-w-0 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 -mt-1 ${
+                    step.highlight ? 'bg-gradient-to-r from-rose-50 to-orange-50 ring-1 ring-rose-200' : step.state === 'current' ? 'bg-amber-50/60 ring-1 ring-amber-100' : 'bg-slate-50/70'
+                  }`}>
+                    <span className="min-w-0">
+                      <span className={`block text-[13px] sm:text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
+                      {step.highlight && !status.isClosed && !status.isUpcoming && (
+                        <span className="block text-[11px] font-semibold text-rose-600">{daysLeft === 0 ? 'Closes today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}</span>
+                      )}
+                    </span>
                     <span className={`text-[13px] sm:text-sm font-bold text-right ${step.highlight ? 'text-rose-700' : step.state === 'next' ? 'text-slate-500' : 'text-slate-900'}`}>{step.value}</span>
                   </div>
                 </li>
@@ -545,134 +648,233 @@ export function LiveFormDetailClient({
             </ol>
           </SectionCard>
 
-          {/* FEE */}
+          {/* FEE: category table, free badge, payment modes */}
           <SectionCard
             id="fee"
             icon={IndianRupee}
             title="Application fee"
             tint="bg-emerald-50 text-emerald-600"
-            aside={<span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">{fee.label}</span>}
+            aside={hasFreeCategory ? <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[11px] font-bold">Free for some categories</span> : undefined}
           >
             {feeRows.length > 0 ? (
-              <div className="rounded-xl border border-slate-200/80 overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-3 sm:px-4 py-2 text-left font-semibold">Category</th>
-                      <th className="px-3 sm:px-4 py-2 text-right font-semibold">Fee</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {feeRows.map((row) => (
-                      <tr key={row.category}>
-                        <td className="px-3 sm:px-4 py-2.5 text-[13px] font-medium text-slate-700">{row.category}</td>
-                        <td className="px-3 sm:px-4 py-2.5 text-right text-[13px] font-bold text-emerald-700">{row.amount}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="grid gap-2">
+                {feeRows.map((row) => {
+                  const free = /nil|exempt|free|₹\s*0\b/i.test(row.amount);
+                  return (
+                    <div key={row.category} className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl ring-1 ${free ? 'bg-emerald-50/60 ring-emerald-100' : 'bg-white ring-slate-200'}`}>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${free ? 'bg-emerald-500' : 'bg-brand-500'}`} />
+                        <span className="text-[13px] sm:text-sm font-semibold text-slate-700">{row.category}</span>
+                      </span>
+                      <span className={`shrink-0 font-display text-base font-extrabold ${free ? 'text-emerald-600' : 'text-slate-900'}`}>{free && !/₹/.test(row.amount) ? 'No fee' : row.amount}</span>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-sm font-medium text-emerald-950 leading-relaxed break-words">
+              <div className="p-4 rounded-xl bg-emerald-50/70 ring-1 ring-emerald-100 text-sm font-semibold text-emerald-950 leading-relaxed break-words">
                 {feeText || 'Fee details are given in the official notification.'}
               </div>
             )}
-            <p className="mt-3 text-xs text-slate-500 flex items-start gap-1.5">
-              <Info className="w-3.5 h-3.5 mt-px shrink-0" />
-              <span>
-                Pay online through debit card, credit card, net banking or UPI.
-                {form.fee_payment_last_date && <> Last date for payment is <strong className="text-slate-700">{displayDate(form.fee_payment_last_date)}</strong>.</>}
-              </span>
-            </p>
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Pay by</span>
+                {['UPI', 'Debit card', 'Credit card', 'Net banking'].map((m) => (
+                  <span key={m} className="px-2 py-1 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600">{m}</span>
+                ))}
+              </div>
+              {form.fee_payment_last_date && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+                  <Clock className="w-3.5 h-3.5" /> Pay by {displayDate(form.fee_payment_last_date)}
+                </span>
+              )}
+            </div>
           </SectionCard>
 
-          {/* ELIGIBILITY */}
+          {/* ELIGIBILITY: education, age range bar, relaxation table */}
           <SectionCard id="eligibility" icon={GraduationCap} title="Eligibility" tint="bg-indigo-50 text-indigo-600">
             <div className="grid sm:grid-cols-2 gap-3">
-              <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-500">Education</div>
-                <p className="mt-1.5 text-sm font-semibold text-slate-800 leading-relaxed break-words">{form.qualification || form.eligibility || 'As per notification'}</p>
+              <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-50 to-white ring-1 ring-indigo-100">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+                  <GraduationCap className="w-3.5 h-3.5" /> Education
+                </div>
+                <p className="mt-2 text-sm font-semibold text-slate-800 leading-relaxed break-words">{form.qualification || form.eligibility || 'As per notification'}</p>
               </div>
-              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-100">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Age limit</div>
-                <p className="mt-1.5 font-display text-xl font-extrabold text-slate-900">{age ? age.replace('yrs', 'years') : 'As per notification'}</p>
-                {form.age_as_on_date && <p className="text-xs text-slate-500 mt-0.5">Age counted as on {displayDate(form.age_as_on_date)}</p>}
+              <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-white ring-1 ring-amber-100">
+                <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-amber-600">
+                  <Users className="w-3.5 h-3.5" /> Age limit
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-extrabold text-slate-900">{age ? age.replace('yrs', 'years') : 'As per notification'}</p>
+                {(Number(form.age_min) > 0 || Number(form.age_max) > 0) && (
+                  <div className="mt-2">
+                    <div className="relative h-2 rounded-full bg-amber-100">
+                      <div
+                        className="absolute inset-y-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500"
+                        style={{
+                          left: `${((Math.max(Number(form.age_min) || 15, 15) - 15) / 30) * 100}%`,
+                          right: `${100 - ((Math.min(Number(form.age_max) || 45, 45) - 15) / 30) * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-400"><span>15</span><span>30</span><span>45</span></div>
+                  </div>
+                )}
+                {form.age_as_on_date && <p className="text-xs text-slate-500 mt-1">Counted as on {displayDate(form.age_as_on_date)}</p>}
               </div>
             </div>
-            {form.educational_qualification && (
+
+            {relaxationRows.length > 0 ? (
               <div className="mt-4">
-                <h3 className="text-sm font-bold text-slate-900">Post-wise qualification</h3>
-                <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.educational_qualification}</p>
+                <h3 className="text-sm font-bold text-slate-900">Upper age relaxation</h3>
+                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {relaxationRows.map((r) => (
+                    <div key={r.group} className="px-3 py-2.5 rounded-xl bg-slate-50 ring-1 ring-slate-100">
+                      <div className="text-xs font-semibold text-slate-500">{r.group}</div>
+                      <div className="text-sm font-bold text-slate-900">{r.value.replace(/\byears?\b/i, (m) => m.toLowerCase())}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            )}
-            {form.age_relaxation && (
+            ) : form.age_relaxation ? (
               <div className="mt-4">
                 <h3 className="text-sm font-bold text-slate-900">Age relaxation</h3>
                 <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.age_relaxation}</p>
               </div>
+            ) : null}
+
+            {form.educational_qualification && (
+              <details className="group/q mt-4 rounded-xl ring-1 ring-slate-200 open:bg-slate-50/50">
+                <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none text-sm font-bold text-slate-900">
+                  Post-wise qualification
+                  <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open/q:rotate-90" />
+                </summary>
+                <ul className="px-4 pb-4 space-y-2">
+                  {form.educational_qualification.split(/\n+/).filter(Boolean).map((line) => {
+                    const m = line.match(/^([^:]{2,60}):\s*(.+)$/);
+                    return (
+                      <li key={line} className="text-sm text-slate-600 leading-relaxed">
+                        {m ? <><span className="font-semibold text-slate-800">{m[1]}</span>: {m[2]}</> : line}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             )}
           </SectionCard>
 
           {/* VACANCIES */}
           <SectionCard id="vacancies" icon={Building2} title="Vacancies" tint="bg-purple-50 text-purple-600">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-white border border-purple-100">
-              <div>
-                <div className="font-display text-3xl font-extrabold text-purple-900">{vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}</div>
-                <div className="text-xs font-semibold text-purple-700">Total posts</div>
+            <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white">
+              <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
+              <div className="relative">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-white/70">Total posts</div>
+                <div className="font-display text-4xl font-extrabold">{vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}</div>
               </div>
-              <p className="text-sm text-slate-600 sm:border-l sm:border-purple-100 sm:pl-6">
-                {form.vacancies && !vacancies.count ? String(form.vacancies) : 'Post-wise and category-wise break-up is in the official notification.'}
-              </p>
+              <div className="relative flex-1 sm:border-l sm:border-white/20 sm:pl-6 space-y-3">
+                <p className="text-sm text-white/80">
+                  {form.vacancies && !vacancies.count ? String(form.vacancies) : 'The post-wise and category-wise split (UR, OBC, SC, ST, EWS) is given in the official notification.'}
+                </p>
+                {safeNotificationUrl && (
+                  <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">
+                    <Download className="w-3.5 h-3.5" /> See vacancy break-up
+                  </a>
+                )}
+              </div>
             </div>
           </SectionCard>
 
-          {/* SELECTION */}
+          {/* SELECTION: stage stepper + exam pattern cards */}
           {(form.selection_process || form.exam_pattern) && (
             <SectionCard id="selection" icon={Layers} title="Selection process" tint="bg-sky-50 text-sky-600">
               {selectionSteps.length > 0 ? (
-                <ol className="grid sm:grid-cols-2 gap-2">
+                <ol className="flex flex-col sm:flex-row gap-2 sm:gap-0">
                   {selectionSteps.map((stepText, i) => (
-                    <li key={stepText} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                      <span className="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs font-black flex items-center justify-center shrink-0">{i + 1}</span>
-                      <span className="text-sm font-semibold text-slate-800">{stepText}</span>
+                    <li key={stepText} className="relative flex sm:flex-col items-center sm:items-center gap-3 sm:gap-2 flex-1 sm:text-center">
+                      {i < selectionSteps.length - 1 && (
+                        <>
+                          <span aria-hidden className="hidden sm:block absolute top-5 left-1/2 w-full h-0.5 bg-gradient-to-r from-sky-400 to-sky-200" />
+                          <span aria-hidden className="sm:hidden absolute left-5 top-10 -bottom-2 w-0.5 bg-sky-200" />
+                        </>
+                      )}
+                      <span className="relative z-10 w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white font-display font-extrabold flex items-center justify-center shadow-md shadow-sky-500/30 shrink-0">{i + 1}</span>
+                      <span className="text-sm font-semibold text-slate-800 sm:px-2">{stepText}</span>
                     </li>
                   ))}
                 </ol>
               ) : form.selection_process ? (
                 <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{form.selection_process}</p>
               ) : null}
+
               {form.exam_pattern && (
-                <div className="mt-4">
+                <div className="mt-5">
                   <h3 className="text-sm font-bold text-slate-900">Exam pattern</h3>
-                  <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.exam_pattern}</p>
+                  {patternRows.length > 0 ? (
+                    <div className="mt-2 grid sm:grid-cols-2 gap-2.5">
+                      {patternRows.map((r) => (
+                        <div key={r.title} className="p-4 rounded-xl bg-slate-50 ring-1 ring-slate-100">
+                          <div className="inline-flex px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[11px] font-bold uppercase tracking-wide">{r.title}</div>
+                          <p className="mt-2 text-sm text-slate-700 leading-relaxed">{r.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.exam_pattern}</p>
+                  )}
                 </div>
               )}
             </SectionCard>
           )}
 
-          {/* REQUIRED DOCUMENTS */}
-          {Array.isArray(form.required_documents) && form.required_documents.length > 0 && (
-            <SectionCard id="required-documents" icon={ListChecks} title="Keep these ready" tint="bg-amber-50 text-amber-600">
-              <ul className="grid sm:grid-cols-2 gap-2">
-                {form.required_documents.map((doc) => (
-                  <li key={doc} className="flex items-start gap-2 text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
-                    {doc}
-                  </li>
-                ))}
-              </ul>
-            </SectionCard>
-          )}
+          {/* HOW TO APPLY: every competitor has this; ours links straight to the portal */}
+          <SectionCard id="how-to-apply" icon={ListChecks} title="How to apply" tint="bg-amber-50 text-amber-600">
+            <ol className="grid sm:grid-cols-2 gap-2.5">
+              {[
+                { t: 'Register', d: `Create your account on the ${form.organization} portal with mobile number and email.` },
+                { t: 'Fill the form', d: 'Enter personal, education and post preference details exactly as in your certificates.' },
+                { t: 'Upload photo and signature', d: 'Use a recent photo and signature in the size given in the notice.' },
+                { t: 'Pay the fee', d: fee.label === 'Free' ? 'No fee is charged for this form.' : `Pay ${fee.label} online${form.fee_payment_last_date ? ` by ${displayDate(form.fee_payment_last_date)}` : ''}.` },
+                { t: 'Submit and save', d: 'Check the preview, submit, and download the confirmation page for your records.' },
+              ].map((stepItem, i) => (
+                <li key={stepItem.t} className={`flex gap-3 p-3.5 rounded-xl bg-white ring-1 ring-slate-200 ${i === 4 ? 'sm:col-span-2' : ''}`}>
+                  <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center shrink-0">{i + 1}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-900">{stepItem.t}</span>
+                    <span className="block text-[13px] text-slate-600 leading-relaxed">{stepItem.d}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            {Array.isArray(form.required_documents) && form.required_documents.length > 0 && (
+              <div className="mt-4 p-4 rounded-xl bg-amber-50/60 ring-1 ring-amber-100">
+                <h3 className="text-sm font-bold text-slate-900">Keep these ready</h3>
+                <ul className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-2">
+                  {form.required_documents.map((doc) => (
+                    <li key={doc} className="flex items-start gap-2 text-[13px] text-slate-700">
+                      <span className="mt-0.5 w-4 h-4 rounded border-2 border-amber-400 bg-white shrink-0" />
+                      {doc}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {!status.isClosed && safeApplyUrl && (
+              <a href={safeApplyUrl} target="_blank" rel="noopener noreferrer" className="mt-4 hidden lg:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-brand-600/25 hover:from-brand-500 hover:to-indigo-500">
+                Start your application <ArrowUpRight className="w-4 h-4" />
+              </a>
+            )}
+          </SectionCard>
 
           <DocumentsSection form={form} />
           <ResultsUpdatesSection form={form} />
           <CutoffTrendsSection form={form} />
           <ApplicationQuizSection form={form} />
 
-          {/* LINKS */}
+          {/* LINKS: SarkariResult-style link table, made tappable */}
           <SectionCard id="links" icon={Globe} title="Important links" tint="bg-brand-50 text-brand-600">
             {links.length > 0 ? (
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              <div className="rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100 overflow-hidden">
                 {links.map((l) => {
                   const LinkIcon = l.icon;
                   return (
@@ -681,15 +883,20 @@ export function LiveFormDetailClient({
                       href={l.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`group/link flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
-                        l.primary ? 'bg-brand-600 border-brand-600 text-white hover:bg-brand-500' : 'bg-white border-slate-200 hover:border-brand-200 hover:bg-brand-50/40'
-                      }`}
+                      className="group/link flex items-center justify-between gap-3 px-4 py-3 bg-white hover:bg-brand-50/50 transition-colors"
                     >
-                      <span className="min-w-0">
-                        <span className={`block text-sm font-bold ${l.primary ? 'text-white' : 'text-slate-900'}`}>{l.label}</span>
-                        <span className={`block text-xs truncate ${l.primary ? 'text-white/75' : 'text-slate-500'}`}>{l.note}</span>
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${l.primary ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500 group-hover/link:bg-brand-100 group-hover/link:text-brand-700'}`}>
+                          <LinkIcon className="w-4 h-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold text-slate-900">{l.label}</span>
+                          <span className="block text-xs text-slate-500 truncate">{l.note}</span>
+                        </span>
                       </span>
-                      <LinkIcon className={`w-4 h-4 shrink-0 ${l.primary ? 'text-white' : 'text-slate-400 group-hover/link:text-brand-600'}`} />
+                      <span className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${l.primary ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 group-hover/link:bg-brand-600 group-hover/link:text-white'} transition-colors`}>
+                        {l.icon === Download ? 'Download' : 'Open'}
+                      </span>
                     </a>
                   );
                 })}
@@ -697,6 +904,28 @@ export function LiveFormDetailClient({
             ) : (
               <p className="text-sm text-slate-500">Official links will be added once they are live.</p>
             )}
+          </SectionCard>
+
+          {/* FAQ: answers built from the form itself */}
+          <SectionCard id="faq" icon={Info} title="Frequently asked questions" tint="bg-slate-100 text-slate-600">
+            <div className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200 overflow-hidden">
+              {[
+                { q: `What is the last date to apply for ${form.title}?`, a: `The last date is ${displayDate(form.application_last_date)}. Applications opened on ${displayDate(form.application_start_date)}.` },
+                { q: 'What is the application fee?', a: feeRows.length ? feeRows.map((r) => `${r.category}: ${r.amount}`).join('. ') + '.' : (feeText || 'The fee is given in the official notification.') },
+                { q: 'What is the age limit?', a: age ? `${age.replace('yrs', 'years')}${form.age_as_on_date ? `, counted as on ${displayDate(form.age_as_on_date)}` : ''}. ${form.age_relaxation ? `Relaxation: ${form.age_relaxation}.` : ''}` : 'The age limit is given in the official notification.' },
+                { q: 'Who can apply?', a: form.qualification || form.eligibility || 'See the eligibility section of the official notification.' },
+                { q: 'How many vacancies are there?', a: vacancies.count ? `${vacancies.count.toLocaleString('en-IN')} posts in total.` : 'The number of posts is given in the official notification.' },
+                ...(form.selection_process ? [{ q: 'What is the selection process?', a: form.selection_process.replace(/\s*(→|->)\s*/g, ', then ') + '.' }] : []),
+              ].map((item, i) => (
+                <details key={item.q} className="group/faq bg-white" open={i === 0}>
+                  <summary className="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer list-none text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                    {item.q}
+                    <span className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center shrink-0 transition-transform group-open/faq:rotate-45 text-slate-500 text-base leading-none">+</span>
+                  </summary>
+                  <p className="px-4 pb-4 -mt-1 text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                </details>
+              ))}
+            </div>
           </SectionCard>
 
           {/* VERIFIED */}
