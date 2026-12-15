@@ -25,10 +25,10 @@ interface FeatureShowcaseProps {
  */
 export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
   const shortcuts = [
-    { label: 'Topic-wise practice', icon: Target, tint: 'text-teal-600 bg-teal-50', onClick: () => onPractice('practice') },
-    { label: 'Daily current affairs', icon: Newspaper, tint: 'text-sky-600 bg-sky-50', href: '/current-affairs' },
-    { label: 'Notes & PDFs', icon: BookOpen, tint: 'text-violet-600 bg-violet-50', href: '/study-material' },
-    { label: 'Age calculator', icon: Calculator, tint: 'text-amber-600 bg-amber-50', href: '/age-calculator' },
+    { label: 'Topic drills', sub: 'Fix weak chapters fast', icon: Target, tile: 'from-teal-400 to-emerald-600', onClick: () => onPractice('practice') },
+    { label: 'Current affairs', sub: 'Daily news + quiz', icon: Newspaper, tile: 'from-sky-400 to-blue-600', href: '/current-affairs' },
+    { label: 'Notes & PDFs', sub: 'Formula sheets, free PDFs', icon: BookOpen, tile: 'from-violet-500 to-purple-600', href: '/study-material' },
+    { label: 'Age calculator', sub: 'Check eligibility in seconds', icon: Calculator, tile: 'from-amber-400 to-orange-500', href: '/age-calculator' },
   ];
 
   return (
@@ -163,26 +163,33 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
         </Link>
       </div>
 
-      {/* Secondary shortcuts */}
-      <div className="mt-4 sm:mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {shortcuts.map((s) => {
-          const Icon = s.icon;
-          const inner = (
-            <>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.tint}`}>
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
-              </span>
-              <span className="flex-1 text-sm font-semibold text-slate-800">{s.label}</span>
-              <ArrowRight className="hidden sm:block h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-slate-600" />
-            </>
-          );
-          const cls = 'group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-slate-300 hover:shadow-md transition-all';
-          return s.href ? (
-            <Link key={s.label} href={s.href} className={cls}>{inner}</Link>
-          ) : (
-            <button key={s.label} type="button" onClick={s.onClick} className={cls}>{inner}</button>
-          );
-        })}
+      {/* More ways to prepare: one strip, four columns */}
+      <div className="mt-4 sm:mt-5 rounded-3xl border border-slate-200/80 bg-white p-2">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 lg:gap-0 lg:divide-x lg:divide-slate-100">
+          {shortcuts.map((s) => {
+            const Icon = s.icon;
+            const inner = (
+              <>
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${s.tile} text-white shadow-md`}>
+                  <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1 text-[15px] font-bold text-slate-900">
+                    {s.label}
+                    <ArrowRight className="hidden sm:block h-4 w-4 text-slate-300 opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-slate-700" />
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-slate-500">{s.sub}</span>
+                </span>
+              </>
+            );
+            const cls = 'group flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl p-3 sm:p-4 text-left hover:bg-slate-50 transition-colors';
+            return s.href ? (
+              <Link key={s.label} href={s.href} className={cls}>{inner}</Link>
+            ) : (
+              <button key={s.label} type="button" onClick={s.onClick} className={cls}>{inner}</button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

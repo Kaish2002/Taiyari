@@ -24,7 +24,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
 import { FeatureShowcase } from '@/components/home/guest/FeatureShowcase';
 import { SarkariUpdates } from '@/components/home/guest/SarkariUpdates';
-import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
+import { SubjectPractice } from '@/components/home/guest/SubjectPractice';
 import { ExamCategoryExplorer } from '@/components/home/guest/ExamCategoryExplorer';
 import { useAuth } from '@/lib/context/AuthContext';
 
@@ -260,46 +260,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
       )}
 
       {/* 5. SUBJECT DRILLS */}
-      {examSubjects.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="subjects-heading">
-          <SectionHeading
-            id="subjects-heading"
-            eyebrow="Subject-wise practice"
-            title="Strengthen every section"
-            description="Quant, Reasoning, English and General Awareness, broken into the topics that actually get asked."
-            action={
-              <Link href="/pyqs/practice?mode=subject" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
-                All subjects <ChevronRight className="h-4 w-4" />
-              </Link>
-            }
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {examSubjects.slice(0, 4).map((subject, idx) => {
-              const theme = getSubjectDrillTheme(subject.slug, subject.name, idx);
-              return (
-                <Link
-                  key={subject.slug || subject.name}
-                  href={`/pyqs/practice?mode=subject&subject=${encodeURIComponent(subject.slug || subject.name)}`}
-                  className="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-brand-300 hover:shadow-lg transition-all"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-sm font-extrabold text-slate-300">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="text-xs font-medium text-slate-400">{subject.topicNames.length} topics</span>
-                  </div>
-                  <h3 className="mt-2 font-display text-lg font-bold text-slate-900 group-hover:text-brand-700">{subject.name}</h3>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {subject.topicNames.slice(0, 3).map((t, tIdx) => (
-                      <span key={t} className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${theme.getTopicTagClass(tIdx)}`}>
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <SubjectPractice subjects={examSubjects} />
 
       {/* 7. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="how-heading">
