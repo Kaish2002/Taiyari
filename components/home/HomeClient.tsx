@@ -17,6 +17,8 @@ import { LiveNotificationStrip } from '@/components/home/notifications/LiveNotif
 import { MobilePreparationLauncher } from '@/components/home/mobile/MobilePreparationLauncher';
 import { DesktopPreparationDashboard } from '@/components/home/desktop/DesktopPreparationDashboard';
 import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketingHomepage';
+import { GuestHero } from '@/components/home/guest/GuestHero';
+import { ExamSelectionModal } from '@/components/exam/ExamSelectionModal';
 
 export function HomeClient() {
   const { profile, user, loading: authLoading, setIsProfileModalOpen, isAdmin } = useAuth();
@@ -32,6 +34,7 @@ export function HomeClient() {
   const [currentAffairs, setCurrentAffairs] = useState<CurrentAffairsItem[]>([]);
   const [liveForms, setLiveForms] = useState<LiveForm[]>([]);
   const [dataLoading, setDataLoading] = useState<boolean>(true);
+  const [isGuestExamModalOpen, setIsGuestExamModalOpen] = useState<boolean>(false);
 
   // Authenticated User Dashboard Summary State
   const [dashboardData, setDashboardData] = useState<UserDashboardSummary | null>(null);
@@ -349,20 +352,31 @@ export function HomeClient() {
     return active.length > 0 ? active : liveForms;
   }, [isPersonalizedMode, targetLiveForms, liveForms]);
 
+  // Guests (signed out, auth resolved) get the conversion-focused hero; the CMS carousel moves lower.
+  const isGuestView = !isAuthenticated && (!authLoading || authWaitTimeout);
+
+  const heroCarousel = (
+    <HeroCarousel
+      showTargetBadge={showTargetBadge}
+      targetExamName={targetExamName || 'SSC CGL'}
+      targetExamSlug={targetExamSlug || 'ssc-cgl'}
+      isPersonalizedMode={isPersonalizedMode}
+      hasTargetMocks={hasTargetMocks}
+      heroMockCandidate={heroMockCandidate}
+      setIsProfileModalOpen={setIsProfileModalOpen}
+      isAdmin={isAdmin}
+    />
+  );
+
   return (
-    <div className="space-y-8 sm:space-y-12 lg:space-y-20 pb-20">
+    <div className={`${isGuestView ? 'space-y-14 sm:space-y-20 lg:space-y-24' : 'space-y-8 sm:space-y-12 lg:space-y-20'} pb-20`}>
       {/* 0. HERO SECTION & LIVE NOTIFICATION STRIP */}
       <div>
-        <HeroCarousel
-          showTargetBadge={showTargetBadge}
-          targetExamName={targetExamName || 'SSC CGL'}
-          targetExamSlug={targetExamSlug || 'ssc-cgl'}
-          isPersonalizedMode={isPersonalizedMode}
-          hasTargetMocks={hasTargetMocks}
-          heroMockCandidate={heroMockCandidate}
-          setIsProfileModalOpen={setIsProfileModalOpen}
-          isAdmin={isAdmin}
-        />
+        {isGuestView ? (
+          <GuestHero exams={exams} liveForms={displayLiveForms} onBrowseAllExams={() => setIsGuestExamModalOpen(true)} />
+        ) : (
+          heroCarousel
+        )}
 
         {/* Live Notification Strip (Immediately below Hero/CMS Section) */}
         <LiveNotificationStrip />
@@ -426,6 +440,20 @@ export function HomeClient() {
           examSubjects={examSubjects}
           displayLiveForms={displayLiveForms}
           displayCurrentAffairs={displayCurrentAffairs}
+          exams={exams}
+          featuredSlot={
+            <section aria-label="Featured" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="overflow-hidden rounded-3xl">{heroCarousel}</div>
+            </section>
+          }
+        />
+      )}
+
+      {isGuestView && (
+        <ExamSelectionModal
+          isOpen={isGuestExamModalOpen}
+          onClose={() => setIsGuestExamModalOpen(false)}
+          intent="practice"
           exams={exams}
         />
       )}

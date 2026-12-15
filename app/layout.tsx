@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 import { AuthProvider } from '@/lib/context/AuthContext';
@@ -9,6 +10,9 @@ import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-display', display: 'swap', weight: ['500', '600', '700', '800'] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -98,7 +102,7 @@ export default function RootLayout({
   const websiteJsonLd = getWebSiteJsonLd();
 
   return (
-    <html lang="en" className="h-full scroll-smooth">
+    <html lang="en" className={`h-full scroll-smooth ${inter.variable} ${jakarta.variable}`}>
       <head>
         <JsonLdScript data={organizationJsonLd} />
         <JsonLdScript data={websiteJsonLd} />
