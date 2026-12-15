@@ -2,23 +2,29 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  Building2, 
-  Calendar, 
-  Clock, 
-  ExternalLink, 
-  GraduationCap, 
-  IndianRupee, 
-  ShieldCheck, 
-  Users, 
-  Download, 
-  Share2, 
-  Bookmark, 
-  Layers, 
-  ArrowRight, 
-  AlertCircle, 
-  Globe, 
-  ChevronRight 
+import {
+  AlertCircle,
+  ArrowRight,
+  Bookmark,
+  Building2,
+  CalendarCheck2,
+  CalendarDays,
+  CalendarX2,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Download,
+  ExternalLink,
+  FileText,
+  Globe,
+  GraduationCap,
+  IndianRupee,
+  Info,
+  Layers,
+  ListChecks,
+  Share2,
+  ShieldCheck,
+  Users,
 } from 'lucide-react';
 import { DocumentsSection } from './DocumentsSection';
 import { ResultsUpdatesSection } from './ResultsUpdatesSection';
@@ -28,9 +34,72 @@ import { AgeEligibilityCalculator } from '@/components/eligibility/AgeEligibilit
 import { UsefulTools } from '@/components/tools/UsefulTools';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
-import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
+import { parseFeeRows, summarizeFee } from '@/lib/live-forms/feeSummary';
+import { getCategoryLook, applicationWindowProgress, ageLabel } from './liveFormUi';
 import { useAuth } from '@/lib/context/AuthContext';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+
+
+type StepState = 'done' | 'current' | 'next';
+
+interface TimelineStep {
+  label: string;
+  value: string;
+  state: StepState;
+  highlight?: boolean;
+}
+
+function dayValue(value?: string | null): number | null {
+  if (!value) return null;
+  const m = String(value).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return null;
+}
+
+function istToday(): number {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return dayValue(parts) ?? Date.now();
+}
+
+function displayDate(value?: string | null, fallback = 'To be notified'): string {
+  if (!value) return fallback;
+  return dayValue(value) !== null ? formatIndianDate(value) : value;
+}
+
+function splitSteps(text?: string | null): string[] {
+  if (!text) return [];
+  const parts = text
+    .split(/\s*(?:→|->|>|\n|;|,|\bfollowed by\b|\bthen\b)\s*/i)
+    .map((p) => p.replace(/^\d+[.)]\s*/, '').trim())
+    .filter(Boolean);
+  return parts.length >= 2 && parts.every((p) => p.length <= 70) ? parts : [];
+}
+
+function SectionCard({ id, icon: Icon, title, tint, children, aside }: {
+  id: string;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  tint: string;
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-36 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-4 sm:pt-5">
+        <h2 className="flex items-center gap-2.5 font-display text-base sm:text-lg font-bold text-slate-900">
+          <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${tint}`}>
+            <Icon className="w-4 h-4" />
+          </span>
+          {title}
+        </h2>
+        {aside}
+      </div>
+      <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-3 sm:pt-4">{children}</div>
+    </section>
+  );
+}
 
 export function LiveFormDetailClient({
   slug,
@@ -155,13 +224,23 @@ export function LiveFormDetailClient({
     );
   }
 
-  const deadline = calculateFormDeadline(form.application_start_date, form.application_last_date);
+  const status = getLiveFormLifecycleStatus(form);
+  const look = getCategoryLook(form.category);
+  const CatIcon = look.icon;
+  const fee = summarizeFee(form.application_fee, form.fee_details);
+  const feeRows = parseFeeRows(form.application_fee, form.fee_details);
+  const feeText = (typeof form.application_fee === 'string' && form.application_fee !== '[object Object]' ? form.application_fee : '') || form.fee_details || '';
+  const vacancies = formatVacanciesDisplay(form.vacancies ?? form.vacancies_count);
+  const age = ageLabel(form);
+  const progress = applicationWindowProgress(form);
+  const selectionSteps = splitSteps(form.selection_process);
 
   const safeOfficialWebsite = getSafeUrl(form.official_website);
   const safeApplyUrl = getSafeUrl(form.official_application_url || form.apply_url);
   const safeNotificationUrl = getSafeUrl(form.notification_file || form.notification_url);
   const safeAdmitCardUrl = getSafeUrl(form.admit_card_url);
   const safeResultUrl = getSafeUrl(form.result_url);
+  const safeAnswerKeyUrl = getSafeUrl(form.answer_key_url);
 
   const examSlugMap: Record<string, string> = {
     'SSC': '/exams/ssc',
@@ -171,442 +250,512 @@ export function LiveFormDetailClient({
   };
   const ecosystemRoute = examSlugMap[form.category];
 
+  // Timeline of the recruitment, in order.
+  const today = istToday();
+  const startDay = dayValue(form.application_start_date);
+  const endDay = dayValue(form.application_last_date);
+  const stateFor = (from: number | null, to: number | null = from): StepState => {
+    if (from === null) return 'next';
+    if ((to ?? from) < today) return 'done';
+    if (from <= today) return 'current';
+    return 'next';
+  };
+  const timeline: TimelineStep[] = [];
+  if (form.notification_date) {
+    timeline.push({ label: 'Notification released', value: displayDate(form.notification_date), state: stateFor(dayValue(form.notification_date)) === 'next' ? 'next' : 'done' });
+  }
+  timeline.push({ label: 'Application starts', value: displayDate(form.application_start_date), state: stateFor(startDay) === 'next' ? 'next' : 'done' });
+  timeline.push({ label: 'Last date to apply', value: displayDate(form.application_last_date), state: stateFor(startDay, endDay), highlight: true });
+  if (form.fee_payment_last_date) {
+    timeline.push({ label: 'Last date for fee payment', value: displayDate(form.fee_payment_last_date), state: stateFor(startDay, dayValue(form.fee_payment_last_date)) });
+  }
+  if (form.correction_start_date || form.correction_last_date) {
+    timeline.push({
+      label: 'Correction window',
+      value: `${displayDate(form.correction_start_date, '—')} to ${displayDate(form.correction_last_date, '—')}`,
+      state: stateFor(dayValue(form.correction_start_date), dayValue(form.correction_last_date)),
+    });
+  }
+  timeline.push({ label: 'Exam date', value: displayDate(form.exam_date), state: stateFor(dayValue(form.exam_date)) });
+
+  const overviewRows: { label: string; value: React.ReactNode }[] = [
+    { label: 'Organisation', value: form.organization },
+    { label: 'Exam / post', value: form.title },
+    { label: 'Category', value: form.subcategory ? `${form.category} · ${form.subcategory}` : form.category },
+    { label: 'Total vacancies', value: vacancies.count ? vacancies.count.toLocaleString('en-IN') : (form.vacancies ? String(form.vacancies) : 'As per notification') },
+    { label: 'Application mode', value: 'Online' },
+    { label: 'Application window', value: `${displayDate(form.application_start_date)} to ${displayDate(form.application_last_date)}` },
+    { label: 'Application fee', value: fee.label },
+    ...(age ? [{ label: 'Age limit', value: age.replace('yrs', 'years') }] : []),
+    ...(form.exam_mode ? [{ label: 'Exam mode', value: form.exam_mode }] : []),
+    { label: 'Exam date', value: displayDate(form.exam_date) },
+    ...(safeOfficialWebsite ? [{
+      label: 'Official website',
+      value: (
+        <a href={safeOfficialWebsite} target="_blank" rel="noopener noreferrer" className="text-brand-700 font-semibold hover:underline break-all">
+          {safeOfficialWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+        </a>
+      ),
+    }] : []),
+  ];
+
+  const jumpLinks = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'dates', label: 'Dates' },
+    { id: 'fee', label: 'Fee' },
+    { id: 'eligibility', label: 'Eligibility' },
+    { id: 'vacancies', label: 'Vacancies' },
+    ...(form.selection_process || form.exam_pattern ? [{ id: 'selection', label: 'Selection' }] : []),
+    { id: 'links', label: 'Links' },
+  ];
+
+  const pill = status.isClosed
+    ? { cls: 'bg-white/10 text-white/80 ring-white/20', dot: 'bg-slate-300', text: 'Applications closed' }
+    : status.isUpcoming
+      ? { cls: 'bg-sky-400/15 text-sky-200 ring-sky-300/30', dot: 'bg-sky-300', text: status.timeRemainingText || 'Opening soon' }
+      : status.isUrgent
+        ? { cls: 'bg-rose-500/20 text-rose-100 ring-rose-300/40', dot: 'bg-rose-400 animate-pulse', text: status.timeRemainingText }
+        : { cls: 'bg-emerald-400/15 text-emerald-100 ring-emerald-300/30', dot: 'bg-emerald-400', text: status.timeRemainingText || 'Applications open' };
+
+  const daysLeft = Math.max(0, status.daysRemaining || 0);
+
+  const keyFacts = [
+    { icon: CalendarCheck2, label: 'Application starts', value: displayDate(form.application_start_date), sub: status.isUpcoming ? status.timeRemainingText : 'Started', tone: 'text-slate-900' },
+    { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: status.isClosed ? 'Closed' : status.isUpcoming ? 'After opening' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
+    { icon: IndianRupee, label: 'Application fee', value: fee.label, sub: fee.hint || 'Pay online', tone: 'text-emerald-700' },
+    { icon: Users, label: 'Vacancies', value: vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text, sub: 'Total posts', tone: 'text-slate-900' },
+    { icon: GraduationCap, label: 'Age limit', value: age || 'As per notice', sub: form.age_as_on_date ? `As on ${displayDate(form.age_as_on_date)}` : 'Relaxation as per rules', tone: 'text-slate-900' },
+  ];
+
+  const links = [
+    safeApplyUrl && { href: safeApplyUrl, label: 'Apply online', note: 'Official application portal', icon: ExternalLink, primary: true },
+    safeNotificationUrl && { href: safeNotificationUrl, label: 'Official notification', note: 'Download the PDF', icon: Download },
+    safeOfficialWebsite && { href: safeOfficialWebsite, label: 'Official website', note: form.organization, icon: Globe },
+    safeAdmitCardUrl && { href: safeAdmitCardUrl, label: 'Admit card', note: 'Download hall ticket', icon: ExternalLink },
+    safeAnswerKeyUrl && { href: safeAnswerKeyUrl, label: 'Answer key', note: 'Check responses', icon: ExternalLink },
+    safeResultUrl && { href: safeResultUrl, label: 'Result', note: 'Official result page', icon: ExternalLink },
+  ].filter(Boolean) as { href: string; label: string; note: string; icon: React.ComponentType<{ className?: string }>; primary?: boolean }[];
+
+  const applyButton = !status.isClosed && safeApplyUrl ? (
+    <a
+      href={safeApplyUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="tb-shine relative overflow-hidden w-full min-h-[46px] px-5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition-all"
+    >
+      Apply online
+      <ExternalLink className="w-4 h-4" />
+    </a>
+  ) : (
+    <span className="w-full min-h-[46px] px-5 rounded-xl bg-slate-100 text-slate-500 font-bold text-sm flex items-center justify-center">
+      {status.isClosed ? 'Applications closed' : status.isUpcoming ? `Opens ${displayDate(form.application_start_date)}` : 'Apply link coming soon'}
+    </span>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
-      
-      {/* 1. TOP BREADCRUMB & TOOLBAR */}
-      <div className="bg-white border-b border-slate-200/90 py-3 sm:py-4">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 min-w-0">
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 sm:space-x-2 text-xs text-slate-500 min-w-0 flex-1 overflow-hidden">
-            <Link href="/" className="hover:text-slate-900 transition-colors shrink-0">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <Link href="/live-forms" className="hover:text-slate-900 transition-colors shrink-0">Live Forms</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="text-brand-600 font-semibold truncate min-w-0 flex-1">{form.title}</span>
-          </nav>
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-40 lg:pb-20">
 
-          <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-            <button
-              onClick={toggleBookmark}
-              className={`p-2 rounded-xl border transition-colors shrink-0 ${
-                isBookmarked ? 'bg-rose-50 border-rose-200 text-rose-600' : 'border-slate-200 hover:bg-slate-50 text-slate-600'
-              }`}
-              title={isBookmarked ? 'Saved to Bookmarks' : 'Save Form'}
-            >
-              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-rose-500' : ''}`} />
-            </button>
-
-            <button
-              onClick={handleShare}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1 sm:space-x-1.5 transition-all shadow-2xs shrink-0"
-            >
-              <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{copied ? 'Copied!' : 'Share'}</span>
-            </button>
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 sm:pb-28">
+          <div className="flex items-center justify-between gap-3">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/60 min-w-0">
+              <Link href="/" className="hover:text-white shrink-0">Home</Link>
+              <ChevronRight className="w-3 h-3 shrink-0" />
+              <Link href="/live-forms" className="hover:text-white shrink-0">Live Forms</Link>
+              <ChevronRight className="w-3 h-3 shrink-0" />
+              <span className="text-white/90 font-semibold truncate">{form.title}</span>
+            </nav>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={toggleBookmark}
+                className={`p-2 rounded-xl ring-1 transition-colors ${isBookmarked ? 'bg-rose-500/20 ring-rose-300/40 text-rose-100' : 'bg-white/10 ring-white/15 hover:bg-white/20'}`}
+                title={isBookmarked ? 'Saved' : 'Save form'}
+              >
+                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-rose-300' : ''}`} />
+              </button>
+              <button
+                onClick={handleShare}
+                className="px-3 py-2 rounded-xl bg-white/10 ring-1 ring-white/15 hover:bg-white/20 text-xs font-bold flex items-center gap-1.5 transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                {copied ? 'Copied' : 'Share'}
+              </button>
+            </div>
           </div>
+
+          <div className="mt-6 sm:mt-8 flex items-start gap-3 sm:gap-4">
+            <span className={`hidden sm:flex w-14 h-14 rounded-2xl bg-gradient-to-br ${look.tile} items-center justify-center shrink-0 shadow-lg ring-4 ring-white/10`}>
+              <CatIcon className="w-7 h-7" />
+            </span>
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-white/10 ring-1 ring-white/15 font-bold uppercase tracking-wide">{form.category}</span>
+                <span className="text-white/70 font-medium">{form.organization}</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight break-words">{form.title}</h1>
+              {form.description && (
+                <p className="text-sm text-white/70 max-w-3xl leading-relaxed line-clamp-3 sm:line-clamp-none">{form.description}</p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ring-1 ${pill.cls}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${pill.dot}`} />
+                  {pill.text}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 ring-1 ring-white/15 text-white/85">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                  Checked against the official notice
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* KEY FACTS: overlaps the hero */}
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+        <dl className="grid grid-cols-2 lg:grid-cols-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-xl shadow-slate-900/10 overflow-hidden">
+          {keyFacts.map((fact, i) => {
+            const FactIcon = fact.icon;
+            return (
+              <div
+                key={fact.label}
+                className={`p-3.5 sm:p-5 border-slate-100 ${i % 2 === 0 ? 'border-r' : ''} ${i < keyFacts.length - 1 ? 'border-b lg:border-b-0' : ''} lg:border-r lg:last:border-r-0 ${fact.urgent ? 'bg-rose-50/70' : ''} ${i === keyFacts.length - 1 ? 'col-span-2 lg:col-span-1' : ''}`}
+              >
+                <dt className={`flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider ${fact.urgent ? 'text-rose-500' : 'text-slate-400'}`}>
+                  <FactIcon className="w-3.5 h-3.5" />
+                  {fact.label}
+                </dt>
+                <dd className={`mt-1.5 font-display text-base sm:text-xl font-extrabold leading-tight ${fact.tone}`}>{fact.value}</dd>
+                <dd className={`mt-0.5 text-[11px] sm:text-xs ${fact.urgent ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>{fact.sub}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      </div>
+
+      {/* JUMP NAV */}
+      <div className="sticky top-14 sm:top-16 lg:top-20 z-30 mt-5 sm:mt-6 bg-slate-50/90 backdrop-blur border-b border-slate-200/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto scrollbar-none py-2">
+          {jumpLinks.map((l) => (
+            <a key={l.id} href={`#${l.id}`} className="shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-white hover:text-brand-700 hover:shadow-sm transition-all">
+              {l.label}
+            </a>
+          ))}
         </div>
       </div>
 
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8 min-w-0 w-full">
-        
-        {/* A. HERO HEADER CARD */}
-        <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-5 sm:space-y-6 min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <span className="px-2.5 sm:px-3 py-1 rounded-xl text-xs font-extrabold uppercase bg-brand-50 text-brand-700 border border-brand-200/80 shrink-0">
-                {form.category}
-              </span>
-              <span className="text-xs text-slate-400 hidden sm:inline">•</span>
-              <span className="text-xs font-bold text-slate-700 break-words">{form.organization}</span>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 sm:gap-6 items-start">
+        <div className="space-y-5 sm:space-y-6 min-w-0">
+
+          {/* OVERVIEW */}
+          <SectionCard id="overview" icon={Info} title="Recruitment overview" tint="bg-brand-50 text-brand-600">
+            <div className="rounded-xl border border-slate-200/80 overflow-hidden">
+              <table className="w-full text-sm">
+                <tbody className="divide-y divide-slate-100">
+                  {overviewRows.map((row) => (
+                    <tr key={row.label} className="align-top">
+                      <th scope="row" className="w-[38%] sm:w-[32%] px-3 sm:px-4 py-2.5 text-left text-xs sm:text-[13px] font-semibold text-slate-500 bg-slate-50/70">{row.label}</th>
+                      <td className="px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-semibold text-slate-800 break-words">{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </SectionCard>
 
-            <span
-              className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase border shrink-0 ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}
-            >
-              <span className={`w-2 h-2 rounded-full ${deadline.badgeStyle.dot}`} />
-              <span>{deadline.timeRemainingText}</span>
-            </span>
-          </div>
-
-          <div className="space-y-2 min-w-0">
-            <h1 className="text-xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight break-words">
-              {form.title}
-            </h1>
-            {form.description && (
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl break-words">
-                {form.description}
-              </p>
-            )}
-          </div>
-
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-            <div className="flex items-center space-x-2 text-xs text-slate-500 min-w-0">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span className="break-words">Official Government Portal: <strong>{form.organization}</strong></span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-              {safeOfficialWebsite && (
-                <a
-                  href={safeOfficialWebsite}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center text-center transition-all"
-                >
-                  Official Website
-                </a>
-              )}
-
-              {!deadline.isClosed ? (
-                safeApplyUrl ? (
-                  <a
-                    href={safeApplyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full sm:w-auto min-h-[44px] px-5 sm:px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs text-center shadow-md shadow-brand-500/20 flex items-center justify-center space-x-2 transition-all"
-                  >
-                    <span>Apply Officially Online</span>
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  </a>
-                ) : (
-                  <span className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center text-center">
-                    Link Not Available
+          {/* DATES */}
+          <SectionCard id="dates" icon={CalendarDays} title="Important dates" tint="bg-rose-50 text-rose-600">
+            <ol className="relative">
+              {timeline.map((step, i) => (
+                <li key={step.label} className="relative flex gap-3 sm:gap-4 pb-4 last:pb-0">
+                  {i < timeline.length - 1 && (
+                    <span aria-hidden className={`absolute left-[11px] top-6 bottom-0 w-0.5 ${step.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                  )}
+                  <span className={`relative z-10 mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 ring-4 ring-white ${
+                    step.state === 'done' ? 'bg-emerald-500 text-white' : step.state === 'current' ? 'bg-rose-500 text-white' : 'bg-slate-200 text-slate-500'
+                  }`}>
+                    {step.state === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : step.state === 'current' ? <Clock className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />}
                   </span>
-                )
-              ) : (
-                <span className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center text-center">
-                  Application Closed
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* B. IMPORTANT DATES & TIMELINE */}
-        <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 min-w-0 overflow-hidden">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
-            <Calendar className="w-5 h-5 text-brand-600" />
-            <span>Important Dates & Recruitment Schedule</span>
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1 text-xs">
-            {form.notification_date && (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Notification Date</span>
-                <span className="text-sm font-black text-slate-900">
-                  {formatIndianDate(form.notification_date)}
-                </span>
-              </div>
-            )}
-
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Application Starts</span>
-              <span className="text-sm font-black text-slate-900">{formatIndianDate(form.application_start_date)}</span>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-rose-700 block">Last Date to Apply</span>
-              <span className="text-sm font-black text-rose-950">{formatIndianDate(form.application_last_date)}</span>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Exam Date</span>
-              <span className="text-sm font-black text-brand-700">{form.exam_date || 'To be notified'}</span>
-            </div>
-
-            {form.fee_payment_last_date && (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Fee Payment Last Date</span>
-                <span className="text-sm font-bold text-slate-800">{formatIndianDate(form.fee_payment_last_date)}</span>
-              </div>
-            )}
-
-            {(form.correction_start_date || form.correction_last_date) && (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 sm:col-span-2">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">Application Correction Window</span>
-                <span className="text-sm font-bold text-slate-800">
-                  {formatIndianDate(form.correction_start_date)} – {formatIndianDate(form.correction_last_date)}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* C, D, E & F. ELIGIBILITY, AGE LIMIT & VACANCY / FEE */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-6 items-start min-w-0">
-          {/* LEFT COLUMN: ELIGIBILITY, VACANCY, APPLICATION FEE (INDEPENDENT VERTICAL STACK ON DESKTOP) */}
-          <div className="contents md:flex md:flex-col md:col-span-2 md:gap-6 min-w-0">
-            {/* C. ELIGIBILITY & QUALIFICATION */}
-            <div className="order-1 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
-                <span>Eligibility & Educational Qualification</span>
-              </h2>
-
-              <div className="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                <div className="p-3 sm:p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 font-medium break-words">
-                  <strong>Minimum Qualification:</strong> {form.qualification || form.eligibility}
-                </div>
-
-                {form.educational_qualification && (
-                  <div className="text-slate-600 whitespace-pre-line text-xs pt-1 break-words">
-                    <strong>Detailed Criteria:</strong> {form.educational_qualification}
+                  <div className={`flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-3 rounded-xl px-3 py-2 -mt-1 ${step.highlight ? 'bg-rose-50 ring-1 ring-rose-100' : ''}`}>
+                    <span className={`text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
+                    <span className={`text-sm font-bold ${step.highlight ? 'text-rose-700' : step.state === 'next' ? 'text-slate-500' : 'text-slate-900'}`}>{step.value}</span>
                   </div>
-                )}
-              </div>
-            </div>
+                </li>
+              ))}
+            </ol>
+          </SectionCard>
 
-            {/* E. TOTAL VACANCY BREAKDOWN */}
-            <div className="order-4 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Building2 className="w-5 h-5 text-purple-600 shrink-0" />
-                <span>Total Vacancy Breakdown</span>
-              </h2>
-
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-purple-50/70 border border-purple-200 text-xs font-bold text-purple-950">
-                <span className="text-lg sm:text-xl font-black block break-words">{form.vacancies || 'As announced in notification'}</span>
-                <span className="text-[11px] font-normal text-purple-800 block mt-0.5">Refer to official notice for post-wise and category-wise quotas</span>
-              </div>
-            </div>
-
-            {/* F. APPLICATION FEE STRUCTURE */}
-            <div className="order-5 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-2.5 min-w-0 overflow-hidden">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <IndianRupee className="w-5 h-5 text-emerald-600 shrink-0" />
-                <span>Application Fee Structure</span>
-              </h2>
-
-              <div className="p-3 sm:p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-semibold text-emerald-950 leading-relaxed break-words">
-                {form.application_fee}
-              </div>
-              <span className="text-[10px] text-slate-400 block">
-                Payment via Net Banking, Debit/Credit Card, UPI or SBI Challan.
-              </span>
-            </div>
-
-            {/* USEFUL TOOLS */}
-            <div className="order-6 md:order-none w-full min-w-0">
-              <UsefulTools />
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: AGE LIMIT & CALCULATOR (INDEPENDENT VERTICAL STACK ON DESKTOP) */}
-          <div className="contents md:flex md:flex-col md:col-span-1 md:gap-6 min-w-0">
-            {/* D. AGE LIMIT */}
-            <div className="order-2 md:order-none w-full p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 min-w-0 overflow-hidden">
-              <h2 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Users className="w-5 h-5 text-amber-600 shrink-0" />
-                <span>Age Limit</span>
-              </h2>
-
-              <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 font-extrabold text-amber-950 text-sm">
-                  {form.age_min} to {form.age_max} Years
-                </div>
-
-                {form.age_relaxation && (
-                  <div className="space-y-1 text-[11px] text-slate-600 leading-tight pt-1 break-words">
-                    <span className="font-bold text-slate-900 block">Age Relaxation:</span>
-                    <p>{form.age_relaxation}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* AGE CALCULATOR */}
-            {((form.age_min !== undefined && form.age_min > 0) || (form.age_max !== undefined && form.age_max > 0)) && (
-              <div className="order-3 md:order-none w-full min-w-0">
-                <AgeEligibilityCalculator
-                  minAge={form.age_min}
-                  maxAge={form.age_max}
-                  ageAsOnDate={form.age_as_on_date}
-                  ageRelaxationText={form.age_relaxation}
-                  eligibilityText={form.eligibility}
-                  descriptionText={form.description}
-                  applicationLastDate={form.application_last_date}
-                  examTitle={form.title}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* G. SELECTION PROCESS & EXAM PATTERN */}
-        {(form.selection_process || form.exam_pattern) && (
-          <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 sm:space-y-5 min-w-0 overflow-hidden">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <Layers className="w-5 h-5 text-brand-600 shrink-0" />
-              <span>Selection Process & Examination Scheme</span>
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 text-xs sm:text-sm leading-relaxed">
-              {form.selection_process && (
-                <div className="space-y-2 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 min-w-0">
-                  <span className="font-bold text-slate-900 block text-xs uppercase tracking-wider">
-                    Stages of Selection:
-                  </span>
-                  <p className="text-slate-700 text-xs break-words">{form.selection_process}</p>
-                </div>
-              )}
-
-              {form.exam_pattern && (
-                <div className="space-y-2 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 min-w-0">
-                  <span className="font-bold text-slate-900 block text-xs uppercase tracking-wider">
-                    Exam Pattern Scheme:
-                  </span>
-                  <p className="text-slate-700 text-xs break-words">{form.exam_pattern}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 6. OFFICIAL DOCUMENTS & DOWNLOADS */}
-        <DocumentsSection form={form} />
-
-        {/* 7. RESULTS & EXAM UPDATES */}
-        <ResultsUpdatesSection form={form} />
-
-        {/* 8. PREVIOUS YEAR CUTOFF TRENDS */}
-        <CutoffTrendsSection form={form} />
-
-        {/* 9. TEST YOUR PREPARATION */}
-        <ApplicationQuizSection form={form} />
-
-        {/* 9. IMPORTANT OFFICIAL LINKS & DOWNLOADS */}
-        <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 min-w-0 overflow-hidden">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center space-x-2">
-            <Globe className="w-5 h-5 text-brand-600 shrink-0" />
-            <span>Important Official Links & Downloads</span>
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
-            {safeApplyUrl && (
-              <a
-                href={safeApplyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-900 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-              >
-                <span className="truncate min-w-0">Apply Online (Official)</span>
-                <ExternalLink className="w-4 h-4 text-brand-600 shrink-0" />
-              </a>
-            )}
-
-            {safeNotificationUrl && (
-              <a
-                href={safeNotificationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-              >
-                <span className="truncate min-w-0">Download Notification PDF</span>
-                <Download className="w-4 h-4 text-slate-500 shrink-0" />
-              </a>
-            )}
-
-            {safeOfficialWebsite && (
-              <a
-                href={safeOfficialWebsite}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-              >
-                <span className="truncate min-w-0">Official Commission Website</span>
-                <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
-              </a>
-            )}
-
-            {safeAdmitCardUrl && (
-              <a
-                href={safeAdmitCardUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-              >
-                <span className="truncate min-w-0">Download Admit Card</span>
-                <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
-              </a>
-            )}
-
-            {safeResultUrl && (
-              <a
-                href={safeResultUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] p-3 sm:p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold flex items-center justify-between gap-2 transition-colors min-w-0"
-              >
-                <span className="truncate min-w-0">Check Official Result</span>
-                <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* I. VERIFIED SOURCE CERTIFICATION FOOTER */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs min-w-0">
-          <div className="flex items-center space-x-2 min-w-0">
-            <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-            <div className="min-w-0">
-              <span className="font-bold text-emerald-950 block truncate">Official Source Verified Notice</span>
-              <span className="text-[11px] text-emerald-800 block break-words">
-                Verified from {form.source_name || form.organization} • Last Verified: {formatIndianDate(form.last_verified_at || form.updated_at)}
-              </span>
-            </div>
-          </div>
-
-          <Link
-            href="/support"
-            className="text-xs font-bold text-emerald-900 hover:underline shrink-0"
+          {/* FEE */}
+          <SectionCard
+            id="fee"
+            icon={IndianRupee}
+            title="Application fee"
+            tint="bg-emerald-50 text-emerald-600"
+            aside={<span className="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">{fee.label}</span>}
           >
-            Report Information Discrepancy →
-          </Link>
+            {feeRows.length > 0 ? (
+              <div className="rounded-xl border border-slate-200/80 overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-3 sm:px-4 py-2 text-left font-semibold">Category</th>
+                      <th className="px-3 sm:px-4 py-2 text-right font-semibold">Fee</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {feeRows.map((row) => (
+                      <tr key={row.category}>
+                        <td className="px-3 sm:px-4 py-2.5 text-[13px] font-medium text-slate-700">{row.category}</td>
+                        <td className="px-3 sm:px-4 py-2.5 text-right text-[13px] font-bold text-emerald-700">{row.amount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-sm font-medium text-emerald-950 leading-relaxed break-words">
+                {feeText || 'Fee details are given in the official notification.'}
+              </div>
+            )}
+            <p className="mt-3 text-xs text-slate-500 flex items-start gap-1.5">
+              <Info className="w-3.5 h-3.5 mt-px shrink-0" />
+              Pay online through debit card, credit card, net banking or UPI.
+              {form.fee_payment_last_date && <> Last date for payment is <strong className="text-slate-700">{displayDate(form.fee_payment_last_date)}</strong>.</>}
+            </p>
+          </SectionCard>
+
+          {/* ELIGIBILITY */}
+          <SectionCard id="eligibility" icon={GraduationCap} title="Eligibility" tint="bg-indigo-50 text-indigo-600">
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-indigo-500">Education</div>
+                <p className="mt-1.5 text-sm font-semibold text-slate-800 leading-relaxed break-words">{form.qualification || form.eligibility || 'As per notification'}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-100">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-600">Age limit</div>
+                <p className="mt-1.5 font-display text-xl font-extrabold text-slate-900">{age ? age.replace('yrs', 'years') : 'As per notification'}</p>
+                {form.age_as_on_date && <p className="text-xs text-slate-500 mt-0.5">Age counted as on {displayDate(form.age_as_on_date)}</p>}
+              </div>
+            </div>
+            {form.educational_qualification && (
+              <div className="mt-4">
+                <h3 className="text-sm font-bold text-slate-900">Post-wise qualification</h3>
+                <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.educational_qualification}</p>
+              </div>
+            )}
+            {form.age_relaxation && (
+              <div className="mt-4">
+                <h3 className="text-sm font-bold text-slate-900">Age relaxation</h3>
+                <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.age_relaxation}</p>
+              </div>
+            )}
+          </SectionCard>
+
+          {/* VACANCIES */}
+          <SectionCard id="vacancies" icon={Building2} title="Vacancies" tint="bg-purple-50 text-purple-600">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-white border border-purple-100">
+              <div>
+                <div className="font-display text-3xl font-extrabold text-purple-900">{vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}</div>
+                <div className="text-xs font-semibold text-purple-700">Total posts</div>
+              </div>
+              <p className="text-sm text-slate-600 sm:border-l sm:border-purple-100 sm:pl-6">
+                {form.vacancies && !vacancies.count ? String(form.vacancies) : 'Post-wise and category-wise break-up is in the official notification.'}
+              </p>
+            </div>
+          </SectionCard>
+
+          {/* SELECTION */}
+          {(form.selection_process || form.exam_pattern) && (
+            <SectionCard id="selection" icon={Layers} title="Selection process" tint="bg-sky-50 text-sky-600">
+              {selectionSteps.length > 0 ? (
+                <ol className="grid sm:grid-cols-2 gap-2">
+                  {selectionSteps.map((stepText, i) => (
+                    <li key={stepText} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="w-7 h-7 rounded-lg bg-sky-600 text-white text-xs font-black flex items-center justify-center shrink-0">{i + 1}</span>
+                      <span className="text-sm font-semibold text-slate-800">{stepText}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : form.selection_process ? (
+                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">{form.selection_process}</p>
+              ) : null}
+              {form.exam_pattern && (
+                <div className="mt-4">
+                  <h3 className="text-sm font-bold text-slate-900">Exam pattern</h3>
+                  <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.exam_pattern}</p>
+                </div>
+              )}
+            </SectionCard>
+          )}
+
+          {/* REQUIRED DOCUMENTS */}
+          {Array.isArray(form.required_documents) && form.required_documents.length > 0 && (
+            <SectionCard id="required-documents" icon={ListChecks} title="Keep these ready" tint="bg-amber-50 text-amber-600">
+              <ul className="grid sm:grid-cols-2 gap-2">
+                {form.required_documents.map((doc) => (
+                  <li key={doc} className="flex items-start gap-2 text-sm text-slate-700">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                    {doc}
+                  </li>
+                ))}
+              </ul>
+            </SectionCard>
+          )}
+
+          <DocumentsSection form={form} />
+          <ResultsUpdatesSection form={form} />
+          <CutoffTrendsSection form={form} />
+          <ApplicationQuizSection form={form} />
+
+          {/* LINKS */}
+          <SectionCard id="links" icon={Globe} title="Important links" tint="bg-brand-50 text-brand-600">
+            {links.length > 0 ? (
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {links.map((l) => {
+                  const LinkIcon = l.icon;
+                  return (
+                    <a
+                      key={l.label}
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`group/link flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
+                        l.primary ? 'bg-brand-600 border-brand-600 text-white hover:bg-brand-500' : 'bg-white border-slate-200 hover:border-brand-200 hover:bg-brand-50/40'
+                      }`}
+                    >
+                      <span className="min-w-0">
+                        <span className={`block text-sm font-bold ${l.primary ? 'text-white' : 'text-slate-900'}`}>{l.label}</span>
+                        <span className={`block text-xs truncate ${l.primary ? 'text-white/75' : 'text-slate-500'}`}>{l.note}</span>
+                      </span>
+                      <LinkIcon className={`w-4 h-4 shrink-0 ${l.primary ? 'text-white' : 'text-slate-400 group-hover/link:text-brand-600'}`} />
+                    </a>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">Official links will be added once they are live.</p>
+            )}
+          </SectionCard>
+
+          {/* VERIFIED */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+              <div className="min-w-0">
+                <span className="font-bold text-emerald-950 block">Checked against the official notice</span>
+                <span className="text-[11px] text-emerald-800 block break-words">
+                  Source: {form.source_name || form.organization} · Last checked {formatIndianDate(form.last_verified_at || form.updated_at)}
+                </span>
+              </div>
+            </div>
+            <Link href="/support" className="text-xs font-bold text-emerald-900 hover:underline shrink-0">
+              Spotted a mistake? Tell us →
+            </Link>
+          </div>
         </div>
 
-        {/* J. PREPARE FOR THIS EXAM ON TAIYARIBOOK */}
-        <div className="p-5 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-slate-900 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 border border-slate-800 min-w-0 overflow-hidden">
-          <div className="space-y-2 min-w-0">
-            <span className="inline-block px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold uppercase tracking-wider">
-              Complete Preparation Hub
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-white break-words">
-              Prepare for {form.title} on TaiyariBook
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
-              Attempt real-pattern mock tests, solve official shift PYQs with step-by-step verified solutions, and access formula sheets.
-            </p>
+        {/* SIDEBAR */}
+        <aside className="space-y-5 lg:sticky lg:top-36 min-w-0">
+          <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/5 overflow-hidden">
+            <div className={`px-5 py-4 ${status.isUrgent ? 'bg-gradient-to-br from-rose-500 to-orange-500' : status.isClosed ? 'bg-slate-700' : status.isUpcoming ? 'bg-gradient-to-br from-sky-500 to-indigo-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600'} text-white`}>
+              <div className="text-xs font-semibold uppercase tracking-wider text-white/80">
+                {status.isClosed ? 'Application window' : status.isUpcoming ? 'Opens in' : 'Time left to apply'}
+              </div>
+              <div className="mt-1 font-display text-3xl font-extrabold">
+                {status.isClosed ? 'Closed' : status.isUpcoming ? status.timeRemainingText.replace(/^Opens in\s*/i, '') : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
+              </div>
+              {progress !== null && !status.isUpcoming && (
+                <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
+                  <div className="h-full rounded-full bg-white" style={{ width: `${Math.max(progress, 4)}%` }} />
+                </div>
+              )}
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Starts</div>
+                  <div className="mt-0.5 font-bold text-slate-900">{displayDate(form.application_start_date)}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Last date</div>
+                  <div className={`mt-0.5 font-bold ${status.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>{displayDate(form.application_last_date)}</div>
+                </div>
+                <div className="col-span-2 flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+                  <span className="text-xs font-semibold text-emerald-800">Application fee</span>
+                  <span className="font-display font-extrabold text-emerald-700">{fee.label}</span>
+                </div>
+              </div>
+              {applyButton}
+              <div className="grid grid-cols-2 gap-2">
+                {safeNotificationUrl && (
+                  <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className="min-h-[40px] px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-slate-400" /> Notification
+                  </a>
+                )}
+                {safeOfficialWebsite && (
+                  <a href={safeOfficialWebsite} target="_blank" rel="noopener noreferrer" className={`min-h-[40px] px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 ${!safeNotificationUrl ? 'col-span-2' : ''}`}>
+                    <Globe className="w-3.5 h-3.5 text-slate-400" /> Website
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto shrink-0">
+          {((form.age_min !== undefined && form.age_min > 0) || (form.age_max !== undefined && form.age_max > 0)) && (
+            <AgeEligibilityCalculator
+              minAge={form.age_min}
+              maxAge={form.age_max}
+              ageAsOnDate={form.age_as_on_date}
+              ageRelaxationText={form.age_relaxation}
+              eligibilityText={form.eligibility}
+              descriptionText={form.description}
+              applicationLastDate={form.application_last_date}
+              examTitle={form.title}
+            />
+          )}
+
+          <UsefulTools />
+        </aside>
+      </main>
+
+      {/* PREPARE CTA */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
+        <div className="relative overflow-hidden p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 w-64 h-64 rounded-full bg-brand-500/30 blur-3xl" />
+          <div className="relative space-y-2 min-w-0">
+            <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-saffron-300 text-xs font-bold uppercase tracking-wider">Applied? Start preparing</span>
+            <h3 className="font-display text-xl sm:text-2xl font-extrabold break-words">Prepare for {form.title} on TaiyariBook</h3>
+            <p className="text-sm text-slate-300 max-w-xl">Real-pattern mock tests, verified shift-wise PYQs with solutions, and formula sheets. Free.</p>
+          </div>
+          <div className="relative flex flex-col sm:flex-row gap-2.5 shrink-0">
             {ecosystemRoute && (
-              <Link
-                href={ecosystemRoute}
-                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-md transition-all flex items-center justify-center space-x-1.5 text-center"
-              >
-                <span>Open {form.category} Hub</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              <Link href={ecosystemRoute} className="min-h-[44px] px-5 rounded-xl bg-saffron-400 hover:bg-saffron-300 text-slate-950 font-bold text-sm flex items-center justify-center gap-1.5">
+                Open {form.category} hub <ArrowRight className="w-4 h-4" />
               </Link>
             )}
-
-            <Link
-              href="/mock-tests"
-              className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center space-x-1.5 text-center"
-            >
-              <span>Attempt Mock Tests</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            <Link href="/mock-tests" className="min-h-[44px] px-5 rounded-xl bg-brand-600 hover:bg-brand-500 font-bold text-sm flex items-center justify-center gap-1.5">
+              Take a mock test <ArrowRight className="w-4 h-4" />
             </Link>
-
-            <Link
-              href="/pyqs"
-              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center justify-center text-center"
-            >
+            <Link href="/pyqs" className="min-h-[44px] px-5 rounded-xl bg-white/10 hover:bg-white/20 ring-1 ring-white/20 font-bold text-sm flex items-center justify-center">
               Explore PYQs
             </Link>
           </div>
         </div>
+      </div>
 
-      </main>
-
+      {/* MOBILE APPLY BAR */}
+      <div className="lg:hidden fixed bottom-[calc(58px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.18)] px-4 py-2.5 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Last date · Fee</div>
+          <div className={`text-sm font-bold truncate ${status.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>
+            {displayDate(form.application_last_date)} <span className="text-slate-300">·</span> <span className="text-emerald-700">{fee.label}</span>
+          </div>
+        </div>
+        <div className="w-40 shrink-0">{applyButton}</div>
+      </div>
     </div>
   );
 }

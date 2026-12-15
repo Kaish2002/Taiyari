@@ -45,7 +45,8 @@ import {
   formatVacanciesDisplay
 } from '@/lib/live-forms/liveFormsService';
 import { useAuth } from '@/lib/context/AuthContext';
-import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { LiveFormListCard } from './LiveFormListCard';
+import { getCategoryLook } from './liveFormUi';
 
 const CATEGORIES: ('All' | LiveFormCategory)[] = [
   'All',
@@ -291,227 +292,6 @@ function getCategoryTheme(category?: string | null): CategoryTheme {
   return CATEGORY_THEMES[category] || DEFAULT_THEME;
 }
 
-function formatFeeDisplay(fee: any, feeDetails?: string | null): string {
-  if (fee === undefined || fee === null || fee === '' || fee === '[object Object]') {
-    if (feeDetails && feeDetails !== '[object Object]') {
-      return feeDetails;
-    }
-    return '₹100 / Category dependent';
-  }
-
-  if (typeof fee === 'object') {
-    try {
-      const entries = Object.entries(fee).map(([k, v]) => {
-        const keyLabel = k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-        const valStr = typeof v === 'number' || (typeof v === 'string' && !v.startsWith('₹') && !isNaN(Number(v)))
-          ? `₹${v}`
-          : String(v);
-        return `${keyLabel}: ${valStr}`;
-      });
-      if (entries.length > 0) return entries.join(' | ');
-    } catch {
-      // fallback
-    }
-  }
-
-  const str = String(fee).trim();
-  if (str === '[object Object]') {
-    if (feeDetails && feeDetails !== '[object Object]') return feeDetails;
-    return '₹100 / Category dependent';
-  }
-
-  if (/^\d+(\.\d+)?$/.test(str)) {
-    return `₹${str}`;
-  }
-
-  return str;
-}
-
-function extractQualificationBadge(form: LiveForm): { label: string; short: string } {
-  const text = `${form.qualification || ''} ${form.educational_qualification || ''} ${form.eligibility || ''}`.toLowerCase();
-
-  if (text.includes('10th') || text.includes('matric') || text.includes('secondary school')) {
-    return { label: '10th Pass', short: '10th' };
-  }
-  if (text.includes('12th') || text.includes('10+2') || text.includes('intermediate') || text.includes('senior secondary')) {
-    return { label: '12th Pass', short: '12th' };
-  }
-  if (text.includes('diploma') || text.includes('polytechnic') || text.includes('iti')) {
-    return { label: 'Diploma / ITI', short: 'Diploma' };
-  }
-  if (text.includes('bachelor') || text.includes('graduat') || text.includes('degree') || text.includes('b.tech') || text.includes('b.e') || text.includes('b.sc') || text.includes('b.com') || text.includes('b.a')) {
-    return { label: 'Graduate Degree', short: 'Graduate' };
-  }
-  if (text.includes('post graduat') || text.includes('master') || text.includes('m.tech') || text.includes('m.sc') || text.includes('m.com') || text.includes('m.a')) {
-    return { label: 'Post Graduate', short: 'PG' };
-  }
-
-  return { label: 'Graduate / Equivalent', short: 'Degree' };
-}
-
-interface LiveFormCardProps {
-  form: LiveForm;
-  catTheme: CategoryTheme;
-  isSaved: boolean;
-  onToggleBookmark: (form: LiveForm) => void;
-  onReport: (form: LiveForm) => void;
-}
-
-function LiveFormCard({ form, catTheme, isSaved, onToggleBookmark, onReport }: LiveFormCardProps) {
-  const deadline = getLiveFormLifecycleStatus(form);
-  const isNew = isNewThisWeek(form.created_at);
-  const { text: vacancyText, isMega } = formatVacanciesDisplay(form.vacancies);
-  const qualBadge = extractQualificationBadge(form);
-  const CatIcon = catTheme.icon;
-
-  return (
-    <div
-      className={`group relative flex flex-col justify-between rounded-2xl bg-white border ${catTheme.cardBorder} hover:${catTheme.cardBorderHover} shadow-xs hover:shadow-lg ${catTheme.cardShadowHover} hover:-translate-y-1 transition-all duration-200 overflow-hidden`}
-    >
-      {/* Top Accent Gradient Bar */}
-      <div className={`h-1.5 w-full bg-gradient-to-r ${catTheme.gradientBar}`} />
-
-      <div className={`p-4 flex flex-col justify-between h-full space-y-3 bg-gradient-to-b ${catTheme.cardBgGradient}`}>
-        <div className="space-y-2.5">
-          {/* Top Meta Row: Category Badge + Urgency + Bookmark */}
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide border shadow-2xs inline-flex items-center gap-1 ${catTheme.badgeBg} ${catTheme.badgeBorder}`}>
-                <CatIcon className="w-2.5 h-2.5 shrink-0" />
-                <span>{form.category}</span>
-              </span>
-              {isNew && (
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200 shrink-0 shadow-2xs">
-                  ✨ NEW
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              {deadline.isUrgent ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-                  </span>
-                  <span>{deadline.timeRemainingText}</span>
-                </span>
-              ) : (
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border shadow-2xs ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}>
-                  <span className={`w-1 h-1 rounded-full ${deadline.badgeStyle.dot}`} />
-                  <span>{deadline.timeRemainingText}</span>
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => onToggleBookmark(form)}
-                className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-white/80 active:scale-90 transition-all"
-                title={isSaved ? 'Remove from Saved' : 'Save Application'}
-              >
-                <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
-              </button>
-            </div>
-          </div>
-
-          {/* Title & Organization */}
-          <div className="space-y-0.5">
-            <h3 className="text-xs sm:text-sm font-black text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2 leading-snug tracking-tight">
-              <Link href={`/live-forms/${form.slug}`}>
-                {form.title}
-              </Link>
-            </h3>
-            <div className="text-[11px] text-slate-500 font-medium truncate">
-              {form.organization}
-            </div>
-          </div>
-
-          {/* Compact 2x2 Mini-Stat Grid */}
-          <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-0.5">
-            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
-              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Vacancies</span>
-              <span className={`font-black truncate block mt-0.5 text-xs ${isMega ? 'text-indigo-950' : 'text-slate-900'}`}>
-                {vacancyText}
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
-              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Qualification</span>
-              <span className="font-black text-slate-800 truncate block mt-0.5 text-xs">
-                {qualBadge.short} ({qualBadge.label})
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
-              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Age Limit</span>
-              <span className="font-black text-slate-800 truncate block mt-0.5 text-xs">
-                {form.age_min}–{form.age_max} Yrs
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-white/90 border border-slate-100/90 shadow-2xs flex flex-col justify-between">
-              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">Last Date</span>
-              <span className={`font-black truncate block mt-0.5 text-xs ${deadline.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>
-                {formatIndianDate(form.application_last_date)}
-              </span>
-            </div>
-          </div>
-
-          {/* Clamped Eligibility Note */}
-          <p className="text-[11px] text-slate-500 line-clamp-1 leading-snug font-medium pt-0.5">
-            <span className="font-bold text-slate-600">Elig:</span> {form.eligibility || form.educational_qualification || 'Degree/Prescribed qualification.'}
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="pt-2 border-t border-slate-100 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href={`/live-forms/${form.slug}`}
-              className={`py-2 px-2 rounded-xl border border-slate-200/90 hover:border-slate-300 hover:bg-white text-slate-800 font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs ${
-                deadline.isClosed ? 'col-span-2' : ''
-              }`}
-            >
-              <span>Details</span>
-              <ChevronRight className="w-3 h-3 text-slate-400" />
-            </Link>
-
-            {!deadline.isClosed && (() => {
-              const safeApply = getSafeUrl(form.official_application_url || form.apply_url);
-              return safeApply ? (
-                <a
-                  href={safeApply}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`py-2 px-2 rounded-xl bg-gradient-to-r ${catTheme.btnGradient} text-white font-bold text-xs text-center transition-all flex items-center justify-center gap-1 shadow-2xs hover:shadow-xs active:scale-[0.98]`}
-                >
-                  <span>Apply</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              ) : null;
-            })()}
-          </div>
-
-          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
-            <span className="flex items-center gap-1 text-emerald-700 font-medium">
-              <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>Verified Source</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => onReport(form)}
-              className="hover:text-rose-600 transition-colors"
-            >
-              Report
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) {
   const searchParams = useSearchParams();
   const { profile } = useAuth();
@@ -737,223 +517,147 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       
-      {/* 1. HEADER & SEARCH BAR */}
-      <section className="bg-white border-b border-slate-200/90 pt-3.5 pb-5 sm:pt-10 sm:pb-12 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-6">
-          
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 text-[11px] sm:text-xs text-slate-500">
-            <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
-            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400" />
-            <span className="text-brand-600 font-semibold">Live Forms</span>
+      {/* 1. HERO: search + live counts */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-8 sm:pb-12">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/60">
+            <Link href="/" className="hover:text-white transition-colors">Home</Link>
+            <ChevronRight className="w-3 h-3" />
+            <span className="text-white font-semibold">Live Forms</span>
           </nav>
 
-          <div className="text-center max-w-3xl mx-auto space-y-2 sm:space-y-3">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-rose-50 border border-rose-200/80 text-rose-700 text-[10px] sm:text-xs font-bold uppercase tracking-wider shadow-2xs">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500 animate-pulse" />
-              <span>Live Government Forms</span>
-            </div>
-
-            <h1 className="text-xl sm:text-3xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-              Live Government Applications
-            </h1>
-            
-            <p className="text-xs sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto line-clamp-2 sm:line-clamp-none">
-              Find active government exam applications, check eligibility and deadlines, and apply through official sources.
-            </p>
-
-            <div className="relative max-w-xl mx-auto pt-1 sm:pt-2">
-              <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search applications..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 sm:pl-12 pr-9 sm:pr-10 py-2.5 sm:py-3.5 bg-slate-50 border border-slate-200 rounded-xl sm:rounded-2xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-xs"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 sm:right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  title="Clear search"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* 2. SUMMARY STATS (COMPACT STRIP ON MOBILE, 4 CARDS ON TABLET/DESKTOP) */}
-          {/* Mobile Single-Row Compact Strip */}
-          <div className="flex sm:hidden items-center justify-between gap-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] font-bold">
-            <div className="flex items-center gap-1.5 text-emerald-700">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span>{kpiMetrics.openCount} Open</span>
-            </div>
-            <span className="text-slate-300">•</span>
-            <div className="flex items-center gap-1.5 text-rose-600">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
-              <span>{kpiMetrics.closingSoonCount} Closing Soon</span>
-            </div>
-            <span className="text-slate-300">•</span>
-            <div className="flex items-center gap-1.5 text-indigo-700">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
-              <span>{kpiMetrics.startingSoonCount} Upcoming</span>
-            </div>
-          </div>
-
-          {/* Desktop/Tablet 4 Smart Summary Cards */}
-          <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto pt-4">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center space-x-3.5">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-extrabold uppercase text-slate-400 block tracking-wider">
-                  Open Applications
+          <div className="mt-4 sm:mt-6 grid lg:grid-cols-[1.25fr_1fr] gap-6 lg:gap-10 items-end">
+            <div className="space-y-3 sm:space-y-4">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-[11px] sm:text-xs font-semibold">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75 animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-emerald-600">
-                  {kpiMetrics.openCount} Open
-                </span>
+                Live government forms, checked against official notices
+              </span>
+              <h1 className="font-display text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.1]">
+                Every open form with its <span className="text-saffron-300">dates and fees</span> up front
+              </h1>
+              <p className="text-sm sm:text-base text-white/70 max-w-xl">
+                See when each application opens, when it closes and what it costs. Open any form for the full notice: eligibility, vacancies, selection process and official links.
+              </p>
+              <div className="relative max-w-xl">
+                <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by exam, post or organisation"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-11 sm:pl-12 pr-10 py-3 sm:py-3.5 rounded-2xl bg-white text-sm text-slate-900 placeholder-slate-400 shadow-xl shadow-brand-950/30 focus:outline-none focus:ring-4 focus:ring-saffron-300/40"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    title="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center space-x-3.5">
-              <div className="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <Clock className="w-6 h-6 animate-pulse" />
-              </div>
-              <div>
-                <span className="text-[11px] font-extrabold uppercase text-slate-400 block tracking-wider">
-                  Closing Soon
-                </span>
-                <span className="text-xl sm:text-2xl font-black text-rose-600">
-                  {kpiMetrics.closingSoonCount} Closing ≤ 3 Days
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center space-x-3.5">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Calendar className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-extrabold uppercase text-slate-400 block tracking-wider">
-                  Starting Soon
-                </span>
-                <span className="text-xl sm:text-2xl font-black text-indigo-700">
-                  {kpiMetrics.startingSoonCount} Opening Soon
-                </span>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs flex items-center space-x-3.5">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-extrabold uppercase text-slate-400 block tracking-wider">
-                  New This Week
-                </span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900">
-                  {kpiMetrics.newThisWeekCount} New This Week
-                </span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* 3. MAIN SECTION BODY */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-6 sm:space-y-8">
-
-        {/* Filter Toolbar */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs space-y-4">
-          <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
-            {CATEGORIES.map((cat) => {
-              const isSelected = selectedCategory === cat;
-              const catTheme = cat !== 'All' ? getCategoryTheme(cat) : null;
-              const CatIcon = catTheme?.icon;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shadow-2xs ${
-                    isSelected
-                      ? 'bg-slate-900 text-white shadow-xs ring-2 ring-slate-900/10'
-                      : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/90'
-                  }`}
-                >
-                  {CatIcon && (
-                    <CatIcon className={`w-3.5 h-3.5 ${isSelected ? 'text-amber-300' : 'text-slate-400'}`} />
-                  )}
-                  <span>{cat}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none text-xs">
-              <span className="text-xs font-bold text-slate-500 mr-1 hidden sm:inline">Status:</span>
-              {STATUS_FILTERS.map((s) => {
-                const isSelected = selectedStatus === s.id;
+            <div className="grid grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-3">
+              {[
+                { id: 'open', label: 'Open now', value: kpiMetrics.openCount, icon: CheckCircle2, tone: 'text-emerald-300' },
+                { id: 'closing_soon', label: 'Closing in 3 days', value: kpiMetrics.closingSoonCount, icon: Clock, tone: 'text-rose-300' },
+                { id: 'upcoming', label: 'Opening soon', value: kpiMetrics.startingSoonCount, icon: Calendar, tone: 'text-sky-300' },
+                { id: 'all', label: 'New this week', value: kpiMetrics.newThisWeekCount, icon: Sparkles, tone: 'text-saffron-300' },
+              ].map((stat) => {
+                const StatIcon = stat.icon;
+                const active = selectedStatus === stat.id && stat.id !== 'all';
                 return (
                   <button
-                    key={s.id}
-                    onClick={() => setSelectedStatus(s.id)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition-all whitespace-nowrap text-xs ${
-                      isSelected
-                        ? 'bg-slate-900 text-white shadow-xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    key={stat.label}
+                    type="button"
+                    onClick={() => setSelectedStatus(stat.id)}
+                    className={`text-left rounded-2xl p-2.5 sm:p-4 ring-1 transition-colors ${active ? 'bg-white/20 ring-white/40' : 'bg-white/[0.07] ring-white/10 hover:bg-white/[0.12]'}`}
                   >
-                    {s.label}
+                    <StatIcon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.tone}`} />
+                    <div className="mt-1.5 sm:mt-3 font-display text-xl sm:text-3xl font-extrabold leading-none">{stat.value}</div>
+                    <div className="mt-1 text-[10px] sm:text-xs text-white/65 leading-tight">{stat.label}</div>
                   </button>
                 );
               })}
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <div className="flex items-center space-x-1.5">
-                <span className="font-bold text-slate-500">Qualification:</span>
+      {/* 2. MAIN */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-6 relative space-y-6 sm:space-y-8">
+
+        {/* Filter toolbar */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-lg shadow-slate-900/5">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 p-1.5 border-b border-slate-100">
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none min-w-0">
+            {STATUS_FILTERS.map((s) => {
+              const isSelected = selectedStatus === s.id;
+              const count = s.id === 'open' ? kpiMetrics.openCount : s.id === 'closing_soon' ? kpiMetrics.closingSoonCount : s.id === 'upcoming' ? kpiMetrics.startingSoonCount : s.id === 'all' ? forms.length : null;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => setSelectedStatus(s.id)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors ${
+                    isSelected ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {s.id === 'closing_soon' && <Flame className={`w-3.5 h-3.5 ${isSelected ? 'text-saffron-300' : 'text-rose-500'}`} />}
+                  {s.label}
+                  {count !== null && (
+                    <span className={`px-1.5 py-px rounded-md text-[10px] font-black ${isSelected ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}`}>{count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+            <div className="flex items-center gap-2 text-xs shrink-0 overflow-x-auto scrollbar-none px-1.5 pb-1.5 lg:p-0 lg:pr-1">
+              <label className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={selectedQualification}
                   onChange={(e) => setSelectedQualification(e.target.value)}
-                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  aria-label="Qualification"
+                  className="bg-transparent py-1 pr-1 font-semibold text-slate-700 focus:outline-none"
                 >
                   {QUALIFICATION_FILTERS.map((q) => (
                     <option key={q} value={q}>{q}</option>
                   ))}
                 </select>
-              </div>
+              </label>
 
-              <div className="flex items-center space-x-1.5">
-                <span className="font-bold text-slate-500">Sort:</span>
+              <label className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-xl bg-slate-50 border border-slate-200">
+                <LayoutList className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  aria-label="Sort"
+                  className="bg-transparent py-1 pr-1 font-semibold text-slate-700 focus:outline-none"
                 >
                   {SORT_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>{opt.label}</option>
                   ))}
                 </select>
-              </div>
+              </label>
 
-              {/* Optional Section Grouping Toggle when on All */}
               {selectedCategory === 'All' && (
                 <button
                   type="button"
                   onClick={() => setGroupByCategory(!groupByCategory)}
-                  className={`px-3 py-1.5 rounded-xl font-bold transition-all text-xs flex items-center gap-1.5 border shadow-2xs ${
-                    groupByCategory
-                      ? 'bg-slate-900 text-white border-slate-900 ring-2 ring-slate-900/10'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold border transition-colors ${
+                    groupByCategory ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title={groupByCategory ? "Switch to single unified grid" : "Group recruitments into category sections"}
+                  title={groupByCategory ? 'Show one list' : 'Group forms by category'}
                 >
-                  <Layers className={`w-3.5 h-3.5 ${groupByCategory ? 'text-amber-300' : 'text-slate-500'}`} />
-                  <span>{groupByCategory ? 'Grouped Sections' : 'Group by Section'}</span>
+                  <Layers className={`w-3.5 h-3.5 ${groupByCategory ? 'text-saffron-300' : 'text-slate-400'}`} />
+                  Group
                 </button>
               )}
 
@@ -967,13 +671,38 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                     setSearchQuery('');
                     setGroupByCategory(false);
                   }}
-                  className="px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg transition-colors flex items-center gap-1"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Reset</span>
+                  Reset
                 </button>
               )}
             </div>
+          </div>
+
+          <div className="p-3 sm:p-4">
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0">
+              {CATEGORIES.map((cat) => {
+                const isSelected = selectedCategory === cat;
+                const look = cat !== 'All' ? getCategoryLook(cat) : null;
+                const CatIcon = look?.icon;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                      isSelected
+                        ? 'bg-slate-900 border-slate-900 text-white'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                    }`}
+                  >
+                    {CatIcon && <CatIcon className={`w-3.5 h-3.5 ${isSelected ? 'text-saffron-300' : look?.text}`} />}
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
           </div>
         </div>
 
@@ -1011,8 +740,8 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-1 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-slate-900 tracking-tight">
-                  All Active Recruitments
+                <span className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                  {selectedStatus === 'closing_soon' ? 'Closing soon' : selectedStatus === 'upcoming' ? 'Opening soon' : selectedStatus === 'closed' ? 'Closed forms' : selectedStatus === 'all' ? 'All forms' : 'Open now'}
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs">
                   {filteredAndSortedForms.length} {filteredAndSortedForms.length === 1 ? 'Opening' : 'Openings'}
@@ -1020,12 +749,11 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {filteredAndSortedForms.map((form) => (
-                <LiveFormCard
+                <LiveFormListCard
                   key={form.id}
                   form={form}
-                  catTheme={getCategoryTheme(form.category)}
                   isSaved={bookmarkedFormIds.has(form.id)}
                   onToggleBookmark={toggleBookmark}
                   onReport={(f) => {
@@ -1061,12 +789,11 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
               );
             })()}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {filteredAndSortedForms.map((form) => (
-                <LiveFormCard
+                <LiveFormListCard
                   key={form.id}
                   form={form}
-                  catTheme={getCategoryTheme(form.category)}
                   isSaved={bookmarkedFormIds.has(form.id)}
                   onToggleBookmark={toggleBookmark}
                   onReport={(f) => {
@@ -1102,12 +829,11 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                     {section.forms.map((form) => (
-                      <LiveFormCard
+                      <LiveFormListCard
                         key={form.id}
                         form={form}
-                        catTheme={catTheme}
                         isSaved={bookmarkedFormIds.has(form.id)}
                         onToggleBookmark={toggleBookmark}
                         onReport={(f) => {
