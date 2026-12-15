@@ -97,13 +97,13 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
         aria-hidden="true"
         className="absolute inset-0 bg-[linear-gradient(to_right,#eef2ff_1px,transparent_1px),linear-gradient(to_bottom,#eef2ff_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_60%,transparent_100%)]"
       />
-      <div aria-hidden="true" className="absolute -top-40 right-[-10%] h-[520px] w-[520px] rounded-full bg-brand-200/40 blur-3xl" />
-      <div aria-hidden="true" className="absolute top-40 left-[-12%] h-[360px] w-[360px] rounded-full bg-saffron-100/70 blur-3xl" />
+      <div aria-hidden="true" className="tb-drift absolute -top-40 right-[-10%] h-[520px] w-[520px] rounded-full bg-brand-200/40 blur-3xl" />
+      <div aria-hidden="true" className="tb-drift absolute top-40 left-[-12%] h-[360px] w-[360px] rounded-full bg-saffron-100/70 blur-3xl [animation-delay:-9s]" />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* LEFT: Value proposition + exam search */}
-          <div className="lg:col-span-7 space-y-6 sm:space-y-7">
+          <div data-reveal className="lg:col-span-7 space-y-6 sm:space-y-7">
             <Link
               href="/live-forms"
               className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 pl-1.5 pr-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors"
@@ -117,7 +117,7 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
             </Link>
 
             <h1 className="font-display text-[2.1rem] leading-[1.1] sm:text-5xl lg:text-[3.6rem] font-extrabold tracking-tight text-slate-900">
-              Your <span className="text-brand-600">sarkari exam</span> preparation,{' '}
+              Your <span className="tb-gradient-text bg-gradient-to-r from-brand-600 via-violet-500 to-brand-600 bg-clip-text text-transparent">sarkari exam</span> preparation,{' '}
               <span className="relative whitespace-nowrap">
                 <span className="relative z-10">all in one place</span>
                 <span aria-hidden="true" className="absolute inset-x-0 bottom-1 sm:bottom-2 h-3 sm:h-4 bg-saffron-300/70 -z-0 rounded-sm" />
@@ -221,8 +221,8 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
           </div>
 
           {/* RIGHT: Product preview (what a mock test looks like) */}
-          <div className="lg:col-span-5 relative hidden md:block" aria-hidden="true">
-            <div className="relative mx-auto max-w-md">
+          <div data-reveal style={{ '--d': '150ms' } as React.CSSProperties} className="lg:col-span-5 relative hidden md:block" aria-hidden="true">
+            <div className="tb-float relative mx-auto max-w-md">
               <div className="rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-brand-900/10 overflow-hidden">
                 {/* Test header */}
                 <div className="flex items-center justify-between bg-slate-900 px-5 py-3 text-white">
@@ -298,7 +298,7 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
               </div>
 
               {/* Floating: next deadline (real data when available) */}
-              <div className="absolute -left-10 -bottom-8 w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+              <div className="tb-float-delayed absolute -left-10 -bottom-8 w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-rose-600">
                   <BellRing className="h-3.5 w-3.5" /> Deadline alert
                 </div>
@@ -312,7 +312,7 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
               </div>
 
               {/* Floating: accuracy chip */}
-              <div className="absolute -right-6 -bottom-14 rounded-2xl border border-emerald-200 bg-white px-4 py-3 shadow-lg">
+              <div className="tb-float-delayed absolute -right-6 -bottom-14 rounded-2xl [animation-delay:-2.5s] border border-emerald-200 bg-white px-4 py-3 shadow-lg">
                 <p className="text-[11px] font-medium text-slate-500">Instant analysis</p>
                 <p className="font-display text-lg font-extrabold text-emerald-600">Rank, accuracy & time</p>
               </div>

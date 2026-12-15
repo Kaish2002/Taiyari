@@ -27,6 +27,7 @@ import { SarkariUpdates } from '@/components/home/guest/SarkariUpdates';
 import { SubjectPractice } from '@/components/home/guest/SubjectPractice';
 import { ExamCategoryExplorer } from '@/components/home/guest/ExamCategoryExplorer';
 import { useAuth } from '@/lib/context/AuthContext';
+import { useRevealOnScroll } from '@/components/home/guest/useRevealOnScroll';
 
 interface PublicMarketingHomepageProps {
   displayPYQs: Question[];
@@ -91,6 +92,8 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
     setModalIntent(intent);
     setIsExamModalOpen(true);
   };
+
+  useRevealOnScroll([exams.length, displayLiveForms.length, examSubjects.length, displayPYQs.length]);
 
   const hasPYQs = displayPYQs.length > 0;
   const hasMocks = displayMocks.length > 0;
@@ -264,7 +267,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
       {/* 7. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="how-heading">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div data-reveal className="text-center max-w-2xl mx-auto mb-10">
           <p className="text-sm font-semibold text-brand-600">How it works</p>
           <h2 id="how-heading" className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             From first PYQ to final selection
@@ -274,7 +277,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
           {steps.map((s, i) => {
             const Icon = s.icon;
             return (
-              <li key={s.title} className="relative rounded-2xl border border-slate-200 bg-white p-6">
+              <li key={s.title} data-reveal style={{ '--d': `${i * 100}ms` } as React.CSSProperties} className="relative rounded-2xl border border-slate-200 bg-white p-6 transition-shadow hover:shadow-lg">
                 <span className="absolute -top-3 left-6 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-bold text-white">
                   Step {i + 1}
                 </span>
@@ -289,8 +292,9 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
       {/* 8. WHY TAIYARIBOOK + COMMUNITY */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-10 sm:px-10 sm:py-14 text-white">
-          <div aria-hidden="true" className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-600/30 blur-3xl" />
+        <div data-reveal className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-10 sm:px-10 sm:py-14 text-white">
+          <div aria-hidden="true" className="tb-drift absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-600/30 blur-3xl" />
+          <div aria-hidden="true" className="tb-drift absolute -left-24 -bottom-32 h-72 w-72 rounded-full bg-saffron-500/15 blur-3xl [animation-delay:-6s]" />
           <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div>
               <p className="text-sm font-semibold text-saffron-300">Why aspirants choose TaiyariBook</p>
@@ -343,7 +347,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
       {/* 9. FAQ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="faq-heading">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div data-reveal className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div>
             <p className="text-sm font-semibold text-brand-600">FAQ</p>
             <h2 id="faq-heading" className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -381,7 +385,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
       {/* 10. FINAL CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-500 px-6 py-8 sm:px-10 sm:py-10 text-white">
+        <div data-reveal className="tb-gradient-text relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 rounded-3xl bg-gradient-to-r from-brand-600 via-violet-600 to-indigo-500 px-6 py-8 sm:px-10 sm:py-10 text-white">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">Your exam date won&apos;t wait. Start today.</h2>
             <p className="mt-1 text-brand-100">Free account. Pick your exam and get your first practice set in under a minute.</p>

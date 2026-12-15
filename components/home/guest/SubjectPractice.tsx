@@ -73,7 +73,7 @@ export function SubjectPractice({ subjects }: SubjectPracticeProps) {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="subjects-heading">
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div data-reveal className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 id="subjects-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
           Strengthen every section
         </h2>
@@ -83,14 +83,16 @@ export function SubjectPractice({ subjects }: SubjectPracticeProps) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {subjects.slice(0, 4).map((subject) => {
+        {subjects.slice(0, 4).map((subject, i) => {
           const t = themeFor(subject.name);
           const Icon = t.icon;
           const subjectKey = encodeURIComponent(subject.slug || subject.name);
           return (
             <div
               key={subject.slug || subject.name}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.06]"
+              data-reveal
+              style={{ '--d': `${i * 70}ms` } as React.CSSProperties}
+              className="tb-shine group flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.06]"
             >
               {/* Header band */}
               <div className={`relative bg-gradient-to-br ${t.band} px-5 pt-5 pb-6`}>

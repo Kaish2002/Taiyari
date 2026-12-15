@@ -157,7 +157,7 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="explore-exams-heading">
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div data-reveal className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 id="explore-exams-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
           What are you preparing for?
         </h2>
@@ -167,12 +167,14 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-        {cards.map((cat) => {
+        {cards.map((cat, i) => {
           const Icon = cat.icon;
           return (
             <div
               key={cat.id}
-              className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.06] hover:border-slate-300"
+              data-reveal
+              style={{ '--d': `${i * 70}ms` } as React.CSSProperties}
+              className="tb-shine group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.06] hover:border-slate-300"
             >
               <span aria-hidden="true" className={`absolute -right-10 -top-10 h-28 w-28 rounded-full ${cat.glow} opacity-60 transition-transform duration-500 group-hover:scale-150`} />
 
@@ -213,7 +215,9 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
         <button
           type="button"
           onClick={onBrowseAllExams}
-          className="group relative overflow-hidden rounded-3xl bg-slate-900 p-4 sm:p-6 text-left text-white transition-all hover:-translate-y-1 hover:shadow-xl"
+          data-reveal
+          style={{ '--d': `${cards.length * 70}ms` } as React.CSSProperties}
+          className="tb-shine group relative overflow-hidden rounded-3xl bg-slate-900 p-4 sm:p-6 text-left text-white transition-all hover:-translate-y-1 hover:shadow-xl"
         >
           <span aria-hidden="true" className="absolute -right-10 -bottom-10 h-36 w-36 rounded-full bg-brand-500/40 blur-2xl" />
           <span className="relative flex items-center gap-3 sm:block">

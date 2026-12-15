@@ -71,7 +71,7 @@ export function SarkariUpdates({ liveForms }: SarkariUpdatesProps) {
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="updates-heading">
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div data-reveal className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 id="updates-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
           Latest sarkari updates
         </h2>
@@ -80,7 +80,7 @@ export function SarkariUpdates({ liveForms }: SarkariUpdatesProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {/* Applications closing soon */}
-        <div className="rounded-3xl border border-slate-200 bg-white">
+        <div data-reveal className="rounded-3xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <h3 className="flex items-center gap-2.5 font-display text-lg font-bold text-slate-900">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
@@ -132,7 +132,7 @@ export function SarkariUpdates({ liveForms }: SarkariUpdatesProps) {
         </div>
 
         {/* Latest results */}
-        <div className="rounded-3xl border border-slate-200 bg-white">
+        <div data-reveal style={{ '--d': '120ms' } as React.CSSProperties} className="rounded-3xl border border-slate-200 bg-white">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <h3 className="flex items-center gap-2.5 font-display text-lg font-bold text-slate-900">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">

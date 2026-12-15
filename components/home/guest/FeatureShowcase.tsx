@@ -32,8 +32,9 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
   ];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="features-heading">
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+    <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="features-heading">
+      <div aria-hidden="true" className="tb-dots pointer-events-none absolute inset-x-0 -top-10 h-72 [mask-image:radial-gradient(ellipse_60%_70%_at_50%_30%,#000,transparent)]" />
+      <div data-reveal className="relative text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 id="features-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
           Practise the way the exam is set
         </h2>
@@ -45,7 +46,9 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
         <button
           type="button"
           onClick={() => onPractice('pyqs')}
-          className="group flex flex-col overflow-hidden rounded-3xl bg-indigo-50 text-left ring-1 ring-indigo-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/10"
+          data-reveal
+          style={{ '--d': '0ms' } as React.CSSProperties}
+          className="tb-shine group flex flex-col overflow-hidden rounded-3xl bg-indigo-50 text-left ring-1 ring-indigo-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-900/10"
         >
           <div className="p-6 pb-0">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
@@ -79,7 +82,9 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
         <button
           type="button"
           onClick={() => onPractice('mocks')}
-          className="group flex flex-col overflow-hidden rounded-3xl bg-amber-50 text-left ring-1 ring-amber-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-900/10"
+          data-reveal
+          style={{ '--d': '90ms' } as React.CSSProperties}
+          className="tb-shine group flex flex-col overflow-hidden rounded-3xl bg-amber-50 text-left ring-1 ring-amber-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-900/10"
         >
           <div className="p-6 pb-0">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/30">
@@ -131,7 +136,9 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
         {/* Live forms */}
         <Link
           href="/live-forms"
-          className="group flex flex-col overflow-hidden rounded-3xl bg-rose-50 ring-1 ring-rose-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-900/10"
+          data-reveal
+          style={{ '--d': '180ms' } as React.CSSProperties}
+          className="tb-shine group flex flex-col overflow-hidden rounded-3xl bg-rose-50 ring-1 ring-rose-100 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-900/10"
         >
           <div className="p-6 pb-0">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-lg shadow-rose-500/30">
@@ -164,7 +171,7 @@ export function FeatureShowcase({ onPractice }: FeatureShowcaseProps) {
       </div>
 
       {/* More ways to prepare: one strip, four columns */}
-      <div className="mt-4 sm:mt-5 rounded-3xl border border-slate-200/80 bg-white p-2">
+      <div data-reveal className="mt-4 sm:mt-5 rounded-3xl border border-slate-200/80 bg-white p-2">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-1 lg:gap-0 lg:divide-x lg:divide-slate-100">
           {shortcuts.map((s) => {
             const Icon = s.icon;
