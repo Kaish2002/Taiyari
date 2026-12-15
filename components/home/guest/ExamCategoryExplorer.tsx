@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -11,7 +11,7 @@ import {
   ShieldHalf,
   GraduationCap,
   Stethoscope,
-  ChevronRight,
+  LayoutGrid,
 } from 'lucide-react';
 import { Exam } from '@/lib/types';
 
@@ -23,204 +23,212 @@ interface ExamCategoryExplorerProps {
 type CategoryDef = {
   id: string;
   label: string;
+  hubHref: string;
   icon: React.ElementType;
-  accent: string; // tailwind classes for icon tile
-  match: RegExp; // matches exam category name / slug / exam name
-  fallback: { name: string; slug: string; note: string }[];
+  tile: string; // gradient icon tile
+  glow: string; // soft card corner wash
+  match: RegExp;
+  fallback: { name: string; slug: string }[];
 };
 
 const CATEGORIES: CategoryDef[] = [
   {
     id: 'ssc',
     label: 'SSC',
+    hubHref: '/exams/ssc',
     icon: Landmark,
-    accent: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
+    tile: 'from-indigo-500 to-violet-600 shadow-indigo-500/30',
+    glow: 'bg-indigo-100',
     match: /\bssc\b|staff selection/i,
     fallback: [
-      { name: 'SSC CGL', slug: 'ssc-cgl', note: 'Graduate level' },
-      { name: 'SSC CHSL', slug: 'ssc-chsl', note: '10+2 level' },
-      { name: 'SSC MTS', slug: 'ssc-mts', note: '10th level' },
-      { name: 'SSC GD Constable', slug: 'ssc-gd', note: 'CAPF & Rifleman' },
-      { name: 'SSC CPO', slug: 'ssc-cpo', note: 'Sub-Inspector' },
-      { name: 'SSC JE', slug: 'ssc-je', note: 'Junior Engineer' },
+      { name: 'CGL', slug: 'ssc-cgl' },
+      { name: 'CHSL', slug: 'ssc-chsl' },
+      { name: 'MTS', slug: 'ssc-mts' },
+      { name: 'GD Constable', slug: 'ssc-gd' },
+      { name: 'CPO', slug: 'ssc-cpo' },
     ],
   },
   {
     id: 'banking',
-    label: 'Banking',
+    label: 'Banking & Insurance',
+    hubHref: '/exams?category=banking',
     icon: Building2,
-    accent: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+    tile: 'from-emerald-500 to-teal-600 shadow-emerald-500/30',
+    glow: 'bg-emerald-100',
     match: /bank|ibps|sbi|rbi|nabard|insurance/i,
     fallback: [
-      { name: 'IBPS PO', slug: 'ibps-po', note: 'Probationary Officer' },
-      { name: 'IBPS Clerk', slug: 'ibps-clerk', note: 'Clerical cadre' },
-      { name: 'SBI PO', slug: 'sbi-po', note: 'Probationary Officer' },
-      { name: 'SBI Clerk', slug: 'sbi-clerk', note: 'Junior Associate' },
-      { name: 'RBI Grade B', slug: 'rbi-grade-b', note: 'Officer cadre' },
-      { name: 'IBPS RRB', slug: 'ibps-rrb', note: 'Regional rural banks' },
+      { name: 'IBPS PO', slug: 'ibps-po' },
+      { name: 'SBI PO', slug: 'sbi-po' },
+      { name: 'IBPS Clerk', slug: 'ibps-clerk' },
+      { name: 'RBI Grade B', slug: 'rbi-grade-b' },
     ],
   },
   {
     id: 'railways',
     label: 'Railways',
+    hubHref: '/exams?category=railways',
     icon: TrainFront,
-    accent: 'bg-sky-50 text-sky-600 ring-sky-100',
+    tile: 'from-sky-500 to-blue-600 shadow-sky-500/30',
+    glow: 'bg-sky-100',
     match: /rail|rrb|rpf/i,
     fallback: [
-      { name: 'RRB NTPC', slug: 'rrb-ntpc', note: 'CBT 1 & CBT 2' },
-      { name: 'RRB Group D', slug: 'rrb-group-d', note: 'Level 1 posts' },
-      { name: 'RRB ALP', slug: 'rrb-alp', note: 'Assistant Loco Pilot' },
-      { name: 'RRB JE', slug: 'rrb-je', note: 'Junior Engineer' },
-      { name: 'RPF Constable', slug: 'rpf-constable', note: 'Railway Protection Force' },
+      { name: 'RRB NTPC', slug: 'rrb-ntpc' },
+      { name: 'Group D', slug: 'rrb-group-d' },
+      { name: 'ALP', slug: 'rrb-alp' },
+      { name: 'RRB JE', slug: 'rrb-je' },
     ],
   },
   {
     id: 'civil',
     label: 'UPSC & State PSC',
+    hubHref: '/exams/upsc',
     icon: Scale,
-    accent: 'bg-amber-50 text-amber-600 ring-amber-100',
-    match: /upsc|psc|civil service|bpsc|uppsc|mppsc|rpsc|state/i,
+    tile: 'from-amber-400 to-orange-500 shadow-amber-500/30',
+    glow: 'bg-amber-100',
+    match: /upsc|psc|civil service|bpsc|uppsc|mppsc|rpsc/i,
     fallback: [
-      { name: 'UPSC CSE', slug: 'upsc', note: 'Prelims GS & CSAT' },
-      { name: 'BPSC', slug: 'bpsc', note: 'Bihar PSC' },
-      { name: 'UPPSC', slug: 'uppsc', note: 'Uttar Pradesh PSC' },
-      { name: 'UPSC CDS', slug: 'upsc-cds', note: 'Combined Defence' },
+      { name: 'UPSC CSE', slug: 'upsc' },
+      { name: 'BPSC', slug: 'bpsc' },
+      { name: 'UPPSC', slug: 'uppsc' },
+      { name: 'CDS', slug: 'upsc-cds' },
     ],
   },
   {
     id: 'defence',
     label: 'Defence & Police',
+    hubHref: '/exams?category=defence',
     icon: ShieldHalf,
-    accent: 'bg-rose-50 text-rose-600 ring-rose-100',
-    match: /defen|nda|cds|afcat|agniveer|police|constable/i,
+    tile: 'from-rose-500 to-red-600 shadow-rose-500/30',
+    glow: 'bg-rose-100',
+    match: /defen|nda|afcat|agniveer|police/i,
     fallback: [
-      { name: 'NDA', slug: 'nda', note: 'Army, Navy & Air Force' },
-      { name: 'AFCAT', slug: 'afcat', note: 'Air Force officer' },
-      { name: 'Agniveer', slug: 'agniveer', note: 'Agnipath scheme' },
-      { name: 'Delhi Police', slug: 'delhi-police', note: 'Constable' },
+      { name: 'NDA', slug: 'nda' },
+      { name: 'AFCAT', slug: 'afcat' },
+      { name: 'Agniveer', slug: 'agniveer' },
+      { name: 'Delhi Police', slug: 'delhi-police' },
     ],
   },
   {
     id: 'teaching',
     label: 'Teaching',
+    hubHref: '/exams?category=teaching',
     icon: GraduationCap,
-    accent: 'bg-violet-50 text-violet-600 ring-violet-100',
-    match: /teach|ctet|tet|kvs|nvs|ugc|net/i,
+    tile: 'from-violet-500 to-fuchsia-600 shadow-violet-500/30',
+    glow: 'bg-violet-100',
+    match: /teach|ctet|\btet\b|kvs|nvs|ugc/i,
     fallback: [
-      { name: 'CTET', slug: 'ctet', note: 'Paper 1 & Paper 2' },
-      { name: 'UGC NET', slug: 'ugc-net', note: 'Paper 1 + subject' },
-      { name: 'KVS', slug: 'kvs', note: 'PRT, TGT & PGT' },
-      { name: 'Super TET', slug: 'super-tet', note: 'UP primary teachers' },
+      { name: 'CTET', slug: 'ctet' },
+      { name: 'UGC NET', slug: 'ugc-net' },
+      { name: 'KVS', slug: 'kvs' },
+      { name: 'Super TET', slug: 'super-tet' },
     ],
   },
   {
     id: 'entrance',
     label: 'NEET, JEE & CUET',
+    hubHref: '/exams/neet',
     icon: Stethoscope,
-    accent: 'bg-teal-50 text-teal-600 ring-teal-100',
-    match: /neet|jee|cuet|medical|engineering|entrance|university|nta/i,
+    tile: 'from-teal-400 to-cyan-600 shadow-teal-500/30',
+    glow: 'bg-teal-100',
+    match: /neet|jee|cuet|medical|entrance|university/i,
     fallback: [
-      { name: 'NEET UG', slug: 'neet', note: 'Physics, Chemistry, Biology' },
-      { name: 'CUET UG', slug: 'cuet', note: 'Domain & general test' },
-      { name: 'JEE Main', slug: 'jee-main', note: 'B.E. / B.Tech' },
+      { name: 'NEET UG', slug: 'neet' },
+      { name: 'CUET UG', slug: 'cuet' },
+      { name: 'JEE Main', slug: 'jee-main' },
     ],
   },
 ];
 
 export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryExplorerProps) {
-  const [activeId, setActiveId] = useState<string>(CATEGORIES[0].id);
-  const active = CATEGORIES.find((c) => c.id === activeId) || CATEGORIES[0];
-
-  // Use live catalog exams when available, fall back to a curated list.
-  const examsForActive = useMemo(() => {
-    const live = exams.filter((e) =>
-      active.match.test([e.category?.name, e.category?.slug, e.name, e.slug].filter(Boolean).join(' '))
-    );
-    if (live.length > 0) {
-      return live.slice(0, 8).map((e) => ({
-        name: e.short_name || e.name,
-        slug: e.slug,
-        note: e.conducting_body || e.exam_level || e.category?.name || 'Exam hub',
-      }));
-    }
-    return active.fallback;
-  }, [active, exams]);
+  // Each category shows its real catalog exams when available, else a curated list.
+  const cards = useMemo(
+    () =>
+      CATEGORIES.map((cat) => {
+        const live = exams.filter((e) =>
+          cat.match.test([e.category?.name, e.category?.slug, e.name, e.slug].filter(Boolean).join(' '))
+        );
+        const list = live.length
+          ? live.map((e) => ({ name: (e.short_name || e.name).replace(/^SSC\s+/i, cat.id === 'ssc' ? '' : 'SSC '), slug: e.slug }))
+          : cat.fallback;
+        return { ...cat, list, total: live.length || cat.fallback.length };
+      }),
+    [exams]
+  );
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="explore-exams-heading">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
-        <div>
-          <p className="text-sm font-semibold text-brand-600">Pick your goal</p>
-          <h2 id="explore-exams-heading" className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-            What are you preparing for?
-          </h2>
-          <p className="mt-1 text-sm sm:text-base text-slate-500">
-            Every exam hub has its syllabus, pattern, PYQs, mocks and cut-offs together.
-          </p>
-        </div>
+      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+        <h2 id="explore-exams-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
+          What are you preparing for?
+        </h2>
+        <p className="mt-2 text-sm sm:text-base text-slate-500">
+          Pick your exam to get its syllabus, pattern, PYQs, mocks and cut-offs in one place.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        {cards.map((cat) => {
+          const Icon = cat.icon;
+          return (
+            <div
+              key={cat.id}
+              className="group relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/[0.06] hover:border-slate-300"
+            >
+              <span aria-hidden="true" className={`absolute -right-10 -top-10 h-28 w-28 rounded-full ${cat.glow} opacity-60 transition-transform duration-500 group-hover:scale-150`} />
+
+              <Link href={cat.hubHref} className="relative flex items-center gap-3 sm:block">
+                <span className={`flex h-11 w-11 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${cat.tile} text-white shadow-lg`}>
+                  <Icon className="h-5 w-5 sm:h-7 sm:w-7" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <span className="block sm:mt-5">
+                  <span className="block font-display text-[15px] sm:text-lg font-bold leading-tight text-slate-900">{cat.label}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{cat.total} {cat.total === 1 ? 'exam' : 'exams'}</span>
+                </span>
+              </Link>
+
+              <ul className="relative mt-4 hidden sm:flex flex-wrap gap-1.5">
+                {cat.list.slice(0, 4).map((exam) => (
+                  <li key={exam.slug}>
+                    <Link
+                      href={`/exams/${exam.slug}`}
+                      className="block rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70 hover:bg-white hover:text-brand-700 hover:ring-brand-200 transition-colors"
+                    >
+                      {exam.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={cat.hubHref}
+                className="relative mt-5 hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-slate-900 group-hover:text-brand-700"
+              >
+                Explore <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </div>
+          );
+        })}
+
+        {/* All exams */}
         <button
           type="button"
           onClick={onBrowseAllExams}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800"
+          className="group relative overflow-hidden rounded-3xl bg-slate-900 p-4 sm:p-6 text-left text-white transition-all hover:-translate-y-1 hover:shadow-xl"
         >
-          See all exams <ChevronRight className="h-4 w-4" />
+          <span aria-hidden="true" className="absolute -right-10 -bottom-10 h-36 w-36 rounded-full bg-brand-500/40 blur-2xl" />
+          <span className="relative flex items-center gap-3 sm:block">
+            <span className="flex h-11 w-11 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
+              <LayoutGrid className="h-5 w-5 sm:h-7 sm:w-7" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span className="block sm:mt-5">
+              <span className="block font-display text-[15px] sm:text-lg font-bold leading-tight">All exams</span>
+              <span className="mt-0.5 block text-xs text-slate-400">Search the full list</span>
+            </span>
+          </span>
+          <span className="relative mt-5 hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-saffron-300">
+            Browse all <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </span>
         </button>
-      </div>
-
-      <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-        {/* Category tabs */}
-        <div
-          role="tablist"
-          aria-label="Exam categories"
-          className="flex gap-2 overflow-x-auto scrollbar-none border-b border-slate-100 p-3 sm:p-4"
-        >
-          {CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
-            const isActive = cat.id === activeId;
-            return (
-              <button
-                key={cat.id}
-                role="tab"
-                type="button"
-                aria-selected={isActive}
-                onClick={() => setActiveId(cat.id)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Exams in category */}
-        <div role="tabpanel" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 p-3 sm:p-5">
-          {examsForActive.map((exam) => {
-            const Icon = active.icon;
-            return (
-              <Link
-                key={exam.slug}
-                href={`/exams/${exam.slug}`}
-                className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 hover:border-brand-300 hover:shadow-md hover:shadow-brand-900/5 transition-all"
-              >
-                <span className={`hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${active.accent}`}>
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm sm:text-[15px] font-bold text-slate-900 group-hover:text-brand-700">
-                    {exam.name}
-                  </span>
-                  <span className="block truncate text-xs text-slate-500">{exam.note}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all" />
-              </Link>
-            );
-          })}
-        </div>
       </div>
     </section>
   );

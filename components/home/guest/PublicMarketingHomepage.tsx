@@ -6,30 +6,24 @@ import {
   FileText,
   Clock,
   Sparkles,
-  BookOpen,
   ArrowRight,
   ChevronRight,
   ChevronDown,
   FileCheck,
   Newspaper,
-  Calculator,
   Target,
   LineChart,
-  CalendarClock,
-  Building2,
-  Users,
   ShieldCheck,
   MonitorCheck,
-  BadgeCheck,
   Youtube,
   Instagram,
-  Layers,
 } from 'lucide-react';
 import { Exam, MockTest, Question, CurrentAffairsItem, LiveForm } from '@/lib/types';
 import { calculateFormDeadline, formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { ExamSelectionModal, ExamActionIntent } from '@/components/exam/ExamSelectionModal';
-import { LiveResultUpdate } from '@/components/home/LiveResultUpdate';
+import { FeatureShowcase } from '@/components/home/guest/FeatureShowcase';
+import { SarkariUpdates } from '@/components/home/guest/SarkariUpdates';
 import { getSubjectDrillTheme } from '@/components/home/subjectDrillTheme';
 import { ExamCategoryExplorer } from '@/components/home/guest/ExamCategoryExplorer';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -77,19 +71,6 @@ function SectionHeading({
   );
 }
 
-function StatusChip({ live, label }: { live: boolean; label?: string }) {
-  return live ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      {label || 'Available'}
-    </span>
-  ) : (
-    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200">
-      {label || 'Adding soon'}
-    </span>
-  );
-}
-
 /* ---------- Main component ---------- */
 
 export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = ({
@@ -127,89 +108,6 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
   );
   const [practiceTab, setPracticeTab] = useState<string | null>(null);
   const activePracticeTab = practiceTab && practiceTabs.some((t) => t.id === practiceTab) ? practiceTab : practiceTabs[0]?.id;
-
-  // Open application windows, soonest deadline first
-  const closingSoon = useMemo(() => {
-    return displayLiveForms
-      .map((form) => ({ form, info: calculateFormDeadline(form.application_start_date, form.application_last_date) }))
-      .filter(({ info }) => info.isOpen || info.isUpcoming)
-      .sort((a, b) => {
-        if (a.info.isOpen !== b.info.isOpen) return a.info.isOpen ? -1 : 1;
-        return a.info.daysRemaining - b.info.daysRemaining;
-      })
-      .slice(0, 4);
-  }, [displayLiveForms]);
-
-  const features = [
-    {
-      title: 'Shift-wise PYQs',
-      description: 'Real questions from every shift, checked against the final official answer key, with step-by-step solutions.',
-      icon: FileText,
-      tint: 'bg-indigo-50 text-indigo-600',
-      live: hasPYQs,
-      onClick: () => openExamSelector('pyqs'),
-      cta: 'Solve PYQs',
-      span: 'lg:col-span-2',
-    },
-    {
-      title: 'Live forms tracker',
-      description: 'Every open central and state recruitment with eligibility, fees, vacancies and the official apply link.',
-      icon: FileCheck,
-      tint: 'bg-rose-50 text-rose-600',
-      live: true,
-      liveLabel: 'Live now',
-      href: '/live-forms',
-      cta: 'See open forms',
-      span: '',
-    },
-    {
-      title: 'CBT mock tests',
-      description: 'Section timers, question palette and negative marking exactly like the real exam. Get rank and accuracy after.',
-      icon: MonitorCheck,
-      tint: 'bg-amber-50 text-amber-600',
-      live: hasMocks,
-      onClick: () => openExamSelector('mocks'),
-      cta: 'Take a mock',
-      span: '',
-    },
-    {
-      title: 'Topic-wise practice',
-      description: 'Drill weak topics with focused question sets, from Percentage to Polity.',
-      icon: Target,
-      tint: 'bg-teal-50 text-teal-600',
-      live: true,
-      onClick: () => openExamSelector('practice'),
-      cta: 'Start a drill',
-      span: '',
-    },
-    {
-      title: 'Daily current affairs',
-      description: 'Short, exam-focused news with key facts and a daily quiz.',
-      icon: Newspaper,
-      tint: 'bg-sky-50 text-sky-600',
-      live: hasCA,
-      href: '/current-affairs',
-      cta: 'Read today',
-      span: '',
-    },
-    {
-      title: 'Notes & study material',
-      description: 'Syllabus-mapped notes, formula sheets and free PYQ PDFs.',
-      icon: BookOpen,
-      tint: 'bg-violet-50 text-violet-600',
-      live: true,
-      href: '/study-material',
-      cta: 'Browse notes',
-      span: '',
-    },
-  ];
-
-  const tools = [
-    { title: 'Age eligibility calculator', href: '/age-calculator', icon: Calculator },
-    { title: 'CGPA to percentage', href: '/cgpa-calculator', icon: LineChart },
-    { title: 'Exam results & cut-offs', href: '/results', icon: BadgeCheck },
-    { title: 'Revision centre', href: '/revision', icon: Layers },
-  ];
 
   const steps = [
     {
@@ -259,148 +157,11 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
 
       {featuredSlot}
 
-      {/* 2. FEATURE GRID */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="features-heading">
-        <SectionHeading
-          id="features-heading"
-          eyebrow="One platform, every step"
-          title="Everything you need to clear your exam"
-          description="No scattered PDFs and Telegram groups. Practice, updates and notes sit together."
-        />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {features.map((f) => {
-            const Icon = f.icon;
-            const inner = (
-              <>
-                <div className="flex items-start justify-between gap-2">
-                  <span className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl ${f.tint}`}>
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <StatusChip live={f.live} label={f.live ? f.liveLabel : undefined} />
-                </div>
-                <div className="mt-3 sm:mt-4 flex-1">
-                  <h3 className="font-display text-[15px] sm:text-lg font-bold leading-snug text-slate-900">{f.title}</h3>
-                  <p className="mt-1 hidden sm:block text-sm leading-relaxed text-slate-500">{f.description}</p>
-                </div>
-                <span className="mt-3 sm:mt-4 inline-flex items-center gap-1 text-[13px] sm:text-sm font-semibold text-brand-700 group-hover:gap-2 transition-all">
-                  {f.cta} <ArrowRight className="h-4 w-4" />
-                </span>
-              </>
-            );
-            const cls = `group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 text-left hover:border-brand-300 hover:shadow-lg hover:shadow-brand-900/5 transition-all ${f.span}`;
-            return f.href ? (
-              <Link key={f.title} href={f.href} className={cls}>
-                {inner}
-              </Link>
-            ) : (
-              <button key={f.title} type="button" onClick={f.onClick} className={cls}>
-                {inner}
-              </button>
-            );
-          })}
+      {/* 2. PILLAR FEATURES */}
+      <FeatureShowcase onPractice={openExamSelector} />
 
-          {/* Free tools tile */}
-          <div className="col-span-2 lg:col-span-1 flex flex-col rounded-2xl bg-slate-900 p-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wide text-saffron-300">Free tools</p>
-            <h3 className="mt-1 font-display text-lg font-bold">Quick checks before you apply</h3>
-            <ul className="mt-3 space-y-1.5">
-              {tools.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <li key={t.title}>
-                    <Link
-                      href={t.href}
-                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 text-sm text-slate-200 hover:bg-white/10 hover:text-white transition-colors"
-                    >
-                      <Icon className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                      <span className="flex-1">{t.title}</span>
-                      <ChevronRight className="h-4 w-4 text-slate-500" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. CLOSING SOON: LIVE FORMS */}
-      <section className="bg-gradient-to-b from-rose-50/70 to-transparent border-y border-rose-100/80 py-12 sm:py-16" aria-labelledby="forms-heading">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            id="forms-heading"
-            eyebrow="Live recruitment updates"
-            title="Applications closing soon"
-            description="Verified details and official links for open government forms. Never miss a last date again."
-            action={
-              <Link
-                href="/live-forms"
-                className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 transition-colors"
-              >
-                All live forms <ArrowRight className="h-4 w-4" />
-              </Link>
-            }
-          />
-
-          {closingSoon.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {closingSoon.map(({ form, info }) => {
-                const vacancies = form.vacancies_count || form.vacancies;
-                return (
-                  <Link
-                    key={form.id}
-                    href={`/live-forms/${form.slug}`}
-                    className="group flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 hover:border-rose-300 hover:shadow-lg hover:shadow-rose-900/5 transition-all"
-                  >
-                    <div
-                      className={`flex w-16 shrink-0 flex-col items-center justify-center rounded-xl text-center ${
-                        info.isUrgent ? 'bg-rose-600 text-white' : info.isOpen ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      <span className="font-display text-2xl font-extrabold leading-none">
-                        {Math.max(info.daysRemaining, 0)}
-                      </span>
-                      <span className="mt-1 text-[10px] font-semibold uppercase tracking-wide">
-                        {info.isUpcoming ? 'to open' : 'days left'}
-                      </span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-xs text-slate-500">
-                        <Building2 className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{form.organization}</span>
-                      </div>
-                      <h3 className="mt-1 font-semibold text-slate-900 line-clamp-2 group-hover:text-rose-700">{form.title}</h3>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1">
-                          <CalendarClock className="h-3.5 w-3.5" />
-                          Last date {formatIndianDate(form.application_last_date)}
-                        </span>
-                        {vacancies ? (
-                          <span className="inline-flex items-center gap-1">
-                            <Users className="h-3.5 w-3.5" />
-                            {vacancies} posts
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                    <ChevronRight className="h-5 w-5 shrink-0 self-center text-slate-300 group-hover:text-rose-600" />
-                  </Link>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-dashed border-rose-200 bg-white p-6">
-              <div>
-                <h3 className="font-semibold text-slate-900">Track all central and state recruitments</h3>
-                <p className="mt-1 text-sm text-slate-500">Eligibility, fees, vacancies and deadlines for every live notification.</p>
-              </div>
-              <Link href="/live-forms" className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-700">
-                Open live forms <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
+      {/* 3. SARKARI UPDATES: forms closing soon + results */}
+      <SarkariUpdates liveForms={displayLiveForms} />
 
       {/* 4. PRACTICE PREVIEW (only real content; hidden when catalog is empty) */}
       {practiceTabs.length > 0 && (
@@ -539,9 +300,6 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
           </div>
         </section>
       )}
-
-      {/* 6. RESULTS */}
-      <LiveResultUpdate />
 
       {/* 7. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="how-heading">
