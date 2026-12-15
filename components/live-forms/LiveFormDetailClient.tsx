@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
   Bookmark,
   Building2,
   CalendarCheck2,
@@ -366,6 +367,51 @@ export function LiveFormDetailClient({
     </span>
   );
 
+  const closesText = status.isClosed
+    ? 'Applications closed'
+    : status.isUpcoming
+      ? `Opens ${displayDate(form.application_start_date)}`
+      : `Closes ${displayDate(form.application_last_date)}${daysLeft <= 3 ? ` · ${daysLeft === 0 ? 'last day' : `${daysLeft}d left`}` : ''}`;
+
+  const iconBtn = 'shrink-0 w-12 h-12 rounded-xl bg-white ring-1 ring-slate-200 text-slate-600 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-transform';
+
+  const mobileActions = (floating: boolean) => (
+    <div className={`flex items-stretch gap-2 ${floating ? 'p-1.5 rounded-2xl bg-white/95 backdrop-blur ring-1 ring-slate-200 shadow-[0_12px_32px_-8px_rgba(15,23,42,0.35)]' : ''}`}>
+      <button type="button" onClick={toggleBookmark} className={`${iconBtn} ${isBookmarked ? 'text-rose-600 ring-rose-200 bg-rose-50' : ''}`} aria-label={isBookmarked ? 'Saved' : 'Save form'} tabIndex={floating && !showMobileBar ? -1 : 0}>
+        <Bookmark className={`w-[18px] h-[18px] ${isBookmarked ? 'fill-rose-500' : ''}`} />
+        <span className="text-[9px] font-bold uppercase tracking-wide">{isBookmarked ? 'Saved' : 'Save'}</span>
+      </button>
+      {safeNotificationUrl && (
+        <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className={iconBtn} aria-label="Official notification PDF" tabIndex={floating && !showMobileBar ? -1 : 0}>
+          <FileText className="w-[18px] h-[18px]" />
+          <span className="text-[9px] font-bold uppercase tracking-wide">PDF</span>
+        </a>
+      )}
+      {!status.isClosed && safeApplyUrl ? (
+        <a
+          href={safeApplyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          tabIndex={floating && !showMobileBar ? -1 : 0}
+          className="flex-1 min-w-0 h-12 pl-4 pr-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex items-center justify-between gap-2 shadow-lg shadow-brand-600/30 active:scale-[0.98] transition-transform"
+        >
+          <span className="min-w-0 text-left leading-tight">
+            <span className="block text-[15px] font-bold">Apply online</span>
+            <span className={`block text-[11px] truncate ${status.isUrgent ? 'text-rose-200 font-semibold' : 'text-white/75'}`}>{closesText}</span>
+          </span>
+          <span className="shrink-0 w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
+            <ArrowUpRight className="w-5 h-5" />
+          </span>
+        </a>
+      ) : (
+        <span className="flex-1 min-w-0 h-12 px-4 rounded-xl bg-slate-100 text-slate-500 flex flex-col justify-center leading-tight">
+          <span className="text-sm font-bold">{status.isClosed ? 'Closed' : status.isUpcoming ? 'Not open yet' : 'Apply link soon'}</span>
+          <span className="text-[11px] truncate">{closesText}</span>
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-40 lg:pb-20">
 
@@ -385,7 +431,7 @@ export function LiveFormDetailClient({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={toggleBookmark}
-                className={`p-2 rounded-xl ring-1 transition-colors ${isBookmarked ? 'bg-rose-500/20 ring-rose-300/40 text-rose-100' : 'bg-white/10 ring-white/15 hover:bg-white/20'}`}
+                className={`hidden lg:inline-flex p-2 rounded-xl ring-1 transition-colors ${isBookmarked ? 'bg-rose-500/20 ring-rose-300/40 text-rose-100' : 'bg-white/10 ring-white/15 hover:bg-white/20'}`}
                 title={isBookmarked ? 'Saved' : 'Save form'}
               >
                 <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-rose-300' : ''}`} />
@@ -448,14 +494,7 @@ export function LiveFormDetailClient({
             );
           })}
         </dl>
-        <div className="lg:hidden mt-3 grid grid-cols-[1fr_auto] gap-2">
-          {applyButton}
-          {safeNotificationUrl && (
-            <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" aria-label="Official notification" className="min-h-[46px] w-[46px] rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center shadow-sm">
-              <FileText className="w-4 h-4" />
-            </a>
-          )}
-        </div>
+        <div className="lg:hidden mt-3">{mobileActions(false)}</div>
       </div>
 
       {/* JUMP NAV */}
@@ -773,33 +812,7 @@ export function LiveFormDetailClient({
           showMobileBar ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
         }`}
       >
-        <div className="flex items-center gap-3 rounded-2xl bg-slate-900/95 backdrop-blur text-white pl-4 pr-1.5 py-1.5 shadow-2xl shadow-slate-900/40 ring-1 ring-white/10">
-          <div className="min-w-0 flex-1">
-            <div className={`text-[13px] font-bold truncate ${status.isUrgent ? 'text-rose-300' : 'text-white'}`}>
-              {status.isClosed ? 'Applications closed' : `Closes ${displayDate(form.application_last_date)}`}
-            </div>
-            <div className="text-[11px] text-white/60 truncate">
-              {!status.isClosed && !status.isUpcoming && <>{daysLeft === 0 ? 'Last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`} · </>}
-              Fee <span className="text-emerald-300 font-semibold">{fee.label}</span>
-            </div>
-          </div>
-          {!status.isClosed && safeApplyUrl ? (
-            <a
-              href={safeApplyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              tabIndex={showMobileBar ? 0 : -1}
-              className="shrink-0 inline-flex items-center gap-1.5 h-11 px-5 rounded-xl bg-gradient-to-r from-brand-500 to-indigo-500 text-sm font-bold shadow-lg shadow-brand-600/40 active:scale-[0.98] transition-transform"
-            >
-              Apply now
-              <ExternalLink className="w-4 h-4" />
-            </a>
-          ) : (
-            <span className="shrink-0 h-11 px-4 rounded-xl bg-white/10 text-xs font-bold flex items-center">
-              {status.isUpcoming ? `Opens ${displayDate(form.application_start_date)}` : status.isClosed ? 'Closed' : 'Link soon'}
-            </span>
-          )}
-        </div>
+        {mobileActions(true)}
       </div>
     </div>
   );
