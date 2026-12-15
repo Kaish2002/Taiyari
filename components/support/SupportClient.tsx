@@ -137,87 +137,67 @@ export function SupportClient() {
     setErrorMessage(null);
   };
 
+  const TOPICS = [
+    { type: 'question_report', title: 'Report an error', note: 'Wrong answer, date or fee', icon: Flag, tile: 'from-rose-500 to-red-600' },
+    { type: 'technical_issue', title: 'Website problem', note: 'Page not loading or a bug', icon: AlertCircle, tile: 'from-amber-500 to-orange-600' },
+    { type: 'account_issue', title: 'Account & login', note: 'Sign-in, profile, saved items', icon: Shield, tile: 'from-indigo-500 to-blue-600' },
+    { type: 'content_request', title: 'Suggest an exam', note: 'Ask us to add an exam or topic', icon: Sparkles, tile: 'from-emerald-500 to-teal-600' },
+  ];
+
+  const pickTopic = (type: string) => {
+    setQueryType(type);
+    if (typeof document !== 'undefined') {
+      document.getElementById('support-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="relative min-h-screen bg-slate-50 text-slate-900">
-      {/* Decorative ambient background accents */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[360px] bg-gradient-to-tr from-brand-200/40 via-indigo-100/30 to-purple-100/30 blur-3xl opacity-70" />
-        <div className="absolute top-80 right-[-10%] w-[400px] h-[400px] bg-brand-100/30 blur-3xl rounded-full opacity-50" />
-      </div>
-
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 space-y-12 sm:space-y-16">
-        
-        {/* ============================================================ */}
-        {/* 1. PREMIUM SUPPORT HERO                                      */}
-        {/* ============================================================ */}
-        <header className="text-center max-w-3xl mx-auto space-y-4 pt-2 sm:pt-4">
-          {/* Small Badge */}
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200/80 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" />
-            <span className="text-[11px] sm:text-xs font-black tracking-wider text-brand-700 uppercase">
-              SUPPORT CENTER
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 sm:pt-12 sm:pb-28">
+          <div className="max-w-2xl space-y-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Support desk · replies within 24 working hours
             </span>
+            <h1 className="font-display text-[28px] sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.1]">
+              How can we <span className="text-saffron-300">help you?</span>
+            </h1>
+            <p className="text-sm sm:text-base text-white/70">
+              Pick a topic or send us a message. A real person on our team reads every request.
+            </p>
           </div>
+        </div>
+      </section>
 
-          {/* Main Heading with refined gradient */}
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-            How Can We{' '}
-            <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
-              Help You?
-            </span>
-          </h1>
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20 pb-12 sm:pb-16 space-y-10 sm:space-y-12">
+        {/* QUICK TOPICS */}
+        <section aria-label="Common topics" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {TOPICS.map((t) => {
+            const Icon = t.icon;
+            const active = queryType === t.type;
+            return (
+              <button
+                key={t.type}
+                type="button"
+                onClick={() => pickTopic(t.type)}
+                className={`text-left p-4 rounded-2xl bg-white ring-1 shadow-lg shadow-slate-900/5 hover:-translate-y-0.5 transition-all ${active ? 'ring-brand-300' : 'ring-slate-200/80 hover:ring-brand-200'}`}
+              >
+                <span className={`w-10 h-10 rounded-xl bg-gradient-to-br ${t.tile} text-white flex items-center justify-center shadow-sm`}>
+                  <Icon className="w-5 h-5" />
+                </span>
+                <div className="mt-3 text-sm font-bold text-slate-900">{t.title}</div>
+                <div className="text-xs text-slate-500">{t.note}</div>
+              </button>
+            );
+          })}
+        </section>
 
-          {/* Supporting Subtitle */}
-          <p className="text-base sm:text-lg font-semibold text-slate-700">
-            Need help? We&apos;re here for you.
-          </p>
-
-          {/* Description */}
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-2xl mx-auto">
-            Report an issue, ask a question, suggest a new exam, or share feedback and our team will get back to you as soon as possible.
-          </p>
-        </header>
-
-        {/* ============================================================ */}
-        {/* 2. SUPPORT BENEFITS                                          */}
-        {/* ============================================================ */}
-        <section aria-label="Support Benefits" className="max-w-5xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-            
-            {/* Benefit 1 */}
-            <div className="flex items-center space-x-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-brand-200 hover:shadow-sm transition-all duration-200 group">
-              <div className="w-12 h-12 rounded-2xl bg-brand-50 border border-brand-100 flex items-center justify-center text-brand-600 shrink-0 group-hover:scale-105 transition-transform">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div className="space-y-0.5">
-                <h2 className="text-sm font-bold text-slate-900">Fast Response</h2>
-                <p className="text-xs text-slate-500 leading-snug">Within 24 business hours</p>
-              </div>
-            </div>
-
-            {/* Benefit 2 */}
-            <div className="flex items-center space-x-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-emerald-200 hover:shadow-sm transition-all duration-200 group">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0 group-hover:scale-105 transition-transform">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div className="space-y-0.5">
-                <h2 className="text-sm font-bold text-slate-900">Trusted Support</h2>
-                <p className="text-xs text-slate-500 leading-snug">Real humans, not bots</p>
-              </div>
-            </div>
-
-            {/* Benefit 3 */}
-            <div className="flex items-center space-x-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-indigo-200 hover:shadow-sm transition-all duration-200 group">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 group-hover:scale-105 transition-transform">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div className="space-y-0.5">
-                <h2 className="text-sm font-bold text-slate-900">Better Together</h2>
-                <p className="text-xs text-slate-500 leading-snug">Your feedback makes TaiyariBook better</p>
-              </div>
-            </div>
-
-          </div>
+        <section aria-label="Support promises" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500">
+          <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4 text-brand-500" /> Reply within 24 working hours</span>
+          <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-500" /> Real people, not bots</span>
+          <span className="inline-flex items-center gap-1.5"><Mail className="w-4 h-4 text-indigo-500" /> support@taiyaribook.in</span>
         </section>
 
         {/* ============================================================ */}
@@ -228,7 +208,7 @@ export function SupportClient() {
           {/* ─────────────────────────────────────────────────────────── */}
           {/* LEFT: PREMIUM "SEND US A MESSAGE" FORM CARD                */}
           {/* ─────────────────────────────────────────────────────────── */}
-          <div className="lg:col-span-7 bg-gradient-to-br from-indigo-50/80 via-brand-50/40 to-white rounded-3xl border border-brand-200/90 shadow-sm p-6 sm:p-8 lg:p-10 relative">
+          <div id="support-form" className="scroll-mt-28 lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 lg:p-10 relative">
             {submitted ? (
               <div className="py-10 sm:py-14 text-center space-y-5 animate-in fade-in zoom-in-95 duration-200">
                 <div className="w-16 h-16 rounded-3xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">

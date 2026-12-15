@@ -129,35 +129,37 @@ export function AboutClient() {
   ];
 
   return (
-    <div className="space-y-16 sm:space-y-24 py-10 sm:py-16">
-      
-      {/* 1. HERO SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-        <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-extrabold uppercase tracking-wider shadow-2xs">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Our Mission & Story</span>
-        </div>
+    <div className="space-y-16 sm:space-y-24 pb-10 sm:pb-16">
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight sm:leading-none">
-          Built for Serious Aspirants.{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-indigo-600 to-amber-500">
-            Powered by Precision.
+      {/* 1. HERO */}
+      <div>
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 sm:pt-16 sm:pb-32 text-center">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold">
+            <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> About TaiyariBook
           </span>
-        </h1>
+          <h1 className="mt-4 font-display text-[30px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.08] max-w-4xl mx-auto">
+            Built for serious aspirants, <span className="text-saffron-300">checked for accuracy</span>
+          </h1>
+          <p className="mt-4 text-sm sm:text-lg text-white/70 max-w-3xl mx-auto leading-relaxed">
+            TaiyariBook brings verified PYQs, real CBT practice, daily current affairs and live government form updates together in one free place.
+          </p>
+        </div>
+        </section>
 
-        <p className="text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto leading-relaxed font-normal">
-          TaiyariBook is a focused preparation platform for competitive exams, bringing verified PYQs, realistic CBT practice, daily current affairs, and live government recruitment updates together in one place.
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto pt-6">
+      <section className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           {stats.map((s, idx) => (
-            <div key={idx} className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-1">
-              <span className="text-3xl sm:text-4xl font-black text-slate-900 block">{s.value}</span>
-              <span className="text-xs font-bold uppercase text-slate-400 block tracking-wider">{s.label}</span>
+            <div key={idx} className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white ring-1 ring-slate-200/90 shadow-xl shadow-slate-900/10 text-center">
+              <span className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 block">{s.value}</span>
+              <span className="mt-1 text-[11px] font-bold uppercase text-slate-400 block tracking-wider">{s.label}</span>
             </div>
           ))}
         </div>
       </section>
+      </div>
 
       {/* 2. WHY TAIYARIBOOK EXISTS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -166,7 +168,7 @@ export function AboutClient() {
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
               Why TaiyariBook Exists
             </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
               Exam preparation shouldn’t be complicated, expensive, or distracting.
             </h2>
           </div>
@@ -198,7 +200,7 @@ export function AboutClient() {
           <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
             Structured Workflow
           </span>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
             How TaiyariBook Helps You Prepare
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -239,7 +241,7 @@ export function AboutClient() {
           <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
             Platform Highlights
           </span>
-          <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
             What Powers Your Preparation
           </h2>
         </div>
@@ -276,7 +278,7 @@ export function AboutClient() {
                 <ShieldCheck className="w-4 h-4 text-emerald-700" />
                 <span>Quality & Transparency</span>
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-emerald-950 tracking-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
                 Why Trust TaiyariBook?
               </h2>
               <p className="text-xs sm:text-sm text-emerald-800">
@@ -315,7 +317,7 @@ export function AboutClient() {
           <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
             Community & Daily Learning
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
             Learn With TaiyariBook Every Day
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
@@ -378,7 +380,7 @@ export function AboutClient() {
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-12 rounded-3xl bg-slate-900 text-white text-center space-y-6 shadow-2xl border border-slate-800">
           <div className="space-y-2">
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
+            <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">
               Prepare. Practice. Succeed.
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">

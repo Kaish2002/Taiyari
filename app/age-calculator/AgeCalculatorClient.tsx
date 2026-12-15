@@ -18,6 +18,8 @@ import {
   Star,
   Zap,
   Sun,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import { track } from '@vercel/analytics';
 import {
@@ -35,6 +37,39 @@ const MONTHS_LONG = [
 const DAYS_OF_WEEK = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
 ];
+
+const EXAM_PRESETS = [
+  { id: 'ssc-cgl', label: 'SSC CGL', min: 18, max: 32 },
+  { id: 'ssc-chsl', label: 'SSC CHSL', min: 18, max: 27 },
+  { id: 'ssc-gd', label: 'SSC GD', min: 18, max: 23 },
+  { id: 'upsc-cse', label: 'UPSC CSE', min: 21, max: 32 },
+  { id: 'rrb-ntpc', label: 'RRB NTPC', min: 18, max: 33 },
+  { id: 'ibps-po', label: 'IBPS PO', min: 20, max: 30 },
+  { id: 'ibps-clerk', label: 'IBPS Clerk', min: 20, max: 28 },
+  { id: 'custom', label: 'Custom', min: 18, max: 30 },
+];
+
+const CATEGORIES = [
+  { id: 'UR', label: 'General / UR', relax: 0 },
+  { id: 'EWS', label: 'EWS', relax: 0 },
+  { id: 'OBC', label: 'OBC (NCL)', relax: 3 },
+  { id: 'SCST', label: 'SC / ST', relax: 5 },
+  { id: 'PWD-UR', label: 'PwBD (UR / EWS)', relax: 10 },
+  { id: 'PWD-OBC', label: 'PwBD (OBC)', relax: 13 },
+  { id: 'PWD-SCST', label: 'PwBD (SC / ST)', relax: 15 },
+];
+
+function cutoffChips(): { label: string; value: string }[] {
+  const now = new Date();
+  const y = now.getFullYear();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${y}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return [
+    { label: 'Today', value: today },
+    { label: `1 Jan ${y + 1}`, value: `${y + 1}-01-01` },
+    { label: `1 Aug ${y + 1}`, value: `${y + 1}-08-01` },
+  ];
+}
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
@@ -126,6 +161,10 @@ export function AgeCalculatorClient({ faqs }: Props) {
   const [result, setResult] = useState<AgeResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const [customMin, setCustomMin] = useState<number>(18);
+  const [customMax, setCustomMax] = useState<number>(30);
+  const [categoryId, setCategoryId] = useState<string>('UR');
 
   const today = getTodayString();
 
@@ -180,17 +219,47 @@ export function AgeCalculatorClient({ faqs }: Props) {
     setError(null);
   };
 
+  const preset = EXAM_PRESETS.find((p) => p.id === presetId) || null;
+  const limitMin = preset ? (preset.id === 'custom' ? customMin : preset.min) : null;
+  const baseMax = preset ? (preset.id === 'custom' ? customMax : preset.max) : null;
+  const category = CATEGORIES.find((c) => c.id === categoryId) || CATEGORIES[0];
+  const limitMax = baseMax !== null ? baseMax + category.relax : null;
+
+  let verdict: null | { eligible: boolean; reason: string; overageOn: string | null; ageFloat: number } = null;
+  if (result && limitMin !== null && limitMax !== null) {
+    const ageFloat = result.years + result.months / 12 + result.days / 365;
+    const under = result.years < limitMin;
+    const over = result.years > limitMax;
+    let overageOn: string | null = null;
+    const dp = parseDateParts(dob);
+    if (dp) {
+      const d = new Date(dp.year + limitMax + 1, dp.month - 1, dp.day);
+      d.setDate(d.getDate() - 1);
+      overageOn = `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    verdict = {
+      eligible: !under && !over,
+      reason: under
+        ? `You are under the minimum age of ${limitMin} on this date.`
+        : over
+          ? `You are over the upper limit of ${limitMax} years${category.relax ? ` (including ${category.relax} years ${category.label} relaxation)` : ''}.`
+          : `You fit the ${limitMin}–${limitMax} years range${category.relax ? `, which includes ${category.relax} years ${category.label} relaxation` : ''}.`,
+      overageOn,
+      ageFloat,
+    };
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
 
       {/* ── HERO — Rich gradient ── */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-violet-600 to-cyan-500">
+      <div className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800">
         {/* Decorative blobs */}
-        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5 blur-3xl" />
+        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
         <div className="absolute -bottom-16 -left-10 w-56 h-56 rounded-full bg-white/5 blur-2xl" />
         <div className="absolute top-10 left-1/2 w-40 h-40 rounded-full bg-violet-400/10 blur-2xl" />
 
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16 sm:pt-8 sm:pb-20">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 text-xs text-white/60 mb-6">
             <Link href="/" className="hover:text-white transition-colors font-medium">Home</Link>
@@ -208,21 +277,13 @@ export function AgeCalculatorClient({ faqs }: Props) {
               </span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight mb-4">
-              Age Calculator
+            <h1 className="font-display text-[28px] sm:text-4xl lg:text-[44px] font-extrabold text-white tracking-tight leading-[1.1] mb-3">
+              Age calculator for <span className="text-saffron-300">government exams</span>
             </h1>
             <p className="text-base sm:text-lg text-white/80 leading-relaxed max-w-xl">
-              Calculate your exact age from your date of birth.
-              Find your age in <span className="text-white font-semibold">years, months and days</span> on any date.
+              Find your exact age on the exam&apos;s cut-off date, then check if you fit the limit for SSC, UPSC, Railways or Banking, with category relaxation.
             </p>
           </div>
-        </div>
-
-        {/* Wave divider */}
-        <div className="relative h-10 -mb-1">
-          <svg viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" preserveAspectRatio="none">
-            <path d="M0 40 L1440 40 L1440 20 Q1080 0 720 20 Q360 40 0 20 Z" fill="rgb(248 250 252)" />
-          </svg>
         </div>
       </div>
 
@@ -230,17 +291,17 @@ export function AgeCalculatorClient({ faqs }: Props) {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
 
         {/* ── CALCULATOR CARD ── */}
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-lg overflow-hidden -mt-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-900/10 overflow-hidden -mt-20 sm:-mt-24 relative">
           {/* Rainbow top accent */}
-          <div className="h-1.5 bg-gradient-to-r from-brand-500 via-violet-500 via-cyan-400 to-emerald-400" />
+          <div className="h-1 bg-gradient-to-r from-saffron-400 via-orange-500 to-rose-500" />
 
           <div className="p-5 sm:p-8">
             <form onSubmit={handleCalculate} noValidate className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* DOB Input */}
                 <div>
-                  <label htmlFor="age-calc-dob" className="block text-[11px] font-bold text-violet-600 uppercase tracking-widest mb-2">
-                    📅 Date of Birth
+                  <label htmlFor="age-calc-dob" className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                    Date of birth (as on 10th certificate)
                   </label>
                   <input
                     id="age-calc-dob"
@@ -250,16 +311,16 @@ export function AgeCalculatorClient({ faqs }: Props) {
                     onChange={(e) => { setDob(e.target.value); setError(null); if (result) setResult(null); }}
                     onKeyDown={(e) => e.key === 'Enter' && handleCalculate()}
                     aria-required="true"
-                    className="w-full px-4 py-3 rounded-xl border-2 border-violet-200 bg-violet-50/40 text-sm font-semibold text-slate-800
-                               focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500
-                               hover:border-violet-300 transition-all min-h-[48px] cursor-pointer"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50/60 text-sm font-semibold text-slate-800
+                               focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500
+                               hover:border-slate-300 transition-all min-h-[48px] cursor-pointer"
                   />
                 </div>
 
                 {/* As Of Input */}
                 <div>
-                  <label htmlFor="age-calc-asof" className="block text-[11px] font-bold text-cyan-600 uppercase tracking-widest mb-2">
-                    🗓️ Calculate Age As Of
+                  <label htmlFor="age-calc-asof" className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                    Age as on (exam cut-off date)
                   </label>
                   <input
                     id="age-calc-asof"
@@ -268,11 +329,79 @@ export function AgeCalculatorClient({ faqs }: Props) {
                     onChange={(e) => { setAsOf(e.target.value); setError(null); if (result) setResult(null); }}
                     onKeyDown={(e) => e.key === 'Enter' && handleCalculate()}
                     aria-required="true"
-                    className="w-full px-4 py-3 rounded-xl border-2 border-cyan-200 bg-cyan-50/40 text-sm font-semibold text-slate-800
-                               focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500
-                               hover:border-cyan-300 transition-all min-h-[48px] cursor-pointer"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-50/60 text-sm font-semibold text-slate-800
+                               focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500
+                               hover:border-slate-300 transition-all min-h-[48px] cursor-pointer"
                   />
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 -mt-1">
+                <span className="text-[11px] font-semibold text-slate-400 mr-1">Quick cut-off:</span>
+                {cutoffChips().map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => { setAsOf(c.value); if (result) setResult(null); }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${asOf === c.value ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Exam eligibility (optional) */}
+              <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-200/80 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-900">Check exam eligibility <span className="font-medium text-slate-400">(optional)</span></span>
+                  {presetId && (
+                    <button type="button" onClick={() => setPresetId(null)} className="text-xs font-semibold text-slate-500 hover:text-rose-600">Clear</button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {EXAM_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPresetId(p.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold ring-1 transition-colors ${
+                        presetId === p.id ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-700 ring-slate-200 hover:ring-slate-300'
+                      }`}
+                    >
+                      {p.label}
+                      {p.id !== 'custom' && <span className={`ml-1 font-semibold ${presetId === p.id ? 'text-white/60' : 'text-slate-400'}`}>{p.min}–{p.max}</span>}
+                    </button>
+                  ))}
+                </div>
+                {presetId && (
+                  <div className="grid sm:grid-cols-[1fr_auto] gap-3 items-end">
+                    <label className="block">
+                      <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Category</span>
+                      <select
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>{c.label}{c.relax ? ` (+${c.relax} yrs)` : ''}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {presetId === 'custom' && (
+                      <div className="flex items-end gap-2">
+                        <label className="block">
+                          <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Min age</span>
+                          <input type="number" min={14} max={60} value={customMin} onChange={(e) => setCustomMin(Number(e.target.value) || 0)} className="w-20 px-3 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold" />
+                        </label>
+                        <label className="block">
+                          <span className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Max age</span>
+                          <input type="number" min={14} max={70} value={customMax} onChange={(e) => setCustomMax(Number(e.target.value) || 0)} className="w-20 px-3 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold" />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-400">Limits shown are the usual UR ranges. Always confirm with the official notification, as some posts differ.</p>
               </div>
 
               {/* Error */}
@@ -326,8 +455,47 @@ export function AgeCalculatorClient({ faqs }: Props) {
 
                 {/* Label */}
                 <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center">
-                  ✨ Your Exact Age — as of {result.asOfFormatted}
+                  Your exact age on {result.asOfFormatted}
                 </p>
+
+                {verdict && limitMin !== null && limitMax !== null && (
+                  <div className={`rounded-2xl p-4 sm:p-5 ring-1 ${verdict.eligible ? 'bg-emerald-50 ring-emerald-200' : 'bg-rose-50 ring-rose-200'}`}>
+                    <div className="flex items-start gap-3">
+                      <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white ${verdict.eligible ? 'bg-emerald-500' : 'bg-rose-500'}`}>
+                        {verdict.eligible ? <CheckCircle2 className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
+                      </span>
+                      <div className="min-w-0">
+                        <div className={`font-display text-lg font-extrabold ${verdict.eligible ? 'text-emerald-900' : 'text-rose-900'}`}>
+                          {verdict.eligible ? `Eligible for ${preset?.label === 'Custom' ? 'this exam' : preset?.label}` : `Not eligible for ${preset?.label === 'Custom' ? 'this exam' : preset?.label}`}
+                        </div>
+                        <p className={`text-sm ${verdict.eligible ? 'text-emerald-800' : 'text-rose-800'}`}>{verdict.reason}</p>
+                      </div>
+                    </div>
+                    <div className="mt-4">
+                      {(() => {
+                        const lo = Math.max(0, limitMin - 4);
+                        const hi = limitMax + 4;
+                        const pos = (x: number) => `${Math.min(100, Math.max(0, ((x - lo) / (hi - lo)) * 100))}%`;
+                        return (
+                          <>
+                            <div className="relative h-3 rounded-full bg-white ring-1 ring-slate-200">
+                              <div className="absolute inset-y-0 rounded-full bg-gradient-to-r from-emerald-300 to-emerald-500" style={{ left: pos(limitMin), right: `calc(100% - ${pos(limitMax + 1)})` }} />
+                              <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-slate-900 ring-4 ring-white shadow" style={{ left: pos(verdict.ageFloat) }} />
+                            </div>
+                            <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-500">
+                              <span>{lo}</span>
+                              <span className="text-emerald-700">{limitMin}–{limitMax} allowed</span>
+                              <span>{hi}</span>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
+                    {verdict.overageOn && verdict.eligible && (
+                      <p className="mt-3 text-xs font-semibold text-slate-600">You stay within the upper limit until <span className="text-slate-900">{verdict.overageOn}</span>.</p>
+                    )}
+                  </div>
+                )}
 
                 {/* Primary age chips — each a different colour */}
                 <div className="grid grid-cols-3 gap-3">

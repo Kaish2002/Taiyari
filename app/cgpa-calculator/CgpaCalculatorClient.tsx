@@ -143,61 +143,48 @@ export function CgpaCalculatorClient({ faqs }: { faqs: FAQItem[] }) {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
-      {/* 1. TOP BREADCRUMB */}
-      <div className="bg-white border-b border-slate-200/90 py-3 sm:py-4">
-        <div className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 min-w-0">
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 sm:space-x-2 text-xs text-slate-500 min-w-0">
-            <Link href="/" className="hover:text-slate-900 transition-colors shrink-0 font-medium">
-              Home
-            </Link>
-            <span className="text-slate-300">/</span>
-            <span className="text-brand-600 font-bold truncate">CGPA Calculator</span>
+      {/* HERO */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-emerald-400/20 blur-3xl tb-drift" />
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-20 sm:pt-8 sm:pb-24">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] sm:text-xs text-white/60">
+            <Link href="/" className="hover:text-white">Home</Link>
+            <span className="text-white/30">/</span>
+            <span className="text-white font-semibold">CGPA Calculator</span>
           </nav>
-        </div>
-      </div>
-
-      <main className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8 min-w-0 w-full">
-        {/* HERO TITLE CARD WITH RICH ACCENT GRADIENT */}
-        <div className="p-5 sm:p-7 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-white via-white to-emerald-50/40 border border-slate-200/90 shadow-2xs space-y-3.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
-            <Award className="w-3.5 h-3.5" />
-            <span>Academic & Exam Eligibility Tool</span>
+          <div className="mt-5 space-y-3 max-w-2xl">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold">
+              <Award className="w-3.5 h-3.5 text-emerald-300" /> Free tool for exam forms
+            </span>
+            <h1 className="font-display text-[28px] sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.1]">
+              CGPA to <span className="text-emerald-300">percentage</span> converter
+            </h1>
+            <p className="text-sm sm:text-base text-white/70">
+              Get the percentage to fill in SSC, UPSC, Banking and State PSC forms, using the CBSE and AICTE formulas. Or add up semester SGPAs into a CGPA.
+            </p>
           </div>
-          
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-            CGPA Calculator & <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-teal-600">Percentage Converter</span>
-          </h1>
-          
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-            Convert 10-point CGPA to exact percentage for SSC, UPSC, Banking, and State PSC government job application forms using official CBSE/AICTE formulas.
-          </p>
-
-          {/* TAB SELECTOR WITH DISTINCT ACTIVE COLOR */}
-          <div className="pt-2 flex flex-wrap gap-2 border-t border-slate-100">
+          <div className="mt-6 inline-flex p-1 rounded-2xl bg-white/10 ring-1 ring-white/15 gap-1 max-w-full overflow-x-auto scrollbar-none">
             <button
               onClick={() => setActiveTab('cgpa-to-percentage')}
-              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all cursor-pointer ${
-                activeTab === 'cgpa-to-percentage'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-500/25 border border-emerald-600'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+              className={`shrink-0 min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
+                activeTab === 'cgpa-to-percentage' ? 'bg-white text-slate-900 shadow' : 'text-white/80 hover:bg-white/10'
               }`}
             >
-              <Percent className="w-4 h-4 shrink-0" />
-              <span>CGPA to Percentage</span>
+              <Percent className="w-4 h-4" /> CGPA to percentage
             </button>
             <button
               onClick={() => setActiveTab('sgpa-to-cgpa')}
-              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all cursor-pointer ${
-                activeTab === 'sgpa-to-cgpa'
-                  ? 'bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-sm shadow-brand-500/25 border border-brand-600'
-                  : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200/80'
+              className={`shrink-0 min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
+                activeTab === 'sgpa-to-cgpa' ? 'bg-white text-slate-900 shadow' : 'text-white/80 hover:bg-white/10'
               }`}
             >
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              <span>Semester SGPA to CGPA</span>
+              <GraduationCap className="w-4 h-4" /> SGPA to CGPA
             </button>
           </div>
         </div>
+      </section>
+
+      <main className="relative max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 -mt-12 sm:-mt-14 space-y-6 sm:space-y-8 min-w-0 w-full">
 
         {/* TAB 1: CGPA TO PERCENTAGE */}
         {activeTab === 'cgpa-to-percentage' && (
@@ -317,7 +304,7 @@ export function CgpaCalculatorClient({ faqs }: { faqs: FAQItem[] }) {
             </div>
 
             {/* Result Card with Vibrant Emerald Theme */}
-            <div className="md:col-span-5 p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-white border border-emerald-200/90 shadow-2xs space-y-4 min-w-0 flex flex-col justify-between">
+            <div className="md:col-span-5 p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-white border border-emerald-200/90 shadow-2xs space-y-4 min-w-0 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1">
