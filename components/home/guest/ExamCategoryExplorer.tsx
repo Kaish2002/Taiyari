@@ -139,16 +139,32 @@ const CATEGORIES: CategoryDef[] = [
   },
 ];
 
+/** Compact chip label: prefer short names, drop bracketed expansions and the category prefix. */
+function shortExamName(e: Exam, catId: string): string {
+  let name = (e.short_name || e.short_code || e.name).replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  if (catId === 'ssc') name = name.replace(/^SSC\s+/i, '');
+  name = name
+    .replace(/Office Assistant/gi, 'Clerk')
+    .replace(/Officer Scale\s*I\b/gi, 'PO')
+    .replace(/\b(Combined|Competitive|Examination|Exam|Services?|State Service)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return name.length > 22 ? `${name.slice(0, 20).trim()}…` : name;
+}
+
 export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryExplorerProps) {
   // Each category shows its real catalog exams when available, else a curated list.
   const cards = useMemo(
     () =>
       CATEGORIES.map((cat) => {
+        // Match on the exam's own category first; only fall back to its name when it has none.
         const live = exams.filter((e) =>
-          cat.match.test([e.category?.name, e.category?.slug, e.name, e.slug].filter(Boolean).join(' '))
+          e.category
+            ? cat.match.test(`${e.category.name} ${e.category.slug}`)
+            : cat.match.test(`${e.name} ${e.slug}`) && !(cat.id === 'railways' && /ibps/i.test(e.name))
         );
         const list = live.length
-          ? live.map((e) => ({ name: (e.short_name || e.name).replace(/^SSC\s+/i, cat.id === 'ssc' ? '' : 'SSC '), slug: e.slug }))
+          ? live.map((e) => ({ name: shortExamName(e, cat.id), slug: e.slug }))
           : cat.fallback;
         return { ...cat, list, total: live.length || cat.fallback.length };
       }),
@@ -199,6 +215,9 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
                     </Link>
                   </li>
                 ))}
+                {cat.list.length > 4 && (
+                  <li className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-400">+{cat.list.length - 4} more</li>
+                )}
               </ul>
 
               <Link

@@ -13,7 +13,9 @@ import {
   Shield, 
   AlertCircle,
   Megaphone,
-  CheckCircle2
+  CheckCircle2,
+  Play,
+  Pause,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { LiveNotificationSettings, NotificationItem } from '@/lib/types';
@@ -22,20 +24,6 @@ import {
   BADGE_ICONS, 
   filterActiveNotifications 
 } from '@/lib/cms/notifications';
-
-const radiusClassMap = {
-  none: 'rounded-none',
-  sm: 'rounded-lg sm:rounded-xl',
-  md: 'rounded-xl sm:rounded-2xl',
-  lg: 'rounded-2xl sm:rounded-3xl',
-  full: 'rounded-full',
-};
-
-const heightClassMap = {
-  compact: 'py-1.5 min-h-[34px] text-xs',
-  normal: 'py-2 sm:py-2.5 min-h-[42px] text-xs sm:text-sm',
-  spacious: 'py-3 min-h-[50px] text-xs sm:text-sm',
-};
 
 const speedSecondsMap = {
   slow: '45s',
@@ -47,6 +35,7 @@ export function LiveNotificationStrip() {
   const [settings, setSettings] = useState<LiveNotificationSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  const [isManuallyPaused, setIsManuallyPaused] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
@@ -104,116 +93,69 @@ export function LiveNotificationStrip() {
     return filterActiveNotifications(settings.items);
   }, [settings]);
 
-  // Resolve Badge Icon Component
-  const BadgeIconComponent = useMemo(() => {
-    if (!settings) return Zap;
-    const found = BADGE_ICONS.find((i) => i.id === settings.badge.icon);
-    return found ? found.icon : Zap;
-  }, [settings?.badge.icon]);
-
   // Graceful hide: If loading, disabled, or 0 active items -> render nothing (zero empty space)
   if (loading || !settings || !settings.strip.enabled || activeItems.length === 0) {
     return null;
   }
 
   const { strip, badge } = settings;
+  const paused = isManuallyPaused || (strip.pauseOnHover && isHovered);
 
   return (
-    <div
-      role="region"
-      aria-label="Breaking Exam Notifications"
-      className="w-full overflow-hidden relative z-30 transition-all duration-300"
-      style={{
-        backgroundColor: strip.bgColor,
-        borderBottom: `1px solid ${strip.borderColor}`,
-        color: strip.textColor,
-      }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-7">
       <div
-        className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-4 overflow-hidden ${
-          radiusClassMap[strip.borderRadius]
-        } ${heightClassMap[strip.height]}`}
+        role="region"
+        aria-label="Latest exam notifications"
+        className="flex items-stretch overflow-hidden rounded-2xl bg-white shadow-xl shadow-slate-900/[0.07] ring-1 ring-slate-200/80"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
       >
-        {/* Left: Badge */}
+        {/* Left: label block */}
         {badge.visible && (
-          <div
-            style={{
-              backgroundColor: badge.bgColor,
-              color: badge.textColor,
-            }}
-            className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full font-black text-[10px] sm:text-xs uppercase tracking-wider shadow-sm select-none"
-          >
-            {badge.pulse && (
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-            )}
-            {badge.icon !== 'none' && (
-              <BadgeIconComponent className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-            )}
-            <span>{badge.text || 'LIVE'}</span>
+          <div className="relative flex shrink-0 items-center gap-2 bg-gradient-to-br from-rose-500 to-red-600 pl-3 pr-5 sm:pl-4 sm:pr-6 text-white [clip-path:polygon(0_0,100%_0,calc(100%-12px)_100%,0_100%)]">
+            <span className="relative flex h-2.5 w-2.5">
+              {badge.pulse && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/80" />}
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
+            </span>
+            <span className="hidden sm:inline text-sm font-bold tracking-tight whitespace-nowrap">
+              {badge.text && badge.text.toUpperCase() !== 'LIVE' ? badge.text : 'Live updates'}
+            </span>
+            <span className="sm:hidden text-xs font-bold whitespace-nowrap">Live</span>
           </div>
         )}
 
-        {/* Center: Live Notification Items Marquee Ticker */}
-        <div className="flex-1 overflow-hidden relative min-w-0 py-0.5">
+        {/* Center: ticker with soft edge fades */}
+        <div className="relative flex-1 min-w-0 overflow-hidden py-3 sm:py-3.5 [mask-image:linear-gradient(90deg,transparent,#000_4%,#000_94%,transparent)]">
           <div
-            className={`flex items-center gap-6 sm:gap-10 whitespace-nowrap ${
-              strip.pauseOnHover && isHovered ? '[animation-play-state:paused]' : ''
-            }`}
+            className="inline-flex items-center whitespace-nowrap"
             style={{
-              display: 'inline-flex',
               animation: `liveStripTicker ${speedSecondsMap[strip.animationSpeed]} linear infinite ${
                 strip.animationDirection === 'right' ? 'reverse' : 'normal'
               }`,
+              animationPlayState: paused ? 'paused' : 'running',
             }}
           >
-            {/* Duplicated for seamless infinite ticker flow */}
             {[...activeItems, ...activeItems].map((item, idx) => {
               const content = (
-                <div className="inline-flex items-center gap-2 font-medium group cursor-pointer">
-                  {item.important && (
-                    <span
-                      style={{
-                        backgroundColor: `${strip.accentColor}25`,
-                        color: strip.accentColor,
-                        borderColor: strip.accentColor,
-                      }}
-                      className="px-1.5 py-0.2 rounded text-[9px] sm:text-[10px] font-black uppercase tracking-wider border shrink-0"
-                    >
-                      IMPORTANT
+                <span className="group inline-flex items-center gap-2.5 px-5 sm:px-6 text-[13px] sm:text-sm text-slate-700">
+                  {item.important ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 ring-1 ring-rose-200">
+                      <Flame className="h-3 w-3" /> Important
                     </span>
+                  ) : (
+                    <Bell className="h-3.5 w-3.5 shrink-0 text-brand-500" />
                   )}
-                  <span className="hover:underline transition-all">
-                    {item.text}
-                  </span>
-                  {item.isExternal ? (
-                    <ExternalLink className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
-                  ) : null}
-                  <span className="opacity-25 mx-2 text-xs select-none">•</span>
-                </div>
+                  <span className="font-medium group-hover:text-brand-700 group-hover:underline underline-offset-2">{item.text}</span>
+                  {item.isExternal && <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />}
+                  <span aria-hidden="true" className="ml-3 h-1 w-1 rounded-full bg-slate-300" />
+                </span>
               );
-
-              if (item.isExternal) {
-                return (
-                  <a
-                    key={`${item.id}-${idx}`}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center text-inherit hover:opacity-90 transition-opacity"
-                  >
-                    {content}
-                  </a>
-                );
-              }
-
-              return (
-                <Link
-                  key={`${item.id}-${idx}`}
-                  href={item.url}
-                  className="inline-flex items-center text-inherit hover:opacity-90 transition-opacity"
-                >
+              return item.isExternal ? (
+                <a key={`${item.id}-${idx}`} href={item.url} target="_blank" rel="noopener noreferrer" tabIndex={idx >= activeItems.length ? -1 : 0}>
+                  {content}
+                </a>
+              ) : (
+                <Link key={`${item.id}-${idx}`} href={item.url} tabIndex={idx >= activeItems.length ? -1 : 0}>
                   {content}
                 </Link>
               );
@@ -221,26 +163,36 @@ export function LiveNotificationStrip() {
           </div>
         </div>
 
-        {/* Right: "View All" CTA Button */}
-        {strip.showViewAll && (
-          <div className="shrink-0 flex items-center pl-1 sm:pl-2">
+        {/* Right: controls */}
+        <div className="flex shrink-0 items-center gap-1 border-l border-slate-100 px-2 sm:px-3">
+          <button
+            type="button"
+            onClick={() => setIsManuallyPaused((v) => !v)}
+            aria-label={isManuallyPaused ? 'Resume notifications' : 'Pause notifications'}
+            className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          >
+            {isManuallyPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
+          {strip.showViewAll && (
             <Link
               href={strip.viewAllUrl || '/live-forms'}
-              style={{ color: strip.accentColor }}
-              className="font-bold text-[10px] sm:text-xs inline-flex items-center gap-1 hover:underline active:opacity-80 transition-opacity whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold text-brand-700 hover:bg-brand-50 whitespace-nowrap"
             >
-              <span>{strip.viewAllLabel || 'View All'}</span>
-              <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">{strip.viewAllLabel || 'View all'}</span>
+              <span className="sm:hidden">All</span>
+              <ChevronRight className="h-4 w-4" />
             </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Embedded CSS Keyframes for Smooth Marquee */}
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes liveStripTicker {
           0% { transform: translateX(0); }
           100% { transform: translateX(-50%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [aria-label="Latest exam notifications"] [style*="liveStripTicker"] { animation-duration: 120s !important; }
         }
       ` }} />
     </div>
