@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -114,6 +114,20 @@ export function LiveFormDetailClient({
   const [loading, setLoading] = useState<boolean>(!initialForm);
   const [copied, setCopied] = useState<boolean>(false);
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
+  const keyFactsRef = useRef<HTMLDivElement | null>(null);
+  const [showMobileBar, setShowMobileBar] = useState<boolean>(false);
+
+  // The mobile apply bar only appears once the key facts card has scrolled out of view.
+  useEffect(() => {
+    const el = keyFactsRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setShowMobileBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [form]);
 
   useEffect(() => {
     if (initialForm) {
@@ -415,7 +429,7 @@ export function LiveFormDetailClient({
       </section>
 
       {/* KEY FACTS: overlaps the hero */}
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
+      <div ref={keyFactsRef} className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
         <dl className="grid grid-cols-2 lg:grid-cols-5 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-xl shadow-slate-900/10 overflow-hidden">
           {keyFacts.map((fact, i) => {
             const FactIcon = fact.icon;
@@ -434,6 +448,14 @@ export function LiveFormDetailClient({
             );
           })}
         </dl>
+        <div className="lg:hidden mt-3 grid grid-cols-[1fr_auto] gap-2">
+          {applyButton}
+          {safeNotificationUrl && (
+            <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" aria-label="Official notification" className="min-h-[46px] w-[46px] rounded-xl bg-white border border-slate-200 text-slate-600 flex items-center justify-center shadow-sm">
+              <FileText className="w-4 h-4" />
+            </a>
+          )}
+        </div>
       </div>
 
       {/* JUMP NAV */}
@@ -744,15 +766,40 @@ export function LiveFormDetailClient({
         </div>
       </div>
 
-      {/* MOBILE APPLY BAR */}
-      <div className="lg:hidden fixed bottom-[calc(58px+env(safe-area-inset-bottom,0px))] inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.18)] px-4 py-2.5 flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Last date · Fee</div>
-          <div className={`text-sm font-bold truncate ${status.isUrgent ? 'text-rose-600' : 'text-slate-900'}`}>
-            {displayDate(form.application_last_date)} <span className="text-slate-300">·</span> <span className="text-emerald-700">{fee.label}</span>
+      {/* MOBILE APPLY BAR: floats above the bottom navigation after the key facts scroll away */}
+      <div
+        aria-hidden={!showMobileBar}
+        className={`lg:hidden fixed inset-x-3 bottom-[calc(66px+env(safe-area-inset-bottom,0px))] z-30 transition-all duration-300 ${
+          showMobileBar ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="flex items-center gap-3 rounded-2xl bg-slate-900/95 backdrop-blur text-white pl-4 pr-1.5 py-1.5 shadow-2xl shadow-slate-900/40 ring-1 ring-white/10">
+          <div className="min-w-0 flex-1">
+            <div className={`text-[13px] font-bold truncate ${status.isUrgent ? 'text-rose-300' : 'text-white'}`}>
+              {status.isClosed ? 'Applications closed' : `Closes ${displayDate(form.application_last_date)}`}
+            </div>
+            <div className="text-[11px] text-white/60 truncate">
+              {!status.isClosed && !status.isUpcoming && <>{daysLeft === 0 ? 'Last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`} · </>}
+              Fee <span className="text-emerald-300 font-semibold">{fee.label}</span>
+            </div>
           </div>
+          {!status.isClosed && safeApplyUrl ? (
+            <a
+              href={safeApplyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={showMobileBar ? 0 : -1}
+              className="shrink-0 inline-flex items-center gap-1.5 h-11 px-5 rounded-xl bg-gradient-to-r from-brand-500 to-indigo-500 text-sm font-bold shadow-lg shadow-brand-600/40 active:scale-[0.98] transition-transform"
+            >
+              Apply now
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          ) : (
+            <span className="shrink-0 h-11 px-4 rounded-xl bg-white/10 text-xs font-bold flex items-center">
+              {status.isUpcoming ? `Opens ${displayDate(form.application_start_date)}` : status.isClosed ? 'Closed' : 'Link soon'}
+            </span>
+          )}
         </div>
-        <div className="w-40 shrink-0">{applyButton}</div>
       </div>
     </div>
   );
