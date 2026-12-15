@@ -22,19 +22,23 @@ export interface CategoryLook {
   text: string;
   /** Soft background tint */
   soft: string;
+  /** Header band gradient */
+  band: string;
+  /** Accent ring colour for the calendar tile */
+  ring: string;
 }
 
 const LOOKS: Record<string, CategoryLook> = {
-  SSC: { icon: Award, tile: 'from-teal-500 to-emerald-600', text: 'text-teal-700', soft: 'bg-teal-50' },
-  Banking: { icon: Landmark, tile: 'from-indigo-500 to-blue-600', text: 'text-indigo-700', soft: 'bg-indigo-50' },
-  Railways: { icon: TrainFront, tile: 'from-amber-500 to-orange-600', text: 'text-amber-700', soft: 'bg-amber-50' },
-  UPSC: { icon: Crown, tile: 'from-violet-500 to-purple-700', text: 'text-purple-700', soft: 'bg-purple-50' },
-  Defence: { icon: ShieldAlert, tile: 'from-emerald-600 to-teal-800', text: 'text-emerald-700', soft: 'bg-emerald-50' },
-  Teaching: { icon: GraduationCap, tile: 'from-rose-500 to-pink-600', text: 'text-rose-700', soft: 'bg-rose-50' },
-  Police: { icon: Shield, tile: 'from-sky-500 to-blue-700', text: 'text-sky-700', soft: 'bg-sky-50' },
-  CUET: { icon: Sparkles, tile: 'from-fuchsia-500 to-violet-600', text: 'text-violet-700', soft: 'bg-violet-50' },
-  NEET: { icon: Stethoscope, tile: 'from-cyan-500 to-teal-600', text: 'text-cyan-700', soft: 'bg-cyan-50' },
-  'State Government': { icon: Building2, tile: 'from-blue-500 to-indigo-700', text: 'text-blue-700', soft: 'bg-blue-50' },
+  SSC: { icon: Award, tile: 'from-teal-500 to-emerald-600', text: 'text-teal-700', soft: 'bg-teal-50', band: 'from-teal-50', ring: 'ring-teal-200' },
+  Banking: { icon: Landmark, tile: 'from-indigo-500 to-blue-600', text: 'text-indigo-700', soft: 'bg-indigo-50', band: 'from-indigo-50', ring: 'ring-indigo-200' },
+  Railways: { icon: TrainFront, tile: 'from-amber-500 to-orange-600', text: 'text-amber-700', soft: 'bg-amber-50', band: 'from-amber-50', ring: 'ring-amber-200' },
+  UPSC: { icon: Crown, tile: 'from-violet-500 to-purple-700', text: 'text-purple-700', soft: 'bg-purple-50', band: 'from-purple-50', ring: 'ring-purple-200' },
+  Defence: { icon: ShieldAlert, tile: 'from-emerald-600 to-teal-800', text: 'text-emerald-700', soft: 'bg-emerald-50', band: 'from-emerald-50', ring: 'ring-emerald-200' },
+  Teaching: { icon: GraduationCap, tile: 'from-rose-500 to-pink-600', text: 'text-rose-700', soft: 'bg-rose-50', band: 'from-rose-50', ring: 'ring-rose-200' },
+  Police: { icon: Shield, tile: 'from-sky-500 to-blue-700', text: 'text-sky-700', soft: 'bg-sky-50', band: 'from-sky-50', ring: 'ring-sky-200' },
+  CUET: { icon: Sparkles, tile: 'from-fuchsia-500 to-violet-600', text: 'text-violet-700', soft: 'bg-violet-50', band: 'from-violet-50', ring: 'ring-violet-200' },
+  NEET: { icon: Stethoscope, tile: 'from-cyan-500 to-teal-600', text: 'text-cyan-700', soft: 'bg-cyan-50', band: 'from-cyan-50', ring: 'ring-cyan-200' },
+  'State Government': { icon: Building2, tile: 'from-blue-500 to-indigo-700', text: 'text-blue-700', soft: 'bg-blue-50', band: 'from-blue-50', ring: 'ring-blue-200' },
 };
 
 const DEFAULT_LOOK: CategoryLook = {
@@ -42,6 +46,8 @@ const DEFAULT_LOOK: CategoryLook = {
   tile: 'from-slate-600 to-slate-800',
   text: 'text-slate-700',
   soft: 'bg-slate-100',
+  band: 'from-slate-100',
+  ring: 'ring-slate-200',
 };
 
 export function getCategoryLook(category?: string | null): CategoryLook {
@@ -103,4 +109,14 @@ export function ageLabel(form: Pick<LiveForm, 'age_min' | 'age_max'>): string | 
   if (!min && !max) return null;
   if (min && max) return `${min}–${max} yrs`;
   return max ? `Up to ${max} yrs` : `${min}+ yrs`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Splits an ISO date into calendar-tile parts. Returns null for free text. */
+export function dateParts(value?: string | null): { day: string; month: string; year: string } | null {
+  if (!value) return null;
+  const m = String(value).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return null;
+  return { day: String(Number(m[3])), month: MONTHS[Number(m[2]) - 1] || '', year: m[1] };
 }

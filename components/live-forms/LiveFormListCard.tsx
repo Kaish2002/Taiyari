@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Bookmark, CalendarCheck2, CalendarX2, ExternalLink, GraduationCap, IndianRupee, Users, Timer } from 'lucide-react';
+import { ArrowRight, Bookmark, ExternalLink, GraduationCap, IndianRupee, Users, Timer } from 'lucide-react';
 import type { LiveForm } from '@/lib/types';
 import { formatIndianDate, isNewThisWeek } from '@/lib/utils/deadlineHelper';
 import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { summarizeFee } from '@/lib/live-forms/feeSummary';
-import { getCategoryLook, applicationWindowProgress, qualificationShort, ageLabel } from './liveFormUi';
+import { getCategoryLook, applicationWindowProgress, qualificationShort, ageLabel, dateParts } from './liveFormUi';
 
 interface Props {
   form: LiveForm;
@@ -38,14 +38,39 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
 
   const barColour = status.isUrgent ? 'from-rose-500 to-orange-400' : 'from-emerald-500 to-teal-400';
 
+  const start = dateParts(form.application_start_date);
+  const end = dateParts(form.application_last_date);
+  const daysLeft = Math.max(0, status.daysRemaining || 0);
+  const centreLabel = status.isClosed
+    ? 'Closed'
+    : status.isUpcoming
+      ? 'Not open yet'
+      : daysLeft === 0
+        ? 'Last day'
+        : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`;
+
+  const CalendarTile = ({ label, parts, raw, accent }: { label: string; parts: ReturnType<typeof dateParts>; raw?: string | null; accent?: boolean }) => (
+    <div className="flex flex-col items-center gap-1 shrink-0">
+      <span className={`text-[10px] font-bold uppercase tracking-wider ${accent ? 'text-rose-500' : 'text-slate-400'}`}>{label}</span>
+      <div className={`w-[62px] rounded-xl overflow-hidden bg-white ring-1 shadow-sm text-center ${accent ? 'ring-rose-200' : 'ring-slate-200'}`}>
+        <div className={`py-0.5 text-[10px] font-bold uppercase tracking-wider text-white ${accent ? 'bg-rose-500' : 'bg-slate-800'}`}>
+          {parts ? parts.month : '—'}
+        </div>
+        <div className={`font-display text-[22px] font-extrabold leading-none pt-1.5 ${accent ? 'text-rose-600' : 'text-slate-900'}`}>{parts ? parts.day : '?'}</div>
+        <div className="text-[10px] font-semibold text-slate-400 pb-1">{parts ? parts.year : (raw || 'TBA')}</div>
+      </div>
+    </div>
+  );
+
   return (
-    <article className="group relative flex flex-col rounded-2xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-brand-200 hover:shadow-[0_12px_32px_-12px_rgba(79,70,229,0.25)] hover:-translate-y-0.5 transition-all duration-200">
-      <div className="p-4 sm:p-5 flex-1 flex flex-col gap-3.5">
-        {/* Who + status */}
-        <div className="flex items-start justify-between gap-3">
+    <article className="group relative flex flex-col rounded-2xl bg-white border border-slate-200/90 overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-brand-200 hover:shadow-[0_16px_40px_-16px_rgba(79,70,229,0.30)] hover:-translate-y-1 transition-all duration-200">
+      {/* Category band */}
+      <div className={`relative px-4 sm:px-5 pt-4 pb-3.5 bg-gradient-to-b ${look.band} to-white`}>
+        <div aria-hidden className={`absolute -right-6 -top-6 w-24 h-24 rounded-full bg-gradient-to-br ${look.tile} opacity-[0.08]`} />
+        <div className="relative flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className={`w-9 h-9 rounded-xl bg-gradient-to-br ${look.tile} text-white flex items-center justify-center shrink-0 shadow-sm`}>
-              <Icon className="w-[18px] h-[18px]" />
+            <span className={`w-10 h-10 rounded-xl bg-gradient-to-br ${look.tile} text-white flex items-center justify-center shrink-0 shadow-md ring-2 ring-white`}>
+              <Icon className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
@@ -63,59 +88,61 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
           </span>
         </div>
 
-        {/* Title, the whole card links through it */}
-        <h3 className="font-display text-[15px] sm:text-base font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-brand-700 transition-colors">
-          <Link href={`/live-forms/${form.slug}`} className="after:absolute after:inset-0 after:rounded-2xl focus:outline-none">
+        <h3 className="relative mt-3 font-display text-[15px] sm:text-base font-bold text-slate-900 leading-snug line-clamp-2 min-h-[2.75em] group-hover:text-brand-700 transition-colors">
+          <Link href={`/live-forms/${form.slug}`} className="after:absolute after:inset-0 focus:outline-none">
             {form.title}
           </Link>
         </h3>
+      </div>
 
-        {/* The three things people look for first */}
-        <dl className="grid grid-cols-3 rounded-xl border border-slate-200/80 bg-slate-50/70 divide-x divide-slate-200/80 overflow-hidden">
-          <div className="px-2.5 py-2.5 sm:px-3">
-            <dt className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              <CalendarCheck2 className="w-3 h-3" /> Starts
-            </dt>
-            <dd className="mt-1 text-[13px] font-bold text-slate-800 whitespace-nowrap">{formatIndianDate(form.application_start_date)}</dd>
-          </div>
-          <div className={`px-2.5 py-2.5 sm:px-3 ${status.isUrgent ? 'bg-rose-50/80' : ''}`}>
-            <dt className={`flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider ${status.isUrgent ? 'text-rose-500' : 'text-slate-400'}`}>
-              <CalendarX2 className="w-3 h-3" /> Last date
-            </dt>
-            <dd className={`mt-1 text-[13px] font-bold whitespace-nowrap ${status.isUrgent ? 'text-rose-700' : 'text-slate-900'}`}>
-              {formatIndianDate(form.application_last_date)}
-            </dd>
-          </div>
-          <div className="px-2.5 py-2.5 sm:px-3" title={fee.hint}>
-            <dt className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              <IndianRupee className="w-3 h-3" /> Fee
-            </dt>
-            <dd className="mt-1 text-[13px] font-bold text-emerald-700 truncate">{fee.label}</dd>
-          </div>
-        </dl>
-
-        {/* Window progress */}
-        {progress !== null && !status.isClosed && (
-          <div>
-            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div className={`h-full rounded-full bg-gradient-to-r ${status.isUpcoming ? 'from-indigo-300 to-indigo-400' : barColour}`} style={{ width: `${status.isUpcoming ? 0 : Math.max(progress, 4)}%` }} />
+      <div className="px-4 sm:px-5 pb-4 flex-1 flex flex-col gap-3.5">
+        {/* Application window: start tile, progress connector, last date tile */}
+        <div className="flex items-end gap-2">
+          <CalendarTile label="Starts" parts={start} raw={form.application_start_date} />
+          <div className="flex-1 min-w-0 pb-5">
+            <div className={`text-center text-[11px] font-bold mb-1.5 ${status.isUrgent ? 'text-rose-600' : status.isUpcoming ? 'text-indigo-600' : status.isClosed ? 'text-slate-400' : 'text-emerald-700'}`}>
+              {centreLabel}
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
-              <span className="inline-flex items-center gap-1">
-                <Timer className="w-3 h-3" />
-                {status.isUpcoming ? 'Window not open yet' : status.daysRemaining <= 0 ? 'Last day to apply' : `${progress}% of window gone`}
-              </span>
-              {form.exam_date && <span className="truncate">Exam: {formatIndianDate(form.exam_date)}</span>}
+            <div className="relative h-1.5 rounded-full bg-slate-100">
+              <div
+                className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${status.isUpcoming ? 'from-indigo-200 to-indigo-300' : status.isClosed ? 'from-slate-300 to-slate-400' : barColour}`}
+                style={{ width: `${status.isUpcoming ? 0 : status.isClosed ? 100 : Math.max(progress ?? 0, 6)}%` }}
+              />
+              {!status.isUpcoming && !status.isClosed && (
+                <span
+                  className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white ring-2 ${status.isUrgent ? 'ring-rose-500' : 'ring-emerald-500'}`}
+                  style={{ left: `${Math.max(progress ?? 0, 6)}%` }}
+                />
+              )}
             </div>
           </div>
-        )}
+          <CalendarTile label="Last date" parts={end} raw={form.application_last_date} accent={status.isUrgent} />
+        </div>
+
+        {/* Fee + posts */}
+        <div className="grid grid-cols-[1.4fr_1fr] rounded-xl overflow-hidden ring-1 ring-slate-200/80">
+          <div className="flex items-center gap-2.5 px-3 py-2.5 bg-emerald-50/70">
+            <span className="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center shrink-0">
+              <IndianRupee className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70">Application fee</div>
+              <div className="font-display text-[15px] font-extrabold text-emerald-800 truncate" title={fee.hint}>{fee.label}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-l border-slate-200/80 min-w-0">
+            <Users className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Posts</div>
+              <div className="font-display text-[15px] font-extrabold text-slate-900 truncate">
+                {vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Quick facts */}
         <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold text-slate-600">
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100">
-            <Users className="w-3 h-3 text-slate-400" />
-            {vacancies.count ? `${vacancies.count.toLocaleString('en-IN')} posts` : vacancies.text}
-          </span>
           {qual && (
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100">
               <GraduationCap className="w-3 h-3 text-slate-400" />
@@ -123,11 +150,17 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
             </span>
           )}
           {age && <span className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100">Age {age}</span>}
+          {form.exam_date && (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100">
+              <Timer className="w-3 h-3 text-slate-400" />
+              Exam {formatIndianDate(form.exam_date)}
+            </span>
+          )}
         </div>
       </div>
 
       {/* Footer actions sit above the stretched link */}
-      <div className="relative z-10 flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-slate-100">
+      <div className="relative z-10 mt-auto flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/50">
         <Link href={`/live-forms/${form.slug}`} className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-brand-800">
           Full details
           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -153,7 +186,7 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
               href={applyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-brand-700 text-white text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white text-xs font-bold shadow-sm shadow-brand-600/30 transition-colors"
             >
               Apply
               <ExternalLink className="w-3 h-3" />
