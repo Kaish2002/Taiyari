@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const pathname = usePathname();
 
   // Hide footer inside full examination attempt screen and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding') {
+  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
     return null;
   }
 

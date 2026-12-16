@@ -11,7 +11,7 @@ export const MobileNav: React.FC = () => {
   const { profile } = useAuth();
 
   // Hide mobile bottom nav during test attempt and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding') {
+  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
     return null;
   }
 
