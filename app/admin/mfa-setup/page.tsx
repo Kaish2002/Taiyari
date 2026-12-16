@@ -26,9 +26,19 @@ export default async function AdminMfaSetupPage() {
     redirect('/dashboard?error=unauthorized');
   }
 
-  // 1. Clerk authentication branch
+  // 1. Clerk authentication branch: app-level TOTP enrolment
   if (authResult.authSource === 'clerk') {
-    redirect('/admin');
+    if (authResult.isMfaVerified) {
+      redirect('/admin');
+    }
+    if (authResult.isMfaEnrolled) {
+      redirect('/admin/mfa-verify');
+    }
+    return (
+      <Suspense fallback={null}>
+        <AdminClerkMfaSetupClient />
+      </Suspense>
+    );
   }
 
   // 2. Legacy Supabase Auth fallback

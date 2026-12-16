@@ -38,7 +38,7 @@ function getMimeType(filename: string): string {
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate Admin
-    const { authorized } = await verifyAdminRequest();
+    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },

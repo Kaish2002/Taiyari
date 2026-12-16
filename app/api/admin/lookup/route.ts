@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const { authorized } = await verifyAdminRequest();
+    const { authorized } = await verifyAdminRequest({ request: req });
     if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized: Admin privileges required.' },

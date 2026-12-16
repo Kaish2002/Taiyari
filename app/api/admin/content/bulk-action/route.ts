@@ -28,7 +28,7 @@ interface VerificationResult {
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate and Authorize Admin
-    const { authorized, userId } = await verifyAdminRequest();
+    const { authorized, userId } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },

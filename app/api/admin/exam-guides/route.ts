@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(req: NextRequest) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },
@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },

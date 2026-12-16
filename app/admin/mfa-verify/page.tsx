@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AdminMfaVerifyClient } from '@/components/admin/AdminMfaVerifyClient';
+import { AdminClerkMfaVerifyClient } from '@/components/admin/AdminClerkMfaVerifyClient';
 import { resolveServerAdminAuth } from '@/lib/admin/serverAuth';
 
 export const metadata: Metadata = {
@@ -25,15 +26,19 @@ export default async function AdminMfaVerifyPage() {
     redirect('/dashboard?error=unauthorized');
   }
 
-  // 1. Clerk authentication branch
+  // 1. Clerk authentication branch: app-level TOTP challenge
   if (authResult.authSource === 'clerk') {
-    // If Clerk second factor is already verified, forward to /admin
     if (authResult.isMfaVerified) {
       redirect('/admin');
     }
-
-    // Clerk admin with unverified MFA does not use Supabase verification; direct to setup
-    redirect('/admin/mfa-setup');
+    if (!authResult.isMfaEnrolled) {
+      redirect('/admin/mfa-setup');
+    }
+    return (
+      <Suspense fallback={null}>
+        <AdminClerkMfaVerifyClient />
+      </Suspense>
+    );
   }
 
   // 2. Legacy Supabase Auth fallback

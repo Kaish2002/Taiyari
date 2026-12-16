@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { logServerAdminActivity } from '@/lib/admin/auditLog';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
     // 1. Verify admin privileges
-    const { authorized, userId } = await verifyAdminRequest();
+    const { authorized, userId, email } = await verifyAdminRequest({ superAdminOnly: true, request: req });
     if (!authorized) {
       return NextResponse.json(
-        { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
+        { success: false, error: 'Only a super admin with verified 2FA can clear the question bank.', code: 'UNAUTHORIZED' },
         { status: 403, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -48,22 +49,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Log admin activity if table exists
-    try {
-      if (userId) {
-        await supabase.from('admin_activity_logs').insert([
-          {
-            admin_id: userId,
-            action: 'clear_question_bank',
-            target_type: 'questions',
-            details: rpcData,
-            created_at: new Date().toISOString(),
-          },
-        ]);
-      }
-    } catch (logErr) {
-      console.warn('Non-fatal: could not write to admin_activity_logs:', logErr);
-    }
+    // 4. Audit log (real admin_activity_logs columns)
+    await logServerAdminActivity(supabase, {
+      actorId: userId,
+      actorEmail: email,
+      action: 'questions.clear_bank',
+      entityType: 'questions',
+      metadata: rpcData && typeof rpcData === 'object' ? rpcData : {},
+    });
 
     return NextResponse.json({
       success: true,

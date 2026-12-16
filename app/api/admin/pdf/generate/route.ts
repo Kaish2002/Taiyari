@@ -27,7 +27,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   try {
     // 1. Admin Authentication Check
-    const { authorized, userId } = await verifyAdminRequest();
+    const { authorized, userId } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required to generate PDFs.', code: 'UNAUTHORIZED' },

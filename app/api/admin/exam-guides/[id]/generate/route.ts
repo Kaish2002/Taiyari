@@ -19,7 +19,7 @@ interface RouteContext {
  */
 export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },

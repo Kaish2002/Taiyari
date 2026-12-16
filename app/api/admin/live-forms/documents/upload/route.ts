@@ -43,7 +43,7 @@ function detectMimeTypeFromBuffer(buffer: Buffer): { mime: string; ext: string }
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate Admin
-    const { authorized } = await verifyAdminRequest({ requireAal2: false, request: req });
+    const { authorized } = await verifyAdminRequest({ permission: 'manage_recruitments', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin credentials required.' },

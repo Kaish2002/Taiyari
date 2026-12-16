@@ -472,6 +472,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
+      // End the admin 2FA session (no-op for students)
+      await fetch('/api/admin/mfa/verify', { method: 'DELETE' }).catch(() => null);
       await clerk.signOut();
       await supabase.auth.signOut().catch(() => {});
     } catch (err) {

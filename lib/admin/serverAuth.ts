@@ -4,6 +4,8 @@ import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/py
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import type { AdminPermissionId, AdminUser } from '@/lib/types';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
+import { ADMIN_MFA_COOKIE, verifyAdminMfaSessionToken } from '@/lib/admin/mfaSession';
+import { cookies } from 'next/headers';
 import crypto from 'crypto';
 
 export interface ServerAdminAuthResult {
@@ -19,6 +21,9 @@ export interface ServerAdminAuthResult {
   adminUser?: AdminUser | null;
   aalLevel?: 'aal1' | 'aal2';
   isMfaVerified?: boolean;
+  /** Clerk admins: true when an app-level TOTP factor has been verified/enrolled. */
+  isMfaEnrolled?: boolean;
+  clerkSessionId?: string | null;
   authSource?: 'clerk' | 'supabase';
   error?: string;
 }
@@ -46,6 +51,7 @@ export interface ServerAdminAuthResult {
  */
 export async function resolveServerAdminAuth(options?: {
   clerkUserId?: string | null;
+  clerkSessionId?: string | null;
   factorVerificationAge?: [number, number] | null;
   requireAal2?: boolean;
 }): Promise<ServerAdminAuthResult> {
@@ -54,6 +60,7 @@ export async function resolveServerAdminAuth(options?: {
 
     // 1. Identify active session across Clerk and Supabase providers
     let clerkUserId: string | null = options?.clerkUserId ?? null;
+    let clerkSessionId: string | null = options?.clerkSessionId ?? null;
     let factorVerificationAge: [number, number] | null | undefined = options?.factorVerificationAge;
     let authSource: 'clerk' | 'supabase' | undefined = undefined;
 
@@ -62,6 +69,7 @@ export async function resolveServerAdminAuth(options?: {
         const clerkAuth = await auth();
         if (clerkAuth?.userId) {
           clerkUserId = clerkAuth.userId;
+          clerkSessionId = clerkAuth.sessionId ?? null;
           factorVerificationAge = clerkAuth.factorVerificationAge;
           authSource = 'clerk';
         }
@@ -277,10 +285,32 @@ export async function resolveServerAdminAuth(options?: {
     // 5. Check MFA Assurance Level
     let aalLevel: 'aal1' | 'aal2' = 'aal1';
     let isMfaVerified = false;
+    let isMfaEnrolled = false;
 
     if (authSource === 'clerk') {
-      isMfaVerified = hasVerifiedClerkSecondFactor(factorVerificationAge);
+      // Clerk-native second factor (paid Clerk plans) OR the app-level TOTP session cookie
+      let appTotpVerified = false;
+      try {
+        const cookieStore = await cookies();
+        appTotpVerified = await verifyAdminMfaSessionToken(
+          cookieStore.get(ADMIN_MFA_COOKIE)?.value,
+          effectiveUserId,
+          clerkSessionId
+        );
+      } catch {
+        appTotpVerified = false;
+      }
+      isMfaVerified = appTotpVerified || hasVerifiedClerkSecondFactor(factorVerificationAge);
       aalLevel = isMfaVerified ? 'aal2' : 'aal1';
+
+      if (isAdmin) {
+        const { data: factor } = await dbClient
+          .from('admin_mfa_factors')
+          .select('status')
+          .eq('user_id', effectiveUserId)
+          .maybeSingle();
+        isMfaEnrolled = factor?.status === 'verified';
+      }
     } else if (authSource === 'supabase') {
       try {
         const sbClient = serverSupabase || (await createServerSupabase());
@@ -305,6 +335,8 @@ export async function resolveServerAdminAuth(options?: {
       adminUser: adminRecord || null,
       aalLevel,
       isMfaVerified,
+      isMfaEnrolled,
+      clerkSessionId,
       authSource,
       error: isAdmin ? undefined : 'FORBIDDEN_INSUFFICIENT_ROLE',
     };

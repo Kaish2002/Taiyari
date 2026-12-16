@@ -2,6 +2,7 @@ import { clerkMiddleware } from '@clerk/nextjs/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
+import { ADMIN_MFA_COOKIE, verifyAdminMfaSessionToken } from '@/lib/admin/mfaSession';
 import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
 import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
 
@@ -99,10 +100,12 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   // Check Clerk auth session
   let clerkUserId: string | null = null;
+  let clerkSessionId: string | null = null;
   let clerkFactorVerificationAge: [number, number] | null | undefined = undefined;
   try {
     const clerkAuth = await auth();
     clerkUserId = clerkAuth?.userId ?? null;
+    clerkSessionId = clerkAuth?.sessionId ?? null;
     clerkFactorVerificationAge = clerkAuth?.factorVerificationAge ?? null;
   } catch {
     // If Clerk auth resolution encounters an issue, fall back to Supabase session
@@ -270,11 +273,34 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(dashUrl, response);
       }
 
-      // For Clerk administrators: MFA setup and verify routes are not required on Clerk free tier; forward directly to /admin
+      // MFA setup / verify pages decide for themselves (they redirect away once verified)
       if (path === '/admin/mfa-setup' || path === '/admin/mfa-verify') {
-        const rawRedirect = request.nextUrl.searchParams.get('redirect');
-        const redirectParam = getSafeRedirect(rawRedirect, '/admin');
-        return createRedirect(new URL(redirectParam, request.url), response);
+        return response;
+      }
+
+      // Mandatory 2FA for Clerk administrators: Clerk-native second factor (paid plans)
+      // OR the app-level TOTP session cookie bound to this profile + Clerk session.
+      const hasClerkSecondFactor = hasVerifiedClerkSecondFactor(clerkFactorVerificationAge);
+      const hasAppTotpSession = hasClerkSecondFactor
+        ? true
+        : await verifyAdminMfaSessionToken(
+            request.cookies.get(ADMIN_MFA_COOKIE)?.value,
+            profile.id,
+            clerkSessionId
+          );
+
+      if (!hasAppTotpSession) {
+        const { data: factor } = await adminDbClient
+          .from('admin_mfa_factors')
+          .select('status')
+          .eq('user_id', profile.id)
+          .maybeSingle();
+        const mfaUrl = new URL(
+          factor?.status === 'verified' ? '/admin/mfa-verify' : '/admin/mfa-setup',
+          request.url
+        );
+        mfaUrl.searchParams.set('redirect', path);
+        return createRedirect(mfaUrl, response);
       }
 
       // Access control routes (/admin/access) restricted to super_admin only
@@ -284,7 +310,7 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
         return createRedirect(adminHome, response);
       }
 
-      // Authorized Clerk admin with verified MFA: allow request through
+      // Authorized Clerk admin with verified 2FA: allow request through
       return response;
     }
 

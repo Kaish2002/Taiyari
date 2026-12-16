@@ -29,7 +29,7 @@ function getMimeType(filename: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await verifyAdminRequest({ requireAal2: false, request: req });
+  const auth = await verifyAdminRequest({ permission: 'manage_questions', request: req });
   if (!auth.authorized) {
     return NextResponse.json({ error: 'Unauthorized. Admin session required.' }, { status: 401 });
   }
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await verifyAdminRequest();
+    const auth = await verifyAdminRequest({ permission: 'manage_questions', request: req });
     if (!auth.authorized) {
       return NextResponse.json({ error: 'Unauthorized. Admin session required.' }, { status: 401 });
     }

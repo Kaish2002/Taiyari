@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   let currentJobId: string | undefined;
 
   try {
-    const { authorized } = await verifyAdminRequest();
+    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },

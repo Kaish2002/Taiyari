@@ -147,15 +147,15 @@ export async function logAdminActivity(
   metadata: Record<string, any> = {}
 ): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase.rpc('log_admin_activity', {
+    // Works for Clerk (token sent by the browser client) and legacy Supabase sessions;
+    // the RPC itself rejects non-admin callers.
+    const { error } = await supabase.rpc('log_admin_activity', {
       p_action: action,
       p_entity_type: entityType,
       p_entity_id: entityId || null,
       p_metadata: metadata,
     });
+    if (error) console.warn('Failed to log admin activity:', error.message);
   } catch (err) {
     // Non-blocking logger
     console.warn('Failed to log admin activity:', err);

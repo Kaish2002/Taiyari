@@ -37,9 +37,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const currentPath = headerList.get('x-current-path') || '';
   const isMfaPage = currentPath.startsWith('/admin/mfa-setup') || currentPath.startsWith('/admin/mfa-verify');
 
-  if (authResult.authSource === 'supabase') {
-    if (!isMfaPage && currentPath.startsWith('/admin') && authResult.aalLevel !== 'aal2') {
+  if (!isMfaPage) {
+    if (authResult.authSource === 'supabase' && authResult.aalLevel !== 'aal2') {
       redirect('/admin/mfa-setup?redirect=/admin');
+    }
+    if (authResult.authSource === 'clerk' && !authResult.isMfaVerified) {
+      redirect(authResult.isMfaEnrolled ? '/admin/mfa-verify?redirect=/admin' : '/admin/mfa-setup?redirect=/admin');
     }
   }
 
