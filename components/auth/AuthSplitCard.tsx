@@ -301,12 +301,12 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const busyUp = signupLoading || signupGoogleLoading;
 
   const inputCls =
-    'w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-900 font-medium placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
-  const labelCls = 'block text-xs font-bold text-slate-700 mb-1.5';
+    'w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-900 font-medium placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
+  const labelCls = 'block text-xs font-bold text-slate-700 mb-1 sm:mb-1.5';
   const primaryBtn =
-    'w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer';
+    'w-full py-2.5 sm:py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer';
   const googleBtn =
-    'w-full py-3 px-4 rounded-xl ring-1 ring-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+    'w-full py-2.5 sm:py-3 px-4 rounded-xl ring-1 ring-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
 
   const Alert = ({ tone, children }: { tone: 'error' | 'success'; children: React.ReactNode }) => (
     <div
@@ -325,7 +325,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   );
 
   const Divider = ({ label }: { label: string }) => (
-    <div className="relative py-1">
+    <div className="relative sm:py-1">
       <div className="absolute inset-0 flex items-center">
         <div className="w-full border-t border-slate-200" />
       </div>
@@ -348,14 +348,14 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       <div aria-hidden className="pointer-events-none absolute top-1/3 left-1/2 w-[28rem] h-[28rem] rounded-full bg-indigo-400/20 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]" />
 
-      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-14 items-center">
+      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-12 lg:py-16 grid lg:grid-cols-[1.05fr_0.95fr] gap-4 sm:gap-8 lg:gap-14 items-center">
 
         {/* ============ BRAND SIDE ============ */}
         <aside className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold backdrop-blur">
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold backdrop-blur">
             <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> {isSignUp ? 'Free account · takes 1 minute' : 'Welcome back, aspirant'}
           </span>
-          <h1 className="mt-4 font-display text-[30px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.05]">
+          <h1 className="sm:mt-4 font-display text-[24px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.05]">
             {isSignUp ? (
               <>Your selection <br className="hidden sm:block" />starts <span className="bg-gradient-to-r from-saffron-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">right here.</span></>
             ) : (
@@ -368,7 +368,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
               : 'Your saved questions, mock scores and streak are exactly where you left them.'}
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 hidden sm:flex flex-wrap gap-2">
             {benefits.map((b) => {
               const Icon = b.icon;
               return (
@@ -427,11 +427,11 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         {/* ============ FORM CARD ============ */}
         <section className="relative w-full max-w-md mx-auto lg:mr-0 lg:ml-auto">
           <div aria-hidden className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-br from-saffron-300 via-fuchsia-500 to-brand-500 opacity-80 blur-[2px]" />
-          <div aria-hidden className="absolute -inset-6 rounded-[40px] bg-gradient-to-br from-saffron-400/30 via-fuchsia-500/30 to-brand-500/30 blur-2xl" />
-          <div className="relative rounded-[28px] bg-white text-slate-900 px-5 py-7 sm:px-8 sm:py-9 shadow-2xl shadow-black/40">
+          <div aria-hidden className="absolute -inset-3 sm:-inset-6 rounded-[40px] bg-gradient-to-br from-saffron-400/30 via-fuchsia-500/30 to-brand-500/30 blur-2xl" />
+          <div className="relative rounded-[24px] sm:rounded-[28px] bg-white text-slate-900 px-4 py-4 sm:px-8 sm:py-9 shadow-2xl shadow-black/40">
           <div className="w-full max-w-sm mx-auto">
             {isForgotPassword && !isSignUp ? (
-              <div className="space-y-5">
+              <div className="space-y-3 sm:space-y-5">
                 <button
                   type="button"
                   onClick={() => setIsForgotPassword(false)}
@@ -478,7 +478,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                 </form>
               </div>
             ) : (
-              <div className="space-y-5">
+              <div className="space-y-3 sm:space-y-5">
                 {/* Mode toggle */}
                 <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-sm font-bold" role="tablist" aria-label="Sign in or create account">
                   <button
@@ -501,7 +501,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                   </button>
                 </div>
 
-                <div>
+                <div className="hidden sm:block">
                   <h2 className="font-display text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
                     {isSignUp ? 'Create your free account' : 'Sign in to TaiyariBook'}
                   </h2>
@@ -524,7 +524,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
 
                     <Divider label="or sign in with email" />
 
-                    <form onSubmit={handleLoginSubmit} className="space-y-4">
+                    <form onSubmit={handleLoginSubmit} className="space-y-3 sm:space-y-4">
                       <div>
                         <label htmlFor="login-email" className={labelCls}>Email address</label>
                         <div className="relative">
@@ -544,7 +544,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center justify-between mb-1 sm:mb-1.5">
                           <label htmlFor="login-password" className="text-xs font-bold text-slate-700">Password</label>
                           <button
                             type="button"
@@ -612,7 +612,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
 
                     <Divider label="or sign up with email" />
 
-                    <form onSubmit={handleSignupSubmit} className="space-y-4">
+                    <form onSubmit={handleSignupSubmit} className="space-y-3 sm:space-y-4">
                       <div>
                         <label htmlFor="signup-name" className={labelCls}>Full name</label>
                         <div className="relative">
