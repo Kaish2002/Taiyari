@@ -18,7 +18,7 @@ function AuthLoadingFallback() {
 
 export default function SignupPage() {
   return (
-    <div className="min-h-[calc(100vh-5rem)] flex items-center justify-center px-3 sm:px-4 py-8 lg:py-12 bg-gradient-to-b from-slate-50 to-slate-100/50">
+    <div className="min-h-[calc(100vh-5rem)] bg-brand-950">
       <Suspense fallback={<AuthLoadingFallback />}>
         <AuthSplitCard initialMode="signup" />
       </Suspense>

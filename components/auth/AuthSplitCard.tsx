@@ -19,7 +19,6 @@ import {
   BellRing,
   Flame,
   LineChart,
-  ShieldCheck
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -343,86 +342,93 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   ];
 
   return (
-    <div className="w-full flex items-center justify-center">
-      <div className="relative w-full max-w-[1040px] bg-white rounded-3xl md:rounded-[2rem] shadow-2xl shadow-indigo-950/10 ring-1 ring-slate-200/80 overflow-hidden grid md:grid-cols-[0.95fr_1.05fr]">
+    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white flex items-center">
+      <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 w-[34rem] h-[34rem] rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-32 w-[30rem] h-[30rem] rounded-full bg-fuchsia-500/20 blur-3xl tb-drift" />
+      <div aria-hidden className="pointer-events-none absolute top-1/3 left-1/2 w-[28rem] h-[28rem] rounded-full bg-indigo-400/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]" />
 
-        {/* ============ BRAND PANEL ============ */}
-        <aside className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white px-6 py-7 sm:px-8 md:p-10 lg:p-12 flex flex-col">
-          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-indigo-400/25 blur-3xl tb-drift" />
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
+      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 grid lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-14 items-center">
 
-          <Link href="/" className="relative inline-flex items-center gap-2.5 self-start">
-            <span className="w-10 h-10 rounded-full overflow-hidden bg-white ring-2 ring-white/20 shrink-0">
-              <img src="/logo.png" alt="TaiyariBook" className="w-full h-full object-cover" />
-            </span>
-            <span className="font-display text-lg font-extrabold tracking-tight">
-              Taiyari <span className="text-saffron-300">Book</span>
-            </span>
-          </Link>
+        {/* ============ BRAND SIDE ============ */}
+        <aside className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold backdrop-blur">
+            <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> {isSignUp ? 'Free account · takes 1 minute' : 'Welcome back, aspirant'}
+          </span>
+          <h1 className="mt-4 font-display text-[30px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.05]">
+            {isSignUp ? (
+              <>Your selection <br className="hidden sm:block" />starts <span className="bg-gradient-to-r from-saffron-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">right here.</span></>
+            ) : (
+              <>Pick up right <br className="hidden sm:block" />where <span className="bg-gradient-to-r from-saffron-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">you left off.</span></>
+            )}
+          </h1>
+          <p className="mt-4 text-sm sm:text-lg text-white/70 max-w-lg hidden sm:block">
+            {isSignUp
+              ? 'Save tough questions, track every mock and get alerts the day a new government form opens.'
+              : 'Your saved questions, mock scores and streak are exactly where you left them.'}
+          </p>
 
-          <div className="relative mt-6 md:mt-10">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-[11px] font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> {isSignUp ? 'Free account' : 'Welcome back'}
-            </span>
-            <h1 className="mt-3 font-display text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-tight leading-[1.15]">
-              {isSignUp ? (
-                <>Start your preparation <span className="text-saffron-300">for free</span></>
-              ) : (
-                <>Pick up right where <span className="text-saffron-300">you left off</span></>
-              )}
-            </h1>
-            <p className="mt-2 text-sm text-white/70 max-w-sm hidden sm:block">
-              {isSignUp
-                ? 'Create an account to save questions, track every mock and get alerts for new forms.'
-                : 'Your saved questions, test scores and streak are waiting for you.'}
-            </p>
-          </div>
-
-          <ul className="relative mt-8 space-y-4 hidden md:block">
+          <div className="mt-5 flex flex-wrap gap-2">
             {benefits.map((b) => {
               const Icon = b.icon;
               return (
-                <li key={b.title} className="flex items-start gap-3">
-                  <span className="w-9 h-9 rounded-xl bg-white/10 ring-1 ring-white/15 text-saffron-300 flex items-center justify-center shrink-0">
-                    <Icon className="w-[18px] h-[18px]" />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-bold">{b.title}</span>
-                    <span className="block text-xs text-white/60">{b.desc}</span>
-                  </span>
-                </li>
+                <span key={b.title} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] ring-1 ring-white/15 text-xs font-semibold text-white/90">
+                  <Icon className="w-3.5 h-3.5 text-saffron-300" /> {b.title}
+                </span>
               );
             })}
-          </ul>
+          </div>
 
-          {/* Progress preview */}
-          <div className="relative mt-auto pt-10 hidden md:block">
-            <div className="rounded-2xl bg-white text-slate-900 p-4 shadow-2xl shadow-black/30 tb-float max-w-[300px]">
+          {/* Floating product stage */}
+          <div className="relative mt-10 h-[250px] hidden lg:block">
+            <div className="absolute left-0 top-4 w-[290px] rounded-2xl bg-white text-slate-900 p-4 shadow-2xl shadow-black/40 -rotate-3 tb-float">
+              <div className="flex items-center justify-between text-[11px] font-semibold">
+                <span className="text-slate-500">SSC CGL · Tier 1 · Shift 2</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
+                  <BadgeCheck className="w-3 h-3" /> Verified
+                </span>
+              </div>
+              <p className="mt-2.5 text-sm font-semibold leading-snug">Who is known as the “Father of the Indian Constitution”?</p>
+              <div className="mt-2.5 space-y-1.5 text-xs font-medium">
+                <span className="block px-3 py-1.5 rounded-lg ring-1 ring-slate-200 text-slate-600">A. Jawaharlal Nehru</span>
+                <span className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-emerald-50 ring-1 ring-emerald-300 text-emerald-800">B. B. R. Ambedkar <CheckCircle2 className="w-3.5 h-3.5" /></span>
+              </div>
+            </div>
+            <div className="absolute left-[318px] top-0 w-[230px] rounded-2xl bg-white text-slate-900 p-4 shadow-2xl shadow-black/40 rotate-3 tb-float" style={{ animationDelay: '1.4s' }}>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Your week</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 text-[11px] font-bold">
-                  <Flame className="w-3 h-3" /> 12-day streak
+                  <Flame className="w-3 h-3" /> 12 days
                 </span>
               </div>
-              <div className="mt-3 flex items-end gap-1.5 h-12">
-                {[40, 65, 50, 80, 70, 90, 75].map((h, i) => (
-                  <span key={i} className={`flex-1 rounded-md ${i === 5 ? 'bg-brand-600' : 'bg-brand-100'}`} style={{ height: `${h}%` }} />
+              <div className="mt-3 flex items-end gap-1.5 h-14">
+                {[40, 65, 50, 80, 70, 95, 75].map((h, i) => (
+                  <span key={i} className={`flex-1 rounded-md ${i === 5 ? 'bg-gradient-to-t from-brand-600 to-fuchsia-500' : 'bg-brand-100'}`} style={{ height: `${h}%` }} />
                 ))}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><span className="block text-slate-400">Accuracy</span><span className="font-bold text-emerald-600">78%</span></div>
-                <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><span className="block text-slate-400">Mocks taken</span><span className="font-bold">14</span></div>
-              </div>
+              <div className="mt-2 flex justify-between text-[11px]"><span className="text-slate-400">Accuracy</span><span className="font-bold text-emerald-600">78%</span></div>
             </div>
-            <p className="mt-5 flex items-center gap-1.5 text-xs text-white/55">
-              <ShieldCheck className="w-3.5 h-3.5" /> Free to use. No credit card needed.
-            </p>
+            <div className="absolute left-[170px] top-[178px] inline-flex items-center gap-2.5 rounded-2xl bg-brand-950/80 ring-1 ring-white/15 backdrop-blur px-4 py-3 shadow-2xl tb-float" style={{ animationDelay: '0.7s' }}>
+              <span className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center"><BellRing className="w-4 h-4" /></span>
+              <span>
+                <span className="block text-[11px] text-white/60">New live form</span>
+                <span className="block text-sm font-bold">RRB NTPC · last date 20 Jan</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-6 hidden sm:flex items-center gap-6 text-sm">
+            {[['50+', 'exams'], ['15K+', 'verified questions'], ['₹0', 'to start']].map(([v, l]) => (
+              <span key={l} className="text-white/60"><span className="font-display text-xl font-extrabold text-white mr-1">{v}</span>{l}</span>
+            ))}
           </div>
         </aside>
 
-        {/* ============ FORM PANEL ============ */}
-        <section className="px-5 py-7 sm:px-10 md:px-12 lg:px-14 md:py-12 flex flex-col justify-center">
+        {/* ============ FORM CARD ============ */}
+        <section className="relative w-full max-w-md mx-auto lg:mr-0 lg:ml-auto">
+          <div aria-hidden className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-br from-saffron-300 via-fuchsia-500 to-brand-500 opacity-80 blur-[2px]" />
+          <div aria-hidden className="absolute -inset-6 rounded-[40px] bg-gradient-to-br from-saffron-400/30 via-fuchsia-500/30 to-brand-500/30 blur-2xl" />
+          <div className="relative rounded-[28px] bg-white text-slate-900 px-5 py-7 sm:px-8 sm:py-9 shadow-2xl shadow-black/40">
           <div className="w-full max-w-sm mx-auto">
             {isForgotPassword && !isSignUp ? (
               <div className="space-y-5">
@@ -709,6 +715,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                 </p>
               </div>
             )}
+          </div>
           </div>
         </section>
       </div>
