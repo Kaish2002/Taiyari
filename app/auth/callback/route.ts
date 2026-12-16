@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/primarySuperAdmin';
 import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
 
 export async function GET(request: NextRequest) {

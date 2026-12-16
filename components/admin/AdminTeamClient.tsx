@@ -21,7 +21,11 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { AdminUser, AdminRole } from '@/lib/types';
 import { useAuth } from '@/lib/context/AuthContext';
-import { logAdminActivity, PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { logAdminActivity } from '@/lib/admin/rbac';
+
+// Only one Super Admin is permitted (the primary account), so the role itself
+// identifies it — no need to ship the primary admin's email to the browser.
+const isPrimaryAdmin = (admin: AdminUser) => admin.role_id === 'super_admin';
 import { formatDate } from '@/lib/utils/formatters';
 
 export function AdminTeamClient() {
@@ -122,7 +126,7 @@ export function AdminTeamClient() {
     e.preventDefault();
     if (!targetAdmin) return;
 
-    if (targetAdmin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
+    if (isPrimaryAdmin(targetAdmin)) {
       showNotification('Primary Super Admin account role cannot be modified.', true);
       return;
     }
@@ -158,7 +162,7 @@ export function AdminTeamClient() {
 
   // Toggle status: Active vs Suspended
   const handleToggleStatus = async (admin: AdminUser) => {
-    if (admin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
+    if (isPrimaryAdmin(admin)) {
       showNotification('Primary Super Admin account cannot be suspended.', true);
       return;
     }
@@ -199,7 +203,7 @@ export function AdminTeamClient() {
 
   // Revoke Administrative Access
   const handleRevoke = async (admin: AdminUser) => {
-    if (admin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
+    if (isPrimaryAdmin(admin)) {
       showNotification('Primary Super Admin access cannot be revoked.', true);
       return;
     }
@@ -285,7 +289,7 @@ export function AdminTeamClient() {
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                 {admins.map((admin) => {
-                  const isPrimary = admin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase();
+                  const isPrimary = isPrimaryAdmin(admin);
                   const isRoleSuper = admin.role_id === 'super_admin';
                   const isRoleMod = admin.role_id === 'moderator';
 

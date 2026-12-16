@@ -3,8 +3,8 @@ import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@/lib/supabase/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { validateMutationOrigin } from '@/lib/security/originProtection';
-import { checkRateLimit, recordFailedAttempt, resetRateLimit } from '@/lib/security/rateLimit';
-import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { checkRateLimitDurable, recordFailedAttemptDurable, resetRateLimitDurable } from '@/lib/security/durableRateLimit';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/primarySuperAdmin';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 
 export const dynamic = 'force-dynamic';
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Rate limiting: Brute-force protection
     const rateLimitKey = `otp:superadmin:${user.id}`;
-    const rlStatus = checkRateLimit(rateLimitKey, 5, 15 * 60 * 1000);
+    const rlStatus = await checkRateLimitDurable(rateLimitKey, 5, 15 * 60 * 1000);
     if (!rlStatus.allowed) {
       return NextResponse.json(
         { success: false, error: 'Too many verification attempts. Please wait 15 minutes before trying again.', code: 'RATE_LIMITED' },
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     // 6. Verify caller MFA assurance
     if (authType === 'clerk') {
       if (!isClerkMfaValid) {
-        recordFailedAttempt(rateLimitKey);
+        await recordFailedAttemptDurable(rateLimitKey);
         return NextResponse.json(
           { success: false, error: 'Super Admin two-factor authentication is required. Please verify MFA.', code: 'MFA_REQUIRED' },
           { status: 403 }
@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
     } else {
       const cleanedOtp = (otpCode || '').replace(/\s+/g, '').trim();
       if (!cleanedOtp || cleanedOtp.length !== 6 || !/^\d{6}$/.test(cleanedOtp)) {
-        recordFailedAttempt(rateLimitKey);
+        await recordFailedAttemptDurable(rateLimitKey);
         return NextResponse.json(
           { success: false, error: 'A valid 6-digit Super Admin authenticator code is required.', code: 'INVALID_OTP' },
           { status: 400 }
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
       });
 
       if (verifyError) {
-        recordFailedAttempt(rateLimitKey);
+        await recordFailedAttemptDurable(rateLimitKey);
         return NextResponse.json(
           { success: false, error: 'Invalid authenticator code. Verification failed.', code: 'INVALID_OTP' },
           { status: 400 }
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Reset rate limit upon successful validation
-    resetRateLimit(rateLimitKey);
+    await resetRateLimitDurable(rateLimitKey);
 
     // 7. Validate target user
     const targetEmailClean = targetEmail.trim().toLowerCase();

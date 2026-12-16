@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Question bank has been successfully reset. All parent exams, sections, and taxonomy remain intact.',
+      message: 'Question bank has been reset. Questions with student history were archived (not deleted) so results and bookmarks are preserved; exams, sections and taxonomy remain intact.',
       data: rpcData,
     });
   } catch (err: any) {

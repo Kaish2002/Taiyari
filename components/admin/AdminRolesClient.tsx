@@ -82,7 +82,7 @@ export function AdminRolesClient() {
         <div className="space-y-1">
           <div className="font-bold">Root Super Administrator Policy</div>
           <p className="text-purple-700 text-[11px]">
-            The primary Super Admin (<code className="font-mono bg-purple-100 px-1 py-0.5 rounded text-purple-900 font-bold">kaishmd2002@gmail.com</code>) maintains unrestricted database-backed capabilities across all platform resources, database triggers, and security functions.
+            The primary Super Admin account maintains unrestricted database-backed capabilities across all platform resources, database triggers, and security functions.
           </p>
         </div>
       </div>
