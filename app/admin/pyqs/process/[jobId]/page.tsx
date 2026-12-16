@@ -29,6 +29,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { PYQProcessingJob, ExtractedQuestionData, PYQValidationReport } from '@/lib/pyq/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { attachAdminCodes } from '@/lib/admin/browserColumns';
 
 interface PageProps {
   params: Promise<{ jobId: string }>;
@@ -136,7 +137,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       if (data.pyq_paper_id) {
         const { data: p } = await supabase
           .from('pyq_papers')
-          .select('id, slug, title, status, admin_code, total_questions')
+          .select('id, slug, title, status, total_questions')
           .eq('id', data.pyq_paper_id)
           .maybeSingle();
         pData = p;
@@ -144,10 +145,14 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       if (!pData) {
         const { data: pList } = await supabase
           .from('pyq_papers')
-          .select('id, slug, title, status, admin_code, total_questions')
+          .select('id, slug, title, status, total_questions')
           .or(`job_id.eq.${jobId},id.eq.${jobId},pdf_storage_path.eq.${data.pdf_storage_path || 'none'}`)
           .limit(1);
         pData = pList && pList.length > 0 ? pList[0] : null;
+      }
+      if (pData) {
+        const [withCode] = await attachAdminCodes('pyq_papers', [pData as LinkedPaperInfo]);
+        pData = withCode;
       }
       setLinkedPaper(pData);
     } finally {

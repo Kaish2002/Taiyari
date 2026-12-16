@@ -33,6 +33,12 @@ import {
   detectColumnMappings, 
   ColumnMappingConfig 
 } from '@/lib/utils/bulkImporter';
+import { QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+
+// Typed as '*' so the (untyped) Supabase client returns rows as any.
+const QUESTION_WITH_RELATIONS_SELECT = `${QUESTION_BROWSER_COLUMNS}, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)` as '*';
+// Typed as '*' so the (untyped) Supabase client returns rows as any.
+const QUESTION_WITH_TAXONOMY_SELECT = `${QUESTION_BROWSER_COLUMNS}, subject:subjects(*), topic:topics(*), exam:exams(*)` as '*';
 
 interface SectionBulkQuestionUploaderProps {
   isOpen: boolean;
@@ -301,7 +307,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
             // Reuse existing question
             const { data: existingQ } = await supabase
               .from('questions')
-              .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
+              .select(QUESTION_WITH_RELATIONS_SELECT)
               .eq('id', row.duplicate_existing_id)
               .single();
 
@@ -322,7 +328,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                 updated_at: new Date().toISOString(),
               })
               .eq('id', row.duplicate_existing_id)
-              .select('*, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)')
+              .select(QUESTION_WITH_RELATIONS_SELECT)
               .single();
 
             if (!uErr && updatedQ) {
@@ -353,7 +359,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                 question_image: row.question_image || null,
                 source: row.source || 'Mock Test Upload',
               })
-              .select('*, subject:subjects(*), topic:topics(*), exam:exams(*)')
+              .select(QUESTION_WITH_TAXONOMY_SELECT)
               .single();
 
             if (qErr) throw qErr;

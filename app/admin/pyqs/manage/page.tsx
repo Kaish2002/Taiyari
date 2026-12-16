@@ -33,6 +33,7 @@ import { Exam } from '@/lib/types';
 import { PYQProcessingJob } from '@/lib/pyq/types';
 import { formatPyqTimestamp, matchesDateFilter, DateQuickFilter } from '@/lib/pyq/dateUtils';
 import { StructuredImportModal } from '@/components/admin/pyq/StructuredImportModal';
+import { attachAdminCodes } from '@/lib/admin/browserColumns';
 
 interface PyqPaperRecord {
   id: string;
@@ -133,13 +134,14 @@ function AdminPyqContentManagementInner() {
           .order('created_at', { ascending: false }),
         supabase
           .from('pyq_papers')
-          .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, storage_bucket, total_questions, status, admin_code, job_id, is_archived, archived_at')
+          .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, storage_bucket, total_questions, status, job_id, is_archived, archived_at')
           .order('year', { ascending: false }),
       ]);
 
       if (eRes.data) setExams(eRes.data as Exam[]);
       if (jRes.data) setJobs(jRes.data);
-      if (pRes.data) setPapers(pRes.data as PyqPaperRecord[]);
+      if (pRes.error) console.error('Error loading PYQ papers:', pRes.error);
+      if (pRes.data) setPapers(await attachAdminCodes('pyq_papers', pRes.data as PyqPaperRecord[]));
     } finally {
       setLoading(false);
     }
