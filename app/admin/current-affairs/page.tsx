@@ -29,6 +29,10 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { CurrentAffairsItem, CurrentAffairsDay } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
+import { QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+
+// Typed as '*' so the (untyped) Supabase client returns rows as any.
+const QUIZ_WITH_QUESTIONS_SELECT = `*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(${QUESTION_BROWSER_COLUMNS}, options:question_options(*)))` as '*';
 
 interface QuizQuestionItem {
   id?: string;
@@ -347,7 +351,7 @@ export default function AdminCurrentAffairsPage() {
     try {
       const { data: quizData } = await supabase
         .from('current_affairs_quizzes')
-        .select('*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(*, options:question_options(*)))')
+        .select(QUIZ_WITH_QUESTIONS_SELECT)
         .eq('quiz_date', targetDate)
         .maybeSingle();
 
@@ -527,7 +531,7 @@ export default function AdminCurrentAffairsPage() {
             marks: 1.0,
             negative_marks: 0.25,
           }])
-          .select()
+          .select('id')
           .single();
 
         if (insErr) throw insErr;

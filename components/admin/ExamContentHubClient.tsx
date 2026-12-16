@@ -43,6 +43,7 @@ import { MathRenderer } from '@/components/ui/MathRenderer';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
+import { PYQ_PAPER_BROWSER_COLUMNS, attachAdminCodes } from '@/lib/admin/browserColumns';
 
 type HubTab = 'questions' | 'mocks' | 'practice' | 'pyqs';
 
@@ -439,12 +440,13 @@ export function ExamContentHubClient() {
     try {
       const { data, error } = await supabase
         .from('pyq_papers')
-        .select('*')
+        .select(PYQ_PAPER_BROWSER_COLUMNS)
         .eq('exam_id', selectedExamId)
         .order('year', { ascending: false });
 
+      if (error) console.error('Error loading pyq papers:', error);
       if (!error && data) {
-        setPyqPapers(data as PYQPaper[]);
+        setPyqPapers(await attachAdminCodes('pyq_papers', data as unknown as PYQPaper[]));
       }
     } catch (e) {
       console.error('Error loading pyq papers:', e);
