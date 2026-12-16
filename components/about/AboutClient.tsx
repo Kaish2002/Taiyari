@@ -2,410 +2,385 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { 
-  ShieldCheck, 
-  Target, 
-  Clock, 
-  FileText, 
-  Sparkles, 
-  CheckCircle2, 
-  ArrowRight, 
-  BarChart3, 
-  FileCheck, 
-  Instagram, 
-  Youtube, 
-  Bookmark, 
-  Check 
+import {
+  ArrowRight,
+  BadgeCheck,
+  BarChart3,
+  BookOpen,
+  Bookmark,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  Clock,
+  FileCheck,
+  FileText,
+  Flag,
+  GraduationCap,
+  Heart,
+  Instagram,
+  Landmark,
+  Newspaper,
+  PenLine,
+  Quote,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Stethoscope,
+  Target,
+  Timer,
+  Train,
+  X,
+  Youtube,
 } from 'lucide-react';
 
+const STATS = [
+  { value: '50+', label: 'Exams covered' },
+  { value: '15K+', label: 'Verified questions' },
+  { value: '100+', label: 'Practice tests' },
+  { value: '₹0', label: 'To start preparing' },
+];
+
+const BEFORE = [
+  'PYQ PDFs scattered across Telegram groups',
+  'Answer keys that don’t match the official one',
+  'Pop-ups and ads in the middle of a test',
+  'Missing a form because the last date was buried',
+];
+
+const AFTER = [
+  'Shift-wise PYQs organised by exam and year',
+  'Answers matched with the official key, with explanations',
+  'A clean CBT screen with a timer and question palette',
+  'Live forms with start date, last date and fee upfront',
+];
+
+const PROCESS = [
+  { icon: Search, title: 'Official source first', desc: 'Questions are taken from the official paper or memory-based papers from the same shift.' },
+  { icon: BadgeCheck, title: 'Answer key matched', desc: 'Every answer is checked against the official final key where one is published.' },
+  { icon: PenLine, title: 'Clear explanation', desc: 'A short, step-by-step solution is written so you learn the method, not just the option.' },
+  { icon: Flag, title: 'Fixed when reported', desc: 'Spot a mistake? Report it and it is reviewed and corrected on the page.' },
+];
+
+const EXAMS = [
+  { icon: FileText, name: 'SSC', sub: 'CGL, CHSL, MTS, GD', href: '/exams/ssc', tone: 'from-indigo-500 to-blue-600' },
+  { icon: Landmark, name: 'UPSC', sub: 'CSE, CDS, NDA', href: '/exams/upsc', tone: 'from-amber-500 to-orange-600' },
+  { icon: Stethoscope, name: 'NEET', sub: 'NEET UG', href: '/exams/neet', tone: 'from-emerald-500 to-teal-600' },
+  { icon: GraduationCap, name: 'CUET', sub: 'CUET UG', href: '/exams/cuet', tone: 'from-violet-500 to-purple-600' },
+  { icon: Train, name: 'Railways', sub: 'NTPC, Group D, ALP', href: '/exams', tone: 'from-rose-500 to-red-600' },
+  { icon: BarChart3, name: 'Banking', sub: 'IBPS PO, Clerk, SBI', href: '/exams', tone: 'from-sky-500 to-cyan-600' },
+];
+
+const VALUES = [
+  { icon: ShieldCheck, title: 'Accuracy over volume', desc: 'Fewer questions that are right beat thousands that are wrong.', tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100' },
+  { icon: Target, title: 'No clutter', desc: 'No pop-ups during practice. The screen is for the question.', tone: 'bg-rose-50 text-rose-600 ring-rose-100' },
+  { icon: Heart, title: 'Free to start', desc: 'Core practice and updates are free, so money is never the blocker.', tone: 'bg-amber-50 text-amber-600 ring-amber-100' },
+  { icon: Smartphone, title: 'Built for your phone', desc: 'Most aspirants study on mobile, so every page is designed for it first.', tone: 'bg-indigo-50 text-indigo-600 ring-indigo-100' },
+];
+
 export function AboutClient() {
-  const stats = [
-    { label: 'EXAMS COVERED', value: '50+' },
-    { label: 'VERIFIED QUESTIONS', value: '15K+' },
-    { label: 'PRACTICE TESTS', value: '100+' },
-    { label: 'FOCUSED EXPERIENCE', value: '100%' },
-  ];
-
-  const whyExistsCards = [
-    {
-      title: 'Less Noise. More Preparation.',
-      desc: 'No distracting ads, unnecessary popups, or cluttered interfaces. Everything is designed around focused exam preparation.',
-      icon: Target,
-      color: 'bg-rose-500/20 text-rose-400',
-    },
-    {
-      title: 'Verified & Structured Content',
-      desc: 'Practice with carefully organized PYQs, solutions, current affairs, revision resources, and exam-specific material.',
-      icon: CheckCircle2,
-      color: 'bg-emerald-500/20 text-emerald-400',
-    },
-    {
-      title: 'Practice Like the Real Exam',
-      desc: 'Experience realistic CBT layouts, timers, navigation, marking rules, and exam-style practice.',
-      icon: Clock,
-      color: 'bg-brand-500/20 text-brand-400',
-    },
-  ];
-
-  const steps = [
-    {
-      number: '01',
-      title: 'Choose Your Exam',
-      desc: 'Select the exam you are preparing for and explore relevant resources.',
-    },
-    {
-      number: '02',
-      title: 'Practice',
-      desc: 'Attempt PYQs, topic tests, and exam-pattern CBT mocks.',
-    },
-    {
-      number: '03',
-      title: 'Revise',
-      desc: 'Use daily current affairs, PDFs, GK, revision notes, and quizzes.',
-    },
-    {
-      number: '04',
-      title: 'Improve',
-      desc: 'Review your performance, identify weak areas, and practice smarter.',
-    },
-  ];
-
-  const platformHighlights = [
-    {
-      title: 'Verified Previous Year Questions',
-      desc: 'Practice organized PYQs with reliable answers and explanations.',
-      icon: FileText,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
-    },
-    {
-      title: 'Realistic CBT Practice',
-      desc: 'Exam-style interfaces with timers, navigation, marking rules, and structured sections.',
-      icon: Clock,
-      color: 'bg-amber-50 text-amber-600 border-amber-200/80',
-    },
-    {
-      title: 'Live Recruitment Updates',
-      desc: 'Track vacancies, eligibility, application fees, deadlines, and official application links.',
-      icon: FileCheck,
-      color: 'bg-rose-50 text-rose-600 border-rose-200/80',
-    },
-    {
-      title: 'Daily Current Affairs',
-      desc: 'Stay updated through daily videos, PDFs, quizzes, and important highlights.',
-      icon: Sparkles,
-      color: 'bg-purple-50 text-purple-600 border-purple-200/80',
-    },
-    {
-      title: 'Performance Analytics',
-      desc: 'Understand accuracy, speed, weak topics, and areas that need more practice.',
-      icon: BarChart3,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200/80',
-    },
-    {
-      title: 'Personalized Preparation',
-      desc: 'Save important questions, bookmark resources, track attempts, and build a focused preparation routine.',
-      icon: Bookmark,
-      color: 'bg-blue-50 text-blue-600 border-blue-200/80',
-    },
-  ];
-
-  const trustPoints = [
-    {
-      title: 'Official Recruitment Links',
-      desc: 'Application links point users toward official recruitment portals.',
-    },
-    {
-      title: 'Clearly Organized Content',
-      desc: 'Questions, current affairs, and resources are structured for easier revision.',
-    },
-    {
-      title: 'Exam-Focused Practice',
-      desc: 'Practice is designed around competitive-exam patterns and preparation needs.',
-    },
-    {
-      title: 'Report an Error',
-      desc: 'Found an incorrect question, answer, date, or recruitment detail? Help us improve it.',
-    },
-  ];
-
   return (
-    <div className="space-y-16 sm:space-y-24 pb-10 sm:pb-16">
-
+    <div className="bg-slate-50 pb-10 sm:pb-16">
       {/* 1. HERO */}
-      <div>
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-[28rem] h-[28rem] rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 sm:pt-16 sm:pb-32 text-center">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> About TaiyariBook
-          </span>
-          <h1 className="mt-4 font-display text-[30px] sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-[1.08] max-w-4xl mx-auto">
-            Built for serious aspirants, <span className="text-saffron-300">checked for accuracy</span>
-          </h1>
-          <p className="mt-4 text-sm sm:text-lg text-white/70 max-w-3xl mx-auto leading-relaxed">
-            TaiyariBook brings verified PYQs, real CBT practice, daily current affairs and live government form updates together in one free place.
-          </p>
-        </div>
-        </section>
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
 
-      <section className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 sm:-mt-20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {stats.map((s, idx) => (
-            <div key={idx} className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-white ring-1 ring-slate-200/90 shadow-xl shadow-slate-900/10 text-center">
-              <span className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 block">{s.value}</span>
-              <span className="mt-1 text-[11px] font-bold uppercase text-slate-400 block tracking-wider">{s.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-      </div>
-
-      {/* 2. WHY TAIYARIBOOK EXISTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 sm:p-12 rounded-3xl bg-slate-900 text-white shadow-xl space-y-8 border border-slate-800">
-          <div className="max-w-2xl space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
-              Why TaiyariBook Exists
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 sm:pt-16 sm:pb-14 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-12 items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> About TaiyariBook
             </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Exam preparation shouldn’t be complicated, expensive, or distracting.
-            </h2>
+            <h1 className="mt-4 font-display text-[30px] sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.08]">
+              One honest place to <span className="text-saffron-300">prepare for sarkari exams</span>
+            </h1>
+            <p className="mt-4 text-sm sm:text-lg text-white/75 max-w-xl leading-relaxed">
+              Verified previous year questions, real CBT practice, daily current affairs and every live government form, without the noise.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/exams" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-saffron-400 hover:bg-saffron-300 text-brand-950 font-bold text-sm shadow-lg shadow-saffron-500/20 transition-colors">
+                Explore exams <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/live-forms" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 ring-1 ring-white/20 text-white font-bold text-sm transition-colors">
+                See live forms
+              </Link>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-300">
-            {whyExistsCards.map((card, idx) => {
-              const Icon = card.icon;
-              return (
-                <div key={idx} className="p-6 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className={`w-10 h-10 rounded-xl ${card.color} flex items-center justify-center font-bold`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <h3 className="font-bold text-white text-base">{card.title}</h3>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      {card.desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. HOW TAIYARIBOOK HELPS YOU PREPARE */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="text-center space-y-2 max-w-2xl mx-auto">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-            Structured Workflow
-          </span>
-          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            How TaiyariBook Helps You Prepare
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Everything you need to move from preparation to performance.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative">
-          {steps.map((step, idx) => (
-            <div
-              key={idx}
-              className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-3 relative hover:border-brand-300 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-black text-brand-600 bg-brand-50 w-11 h-11 rounded-2xl flex items-center justify-center border border-brand-100 group-hover:scale-105 transition-transform">
-                    {step.number}
+          {/* Product collage */}
+          <div className="relative h-[345px] sm:h-[340px]">
+            <div className="absolute left-0 right-8 sm:right-12 top-0 rounded-2xl bg-white text-slate-900 p-4 sm:p-5 shadow-2xl shadow-black/30 tb-float">
+              <div className="flex items-center justify-between text-[11px] font-semibold">
+                <span className="text-slate-500">SSC CGL 2025 · Tier 1 · Shift 2</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
+                  <BadgeCheck className="w-3 h-3" /> Verified
+                </span>
+              </div>
+              <p className="mt-3 text-sm font-semibold leading-snug">If 3x + 5 = 20, what is the value of 2x − 1?</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-medium">
+                {['7', '9', '11', '10'].map((o, i) => (
+                  <span key={o} className={`px-3 py-2 rounded-lg ring-1 ${i === 1 ? 'bg-emerald-50 ring-emerald-300 text-emerald-800' : 'ring-slate-200 text-slate-600'}`}>
+                    {String.fromCharCode(65 + i)}. {o}
                   </span>
-                  {idx < steps.length - 1 && (
-                    <span className="hidden lg:block text-slate-300 font-bold text-xs">
-                      →
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-base font-bold text-slate-900">{step.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {step.desc}
-                </p>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. PLATFORM HIGHLIGHTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="text-center space-y-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-            Platform Highlights
-          </span>
-          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">
-            What Powers Your Preparation
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {platformHighlights.map((pillar, idx) => {
-            const Icon = pillar.icon;
-            return (
-              <div
-                key={idx}
-                className="p-7 rounded-3xl bg-white border border-slate-200/90 shadow-2xs space-y-4 hover:border-brand-300 hover:shadow-lg transition-all flex flex-col justify-between"
-              >
-                <div className="space-y-3.5">
-                  <div className={`w-12 h-12 rounded-2xl ${pillar.color} border flex items-center justify-center shadow-2xs`}>
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-base font-bold text-slate-900">{pillar.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {pillar.desc}
-                  </p>
+            <div className="absolute right-0 bottom-11 sm:bottom-6 w-[62%] rounded-2xl bg-white text-slate-900 p-4 shadow-2xl shadow-black/30 tb-float" style={{ animationDelay: '1.2s' }}>
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><CalendarClock className="w-4 h-4" /></span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Live form</p>
+                  <p className="text-xs font-bold truncate">RRB NTPC 2026</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 5. WHY TRUST TAIYARIBOOK */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 sm:p-10 rounded-3xl bg-emerald-50/60 border border-emerald-200/80 shadow-2xs space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-emerald-200/60 pb-5">
-            <div className="space-y-1">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                <span>Quality & Transparency</span>
-              </span>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-950 tracking-tight">
-                Why Trust TaiyariBook?
-              </h2>
-              <p className="text-xs sm:text-sm text-emerald-800">
-                Built around accuracy, clarity, and useful preparation.
-              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg bg-slate-50 px-2 py-1.5"><span className="block text-slate-400">Last date</span><span className="font-bold">20 Jan</span></div>
+                <div className="rounded-lg bg-slate-50 px-2 py-1.5"><span className="block text-slate-400">Fee</span><span className="font-bold">₹500</span></div>
+              </div>
             </div>
-
-            <Link
-              href="/support"
-              className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm transition-all flex items-center space-x-1.5 self-start md:self-auto shrink-0"
-            >
-              <span>Report an Error</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="absolute left-2 bottom-0 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-brand-950/80 ring-1 ring-white/15 backdrop-blur text-xs font-semibold shadow-xl">
+              <Timer className="w-4 h-4 text-saffron-300" /> CBT timer 59:42
+            </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            {trustPoints.map((tp, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-white border border-emerald-200/90 shadow-2xs space-y-2">
-                <div className="flex items-center space-x-1.5 font-bold text-emerald-900 text-sm">
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{tp.title}</span>
-                </div>
-                <p className="text-slate-600 leading-relaxed text-xs">
-                  {tp.desc}
-                </p>
+        {/* Stats strip */}
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-14">
+          <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 backdrop-blur divide-x divide-y md:divide-y-0 divide-white/10 overflow-hidden">
+            {STATS.map((s) => (
+              <div key={s.label} className="px-5 py-4 sm:py-5">
+                <span className="font-display text-2xl sm:text-3xl font-extrabold block">{s.value}</span>
+                <span className="text-xs text-white/60 font-medium">{s.label}</span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 6. SOCIAL / COMMUNITY SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="text-center space-y-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">
-            Community & Daily Learning
-          </span>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Learn With TaiyariBook Every Day
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
-            Daily current affairs, exam strategies, quick revision, PYQ explanations, and preparation tips.
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-24 pt-14 sm:pt-20">
+        {/* 2. PROBLEM vs SOLUTION */}
+        <section>
+          <SectionHead eyebrow="Why we built it" title="Preparing shouldn’t mean hunting for the right material" />
+          <div className="mt-8 grid md:grid-cols-2 gap-4 sm:gap-5">
+            <div className="rounded-3xl bg-white ring-1 ring-slate-200 p-6 sm:p-7">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">The usual way</p>
+              <ul className="mt-4 space-y-3">
+                {BEFORE.map((b) => (
+                  <li key={b} className="flex gap-3 text-sm text-slate-600">
+                    <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center"><X className="w-3 h-3" /></span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative rounded-3xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white p-6 sm:p-7 shadow-xl shadow-brand-600/20 overflow-hidden">
+              <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-saffron-400/20 blur-2xl" />
+              <p className="relative text-xs font-bold uppercase tracking-wider text-saffron-300">With TaiyariBook</p>
+              <ul className="relative mt-4 space-y-3">
+                {AFTER.map((a) => (
+                  <li key={a} className="flex gap-3 text-sm text-white/90">
+                    <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-emerald-400 text-emerald-950 flex items-center justify-center"><Check className="w-3 h-3" strokeWidth={3} /></span>
+                    {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. MISSION */}
+        <section className="relative rounded-3xl bg-white ring-1 ring-slate-200 px-6 py-10 sm:px-14 sm:py-14 text-center overflow-hidden">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-saffron-400 via-rose-400 to-brand-500" />
+          <Quote className="w-10 h-10 mx-auto text-saffron-400" />
+          <p className="mt-4 font-display text-xl sm:text-3xl font-extrabold text-slate-900 leading-snug max-w-3xl mx-auto">
+            Every aspirant, from a small town or a big city, should get the same <span className="text-brand-600">accurate, exam-ready practice</span> for free.
           </p>
-        </div>
+          <p className="mt-4 text-sm text-slate-500">Our mission</p>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
-          <a
+        {/* 4. WHAT YOU GET (bento) */}
+        <section>
+          <SectionHead eyebrow="What you get" title="Everything for your exam in one place" />
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+            <Link href="/pyqs" className="group col-span-2 lg:row-span-2 rounded-3xl bg-gradient-to-br from-indigo-50 via-white to-white ring-1 ring-indigo-100 p-6 sm:p-8 flex flex-col hover:shadow-xl hover:ring-indigo-200 transition-all">
+              <IconTile icon={FileText} tone="from-indigo-500 to-blue-600" />
+              <h3 className="mt-4 font-display text-xl sm:text-2xl font-extrabold text-slate-900">Verified shift-wise PYQs</h3>
+              <p className="mt-2 text-sm text-slate-600 max-w-md">Practise the exact questions asked in each shift, with the official answer and a clear explanation.</p>
+              <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3 max-w-md">
+                {[['Shift 1', '100 Qs'], ['Shift 2', '100 Qs'], ['Shift 3', '100 Qs']].map(([s, q]) => (
+                  <div key={s} className="rounded-xl bg-white ring-1 ring-slate-200 px-3 py-2.5">
+                    <span className="block text-[11px] text-slate-400 font-semibold">{s}</span>
+                    <span className="text-sm font-bold text-slate-900">{q}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Quant', 'Reasoning', 'English', 'General Awareness', 'Biology', 'Polity'].map((t) => (
+                  <span key={t} className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold ring-1 ring-indigo-100">{t}</span>
+                ))}
+              </div>
+              <span className="mt-auto pt-6 inline-flex items-center gap-1.5 text-sm font-bold text-brand-600 group-hover:gap-2.5 transition-all">Start practising <ArrowRight className="w-4 h-4" /></span>
+            </Link>
+            <FeatureCard href="/mock-tests" icon={Clock} tone="from-amber-500 to-orange-600" title="Real CBT mock tests" desc="Same screen, timer, palette and marking as the actual exam." />
+            <FeatureCard href="/live-forms" icon={FileCheck} tone="from-rose-500 to-red-600" title="Live government forms" desc="Dates, fees, eligibility and the official apply link." />
+            <FeatureCard href="/current-affairs" icon={Newspaper} tone="from-violet-500 to-purple-600" title="Daily current affairs" desc="Short daily updates with a quiz to lock them in." />
+            <FeatureCard href="/results" icon={BarChart3} tone="from-emerald-500 to-teal-600" title="Results & cut-offs" desc="Category-wise cut-offs and merit lists after each exam." />
+            <FeatureCard href="/study-material" icon={Bookmark} tone="from-sky-500 to-cyan-600" title="Notes & saved questions" desc="Bookmark tough questions and revise them later." wide />
+          </div>
+        </section>
+
+        {/* 5. ACCURACY PROCESS */}
+        <section className="rounded-3xl bg-brand-950 text-white p-6 sm:p-12 relative overflow-hidden">
+          <div aria-hidden className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-saffron-400/15 blur-3xl" />
+          <div className="relative grid lg:grid-cols-[0.8fr_1.2fr] gap-8 lg:gap-12">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-saffron-300">How we keep it accurate</span>
+              <h2 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">Every question goes through four checks</h2>
+              <p className="mt-3 text-sm text-white/65 leading-relaxed">One wrong answer can cost a mark in the real exam. That’s why accuracy comes before adding more questions.</p>
+              <Link href="/support" className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-brand-950 font-bold text-sm hover:bg-saffron-100 transition-colors">
+                <Flag className="w-4 h-4" /> Report an error
+              </Link>
+            </div>
+            <ol className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+              {PROCESS.map((p, i) => {
+                const Icon = p.icon;
+                return (
+                  <li key={p.title} className="rounded-2xl bg-white/[0.06] ring-1 ring-white/10 p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="w-10 h-10 rounded-xl bg-saffron-400/15 text-saffron-300 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
+                      <span className="font-display text-2xl font-extrabold text-white/15">0{i + 1}</span>
+                    </div>
+                    <h3 className="mt-3 font-bold">{p.title}</h3>
+                    <p className="mt-1 text-xs sm:text-sm text-white/60 leading-relaxed">{p.desc}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        {/* 6. EXAMS COVERED */}
+        <section>
+          <SectionHead eyebrow="Exams covered" title="Pick your exam and start" />
+          <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            {EXAMS.map((e) => {
+              const Icon = e.icon;
+              return (
+                <Link key={e.name} href={e.href} className="group rounded-2xl bg-white ring-1 ring-slate-200 p-4 hover:ring-brand-300 hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                  <IconTile icon={Icon} tone={e.tone} small />
+                  <p className="mt-3 font-bold text-slate-900">{e.name}</p>
+                  <p className="text-xs text-slate-500">{e.sub}</p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 7. VALUES */}
+        <section>
+          <SectionHead eyebrow="What we stand for" title="Our promises to you" />
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            {VALUES.map((v) => {
+              const Icon = v.icon;
+              return (
+                <div key={v.title} className="rounded-3xl bg-white ring-1 ring-slate-200 p-4 sm:p-6">
+                  <span className={`w-11 h-11 rounded-2xl ring-1 flex items-center justify-center ${v.tone}`}><Icon className="w-5 h-5" /></span>
+                  <h3 className="mt-4 font-bold text-slate-900">{v.title}</h3>
+                  <p className="mt-1 text-sm text-slate-600 leading-relaxed">{v.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 8. COMMUNITY */}
+        <section className="grid md:grid-cols-[1fr_1fr_1fr] gap-4 sm:gap-5 items-stretch">
+          <div className="md:pr-4 flex flex-col justify-center">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">Learn with us daily</span>
+            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Join the TaiyariBook community</h2>
+            <p className="mt-2 text-sm text-slate-500">Quick revision, PYQ solutions and exam updates every day.</p>
+          </div>
+          <SocialCard
             href="https://www.instagram.com/taiyaribook?igsi=MWVtNDUxaXc1ZXkybw=="
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-pink-50 via-white to-purple-50 border border-pink-200/80 hover:border-pink-300 hover:shadow-xl transition-all space-y-4 group flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-pink-500 text-white flex items-center justify-center shadow-md shadow-pink-500/20 group-hover:scale-105 transition-transform">
-                <Instagram className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-bold text-pink-600 uppercase tracking-wider">Official Instagram</span>
-                <h3 className="text-lg font-black text-slate-900 group-hover:text-pink-600 transition-colors">@taiyaribook</h3>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Quick revision, current affairs, formulas, exam updates, and preparation tips.
-              </p>
-            </div>
-
-            <div className="pt-2 flex items-center text-xs font-bold text-pink-600 group-hover:translate-x-1 transition-transform">
-              <span>Follow on Instagram →</span>
-            </div>
-          </a>
-
-          <a
+            icon={Instagram}
+            label="Instagram"
+            handle="@taiyaribook"
+            desc="Reels on formulas, GK and current affairs."
+            tone="from-pink-500 via-fuchsia-500 to-orange-400"
+          />
+          <SocialCard
             href="https://www.youtube.com/@Taiyaribookofficial"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-rose-50 via-white to-amber-50 border border-rose-200/80 hover:border-rose-300 hover:shadow-xl transition-all space-y-4 group flex flex-col justify-between"
-          >
-            <div className="space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-md shadow-red-600/20 group-hover:scale-105 transition-transform">
-                <Youtube className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider">Official YouTube</span>
-                <h3 className="text-lg font-black text-slate-900 group-hover:text-red-600 transition-colors">@taiyaribook</h3>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Daily current affairs, PYQ solutions, exam strategies, and detailed preparation videos.
-              </p>
+            icon={Youtube}
+            label="YouTube"
+            handle="@Taiyaribookofficial"
+            desc="PYQ solutions, strategy and daily current affairs."
+            tone="from-red-600 to-rose-500"
+          />
+        </section>
+
+        {/* 9. FINAL CTA */}
+        <section className="relative rounded-3xl bg-gradient-to-br from-brand-600 via-indigo-600 to-brand-800 text-white px-6 py-10 sm:px-12 sm:py-14 overflow-hidden">
+          <div aria-hidden className="absolute -bottom-16 -right-10 w-72 h-72 rounded-full bg-saffron-400/25 blur-3xl tb-drift" />
+          <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">Prepare. Practice. Succeed.</h2>
+              <p className="mt-2 text-sm sm:text-base text-white/75 max-w-lg">Choose your exam and solve your first verified PYQ in under a minute.</p>
             </div>
-
-            <div className="pt-2 flex items-center text-xs font-bold text-red-600 group-hover:translate-x-1 transition-transform">
-              <span>Subscribe on YouTube →</span>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/exams" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-brand-700 font-bold text-sm hover:bg-saffron-50 transition-colors">
+                <BookOpen className="w-4 h-4" /> Explore exams
+              </Link>
+              <Link href="/pyqs" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 ring-1 ring-white/25 font-bold text-sm hover:bg-white/15 transition-colors">
+                <CheckCircle2 className="w-4 h-4" /> Start practising
+              </Link>
             </div>
-          </a>
-        </div>
-      </section>
-
-      {/* 7. FINAL CALL TO ACTION */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 sm:p-12 rounded-3xl bg-slate-900 text-white text-center space-y-6 shadow-2xl border border-slate-800">
-          <div className="space-y-2">
-            <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight">
-              Prepare. Practice. Succeed.
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-              Everything you need to prepare smarter for your next competitive exam.
-            </p>
           </div>
-          
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/exams"
-              className="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-lg shadow-brand-600/30 transition-all flex items-center space-x-1.5"
-            >
-              <span>Explore Exams →</span>
-            </Link>
-            <Link
-              href="/pyqs"
-              className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all flex items-center space-x-1.5"
-            >
-              <span>Start Practicing →</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
+        </section>
+      </div>
     </div>
+  );
+}
+
+function SectionHead({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <div className="max-w-2xl">
+      <span className="text-xs font-extrabold uppercase tracking-wider text-brand-600">{eyebrow}</span>
+      <h2 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">{title}</h2>
+    </div>
+  );
+}
+
+function IconTile({ icon: Icon, tone, small }: { icon: React.ElementType; tone: string; small?: boolean }) {
+  return (
+    <span className={`${small ? 'w-10 h-10 rounded-xl' : 'w-12 h-12 rounded-2xl'} bg-gradient-to-br ${tone} text-white flex items-center justify-center shadow-md`}>
+      <Icon className={small ? 'w-5 h-5' : 'w-6 h-6'} />
+    </span>
+  );
+}
+
+function FeatureCard({ href, icon, tone, title, desc, wide }: { href: string; icon: React.ElementType; tone: string; title: string; desc: string; wide?: boolean }) {
+  return (
+    <Link href={href} className={`group rounded-3xl bg-white ring-1 ring-slate-200 p-4 sm:p-6 hover:ring-brand-300 hover:shadow-lg transition-all flex flex-col ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
+      <IconTile icon={icon} tone={tone} small />
+      <h3 className="mt-4 font-bold text-slate-900">{title}</h3>
+      <p className="mt-1 text-sm text-slate-600 leading-relaxed">{desc}</p>
+      <ArrowRight className="mt-auto pt-3 w-7 h-7 text-slate-300 group-hover:text-brand-600 group-hover:translate-x-1 transition-all" />
+    </Link>
+  );
+}
+
+function SocialCard({ href, icon: Icon, label, handle, desc, tone }: { href: string; icon: React.ElementType; label: string; handle: string; desc: string; tone: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="group relative rounded-3xl bg-white ring-1 ring-slate-200 p-6 hover:shadow-xl transition-all overflow-hidden">
+      <span className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${tone} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}>
+        <Icon className="w-6 h-6" />
+      </span>
+      <p className="mt-4 text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="font-bold text-slate-900 break-all">{handle}</p>
+      <p className="mt-1 text-sm text-slate-600">{desc}</p>
+      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 group-hover:gap-2.5 transition-all">Follow <ArrowRight className="w-4 h-4" /></span>
+    </a>
   );
 }
 
