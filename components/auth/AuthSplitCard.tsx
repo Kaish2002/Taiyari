@@ -342,16 +342,16 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   ];
 
   return (
-    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white flex items-center">
+    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white flex items-stretch lg:items-center">
       <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 w-[34rem] h-[34rem] rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-32 w-[30rem] h-[30rem] rounded-full bg-fuchsia-500/20 blur-3xl tb-drift" />
       <div aria-hidden className="pointer-events-none absolute top-1/3 left-1/2 w-[28rem] h-[28rem] rounded-full bg-indigo-400/20 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]" />
 
-      <div className="relative w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-12 lg:py-16 grid lg:grid-cols-[1.05fr_0.95fr] gap-4 sm:gap-8 lg:gap-14 items-center">
+      <div className="relative w-full max-w-6xl mx-auto sm:px-6 lg:px-8 pt-5 [@media(min-height:780px)]:pt-7 sm:py-12 lg:py-16 flex flex-col sm:grid lg:grid-cols-[1.05fr_0.95fr] gap-5 sm:gap-8 lg:gap-14 sm:items-center">
 
         {/* ============ BRAND SIDE ============ */}
-        <aside className="min-w-0">
+        <aside className="min-w-0 px-5 sm:px-0">
           <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-xs font-semibold backdrop-blur">
             <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> {isSignUp ? 'Free account · takes 1 minute' : 'Welcome back, aspirant'}
           </span>
@@ -362,6 +362,17 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
               <>Pick up right <br className="hidden sm:block" />where <span className="bg-gradient-to-r from-saffron-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">you left off.</span></>
             )}
           </h1>
+          <p className="sm:hidden mt-1.5 text-[13px] text-white/65">
+            {isSignUp ? 'Save questions, track mocks, get form alerts.' : 'Your saved questions, scores and streak are waiting.'}
+          </p>
+          <div className="sm:hidden hidden [@media(min-height:780px)]:flex mt-4 gap-2">
+            {[['50+', 'Exams'], ['15K+', 'Verified PYQs'], ['₹0', 'To start']].map(([v, l]) => (
+              <span key={l} className="flex-1 rounded-xl bg-white/[0.08] ring-1 ring-white/15 px-3 py-2">
+                <span className="block font-display text-base font-extrabold leading-none">{v}</span>
+                <span className="block mt-1 text-[10px] text-white/60">{l}</span>
+              </span>
+            ))}
+          </div>
           <p className="mt-4 text-sm sm:text-lg text-white/70 max-w-lg hidden sm:block">
             {isSignUp
               ? 'Save tough questions, track every mock and get alerts the day a new government form opens.'
@@ -425,10 +436,11 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         </aside>
 
         {/* ============ FORM CARD ============ */}
-        <section className="relative w-full max-w-md mx-auto lg:mr-0 lg:ml-auto">
-          <div aria-hidden className="absolute -inset-[3px] rounded-[30px] bg-gradient-to-br from-saffron-300 via-fuchsia-500 to-brand-500 opacity-80 blur-[2px]" />
-          <div aria-hidden className="absolute -inset-3 sm:-inset-6 rounded-[40px] bg-gradient-to-br from-saffron-400/30 via-fuchsia-500/30 to-brand-500/30 blur-2xl" />
-          <div className="relative rounded-[24px] sm:rounded-[28px] bg-white text-slate-900 px-4 py-4 sm:px-8 sm:py-9 shadow-2xl shadow-black/40">
+        <section className="relative w-full sm:max-w-md sm:mx-auto lg:mr-0 lg:ml-auto flex-1 sm:flex-none flex flex-col">
+          <div aria-hidden className="hidden sm:block absolute -inset-[3px] rounded-[30px] bg-gradient-to-br from-saffron-300 via-fuchsia-500 to-brand-500 opacity-80 blur-[2px]" />
+          <div aria-hidden className="hidden sm:block absolute -inset-6 rounded-[40px] bg-gradient-to-br from-saffron-400/30 via-fuchsia-500/30 to-brand-500/30 blur-2xl" />
+          <div className="relative flex-1 sm:flex-none rounded-t-[28px] sm:rounded-[28px] bg-white text-slate-900 px-5 pt-3 pb-6 sm:px-8 sm:py-9 shadow-[0_-12px_40px_rgba(0,0,0,0.25)] sm:shadow-2xl sm:shadow-black/40">
+            <span aria-hidden className="sm:hidden block mx-auto mb-4 w-10 h-1 rounded-full bg-slate-200" />
           <div className="w-full max-w-sm mx-auto">
             {isForgotPassword && !isSignUp ? (
               <div className="space-y-3 sm:space-y-5">
