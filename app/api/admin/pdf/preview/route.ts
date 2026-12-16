@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 async function handlePreview(req: NextRequest) {
   try {
     // 1. Admin Authentication Check
-    const { authorized } = await verifyAdminRequest();
+    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { error: 'Unauthorized: Admin privileges required.' },

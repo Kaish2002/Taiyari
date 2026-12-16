@@ -16,7 +16,7 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
   }
 
   try {
-    const adminCheck = await verifyAdminRequest({ requireAal2: false, request });
+    const adminCheck = await verifyAdminRequest({ permission: 'manage_recruitments', request: request });
     if (adminCheck.authorized) return true;
   } catch (err) {
     console.error('[LiveForms Revalidate] Security check error occurred.');

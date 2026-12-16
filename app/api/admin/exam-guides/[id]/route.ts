@@ -11,7 +11,7 @@ interface RouteContext {
 
 export async function GET(req: NextRequest, { params }: RouteContext) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
 export async function PUT(req: NextRequest, { params }: RouteContext) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },
@@ -98,7 +98,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 
 export async function DELETE(req: NextRequest, { params }: RouteContext) {
   try {
-    const authResult = await verifyAdminRequest({ requireAal2: true, request: req });
+    const authResult = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authResult.authorized) {
       return NextResponse.json(
         { error: authResult.error || 'UNAUTHORIZED' },

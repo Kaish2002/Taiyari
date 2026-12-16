@@ -180,6 +180,23 @@ export function AdminTeamClient() {
     }
   };
 
+  // Reset an administrator's 2FA authenticator (e.g. lost phone)
+  const handleResetMfa = async (admin: AdminUser) => {
+    if (!confirm(`Reset two-factor authentication for ${admin.email}? They will have to set up their authenticator again at next sign-in.`)) return;
+    try {
+      const res = await fetch('/api/admin/mfa/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: admin.user_id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || 'Failed to reset 2FA');
+      showNotification(`2FA reset for ${admin.email}.`);
+    } catch (err: any) {
+      showNotification(err.message || 'Failed to reset 2FA', true);
+    }
+  };
+
   // Revoke Administrative Access
   const handleRevoke = async (admin: AdminUser) => {
     if (admin.email.toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
@@ -361,6 +378,14 @@ export function AdminTeamClient() {
                                 title={admin.status === 'active' ? 'Suspend Admin' : 'Activate Admin'}
                               >
                                 {admin.status === 'active' ? 'Suspend' : 'Activate'}
+                              </button>
+
+                              <button
+                                onClick={() => handleResetMfa(admin)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
+                                title="Reset two-factor authentication"
+                              >
+                                Reset 2FA
                               </button>
 
                               <button

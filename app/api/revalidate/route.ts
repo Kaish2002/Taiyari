@@ -21,7 +21,7 @@ async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
 
   // 2. Dual-stack Authenticated Admin Session Check (Clerk + Supabase)
   try {
-    const adminCheck = await verifyAdminRequest({ requireAal2: false, request });
+    const adminCheck = await verifyAdminRequest({ request: request });
     if (adminCheck.authorized) return true;
   } catch (err) {
     console.error('[Revalidate Security] Verification error occurred.');
