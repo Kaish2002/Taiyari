@@ -115,7 +115,8 @@ export const Header: React.FC = () => {
     }, 180);
   };
 
-  if (isExamAttempt || isOnboarding) {
+  // Admin console has its own chrome (AdminLayoutClient)
+  if (isExamAttempt || isOnboarding || pathname.startsWith('/admin')) {
     return null;
   }
 
