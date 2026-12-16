@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Download high-yield revision notes, quantitative aptitude formula sheets, static GK memory charts, and previous year syllabus breakdowns for NEET, UPSC, SSC, and CUET.',
   canonicalPath: '/study-material',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Study Material PDF Free Download',
     'Quantitative Aptitude Formula Sheet',

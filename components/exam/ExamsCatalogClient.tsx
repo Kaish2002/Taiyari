@@ -73,14 +73,22 @@ function splitName(name: string) {
 
 const POPULAR = ['SSC CGL', 'IBPS PO', 'RRB NTPC', 'UPSC', 'NEET', 'CUET', 'CTET'];
 
-export function ExamsCatalogClient() {
-  const [categories, setCategories] = useState<ExamCategory[]>([]);
-  const [exams, setExams] = useState<Exam[]>([]);
-  const [selectedCat, setSelectedCat] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+interface CatalogProps {
+  initialCategories?: ExamCategory[];
+  initialExams?: Exam[];
+  initialQuery?: string;
+  initialCategory?: string;
+}
+
+export function ExamsCatalogClient({ initialCategories, initialExams, initialQuery = '', initialCategory = 'all' }: CatalogProps = {}) {
+  const hasInitial = Array.isArray(initialExams) && initialExams.length > 0;
+  const [categories, setCategories] = useState<ExamCategory[]>(initialCategories ?? []);
+  const [exams, setExams] = useState<Exam[]>(initialExams ?? []);
+  const [selectedCat, setSelectedCat] = useState<string>(initialCategory);
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'coming_soon'>('all');
   const [selectedState, setSelectedState] = useState<string>('all');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState<string | null>(null);
 
   const fetchExamsData = async () => {
@@ -116,7 +124,8 @@ export function ExamsCatalogClient() {
   };
 
   useEffect(() => {
-    fetchExamsData();
+    if (!hasInitial) fetchExamsData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedCatObj = categories.find((c) => c.slug === selectedCat);

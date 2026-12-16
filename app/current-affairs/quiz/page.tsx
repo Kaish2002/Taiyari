@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Test your daily retention with the TaiyariBook 10-Question Daily Current Affairs Quiz. Sourced from authentic morning developments with timer and instant answer analysis.',
   canonicalPath: '/current-affairs/quiz',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Daily Current Affairs Quiz',
     '10 Question GK Quiz',

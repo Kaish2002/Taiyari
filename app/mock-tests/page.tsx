@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Practice authentic CBT mock tests for NEET UG, UPSC CSE, SSC CGL, and CUET UG with timer simulations, negative marking, instant scorecards, and solution explanations.',
   canonicalPath: '/mock-tests',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Online Mock Tests 2026',
     'Free CBT Mock Test Series',

@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Read today\'s latest exam-relevant daily current affairs with video masterclasses, downloadable color-coded PDF capsules, and daily 10-question retention quizzes on TaiyariBook.',
   canonicalPath: '/current-affairs',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Daily Current Affairs 2026',
     'Current Affairs PDF Download',

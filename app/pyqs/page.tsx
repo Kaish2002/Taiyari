@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Download official shift-wise Previous Year Question Papers (PYQs) in PDF format and practice interactive question banks with verified official answer keys and step-by-step solutions.',
   canonicalPath: '/pyqs',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Previous Year Questions PDF',
     'PYQ Papers with Solutions',

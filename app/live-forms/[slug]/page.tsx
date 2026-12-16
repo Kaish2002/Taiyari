@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
-import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
+import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
+import { buildJobPostingJsonLd, buildLiveFormFaqs } from '@/lib/live-forms/structuredData';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 
 interface Props {
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   }
 
-  const title = `${form.title} — Online Application, Eligibility, Last Date`;
+  const title = `${form.title}: Last Date ${formatIndianDate(form.application_last_date)}, Apply Online`;
   const description =
     form.description ||
     `${form.title} recruitment by ${form.organization}. Total Vacancies: ${form.vacancies || 'Official'}. Last date to apply: ${formatIndianDate(form.application_last_date)}. Check eligibility, age limit, fee structure, and apply online.`;
@@ -114,10 +115,16 @@ export default async function LiveFormDetailPage({ params }: Props) {
       })
     : null;
 
+  const jobPostingJsonLd = buildJobPostingJsonLd(form, slug);
+  const faqs = buildLiveFormFaqs(form);
+  const faqJsonLd = faqs.length ? getFAQJsonLd(faqs) : null;
+
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
       {noticeJsonLd && <JsonLdScript data={noticeJsonLd} />}
+      {jobPostingJsonLd && <JsonLdScript data={jobPostingJsonLd} />}
+      {faqJsonLd && <JsonLdScript data={faqJsonLd} />}
       <LiveFormDetailClient slug={slug} initialForm={formWithResolvedDocs} />
     </>
   );

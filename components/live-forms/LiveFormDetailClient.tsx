@@ -596,6 +596,21 @@ export function LiveFormDetailClient({
               </a>
             ) : undefined}
           >
+            {/* Plain-language summary: answers the main question in one paragraph (helps search snippets and AI answers) */}
+            <div className="mb-4 rounded-xl bg-brand-50/60 ring-1 ring-brand-100 px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">In short</p>
+              <p className="mt-1 text-sm text-slate-700 leading-relaxed">
+                {form.organization} has released the {form.title} notification
+                {vacancies.count ? ` for ${vacancies.count.toLocaleString('en-IN')} posts` : ''}.
+                {form.application_last_date ? ` The online application ${form.application_start_date ? `opens on ${displayDate(form.application_start_date)} and ` : ''}closes on ${displayDate(form.application_last_date)}.` : ''}
+                {feeRows.length ? ` Fee: ${feeRows.map((r) => `${r.category} ${r.amount}`).join(', ')}.` : ''}
+                {age ? ` Age limit: ${age.replace('yrs', 'years')}.` : ''}
+                {(form.qualification || form.eligibility) ? ` Eligibility: ${String(form.qualification || form.eligibility).replace(/\.\s*$/, '')}.` : ''}
+              </p>
+              {form.updated_at && (
+                <p className="mt-1.5 text-[11px] text-slate-400">Last updated {displayDate(form.updated_at)}</p>
+              )}
+            </div>
             {form.description && (
               <p className="mb-4 text-sm text-slate-600 leading-relaxed">{form.description}</p>
             )}

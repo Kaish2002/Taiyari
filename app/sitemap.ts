@@ -10,6 +10,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date().toISOString();
 
   // 1. Static Core Landing Pages
+  // Coming-soon hubs (/pyqs, /mock-tests, /current-affairs, /current-affairs/quiz, /study-material)
+  // are noindex until they have real content, so they are left out of the sitemap on purpose.
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}`,
@@ -48,31 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
-      url: `${SITE_URL}/pyqs`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/current-affairs`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/current-affairs/quiz`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.85,
-    },
-    {
       url: `${SITE_URL}/live-forms`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/mock-tests`,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
@@ -82,12 +60,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
-    },
-    {
-      url: `${SITE_URL}/study-material`,
-      lastModified: currentDate,
-      changeFrequency: 'weekly',
-      priority: 0.75,
     },
     {
       url: `${SITE_URL}/about`,

@@ -48,7 +48,7 @@ export const defaultMetadata: Metadata = {
     siteName: SITE_NAME,
     title: 'Taiyari Book — Competitive Exam Prep Platform',
     description:
-      "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
+      'Free exam preparation for Indian government and entrance exams: verified shift-wise PYQs, CBT mock tests, live government form tracker with dates and fees, results and cut-offs.',
   },
 };
 
@@ -128,7 +128,7 @@ export function constructMetadata({
       canonical: url,
     },
     robots: noIndex
-      ? { index: false, follow: false }
+      ? { index: false, follow: true }
       : {
           index: true,
           follow: true,
@@ -226,7 +226,15 @@ export function getOrganizationJsonLd() {
     url: SITE_URL,
     logo: `${SITE_URL}/logo.png`,
     description:
-      "Democratizing India's competitive exam prep with verified CBT mock tests, previous year papers, current affairs, and adaptive practice feeds.",
+      'Free exam preparation for Indian government and entrance exams: verified shift-wise PYQs, CBT mock tests, live government form tracker with dates and fees, results and cut-offs.',
+    email: 'support@taiyaribook.in',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'support@taiyaribook.in',
+      availableLanguage: ['English', 'Hindi'],
+    },
+    areaServed: { '@type': 'Country', name: 'India' },
     sameAs: [
       'https://www.instagram.com/taiyaribook',
       'https://www.youtube.com/@Taiyaribookofficial',

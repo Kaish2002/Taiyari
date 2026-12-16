@@ -4,6 +4,11 @@ import { SITE_URL } from '@/lib/seo';
 export default function robots(): MetadataRoute.Robots {
   const allowRoutes = [
     '/',
+    '/llms.txt',
+    '/age-calculator',
+    '/cgpa-calculator',
+    '/terms',
+    '/disclaimer',
     '/exams',
     '/exams/*',
     '/pyqs',
@@ -46,8 +51,32 @@ export default function robots(): MetadataRoute.Robots {
     '/*?*search=*',
   ];
 
+  // AI search and answer engines. Allowing them lets ChatGPT, Claude, Perplexity, Gemini and
+  // Copilot read and cite TaiyariBook pages. Private areas stay blocked for them too.
+  const aiCrawlers = [
+    'GPTBot',
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'ClaudeBot',
+    'Claude-SearchBot',
+    'Claude-User',
+    'PerplexityBot',
+    'Perplexity-User',
+    'Google-Extended',
+    'Applebot',
+    'Applebot-Extended',
+    'Bingbot',
+    'DuckAssistBot',
+    'meta-externalagent',
+  ];
+
   return {
     rules: [
+      ...aiCrawlers.map((userAgent) => ({
+        userAgent,
+        allow: [...allowRoutes, '/llms.txt'],
+        disallow: disallowRoutes,
+      })),
       {
         userAgent: '*',
         allow: allowRoutes,

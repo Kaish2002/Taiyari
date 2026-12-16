@@ -7,6 +7,8 @@ export const metadata: Metadata = constructMetadata({
   description:
     'Customize your chapter-wise practice drills for NEET, UPSC, SSC, and CUET. Solve questions with instant step-by-step solutions, timer simulations, and topic mastery analytics.',
   canonicalPath: '/pyqs/practice',
+  // Coming-soon placeholder: keep out of the index until real content ships (avoids thin-content signals).
+  noIndex: true,
   keywords: [
     'Topic-wise PYQ Practice',
     'Chapter wise Question Bank',
