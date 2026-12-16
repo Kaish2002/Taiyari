@@ -440,8 +440,8 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   );
 
   return (
-    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] bg-gradient-to-br from-slate-50 via-indigo-50/60 to-slate-100 flex items-start sm:items-center justify-center px-3 py-2 sm:p-6 lg:p-10">
-      <div className="relative w-full max-w-[1000px] bg-white rounded-3xl shadow-2xl shadow-indigo-950/10 ring-1 ring-slate-200/80 overflow-hidden">
+    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] bg-white sm:bg-gradient-to-br sm:from-slate-50 sm:via-indigo-50/60 sm:to-slate-100 flex items-start sm:items-center justify-center sm:p-6 lg:p-10">
+      <div className="relative w-full max-w-[1000px] bg-white sm:rounded-3xl sm:shadow-2xl sm:shadow-indigo-950/10 sm:ring-1 sm:ring-slate-200/80 overflow-hidden">
         <div className="text-center pt-4 sm:pt-9 px-5">
           <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             Welcome to Taiyari<span className="text-brand-600">Book</span>
@@ -456,10 +456,10 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
           onMouseLeave={() => setSlidePaused(false)}
         >
           {/* Desktop: illustration carousel */}
-          <div className="hidden md:block">
-            <div className="relative h-[290px] flex items-center justify-center">
-              <div aria-hidden className="absolute w-64 h-64 rounded-full bg-gradient-to-br from-brand-100 via-indigo-50 to-saffron-100 blur-[2px]" />
-              <div aria-hidden className="absolute w-80 h-80 rounded-full border border-dashed border-brand-200" />
+          <div>
+            <div className="relative h-[175px] md:h-[290px] flex items-center justify-center">
+              <div aria-hidden className="absolute w-40 h-40 md:w-64 md:h-64 rounded-full bg-gradient-to-br from-brand-100 via-indigo-50 to-saffron-100 blur-[2px]" />
+              <div aria-hidden className="absolute w-52 h-52 md:w-80 md:h-80 rounded-full border border-dashed border-brand-200" />
               {slides.map((sl, i) => (
                 <div
                   key={sl.accent}
@@ -467,35 +467,23 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                     i === slide ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-95 pointer-events-none'
                   }`}
                 >
-                  <SlideArt art={sl.art} />
+                  <div className="scale-[0.68] md:scale-100"><SlideArt art={sl.art} /></div>
                 </div>
               ))}
             </div>
-            <div className="relative h-[84px] mt-4">
+            <div className="relative h-[64px] md:h-[84px] md:mt-4">
               {slides.map((sl, i) => (
                 <div key={sl.accent} className={`absolute inset-0 text-center transition-all duration-500 ${i === slide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}>
-                  <p className="font-display text-2xl font-extrabold text-slate-900">
+                  <p className="font-display text-lg md:text-2xl font-extrabold text-slate-900">
                     <span className="text-brand-600">{sl.accent}</span> {sl.rest}
                   </p>
-                  <p className="mt-2 text-sm text-slate-500 max-w-xs mx-auto">{sl.desc}</p>
+                  <p className="mt-0.5 md:mt-2 text-xs md:text-sm text-slate-500 max-w-xs mx-auto">{sl.desc}</p>
                 </div>
               ))}
             </div>
-            <div className="mt-4"><Dots /></div>
+            <div className="mt-1.5 md:mt-4"><Dots /></div>
           </div>
 
-          {/* Mobile: compact rotating strip */}
-          <div className="md:hidden rounded-2xl bg-gradient-to-r from-brand-50 to-indigo-50 ring-1 ring-brand-100 px-4 py-2.5">
-            <div className="relative h-[38px]">
-              {slides.map((sl, i) => (
-                <div key={sl.accent} className={`absolute inset-0 transition-all duration-500 ${i === slide ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5 pointer-events-none'}`}>
-                  <p className="text-sm font-extrabold text-slate-900 leading-tight"><span className="text-brand-600">{sl.accent}</span> {sl.rest}</p>
-                  <p className="text-[11px] text-slate-500 leading-snug truncate">{sl.desc}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-1.5 flex justify-start"><Dots /></div>
-          </div>
         </aside>
 
         {/* ============ FORM ============ */}
