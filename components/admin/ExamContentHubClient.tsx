@@ -103,6 +103,7 @@ export function ExamContentHubClient() {
   const [loadingExams, setLoadingExams] = useState(true);
   const [loadingStats, setLoadingStats] = useState(false);
   const [stats, setStats] = useState<ExamStats>(initialStats);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   // Tab Data States
@@ -204,6 +205,7 @@ export function ExamContentHubClient() {
     setLoadingStats(true);
 
     async function fetchStatsAndSections(examId: string) {
+      if (isMounted) setStatsError(null);
       try {
         // Sections
         getExamSections(examId).then((secs) => {
@@ -289,6 +291,18 @@ export function ExamContentHubClient() {
           .eq('exam_id', examId)
           .not('pyq_paper_id', 'is', null);
 
+        // Supabase returns { count: null, error } on failure (e.g. RLS denial
+        // or an expired 2FA session); surface it instead of silently showing 0.
+        const failed = [
+          allQuestionsRes, publishedQuestionsRes, draftQuestionsRes, easyQRes, medQRes, hardQRes,
+          pyqOriginQRes, manualOriginQRes, importedOriginQRes,
+        ].find((r: any) => r?.error);
+        if (failed && isMounted) {
+          const e: any = (failed as any).error;
+          console.error('Exam stats query failed:', e);
+          setStatsError(e?.message || 'Some statistics could not be loaded.');
+        }
+
         if (isMounted) {
           setStats({
             totalQuestions: allQuestionsRes.count || 0,
@@ -321,8 +335,9 @@ export function ExamContentHubClient() {
             pyqQuestionsCount: pyqQuestionsCount || 0,
           });
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Error fetching exam stats:', err);
+        if (isMounted) setStatsError(err?.message || 'Statistics could not be loaded.');
       } finally {
         if (isMounted) setLoadingStats(false);
       }
@@ -805,6 +820,12 @@ export function ExamContentHubClient() {
             </div>
           </div>
         </div>
+
+        {statsError && (
+          <div role="alert" className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+            Counts below may be incomplete — the database refused a statistics query ({statsError}). Try refreshing; if it persists, sign out and verify 2FA again.
+          </div>
+        )}
 
         {selectedExam && (
           <div className="flex items-center space-x-4 text-xs font-semibold text-slate-600 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">

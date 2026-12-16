@@ -1,7 +1,7 @@
 import { auth, currentUser, clerkClient } from '@clerk/nextjs/server';
 import { createClient as createServerSupabase } from '@/lib/supabase/server';
 import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/pyqServerClient';
-import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/primarySuperAdmin';
 import type { AdminPermissionId, AdminUser } from '@/lib/types';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 import { ADMIN_MFA_COOKIE, verifyAdminMfaSessionToken } from '@/lib/admin/mfaSession';

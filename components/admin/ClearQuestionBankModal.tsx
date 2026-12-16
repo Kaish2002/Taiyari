@@ -113,7 +113,7 @@ export const ClearQuestionBankModal: React.FC<ClearQuestionBankModalProps> = ({
                 <div className="space-y-1">
                   <p className="text-sm font-bold">Question Bank Cleared Successfully!</p>
                   <p className="text-xs text-emerald-700">
-                    Deleted {successData.deleted_questions ?? 0} questions and associated options, attempts, and revisions.
+                    Deleted {successData.deleted_questions ?? 0} unused questions. Archived {successData.archived_questions ?? 0} questions that students have already answered, so their results and bookmarks are kept.
                   </p>
                 </div>
               </div>
@@ -166,7 +166,8 @@ export const ClearQuestionBankModal: React.FC<ClearQuestionBankModalProps> = ({
                   </div>
                   <ul className="list-disc list-inside space-y-1 text-rose-700 leading-relaxed pl-1">
                     <li>Deletes questions across <strong>ALL examinations</strong> and <strong>ALL sections</strong>.</li>
-                    <li>Deletes all answer options, student question attempts, and question bookmarks.</li>
+                    <li>Questions students have already answered or bookmarked are <strong>archived</strong> (hidden from students) so their attempt history, results and bookmarks are preserved.</li>
+                    <li>All other questions are permanently deleted with their answer options.</li>
                     <li>Question IDs referenced inside mock tests and practice sets will be detached.</li>
                   </ul>
                 </div>

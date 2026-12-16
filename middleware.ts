@@ -3,7 +3,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 import { ADMIN_MFA_COOKIE, verifyAdminMfaSessionToken } from '@/lib/admin/mfaSession';
-import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/rbac';
+import { PRIMARY_SUPER_ADMIN_EMAIL } from '@/lib/admin/primarySuperAdmin';
 import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
 
 function createRedirect(url: URL | string, sourceResponse: NextResponse) {

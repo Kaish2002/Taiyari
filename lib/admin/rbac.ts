@@ -1,11 +1,9 @@
 import { supabase } from '@/lib/supabase/client';
 import { AdminPermissionId, AdminRoleId, AdminUser } from '@/lib/types';
 
-export const PRIMARY_SUPER_ADMIN_EMAIL = (
-  process.env.PRIMARY_SUPER_ADMIN_EMAIL ||
-  process.env.ADMIN_EMAIL ||
-  'kaishmd2002@gmail.com'
-).toLowerCase().trim();
+// NOTE: this module is bundled into the browser. The primary super admin's
+// email lives in a server-only module under lib/admin and must
+// never be referenced from here.
 
 export interface AdminContextState {
   adminUser: AdminUser | null;
@@ -20,10 +18,7 @@ export interface AdminContextState {
 /**
  * Checks whether an account has super admin privileges
  */
-export function isSuperAdmin(email?: string | null, roleId?: string | null): boolean {
-  if (email && email.trim().toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase()) {
-    return true;
-  }
+export function isSuperAdmin(_email?: string | null, roleId?: string | null): boolean {
   return roleId === 'super_admin';
 }
 
@@ -50,8 +45,6 @@ export async function getAdminAccess(userId: string, email?: string | null): Pro
   isModerator: boolean;
 }> {
   try {
-    const isEmailSuper = email ? email.trim().toLowerCase() === PRIMARY_SUPER_ADMIN_EMAIL.toLowerCase() : false;
-
     // Check if userId is a valid UUID
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let targetProfileId: string | null = UUID_REGEX.test(userId) ? userId : null;
@@ -81,7 +74,7 @@ export async function getAdminAccess(userId: string, email?: string | null): Pro
     }
 
     if (adminData && adminData.status === 'active') {
-      const isSuper = isEmailSuper || adminData.role_id === 'super_admin';
+      const isSuper = adminData.role_id === 'super_admin';
 
       // Fetch permissions for this role
       const { data: permData } = await supabase
@@ -100,7 +93,14 @@ export async function getAdminAccess(userId: string, email?: string | null): Pro
       };
     }
 
-    // 2. Primary Super Admin bootstrap fallback
+    // 2. Primary Super Admin bootstrap fallback (no admin_users row yet).
+    // The email check happens inside the database (is_super_admin), so the
+    // primary admin's email never has to be shipped to the browser.
+    let isEmailSuper = false;
+    if (targetProfileId && email) {
+      const { data: superFlag } = await supabase.rpc('is_super_admin', { check_user_id: targetProfileId });
+      isEmailSuper = superFlag === true;
+    }
     if (isEmailSuper) {
       const { data: allPerms } = await supabase
         .from('admin_role_permissions')

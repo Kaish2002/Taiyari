@@ -80,9 +80,12 @@ test('SEC-SSRF-9: isSafeExternalUrl permits valid public HTTPS image sources', (
   assert.equal(isSafeExternalUrl('https://www.taiyaribook.in/assets/banner.png').safe, true);
 });
 
-test('SEC-RBAC-10: PRIMARY_SUPER_ADMIN_EMAIL resolves cleanly and supports environment override', () => {
+test('SEC-RBAC-10: PRIMARY_SUPER_ADMIN_EMAIL resolves cleanly, supports environment override, and stays server-only', () => {
+  const serverContent = fs.readFileSync(path.resolve(process.cwd(), 'lib/admin/primarySuperAdmin.ts'), 'utf8');
+  assert.ok(serverContent.includes('process.env.PRIMARY_SUPER_ADMIN_EMAIL'));
+  assert.ok(serverContent.includes('process.env.ADMIN_EMAIL'));
+  assert.ok(serverContent.includes('kaishmd2002@gmail.com'));
+  // rbac.ts is bundled into the browser: it must not carry the email.
   const rbacContent = fs.readFileSync(path.resolve(process.cwd(), 'lib/admin/rbac.ts'), 'utf8');
-  assert.ok(rbacContent.includes('process.env.PRIMARY_SUPER_ADMIN_EMAIL'));
-  assert.ok(rbacContent.includes('process.env.ADMIN_EMAIL'));
-  assert.ok(rbacContent.includes('kaishmd2002@gmail.com'));
+  assert.ok(!rbacContent.includes('kaishmd2002@gmail.com'));
 });
