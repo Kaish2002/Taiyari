@@ -7,7 +7,14 @@ import { resolveExamSectionBySlug } from '@/lib/taxonomy';
 
 interface Props {
   params: Promise<{ slug: string; subject: string }>;
-  searchParams?: Promise<{ stage?: string }>;
+}
+
+// Cache the rendered page and refresh it in the background at most every 5 minutes.
+export const revalidate = 300;
+// No pages are pre-built at deploy time; each one is rendered on first visit and then cached.
+export const dynamicParams = true;
+export async function generateStaticParams() {
+  return [];
 }
 
 async function getSubjectData(examSlug: string, subjectSlug: string, stageSlug?: string) {
@@ -130,10 +137,9 @@ async function getSubjectData(examSlug: string, subjectSlug: string, stageSlug?:
   return { exam, subject, stageName: null, topics, siblingSubjects, questionCount };
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, subject: subjectSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const { exam, subject, stageName, topics, questionCount } = await getSubjectData(slug, subjectSlug, sParams?.stage);
+  const { exam, subject, stageName, topics, questionCount } = await getSubjectData(slug, subjectSlug);
 
   if (!exam || !subject) {
     return constructMetadata({
@@ -163,10 +169,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   });
 }
 
-export default async function ExamSubjectPage({ params, searchParams }: Props) {
+export default async function ExamSubjectPage({ params }: Props) {
   const { slug, subject: subjectSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const { exam, subject, stageName, topics, siblingSubjects, questionCount } = await getSubjectData(slug, subjectSlug, sParams?.stage);
+  const { exam, subject, stageName, topics, siblingSubjects, questionCount } = await getSubjectData(slug, subjectSlug);
 
   if (!exam || !subject) {
     notFound();
