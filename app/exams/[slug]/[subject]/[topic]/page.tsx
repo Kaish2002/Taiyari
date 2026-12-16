@@ -7,7 +7,14 @@ import { resolveExamSectionBySlug, resolveExamTopicBySlug } from '@/lib/taxonomy
 
 interface Props {
   params: Promise<{ slug: string; subject: string; topic: string }>;
-  searchParams?: Promise<{ stage?: string }>;
+}
+
+// Cache the rendered page and refresh it in the background at most every 5 minutes.
+export const revalidate = 300;
+// No pages are pre-built at deploy time; each one is rendered on first visit and then cached.
+export const dynamicParams = true;
+export async function generateStaticParams() {
+  return [];
 }
 
 async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: string, stageSlug?: string) {
@@ -231,10 +238,9 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
   return { exam, subject, topic, stageName: null, siblingTopics, questions: formattedQuestions };
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, subject: subjectSlug, topic: topicSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const { exam, subject, topic, stageName, questions } = await getTopicData(slug, subjectSlug, topicSlug, sParams?.stage);
+  const { exam, subject, topic, stageName, questions } = await getTopicData(slug, subjectSlug, topicSlug);
 
   if (!exam || !subject || !topic) {
     return constructMetadata({
@@ -264,10 +270,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   });
 }
 
-export default async function ExamTopicPage({ params, searchParams }: Props) {
+export default async function ExamTopicPage({ params }: Props) {
   const { slug, subject: subjectSlug, topic: topicSlug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const { exam, subject, topic, stageName, siblingTopics, questions } = await getTopicData(slug, subjectSlug, topicSlug, sParams?.stage);
+  const { exam, subject, topic, stageName, siblingTopics, questions } = await getTopicData(slug, subjectSlug, topicSlug);
 
   if (!exam || !subject || !topic) {
     notFound();

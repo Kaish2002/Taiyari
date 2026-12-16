@@ -36,7 +36,7 @@ export default function BookmarksHubPage() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!profile?.id && !user?.id) {
+    if (!profile?.id) {
       setLoading(false);
       return;
     }
@@ -46,7 +46,7 @@ export default function BookmarksHubPage() {
         const { data } = await supabase
           .from('bookmarks')
           .select('*')
-          .eq('user_id', profile?.id || user?.id)
+          .eq('user_id', profile.id)
           .order('created_at', { ascending: false });
 
         if (data) setBookmarks(data);

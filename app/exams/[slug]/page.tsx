@@ -1,12 +1,22 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ExamHubContainer } from '@/components/exam/ExamHubContainer';
-import { createClient } from '@/lib/supabase/server';
+// Public, cookie-free client: this page only reads published exam data, and
+// avoiding cookies() lets Vercel cache the page (ISR) instead of rendering it per request.
+import { supabase } from '@/lib/supabase/client';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
 import { getCanonicalExam } from '@/lib/exams/canonicalExamRegistry';
 
 interface Props {
   params: Promise<{ slug: string }>;
+}
+
+// Cache the rendered page and refresh it in the background at most every 5 minutes.
+export const revalidate = 300;
+// No pages are pre-built at deploy time; each one is rendered on first visit and then cached.
+export const dynamicParams = true;
+export async function generateStaticParams() {
+  return [];
 }
 
 const FALLBACK_EXAM_TITLES: Record<string, { name: string; desc: string }> = {
@@ -66,7 +76,6 @@ function buildExamFaqs(name: string, exam: any): { question: string; answer: str
 }
 
 async function getExamData(slug: string) {
-  const supabase = await createClient();
   const normalizedSlug = slug.toLowerCase();
   const canonical = getCanonicalExam(normalizedSlug);
   const fallback = FALLBACK_EXAM_TITLES[normalizedSlug] || (canonical ? { name: canonical.name, desc: canonical.description } : undefined);

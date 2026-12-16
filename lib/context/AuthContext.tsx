@@ -164,8 +164,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fallbackName = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
 
     // Synthetic baseline profile ensuring identity is never blank during loading
+    // id is deliberately empty (not the Clerk user_... ID): profiles.id is a UUID,
+    // and every write path checks `profile?.id` first, so nothing is saved under a
+    // non-UUID until the real profile has been resolved (see retry below).
     const baselineProfile: UserProfile = {
-      id: cUser.id,
+      id: '',
       clerk_user_id: cUser.id,
       email: primaryEmail,
       name: fallbackName,
@@ -284,6 +287,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(mappedUser);
           setProfile(resolvedP);
           setLoading(false);
+        }
+
+        // The real profile could not be resolved (e.g. a transient network error or
+        // the server creating it for a brand-new account): retry a few times.
+        if (!resolvedP?.id) {
+          for (const delayMs of [2000, 5000, 10000]) {
+            await new Promise((r) => setTimeout(r, delayMs));
+            if (!isMounted) return;
+            const retried = await resolveProfile(clerkUser);
+            if (retried?.id) {
+              if (isMounted) setProfile(retried);
+              break;
+            }
+          }
         }
       } else {
         if (isMounted) {
@@ -506,7 +523,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      await supabase.from('profiles').update(data).eq('id', profile.id);
+      if (profile.id) await supabase.from('profiles').update(data).eq('id', profile.id);
     } catch {
       // Best-effort direct sync
     }

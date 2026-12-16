@@ -21,7 +21,6 @@ import {
   MessageSquareText,
   RefreshCw
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 
 interface FAQItem {
@@ -106,19 +105,24 @@ export function SupportClient() {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.from('support_requests').insert({
-        user_id: profile?.id || null,
-        name: trimmedName,
-        email: trimmedEmail,
-        query_type: queryType,
-        message: trimmedMessage,
-        status: 'open',
+      const res = await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          query_type: queryType,
+          message: trimmedMessage,
+        }),
       });
+      const json = await res.json().catch(() => ({}));
 
-      if (error) {
-        console.error('Supabase error saving support ticket:', error);
+      if (!res.ok || !json.success) {
+        console.error('Error saving support ticket:', json?.error || res.status);
         setErrorMessage(
-          'Unable to submit your inquiry at this moment. Please check your internet connection or email us directly at support@taiyaribook.in.'
+          json?.error && res.status !== 500
+            ? json.error
+            : 'Unable to submit your inquiry at this moment. Please check your internet connection or email us directly at support@taiyaribook.in.'
         );
       } else {
         setSubmitted(true);

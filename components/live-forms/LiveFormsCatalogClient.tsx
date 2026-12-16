@@ -492,13 +492,15 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
     if (!reportingForm) return;
     setSubmittingReport(true);
     try {
-      await supabase.from('support_requests').insert({
-        user_id: profile?.id || null,
-        name: profile?.name || 'Aspirant',
-        email: profile?.email || 'aspirant@taiyaribook.com',
-        query_type: 'other',
-        message: `[Live Form: ${reportingForm.title} (ID: ${reportingForm.id})] Type: ${reportType}. Details: ${reportDetails}`,
-        status: 'open',
+      await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profile?.name || 'Aspirant',
+          email: profile?.email || 'aspirant@taiyaribook.com',
+          query_type: 'other',
+          message: `[Live Form: ${reportingForm.title} (ID: ${reportingForm.id})] Type: ${reportType}. Details: ${reportDetails}`,
+        }),
       });
       setReportSubmitted(true);
       setTimeout(() => {
