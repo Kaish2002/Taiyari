@@ -320,6 +320,12 @@ export default function StudentDashboardPage() {
   const primaryTargetExam = getPrimaryTargetExam(profile?.target_exams, allExams);
   const targetExamLabel = primaryTargetExam?.name || formatTargetExamsLabel(profile?.target_exams, allExams);
   const userStreak = profile?.streak_count || 0;
+  const isNewUser =
+    completedAttempts.length === 0 &&
+    totalQuestionsAttempted === 0 &&
+    incorrectAnswers.length === 0 &&
+    bookmarks.length === 0 &&
+    !activeAttempt;
 
   if (authLoading) {
     return (
@@ -399,57 +405,73 @@ export default function StudentDashboardPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       
       {/* 1. HERO GREETING & STUDY STREAK BANNER */}
-      <section className="bg-white border-b border-slate-200/90 pt-8 pb-10 sm:pt-10 sm:pb-12 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs text-slate-500">
-            <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-brand-600 font-semibold">My Performance Dashboard</span>
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
+        <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-saffron-500/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6 sm:pt-8 sm:pb-10 space-y-4 sm:space-y-5">
+          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center space-x-2 text-xs text-indigo-200">
+            <Link href="/" className="hover:text-white transition-colors">Home</Link>
+            <ChevronRight className="w-3.5 h-3.5 text-indigo-300/70" />
+            <span className="text-white font-semibold">My dashboard</span>
           </nav>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold tracking-wide">
-                <Target className="w-3.5 h-3.5 text-brand-600" />
-                <span>TARGET EXAM: <strong className="text-slate-900 font-extrabold">{targetExamLabel}</strong></span>
+          <div className="flex items-start sm:items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1.5 sm:space-y-2">
+              <h1 className="font-display text-xl sm:text-4xl font-black tracking-tight leading-tight">
+                {getGreeting()}, {(profile?.name || 'Aspirant').split(' ')[0]} 👋
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 font-semibold text-indigo-100">
+                  <Target className="w-3.5 h-3.5 text-saffron-300" />
+                  <span className="truncate max-w-[180px] sm:max-w-none">{targetExamLabel}</span>
+                </span>
                 <button
                   onClick={() => setIsProfileModalOpen(true)}
-                  className="ml-1.5 px-2.5 py-0.5 rounded-full bg-brand-200/80 hover:bg-brand-300 text-[10px] font-black text-brand-900 transition-colors cursor-pointer"
+                  className="rounded-full px-3 py-1 font-bold text-saffron-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   title="Update target exam"
                 >
-                  Change
+                  Change exam
                 </button>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                {getGreeting()}, {profile?.name || 'Aspirant'} 👋
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
-                Track your progress, strengthen weak areas, and stay consistent.
-              </p>
             </div>
 
-            {/* Streak Counter Badge */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center space-x-4 shrink-0 shadow-2xs">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-md shadow-amber-500/20">
-                <Flame className="w-7 h-7 fill-slate-950" />
+            {/* Streak Counter */}
+            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 rounded-2xl bg-white/10 border border-white/15 px-3 py-2 sm:px-4 sm:py-3 backdrop-blur">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-saffron-500 text-slate-950 flex items-center justify-center shadow-md shadow-saffron-500/30">
+                <Flame className="w-5 h-5 sm:w-6 sm:h-6 fill-slate-950" />
               </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold text-amber-800 block tracking-wider">
-                  Study Streak
-                </span>
-                <span className="text-2xl sm:text-3xl font-black text-slate-900">
-                  {userStreak} {userStreak === 1 ? 'Day' : 'Days'}
+              <div className="leading-tight">
+                <span className="text-[10px] uppercase font-bold text-indigo-200 block tracking-wider">Streak</span>
+                <span className="text-lg sm:text-2xl font-black">
+                  {userStreak} {userStreak === 1 ? 'day' : 'days'}
                 </span>
               </div>
             </div>
           </div>
 
+          {/* Quick actions */}
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-3 pt-1">
+            {[
+              { href: '/pyqs/practice', label: 'Practice', Icon: BookOpen },
+              { href: '/mock-tests', label: 'Mock tests', Icon: Clock },
+              { href: '/revision', label: 'Revision', Icon: Zap },
+              { href: '/live-forms', label: 'Live forms', Icon: Award },
+            ].map(({ href, label, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 px-2 py-2.5 sm:px-4 sm:py-2 text-[11px] sm:text-sm font-bold text-white transition-colors"
+              >
+                <Icon className="w-4 h-4 text-saffron-300" />
+                <span className="truncate">{label}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* 2. MAIN DASHBOARD CONTENT */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-5 sm:space-y-8">
         
         {/* 1. TODAY'S TARGET — PERSONALIZED DAILY STUDY PLAN */}
         {dailyStudyPlan && (
@@ -526,16 +548,55 @@ export default function StudentDashboardPage() {
           </div>
         )}
 
+        {/* New users: one starter panel instead of a wall of empty analytics */}
+        {isNewUser && (
+          <div className="rounded-3xl bg-white border border-slate-200 shadow-2xs p-4 sm:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1 mb-4 sm:mb-6">
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-brand-600">Get started</span>
+                <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">Three steps to your first report card</h2>
+              </div>
+              <p className="text-xs text-slate-500 sm:max-w-xs sm:text-right">
+                Your accuracy, weak topics and score trend appear here after your first attempt.
+              </p>
+            </div>
+            <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+              {[
+                { n: '1', title: 'Solve 10 PYQs', body: 'Warm up with verified shift questions for your exam.', href: '/pyqs/practice', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
+                { n: '2', title: 'Take a mock test', body: 'Real CBT timer and negative marking, then a full analysis.', href: '/mock-tests', cta: 'Browse mocks', Icon: Clock, tone: 'bg-saffron-50 text-saffron-700' },
+                { n: '3', title: 'Revise your mistakes', body: 'Wrong answers come back on a spaced schedule so they stick.', href: '/revision', cta: 'Open revision', Icon: Zap, tone: 'bg-emerald-50 text-emerald-700' },
+              ].map(({ n, title, body, href, cta, Icon, tone }) => (
+                <li key={n}>
+                  <Link href={href} className="group flex md:flex-col gap-3 h-full rounded-2xl border border-slate-200 hover:border-brand-300 hover:shadow-sm p-3.5 sm:p-5 transition-all">
+                    <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${tone}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5 md:space-y-1">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Step {n}</p>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900">{title}</h3>
+                      <p className="text-xs text-slate-500 leading-relaxed">{body}</p>
+                      <span className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-brand-600 group-hover:gap-1.5 transition-all">
+                        {cta} <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {!isNewUser && (<>
         {/* 3. KEY PERFORMANCE METRICS GRID (5 REAL CARDS) */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-5">
           
           {/* Card 1: Tests Attempted */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5 sm:space-y-2">
             <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Tests Attempted</span>
-            <div className="text-2xl font-black text-slate-900">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">
               {completedAttempts.length} Tests
             </div>
             <span className="text-[10px] text-slate-400 font-medium">
@@ -544,12 +605,12 @@ export default function StudentDashboardPage() {
           </div>
 
           {/* Card 2: Questions Solved */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5 sm:space-y-2">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <BookOpen className="w-4 h-4" />
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Questions Solved</span>
-            <div className="text-2xl font-black text-slate-900">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">
               {totalQuestionsAttempted} Qs
             </div>
             <span className="text-[10px] text-indigo-700 font-semibold">
@@ -558,12 +619,12 @@ export default function StudentDashboardPage() {
           </div>
 
           {/* Card 3: Overall Accuracy */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5 sm:space-y-2">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Target className="w-4 h-4" />
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Overall Accuracy</span>
-            <div className="text-2xl font-black text-emerald-600">
+            <div className="text-xl sm:text-2xl font-black text-emerald-600">
               {overallAccuracy}%
             </div>
             <span className="text-[10px] text-emerald-700 font-semibold">
@@ -572,12 +633,12 @@ export default function StudentDashboardPage() {
           </div>
 
           {/* Card 4: Average Score */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5 sm:space-y-2">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Average Score</span>
-            <div className="text-2xl font-black text-slate-900">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">
               {averageScore}M
             </div>
             <span className="text-[10px] text-amber-700 font-semibold">
@@ -586,12 +647,12 @@ export default function StudentDashboardPage() {
           </div>
 
           {/* Card 5: Total Time Spent */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-2 col-span-2 lg:col-span-1">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1.5 sm:space-y-2 col-span-2 lg:col-span-1">
             <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
               <Zap className="w-4 h-4" />
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Time Spent</span>
-            <div className="text-2xl font-black text-slate-900">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">
               {Math.round(totalTimeSpentSeconds / 60)} Mins
             </div>
             <span className="text-[10px] text-purple-700 font-semibold">
@@ -1019,7 +1080,7 @@ export default function StudentDashboardPage() {
             </div>
           )}
         </div>
-
+        </>)}
       </main>
 
     </div>

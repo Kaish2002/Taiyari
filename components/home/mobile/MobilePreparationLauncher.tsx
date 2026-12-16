@@ -561,7 +561,8 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
         <LiveResultUpdate compact={true} />
       </section>
 
-      {/* 6. CURRENT AFFAIRS */}
+      {/* 6. CURRENT AFFAIRS (only when there is a real article) */}
+      {featuredArticle && (
       <section className="-mx-4 px-4 py-5 bg-sky-50/40 border-y border-sky-100/60 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1.5 text-sky-800 text-[11px] font-black uppercase tracking-wider">
@@ -608,6 +609,7 @@ export const MobilePreparationLauncher: React.FC<MobilePreparationLauncherProps>
           </div>
         </div>
       </section>
+      )}
 
       {/* Target Exam Selection Modal */}
       <ExamSelectionModal

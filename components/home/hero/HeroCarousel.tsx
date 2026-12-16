@@ -388,10 +388,10 @@ export function HeroCarousel({
             cmsSlides.map((slide, idx) => (
               <div
                 key={slide.id}
-                className={`transition-opacity duration-700 ease-in-out ${
+                className={`${
                   currentSlide === idx
-                    ? 'opacity-100 relative z-10'
-                    : 'opacity-0 absolute inset-0 pointer-events-none'
+                    ? 'block tb-fade-in'
+                    : 'hidden'
                 }`}
               >
                 {renderCmsSlide(slide, idx)}
@@ -401,10 +401,10 @@ export function HeroCarousel({
             <>
               {/* Fallback Static Slides */}
               <div
-                className={`transition-opacity duration-700 ease-in-out ${
+                className={`${
                   currentSlide === 0
-                    ? 'opacity-100 relative z-10'
-                    : 'opacity-0 absolute inset-0 pointer-events-none'
+                    ? 'block tb-fade-in'
+                    : 'hidden'
                 }`}
               >
                 <HeroSlideMock
@@ -419,20 +419,20 @@ export function HeroCarousel({
               </div>
 
               <div
-                className={`transition-opacity duration-700 ease-in-out ${
+                className={`${
                   currentSlide === 1
-                    ? 'opacity-100 relative z-10'
-                    : 'opacity-0 absolute inset-0 pointer-events-none'
+                    ? 'block tb-fade-in'
+                    : 'hidden'
                 }`}
               >
                 <HeroSlideYouTube data={defaultYouTubePromo} />
               </div>
 
               <div
-                className={`transition-opacity duration-700 ease-in-out ${
+                className={`${
                   currentSlide === 2
-                    ? 'opacity-100 relative z-10'
-                    : 'opacity-0 absolute inset-0 pointer-events-none'
+                    ? 'block tb-fade-in'
+                    : 'hidden'
                 }`}
               >
                 <HeroSlideLive data={defaultLivePromo} />

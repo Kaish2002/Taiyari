@@ -48,7 +48,7 @@ export const defaultYouTubePromo: YouTubePromoData = {
 
 export const defaultLivePromo: LivePromoData = {
   id: 'live-promo-1',
-  badgeLabel: 'UPCOMING: LIVE SOON',
+  badgeLabel: 'LIVE SOON',
   categoryTag: 'Special Masterclass',
   headlinePrefix: 'Live Classes Built',
   headlineAccent: 'For Serious Aspirants',

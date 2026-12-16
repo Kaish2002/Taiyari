@@ -10,6 +10,8 @@ interface HeroSlideLiveProps {
 }
 
 export function HeroSlideLive({ data }: HeroSlideLiveProps) {
+  // CMS labels often already start with "Upcoming:"; strip it so the badge never reads "UPCOMING: UPCOMING:".
+  const badgeLabel = (data.badgeLabel || '').replace(/^\s*upcoming\s*[:\-–]\s*/i, '').trim() || 'Live soon';
   return (
     <>
       {/* ─────────────────────────────────────────────────────────── */}
@@ -23,7 +25,7 @@ export function HeroSlideLive({ data }: HeroSlideLiveProps) {
             <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
           </span>
           <span className="truncate max-w-[180px]">
-            UPCOMING: <strong className="text-white font-extrabold">{data.badgeLabel}</strong>
+            UPCOMING: <strong className="text-white font-extrabold">{badgeLabel}</strong>
           </span>
         </div>
 
@@ -82,7 +84,7 @@ export function HeroSlideLive({ data }: HeroSlideLiveProps) {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
             </span>
             <span>
-              UPCOMING: <strong className="text-white font-extrabold">{data.badgeLabel}</strong>
+              UPCOMING: <strong className="text-white font-extrabold">{badgeLabel}</strong>
             </span>
             <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-400/20 text-[10px] font-black text-amber-300">
               Interactive

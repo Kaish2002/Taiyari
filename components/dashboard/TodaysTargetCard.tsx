@@ -82,10 +82,10 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
   };
 
   return (
-    <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-8 space-y-5 sm:space-y-6">
       
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4 sm:pb-6">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200 uppercase tracking-wider">
@@ -96,8 +96,8 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
               {plan.primaryExamName} Focus
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            {plan.greeting}
+          <h2 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+            Your plan for today
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
             A calibrated daily preparation checklist built around your target exam and weak areas.
@@ -163,7 +163,7 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
           return (
             <div
               key={task.id}
-              className={`group flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-2xl border transition-all gap-4 ${
+              className={`group flex flex-row items-center justify-between p-3 sm:p-4 rounded-2xl border transition-all gap-3 sm:gap-4 ${
                 task.completed
                   ? 'bg-slate-50/70 border-slate-200/60 opacity-80'
                   : isContinue
@@ -174,12 +174,12 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
               }`}
             >
               {/* Left: Checkbox + Icon + Details */}
-              <div className="flex items-start sm:items-center space-x-3.5 min-w-0 flex-1">
+              <div className="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0 flex-1">
                 {/* Checkbox Button */}
                 <button
                   type="button"
                   onClick={() => handleToggle(task)}
-                  className="mt-0.5 sm:mt-0 text-slate-400 hover:text-brand-600 focus:outline-none transition-colors shrink-0"
+                  className="text-slate-400 hover:text-brand-600 focus:outline-none transition-colors shrink-0"
                   title={task.completed ? 'Mark incomplete' : 'Mark completed'}
                 >
                   {task.completed ? (
@@ -191,7 +191,7 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
 
                 {/* Category Icon */}
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  className={`hidden sm:flex w-9 h-9 rounded-xl items-center justify-center shrink-0 ${
                     task.completed
                       ? 'bg-slate-200 text-slate-500'
                       : isContinue
@@ -208,7 +208,7 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center space-x-2 flex-wrap gap-y-1">
                     <span
-                      className={`text-sm font-bold truncate ${
+                      className={`text-[13px] sm:text-sm font-bold leading-snug line-clamp-2 sm:truncate ${
                         task.completed ? 'line-through text-slate-400' : 'text-slate-900'
                       }`}
                     >
@@ -216,7 +216,7 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
                     </span>
                     {task.badge && (
                       <span
-                        className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                        className={`hidden sm:inline text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                           isContinue
                             ? 'bg-amber-100 text-amber-800 border-amber-300'
                             : isPriority
@@ -228,8 +228,11 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
                       </span>
                     )}
                   </div>
+                  <p className="sm:hidden text-[11px] text-slate-400 font-semibold mt-0.5">
+                    ~{task.estimatedMinutes} min{task.badge ? ` · ${task.badge}` : ''}
+                  </p>
                   {task.subtitle && (
-                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                    <p className="hidden sm:block text-xs text-slate-500 truncate mt-0.5">
                       {task.subtitle}
                     </p>
                   )}
@@ -237,8 +240,8 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
               </div>
 
               {/* Right: Estimated Time & Action CTA */}
-              <div className="flex items-center justify-between sm:justify-end space-x-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                <div className="flex items-center space-x-1 text-xs text-slate-400 font-semibold">
+              <div className="flex items-center justify-end space-x-3 shrink-0">
+                <div className="hidden sm:flex items-center space-x-1 text-xs text-slate-400 font-semibold">
                   <Clock className="w-3.5 h-3.5" />
                   <span>~{task.estimatedMinutes} min</span>
                 </div>
@@ -255,7 +258,8 @@ export function TodaysTargetCard({ plan, userId, onTaskToggle }: TodaysTargetCar
                       : 'bg-brand-600 hover:bg-brand-700 text-white'
                   }`}
                 >
-                  <span>{task.actionLabel}</span>
+                  <span className="hidden sm:inline">{task.actionLabel}</span>
+                  <span className="sm:hidden">{task.actionLabel.split(' ')[0]}</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>

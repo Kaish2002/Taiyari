@@ -765,7 +765,37 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
       {/* 5. LIVE RESULT UPDATE */}
       <LiveResultUpdate />
 
+      {/* PYQs and mocks still being added for this exam: one compact note instead of two empty sections */}
+      {displayPYQs.length === 0 && mocksToShow.length === 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 via-white to-saffron-50 px-5 py-4">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              <div className="w-10 h-10 shrink-0 rounded-xl bg-brand-600 text-white flex items-center justify-center">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-black text-slate-900">
+                  {activeExamLabel} shift-wise PYQs and mock tests are on the way
+                </p>
+                <p className="text-xs text-slate-500">
+                  We add verified papers as they are released. Until then, practise topic drills below or browse open forms.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/exams/${activeExamSlug}`} className="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-brand-300 text-xs font-bold text-slate-700">
+                Exam details
+              </Link>
+              <Link href="/live-forms" className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white">
+                Live forms
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 6. PREVIOUS YEAR QUESTIONS (PYQs) */}
+      {displayPYQs.length > 0 && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between">
           <div>
@@ -827,8 +857,10 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
           ))}
         </div>
       </section>
+      )}
 
       {/* 7. ALL-INDIA LIVE MOCK TESTS */}
+      {mocksToShow.length > 0 && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex items-end justify-between">
           <div>
@@ -887,6 +919,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
           ))}
         </div>
       </section>
+      )}
 
       {/* 8. SUBJECT & TOPIC PRACTICE DRILLS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -1002,6 +1035,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
       </section>
 
       {/* 9. CURRENT AFFAIRS */}
+      {displayCurrentAffairs.length > 0 && (
       <section className="bg-sky-50/40 border-y border-sky-100/60 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex items-end justify-between">
@@ -1072,6 +1106,7 @@ export const DesktopPreparationDashboard: React.FC<DesktopPreparationDashboardPr
           </div>
         </div>
       </section>
+      )}
 
       {/* Target Exam Selection Modal */}
       <ExamSelectionModal
