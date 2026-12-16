@@ -14,8 +14,14 @@ import {
   Eye, 
   EyeOff,
   Sparkles,
-  KeyRound
+  KeyRound,
+  BadgeCheck,
+  BellRing,
+  Flame,
+  LineChart,
+  ShieldCheck
 } from 'lucide-react';
+import Link from 'next/link';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useSignIn } from '@clerk/nextjs';
 import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
@@ -292,884 +298,420 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     }
   };
 
-  return (
-    <div className="w-full flex items-center justify-center p-3 sm:p-6 lg:p-8 select-none">
-      
-      {/* Outer Card Container */}
-      <div className="relative w-full max-w-[1000px] min-h-[620px] bg-white rounded-3xl md:rounded-[2.25rem] shadow-2xl shadow-indigo-950/10 border border-slate-200/80 overflow-hidden">
-        
-        {/* ========================================================================= */}
-        {/* DESKTOP / TABLET SLIDING SPLIT-PANEL (md and above) */}
-        {/* ========================================================================= */}
-        <div className="hidden md:block w-full h-full min-h-[620px] relative">
+  const busyIn = loginLoading || loginGoogleLoading;
+  const busyUp = signupLoading || signupGoogleLoading;
 
-          {/* ----------------------------------------------------------------------- */}
-          {/* FORM 1: SIGN IN (Left 50%) */}
-          {/* ----------------------------------------------------------------------- */}
-          <div 
-            className={`absolute top-0 left-0 w-1/2 h-full flex flex-col justify-center px-8 lg:px-12 py-8 z-10 transition-all duration-700 ease-in-out ${
-              isSignUp 
-                ? 'opacity-0 pointer-events-none translate-x-10 scale-95' 
-                : 'opacity-100 pointer-events-auto translate-x-0 scale-100'
-            }`}
-          >
-            {isForgotPassword ? (
-              /* Forgot Password Inline View */
-              <div className="space-y-4 max-w-sm mx-auto w-full animate-in fade-in slide-in-from-left-2 duration-200">
+  const inputCls =
+    'w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-900 font-medium placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
+  const labelCls = 'block text-xs font-bold text-slate-700 mb-1.5';
+  const primaryBtn =
+    'w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer';
+  const googleBtn =
+    'w-full py-3 px-4 rounded-xl ring-1 ring-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
+
+  const Alert = ({ tone, children }: { tone: 'error' | 'success'; children: React.ReactNode }) => (
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`p-3 rounded-xl text-xs font-semibold flex items-start gap-2 ring-1 ${
+        tone === 'error' ? 'bg-rose-50 ring-rose-200 text-rose-800' : 'bg-emerald-50 ring-emerald-200 text-emerald-800'
+      }`}
+    >
+      {tone === 'error' ? (
+        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+      ) : (
+        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+      )}
+      <span>{children}</span>
+    </div>
+  );
+
+  const Divider = ({ label }: { label: string }) => (
+    <div className="relative py-1">
+      <div className="absolute inset-0 flex items-center">
+        <div className="w-full border-t border-slate-200" />
+      </div>
+      <div className="relative flex justify-center">
+        <span className="bg-white px-3 text-[11px] text-slate-400 font-semibold">{label}</span>
+      </div>
+    </div>
+  );
+
+  const benefits = [
+    { icon: BadgeCheck, title: 'Verified shift-wise PYQs', desc: 'Official answers with clear explanations' },
+    { icon: LineChart, title: 'Track scores and streaks', desc: 'See accuracy, speed and weak topics' },
+    { icon: BellRing, title: 'Live form alerts', desc: 'Never miss a last date or fee deadline' },
+  ];
+
+  return (
+    <div className="w-full flex items-center justify-center">
+      <div className="relative w-full max-w-[1040px] bg-white rounded-3xl md:rounded-[2rem] shadow-2xl shadow-indigo-950/10 ring-1 ring-slate-200/80 overflow-hidden grid md:grid-cols-[0.95fr_1.05fr]">
+
+        {/* ============ BRAND PANEL ============ */}
+        <aside className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white px-6 py-7 sm:px-8 md:p-10 lg:p-12 flex flex-col">
+          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 rounded-full bg-indigo-400/25 blur-3xl tb-drift" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
+
+          <Link href="/" className="relative inline-flex items-center gap-2.5 self-start">
+            <span className="w-10 h-10 rounded-full overflow-hidden bg-white ring-2 ring-white/20 shrink-0">
+              <img src="/logo.png" alt="TaiyariBook" className="w-full h-full object-cover" />
+            </span>
+            <span className="font-display text-lg font-extrabold tracking-tight">
+              Taiyari <span className="text-saffron-300">Book</span>
+            </span>
+          </Link>
+
+          <div className="relative mt-6 md:mt-10">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 ring-1 ring-white/15 text-[11px] font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-saffron-300" /> {isSignUp ? 'Free account' : 'Welcome back'}
+            </span>
+            <h1 className="mt-3 font-display text-2xl sm:text-3xl lg:text-[34px] font-extrabold tracking-tight leading-[1.15]">
+              {isSignUp ? (
+                <>Start your preparation <span className="text-saffron-300">for free</span></>
+              ) : (
+                <>Pick up right where <span className="text-saffron-300">you left off</span></>
+              )}
+            </h1>
+            <p className="mt-2 text-sm text-white/70 max-w-sm hidden sm:block">
+              {isSignUp
+                ? 'Create an account to save questions, track every mock and get alerts for new forms.'
+                : 'Your saved questions, test scores and streak are waiting for you.'}
+            </p>
+          </div>
+
+          <ul className="relative mt-8 space-y-4 hidden md:block">
+            {benefits.map((b) => {
+              const Icon = b.icon;
+              return (
+                <li key={b.title} className="flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-white/10 ring-1 ring-white/15 text-saffron-300 flex items-center justify-center shrink-0">
+                    <Icon className="w-[18px] h-[18px]" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">{b.title}</span>
+                    <span className="block text-xs text-white/60">{b.desc}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Progress preview */}
+          <div className="relative mt-auto pt-10 hidden md:block">
+            <div className="rounded-2xl bg-white text-slate-900 p-4 shadow-2xl shadow-black/30 tb-float max-w-[300px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Your week</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 text-[11px] font-bold">
+                  <Flame className="w-3 h-3" /> 12-day streak
+                </span>
+              </div>
+              <div className="mt-3 flex items-end gap-1.5 h-12">
+                {[40, 65, 50, 80, 70, 90, 75].map((h, i) => (
+                  <span key={i} className={`flex-1 rounded-md ${i === 5 ? 'bg-brand-600' : 'bg-brand-100'}`} style={{ height: `${h}%` }} />
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><span className="block text-slate-400">Accuracy</span><span className="font-bold text-emerald-600">78%</span></div>
+                <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><span className="block text-slate-400">Mocks taken</span><span className="font-bold">14</span></div>
+              </div>
+            </div>
+            <p className="mt-5 flex items-center gap-1.5 text-xs text-white/55">
+              <ShieldCheck className="w-3.5 h-3.5" /> Free to use. No credit card needed.
+            </p>
+          </div>
+        </aside>
+
+        {/* ============ FORM PANEL ============ */}
+        <section className="px-5 py-7 sm:px-10 md:px-12 lg:px-14 md:py-12 flex flex-col justify-center">
+          <div className="w-full max-w-sm mx-auto">
+            {isForgotPassword && !isSignUp ? (
+              <div className="space-y-5">
                 <button
                   type="button"
                   onClick={() => setIsForgotPassword(false)}
-                  className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>Back to Sign In</span>
+                  <ArrowLeft className="w-3.5 h-3.5" /> Back to sign in
                 </button>
-
-                <div className="text-center space-y-1.5">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto text-brand-600 shadow-xs">
+                <div>
+                  <span className="w-12 h-12 rounded-2xl bg-brand-50 ring-1 ring-brand-100 flex items-center justify-center text-brand-600">
                     <KeyRound className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">Reset Password</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
-                    Enter your registered email to receive instructions to reset your password.
-                  </p>
+                  </span>
+                  <h2 className="mt-4 font-display text-2xl font-extrabold text-slate-900 tracking-tight">Reset your password</h2>
+                  <p className="mt-1 text-sm text-slate-500">Enter your registered email and we’ll send you a reset code.</p>
                 </div>
 
-                {forgotError && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                    <span>{forgotError}</span>
-                  </div>
-                )}
+                {forgotError && <Alert tone="error">{forgotError}</Alert>}
+                {forgotSuccess && <Alert tone="success">{forgotSuccess}</Alert>}
 
-                {forgotSuccess && (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{forgotSuccess}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleForgotPasswordSubmit} className="space-y-3.5">
+                <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Email Address
-                    </label>
+                    <label htmlFor="forgot-email" className={labelCls}>Email address</label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                       <input
+                        id="forgot-email"
                         type="email"
                         required
+                        autoComplete="email"
                         disabled={forgotLoading}
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="aspirant@example.com"
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
+                        placeholder="you@example.com"
+                        className={inputCls}
                       />
                     </div>
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
-                  >
+                  <button type="submit" disabled={forgotLoading} className={primaryBtn}>
                     {forgotLoading ? (
-                      <>
-                        <RotateCcw className="w-4 h-4 animate-spin" />
-                        <span>Sending Link...</span>
-                      </>
+                      <><RotateCcw className="w-4 h-4 animate-spin" /> Sending code…</>
                     ) : (
-                      <>
-                        <span>Send Reset Link</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
+                      <>Send reset code <ArrowRight className="w-4 h-4" /></>
                     )}
                   </button>
                 </form>
               </div>
             ) : (
-              /* Standard Sign In Form */
-              <div className="space-y-4 max-w-sm mx-auto w-full">
-                
-                {/* Official Brand Logo & Header */}
-                <div className="text-center space-y-1.5">
-                  <div className="flex items-center justify-center space-x-2 mb-1">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 border border-slate-100 bg-white flex items-center justify-center shrink-0">
-                      <img 
-                        src="/logo.png" 
-                        alt="TaiyariBook Official Logo" 
-                        className="w-full h-full object-cover" 
-                      />
-                    </div>
-                    <span className="text-xl font-black tracking-tight text-slate-900 leading-none">
-                      Taiyari <span className="text-brand-600">Book</span>
-                    </span>
-                  </div>
-                  <h2 className="text-2xl font-black text-slate-900 tracking-tight">Welcome Back</h2>
-                  <p className="text-xs text-slate-500">Log in to track your preparation streak and test scores</p>
+              <div className="space-y-5">
+                {/* Mode toggle */}
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-sm font-bold" role="tablist" aria-label="Sign in or create account">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isSignUp}
+                    onClick={() => handleToggleMode(false)}
+                    className={`py-2 rounded-lg transition-all cursor-pointer ${!isSignUp ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isSignUp}
+                    onClick={() => handleToggleMode(true)}
+                    className={`py-2 rounded-lg transition-all cursor-pointer ${isSignUp ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    Create account
+                  </button>
                 </div>
 
-                {/* Error Banner */}
-                {loginErrorMsg && (
-                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                    <span>{loginErrorMsg}</span>
-                  </div>
-                )}
-
-                {/* Google Sign In Button */}
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={loginLoading || loginGoogleLoading}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm shadow-2xs hover:shadow-xs transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  {loginGoogleLoading ? (
-                    <>
-                      <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
-                      <span>Connecting to Google...</span>
-                    </>
-                  ) : (
-                    <>
-                      <GoogleIcon className="w-4 h-4 shrink-0" />
-                      <span>Continue with Google</span>
-                    </>
-                  )}
-                </button>
-
-                {/* Divider */}
-                <div className="relative my-2">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200" />
-                  </div>
-                  <div className="relative flex justify-center text-[10px] uppercase">
-                    <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
-                      Or sign in with email
-                    </span>
-                  </div>
+                <div>
+                  <h2 className="font-display text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
+                    {isSignUp ? 'Create your free account' : 'Sign in to TaiyariBook'}
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {isSignUp ? 'Takes less than a minute.' : 'Good to see you again.'}
+                  </p>
                 </div>
 
-                {/* Form Fields */}
-                <form onSubmit={handleLoginSubmit} className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                      <input
-                        type="email"
-                        required
-                        disabled={loginLoading || loginGoogleLoading}
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="aspirant@example.com"
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-                      />
-                    </div>
-                  </div>
+                {!isSignUp ? (
+                  <>
+                    {loginErrorMsg && <Alert tone="error">{loginErrorMsg}</Alert>}
 
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotEmail(loginEmail);
-                          setIsForgotPassword(true);
-                        }}
-                        className="text-[11px] font-semibold text-brand-600 hover:text-brand-700 transition-colors cursor-pointer"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                      <input
-                        type={showLoginPassword ? 'text' : 'password'}
-                        required
-                        disabled={loginLoading || loginGoogleLoading}
-                        value={loginPassword}
-                        onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full pl-10 pr-12 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowLoginPassword(!showLoginPassword)}
-                        aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-2 text-slate-400 hover:text-slate-700 p-1 transition-colors cursor-pointer"
-                      >
-                        {showLoginPassword ? (
-                          <EyeOff className="w-4 h-4" />
+                    <button type="button" onClick={handleGoogleLogin} disabled={busyIn} className={googleBtn}>
+                      {loginGoogleLoading ? (
+                        <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
+                      ) : (
+                        <><GoogleIcon className="w-5 h-5 shrink-0" /> Continue with Google</>
+                      )}
+                    </button>
+
+                    <Divider label="or sign in with email" />
+
+                    <form onSubmit={handleLoginSubmit} className="space-y-4">
+                      <div>
+                        <label htmlFor="login-email" className={labelCls}>Email address</label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="login-email"
+                            type="email"
+                            required
+                            autoComplete="email"
+                            disabled={busyIn}
+                            value={loginEmail}
+                            onChange={(e) => setLoginEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label htmlFor="login-password" className="text-xs font-bold text-slate-700">Password</label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForgotEmail(loginEmail);
+                              setIsForgotPassword(true);
+                            }}
+                            className="text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
+                        <div className="relative">
+                          <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="login-password"
+                            type={showLoginPassword ? 'text' : 'password'}
+                            required
+                            autoComplete="current-password"
+                            disabled={busyIn}
+                            value={loginPassword}
+                            onChange={(e) => setLoginPassword(e.target.value)}
+                            placeholder="Your password"
+                            className={`${inputCls} pr-12`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPassword(!showLoginPassword)}
+                            aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <button type="submit" disabled={busyIn} className={primaryBtn}>
+                        {loginLoading ? (
+                          <><RotateCcw className="w-4 h-4 animate-spin" /> Signing in…</>
                         ) : (
-                          <Eye className="w-4 h-4" />
+                          <>Sign in <ArrowRight className="w-4 h-4" /></>
                         )}
                       </button>
-                    </div>
-                  </div>
+                    </form>
 
-                  <button
-                    type="submit"
-                    disabled={loginLoading || loginGoogleLoading}
-                    className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer mt-1"
-                  >
-                    {loginLoading ? (
-                      <>
-                        <RotateCcw className="w-4 h-4 animate-spin" />
-                        <span>Authenticating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Sign In with Email</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                </form>
+                    <p className="text-center text-sm text-slate-500">
+                      New to TaiyariBook?{' '}
+                      <button type="button" onClick={() => handleToggleMode(true)} className="font-bold text-brand-600 hover:text-brand-700 cursor-pointer">
+                        Create a free account
+                      </button>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    {signupErrorMsg && <Alert tone="error">{signupErrorMsg}</Alert>}
+                    {signupSuccessMsg && <Alert tone="success">{signupSuccessMsg}</Alert>}
 
+                    <button type="button" onClick={handleGoogleSignup} disabled={busyUp} className={googleBtn}>
+                      {signupGoogleLoading ? (
+                        <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
+                      ) : (
+                        <><GoogleIcon className="w-5 h-5 shrink-0" /> Sign up with Google</>
+                      )}
+                    </button>
+
+                    <Divider label="or sign up with email" />
+
+                    <form onSubmit={handleSignupSubmit} className="space-y-4">
+                      <div>
+                        <label htmlFor="signup-name" className={labelCls}>Full name</label>
+                        <div className="relative">
+                          <User className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="signup-name"
+                            type="text"
+                            required
+                            autoComplete="name"
+                            disabled={busyUp}
+                            value={signupName}
+                            onChange={(e) => setSignupName(e.target.value)}
+                            placeholder="Aman Sharma"
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="signup-email" className={labelCls}>Email address</label>
+                        <div className="relative">
+                          <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="signup-email"
+                            type="email"
+                            required
+                            autoComplete="email"
+                            disabled={busyUp}
+                            value={signupEmail}
+                            onChange={(e) => setSignupEmail(e.target.value)}
+                            placeholder="you@example.com"
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="signup-password" className={labelCls}>Create password</label>
+                        <div className="relative">
+                          <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                          <input
+                            id="signup-password"
+                            type={showSignupPassword ? 'text' : 'password'}
+                            required
+                            minLength={6}
+                            autoComplete="new-password"
+                            disabled={busyUp}
+                            value={signupPassword}
+                            onChange={(e) => setSignupPassword(e.target.value)}
+                            placeholder="At least 6 characters"
+                            className={`${inputCls} pr-12`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowSignupPassword(!showSignupPassword)}
+                            aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                        {signupPassword.length > 0 && (
+                          <div className="mt-2 flex items-center gap-2">
+                            <div className="flex-1 grid grid-cols-3 gap-1">
+                              {[0, 1, 2].map((i) => {
+                                const score = signupPassword.length >= 12 ? 3 : signupPassword.length >= 8 ? 2 : signupPassword.length >= 6 ? 1 : 0;
+                                const color = score === 3 ? 'bg-emerald-500' : score === 2 ? 'bg-amber-400' : 'bg-rose-400';
+                                return <span key={i} className={`h-1 rounded-full ${i < score ? color : 'bg-slate-200'}`} />;
+                              })}
+                            </div>
+                            <span className="text-[11px] font-semibold text-slate-500 w-14 text-right">
+                              {signupPassword.length >= 12 ? 'Strong' : signupPassword.length >= 8 ? 'Good' : signupPassword.length >= 6 ? 'Okay' : 'Too short'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <button type="submit" disabled={busyUp} className={primaryBtn}>
+                        {signupLoading ? (
+                          <><RotateCcw className="w-4 h-4 animate-spin" /> Creating account…</>
+                        ) : (
+                          <>Start free preparation <ArrowRight className="w-4 h-4" /></>
+                        )}
+                      </button>
+                    </form>
+
+                    <p className="text-center text-sm text-slate-500">
+                      Already have an account?{' '}
+                      <button type="button" onClick={() => handleToggleMode(false)} className="font-bold text-brand-600 hover:text-brand-700 cursor-pointer">
+                        Sign in
+                      </button>
+                    </p>
+                  </>
+                )}
+
+                <p className="text-center text-[11px] text-slate-400 leading-relaxed">
+                  By continuing you agree to our{' '}
+                  <Link href="/terms" className="underline hover:text-slate-600">Terms</Link> and{' '}
+                  <Link href="/privacy-policy" className="underline hover:text-slate-600">Privacy Policy</Link>.
+                </p>
               </div>
             )}
           </div>
-
-          {/* ----------------------------------------------------------------------- */}
-          {/* FORM 2: SIGN UP (Right 50%) */}
-          {/* ----------------------------------------------------------------------- */}
-          <div 
-            className={`absolute top-0 right-0 w-1/2 h-full flex flex-col justify-center px-8 lg:px-12 py-8 z-10 transition-all duration-700 ease-in-out ${
-              isSignUp 
-                ? 'opacity-100 pointer-events-auto translate-x-0 scale-100' 
-                : 'opacity-0 pointer-events-none -translate-x-10 scale-95'
-            }`}
-          >
-            <div className="space-y-4 max-w-sm mx-auto w-full">
-              
-              {/* Official Brand Logo & Header */}
-              <div className="text-center space-y-1.5">
-                <div className="flex items-center justify-center space-x-2 mb-1">
-                  <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 border border-slate-100 bg-white flex items-center justify-center shrink-0">
-                    <img 
-                      src="/logo.png" 
-                      alt="TaiyariBook Official Logo" 
-                      className="w-full h-full object-cover" 
-                    />
-                  </div>
-                  <span className="text-xl font-black tracking-tight text-slate-900 leading-none">
-                    Taiyari <span className="text-brand-600">Book</span>
-                  </span>
-                </div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Create Free Account</h2>
-                <p className="text-xs text-slate-500">Join thousands of aspirants preparing on Taiyari Book</p>
-              </div>
-
-              {/* Alerts */}
-              {signupErrorMsg && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <span>{signupErrorMsg}</span>
-                </div>
-              )}
-
-              {signupSuccessMsg && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2 animate-in fade-in duration-200">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{signupSuccessMsg}</span>
-                </div>
-              )}
-
-              {/* Google Sign Up Button */}
-              <button
-                type="button"
-                onClick={handleGoogleSignup}
-                disabled={signupLoading || signupGoogleLoading}
-                className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm shadow-2xs hover:shadow-xs transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {signupGoogleLoading ? (
-                  <>
-                    <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
-                    <span>Connecting to Google...</span>
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon className="w-4 h-4 shrink-0" />
-                    <span>Continue with Google</span>
-                  </>
-                )}
-              </button>
-
-              {/* Divider */}
-              <div className="relative my-2">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase">
-                  <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
-                    Or register with email
-                  </span>
-                </div>
-              </div>
-
-              {/* Form Fields */}
-              <form onSubmit={handleSignupSubmit} className="space-y-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="text"
-                      required
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupName}
-                      onChange={(e) => setSignupName(e.target.value)}
-                      placeholder="Aman Sharma"
-                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type="email"
-                      required
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      placeholder="aspirant@example.com"
-                      className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Create Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-                    <input
-                      type={showSignupPassword ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      className="w-full pl-10 pr-12 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 transition-all text-slate-900 font-medium disabled:opacity-60"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowSignupPassword(!showSignupPassword)}
-                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-2 text-slate-400 hover:text-slate-700 p-1 transition-colors cursor-pointer"
-                    >
-                      {showSignupPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={signupLoading || signupGoogleLoading}
-                  className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer mt-1"
-                >
-                  {signupLoading ? (
-                    <>
-                      <RotateCcw className="w-4 h-4 animate-spin" />
-                      <span>Creating account...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Start Free Preparation</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-
-            </div>
-          </div>
-
-          {/* ----------------------------------------------------------------------- */}
-          {/* SLIDING OVERLAY CONTAINER (50% width, translates across card) */}
-          {/* ----------------------------------------------------------------------- */}
-          <div 
-            className={`absolute top-0 left-0 w-1/2 h-full z-20 overflow-hidden transition-all duration-700 ease-in-out shadow-2xl ${
-              isSignUp 
-                ? 'translate-x-0 rounded-r-[80px] lg:rounded-r-[100px] rounded-l-none' 
-                : 'translate-x-full rounded-l-[80px] lg:rounded-l-[100px] rounded-r-none'
-            }`}
-          >
-            {/* Double-width gradient canvas that counter-translates */}
-            <div 
-              className={`relative -left-full w-[200%] h-full bg-gradient-to-br from-[#3730a3] via-[#4f46e5] to-[#1e1b4b] text-white transition-transform duration-700 ease-in-out flex ${
-                isSignUp ? 'translate-x-1/2' : 'translate-x-0'
-              }`}
-            >
-              {/* Subtle ambient decorative shapes inside gradient with cyan & indigo glow */}
-              <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-400/15 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.08)_0%,transparent_70%)] pointer-events-none" />
-
-              {/* OVERLAY PANEL 1 (Shown during SIGN UP state, positioned on left of card) */}
-              <div 
-                className={`w-1/2 h-full flex flex-col items-center justify-center px-10 text-center transition-all duration-700 ease-in-out ${
-                  isSignUp ? 'opacity-100 scale-100 translate-x-0' : 'opacity-0 scale-90 -translate-x-8 pointer-events-none'
-                }`}
-              >
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-100 text-[11px] font-bold tracking-wide uppercase mb-5 shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>TaiyariBook Aspirant Hub</span>
-                </div>
-
-                <h2 className="text-3xl lg:text-4xl font-black tracking-tight text-white mb-3">
-                  Welcome Back!
-                </h2>
-
-                <p className="text-sm text-indigo-100/90 leading-relaxed max-w-xs mb-7 font-medium">
-                  Enter your personal details to use all of site features and resume your learning streak.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => handleToggleMode(false)}
-                  className="px-9 py-2.5 rounded-full border-2 border-white text-white font-black text-xs tracking-widest uppercase hover:bg-white hover:text-brand-700 active:scale-95 transition-all duration-300 shadow-lg shadow-black/10 cursor-pointer"
-                >
-                  SIGN IN
-                </button>
-              </div>
-
-              {/* OVERLAY PANEL 2 (Shown during SIGN IN state, positioned on right of card) */}
-              <div 
-                className={`w-1/2 h-full flex flex-col items-center justify-center px-10 text-center transition-all duration-700 ease-in-out ${
-                  !isSignUp ? 'opacity-100 scale-100 translate-x-0' : 'opacity-0 scale-90 translate-x-8 pointer-events-none'
-                }`}
-              >
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-100 text-[11px] font-bold tracking-wide uppercase mb-5 shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Start Your Journey</span>
-                </div>
-
-                <h2 className="text-3xl lg:text-4xl font-black tracking-tight text-white mb-3">
-                  Hello, Friend!
-                </h2>
-
-                <p className="text-sm text-indigo-100/90 leading-relaxed max-w-xs mb-7 font-medium">
-                  Register with your personal details to use all of site features and achieve exam success.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => handleToggleMode(true)}
-                  className="px-9 py-2.5 rounded-full border-2 border-white text-white font-black text-xs tracking-widest uppercase hover:bg-white hover:text-brand-700 active:scale-95 transition-all duration-300 shadow-lg shadow-black/10 cursor-pointer"
-                >
-                  SIGN UP
-                </button>
-              </div>
-
-            </div>
-          </div>
-
-        </div>
-
-
-        {/* ========================================================================= */}
-        {/* MOBILE RESPONSIVE LAYOUT (< md) */}
-        {/* ========================================================================= */}
-        <div className="block md:hidden p-6 sm:p-8 space-y-5">
-
-          {/* Top Brand Banner with Official Logo */}
-          <div className="text-center space-y-1.5">
-            <div className="flex items-center justify-center space-x-2 mb-1">
-              <div className="w-10 h-10 rounded-full overflow-hidden shadow-sm shadow-brand-500/20 border border-slate-100 bg-white flex items-center justify-center shrink-0">
-                <img 
-                  src="/logo.png" 
-                  alt="TaiyariBook Official Logo" 
-                  className="w-full h-full object-cover" 
-                />
-              </div>
-              <span className="text-xl font-black tracking-tight text-slate-900 leading-none">
-                Taiyari <span className="text-brand-600">Book</span>
-              </span>
-            </div>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">
-              {isSignUp ? 'Create Free Account' : 'Welcome to Taiyari Book'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              {isSignUp 
-                ? 'Join thousands of aspirants preparing on Taiyari Book' 
-                : 'Log in to track your preparation streak and test scores'}
-            </p>
-          </div>
-
-          {/* Mobile Segmented Toggle Control */}
-          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-            <button
-              type="button"
-              onClick={() => handleToggleMode(false)}
-              className={`py-2 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
-                !isSignUp 
-                  ? 'bg-white text-brand-700 shadow-xs' 
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => handleToggleMode(true)}
-              className={`py-2 rounded-lg text-xs font-bold transition-all text-center cursor-pointer ${
-                isSignUp 
-                  ? 'bg-white text-brand-700 shadow-xs' 
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
-
-          {/* MOBILE: SIGN IN FORM */}
-          {!isSignUp && (
-            <div className="space-y-4 animate-in fade-in duration-200">
-              {isForgotPassword ? (
-                /* Mobile Forgot Password View */
-                <div className="space-y-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsForgotPassword(false)}
-                    className="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Back to Sign In</span>
-                  </button>
-
-                  <div className="text-center space-y-1">
-                    <h3 className="text-lg font-black text-slate-900">Reset Password</h3>
-                    <p className="text-xs text-slate-500">
-                      Enter your email to receive a password reset link.
-                    </p>
-                  </div>
-
-                  {forgotError && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2">
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                      <span>{forgotError}</span>
-                    </div>
-                  )}
-
-                  {forgotSuccess && (
-                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{forgotSuccess}</span>
-                    </div>
-                  )}
-
-                  <form onSubmit={handleForgotPasswordSubmit} className="space-y-3.5">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                        <input
-                          type="email"
-                          required
-                          disabled={forgotLoading}
-                          value={forgotEmail}
-                          onChange={(e) => setForgotEmail(e.target.value)}
-                          placeholder="aspirant@example.com"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={forgotLoading}
-                      className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
-                    >
-                      {forgotLoading ? (
-                        <>
-                          <RotateCcw className="w-4 h-4 animate-spin" />
-                          <span>Sending Link...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Send Reset Link</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                /* Mobile Standard Sign In */
-                <>
-                  {loginErrorMsg && (
-                    <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2">
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                      <span>{loginErrorMsg}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    disabled={loginLoading || loginGoogleLoading}
-                    className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-2xs transition-all flex items-center justify-center space-x-3 cursor-pointer"
-                  >
-                    {loginGoogleLoading ? (
-                      <>
-                        <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
-                        <span>Connecting to Google...</span>
-                      </>
-                    ) : (
-                      <>
-                        <GoogleIcon className="w-4 h-4 shrink-0" />
-                        <span>Continue with Google</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="relative my-2">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-slate-200" />
-                    </div>
-                    <div className="relative flex justify-center text-[10px] uppercase">
-                      <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
-                        Or sign in with email
-                      </span>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleLoginSubmit} className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                        Email Address
-                      </label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                        <input
-                          type="email"
-                          required
-                          disabled={loginLoading || loginGoogleLoading}
-                          value={loginEmail}
-                          onChange={(e) => setLoginEmail(e.target.value)}
-                          placeholder="aspirant@example.com"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                          Password
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setForgotEmail(loginEmail);
-                            setIsForgotPassword(true);
-                          }}
-                          className="text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer"
-                        >
-                          Forgot password?
-                        </button>
-                      </div>
-                      <div className="relative">
-                        <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                        <input
-                          type={showLoginPassword ? 'text' : 'password'}
-                          required
-                          disabled={loginLoading || loginGoogleLoading}
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="••••••••"
-                          className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowLoginPassword(!showLoginPassword)}
-                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
-                        >
-                          {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loginLoading || loginGoogleLoading}
-                      className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 mt-2 cursor-pointer"
-                    >
-                      {loginLoading ? (
-                        <>
-                          <RotateCcw className="w-4 h-4 animate-spin" />
-                          <span>Authenticating...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Sign In with Email</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  </form>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* MOBILE: SIGN UP FORM */}
-          {isSignUp && (
-            <div className="space-y-4 animate-in fade-in duration-200">
-              {signupErrorMsg && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start space-x-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                  <span>{signupErrorMsg}</span>
-                </div>
-              )}
-
-              {signupSuccessMsg && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-start space-x-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{signupSuccessMsg}</span>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={handleGoogleSignup}
-                disabled={signupLoading || signupGoogleLoading}
-                className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-2xs transition-all flex items-center justify-center space-x-3 cursor-pointer"
-              >
-                {signupGoogleLoading ? (
-                  <>
-                    <RotateCcw className="w-4 h-4 animate-spin text-slate-500" />
-                    <span>Connecting to Google...</span>
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon className="w-4 h-4 shrink-0" />
-                    <span>Continue with Google</span>
-                  </>
-                )}
-              </button>
-
-              <div className="relative my-2">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200" />
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase">
-                  <span className="bg-white px-3 text-slate-400 font-bold tracking-wider">
-                    Or register with email
-                  </span>
-                </div>
-              </div>
-
-              <form onSubmit={handleSignupSubmit} className="space-y-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                    <input
-                      type="text"
-                      required
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupName}
-                      onChange={(e) => setSignupName(e.target.value)}
-                      placeholder="Aman Sharma"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                    <input
-                      type="email"
-                      required
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupEmail}
-                      onChange={(e) => setSignupEmail(e.target.value)}
-                      placeholder="aspirant@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Create Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                    <input
-                      type={showSignupPassword ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      disabled={signupLoading || signupGoogleLoading}
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-slate-50 text-slate-900 font-medium"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowSignupPassword(!showSignupPassword)}
-                      aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
-                    >
-                      {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={signupLoading || signupGoogleLoading}
-                  className="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center justify-center space-x-2 mt-2 cursor-pointer"
-                >
-                  {signupLoading ? (
-                    <>
-                      <RotateCcw className="w-4 h-4 animate-spin" />
-                      <span>Creating account...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Start Free Preparation</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-          )}
-
-        </div>
-
+        </section>
       </div>
-
     </div>
   );
 }
