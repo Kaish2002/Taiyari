@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseZipArchive } from '@/lib/pyq/zipUtils';
@@ -7,11 +8,96 @@ import {
   parseCsvQuestions,
   isSafeExternalUrl,
   fetchAndValidateExternalImage,
+  parseAndValidateBase64ImageDataUri,
   StructuredImportResult,
 } from '@/lib/pyq/structuredImportValidator';
+import { loadExamTaxonomyNodes, resolveQuestionTaxonomyFromNodes, resolveStageIdFromText } from '@/lib/pyq/taxonomyResolver';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 
 export const dynamic = 'force-dynamic';
+
+const PUBLIC_ASSETS_MARKER = '/storage/v1/object/public/public-assets/';
+
+function findZipEntryBuffer(zipFilesMap: Map<string, Buffer>, rawPath: string): { buf: Buffer; cleanPath: string } | null {
+  const cleanPath = rawPath.replace(/\\/g, '/').replace(/^\.?\//, '').trim();
+  const baseName = cleanPath.split('/').pop() || cleanPath;
+  const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
+  const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath) || zipFilesMap.get(`images/${baseName}`) || zipFilesMap.get(baseName);
+  return buf ? { buf, cleanPath } : null;
+}
+
+async function uploadPyqImageBuffer(
+  supabase: ReturnType<typeof getPyqServerSupabase>,
+  storageBucket: string,
+  targetPath: string,
+  buffer: Buffer,
+  contentType: string,
+  uploadedStoragePaths: string[]
+): Promise<string> {
+  const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buffer, {
+    contentType,
+    upsert: true,
+  });
+  if (upErr) {
+    throw new Error(`Storage upload failed for "${targetPath}": ${upErr.message}`);
+  }
+  uploadedStoragePaths.push(targetPath);
+  const { data: urlData } = supabase.storage.from(storageBucket).getPublicUrl(targetPath);
+  return urlData.publicUrl;
+}
+
+async function resolveAndUploadPyqImage(
+  supabase: ReturnType<typeof getPyqServerSupabase>,
+  storageBucket: string,
+  rawRef: string,
+  paperSlug: string,
+  qNumber: number,
+  slotLabel: string,
+  zipFilesMap: Map<string, Buffer> | undefined,
+  uploadedStoragePaths: string[]
+): Promise<string> {
+  const trimmed = rawRef.trim();
+
+  // 1. Already uploaded to our own public-assets storage bucket
+  if (trimmed.includes(PUBLIC_ASSETS_MARKER) && (trimmed.startsWith('https://') || trimmed.startsWith('http://'))) {
+    return trimmed;
+  }
+
+  // 2. Embedded Base64 raster Data URI in JSON
+  if (trimmed.startsWith('data:')) {
+    const { buffer, mimeType, extension } = parseAndValidateBase64ImageDataUri(trimmed);
+    const targetPath = `pyq_images/${paperSlug}/q${qNumber}_${slotLabel}_${Date.now()}.${extension}`;
+    return uploadPyqImageBuffer(supabase, storageBucket, targetPath, buffer, mimeType, uploadedStoragePaths);
+  }
+
+  // 3. External HTTP/HTTPS URL -> fetch with SSRF validation & mirror to public-assets
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    const { buffer, mimeType, extension } = await fetchAndValidateExternalImage(trimmed);
+    const targetPath = `pyq_images/${paperSlug}/q${qNumber}_${slotLabel}_${Date.now()}.${extension}`;
+    return uploadPyqImageBuffer(supabase, storageBucket, targetPath, buffer, mimeType, uploadedStoragePaths);
+  }
+
+  // 4. Relative file path inside uploaded ZIP package
+  if (zipFilesMap) {
+    const match = findZipEntryBuffer(zipFilesMap, trimmed);
+    if (match) {
+      const ext = match.cleanPath.split('.').pop()?.toLowerCase() || 'png';
+      const targetPath = `pyq_images/${paperSlug}/q${qNumber}_${slotLabel}_${Date.now()}.${ext}`;
+      return uploadPyqImageBuffer(
+        supabase,
+        storageBucket,
+        targetPath,
+        match.buf,
+        getMimeType(match.cleanPath),
+        uploadedStoragePaths
+      );
+    }
+  }
+
+  throw new Error(
+    `Question #${qNumber} (${slotLabel}) references local path "${trimmed}", which has no image file attached. Upload the missing image in Preview or bundle it inside a .zip.`
+  );
+}
 
 // Helper: Word overlap similarity for replacement detection (supporting signal only)
 function computeWordOverlap(a: string, b: string): number {
@@ -38,7 +124,7 @@ function getMimeType(filename: string): string {
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate Admin
-    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
+    const { authorized } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
@@ -78,61 +164,74 @@ export async function POST(req: NextRequest) {
       allowForcePublish = formData.get('allowForcePublish') === 'true';
       providedPdfStoragePath = (formData.get('pdf_storage_path') as string) || '';
       providedStorageBucket = (formData.get('storage_bucket') as string) || '';
+      const questionsOverrideRaw = formData.get('questions_json') as string | null;
 
-      if (!file) {
+      if (!file && !questionsOverrideRaw) {
         return NextResponse.json({ error: 'No file provided.' }, { status: 400 });
       }
 
-      originalFilename = file.name;
-      const fileBuffer = Buffer.from(await file.arrayBuffer());
-      const lowerName = file.name.toLowerCase();
+      if (file) {
+        originalFilename = file.name;
+        const fileBuffer = Buffer.from(await file.arrayBuffer());
+        const lowerName = file.name.toLowerCase();
 
-      if (lowerName.endsWith('.zip')) {
-        try {
-          zipFilesMap = parseZipArchive(fileBuffer);
-        } catch (zipErr: any) {
-          return NextResponse.json({ error: `ZIP extraction failed: ${zipErr.message}` }, { status: 400 });
-        }
-
-        // Search for questions.json or pyq.json or questions.csv in ZIP root
-        let mainFile = '';
-        for (const candidate of ['questions.json', 'pyq.json', 'data.json', 'questions.csv', 'data.csv']) {
-          if (zipFilesMap.has(candidate)) {
-            mainFile = candidate;
-            break;
+        if (lowerName.endsWith('.zip')) {
+          try {
+            zipFilesMap = parseZipArchive(fileBuffer);
+          } catch (zipErr: any) {
+            return NextResponse.json({ error: `ZIP extraction failed: ${zipErr.message}` }, { status: 400 });
           }
-        }
 
-        if (!mainFile) {
+          if (!questionsOverrideRaw) {
+            // Search for questions.json or pyq.json or questions.csv in ZIP root
+            let mainFile = '';
+            for (const candidate of ['questions.json', 'pyq.json', 'data.json', 'questions.csv', 'data.csv']) {
+              if (zipFilesMap.has(candidate)) {
+                mainFile = candidate;
+                break;
+              }
+            }
+
+            if (!mainFile) {
+              return NextResponse.json(
+                { error: 'questions.json (or questions.csv) was not found in the ZIP archive root.' },
+                { status: 400 }
+              );
+            }
+
+            const mainBuffer = zipFilesMap.get(mainFile)!;
+            if (mainFile.endsWith('.json')) {
+              try {
+                rawQuestionsData = JSON.parse(mainBuffer.toString('utf-8'));
+              } catch {
+                return NextResponse.json({ error: 'Malformed JSON inside questions.json.' }, { status: 400 });
+              }
+            } else {
+              rawQuestionsData = parseCsvQuestions(mainBuffer.toString('utf-8'));
+            }
+          }
+        } else if (!questionsOverrideRaw && lowerName.endsWith('.json')) {
+          try {
+            rawQuestionsData = JSON.parse(fileBuffer.toString('utf-8'));
+          } catch {
+            return NextResponse.json({ error: 'Malformed JSON file uploaded.' }, { status: 400 });
+          }
+        } else if (!questionsOverrideRaw && lowerName.endsWith('.csv')) {
+          rawQuestionsData = parseCsvQuestions(fileBuffer.toString('utf-8'));
+        } else if (!questionsOverrideRaw) {
           return NextResponse.json(
-            { error: 'questions.json (or questions.csv) was not found in the ZIP archive root.' },
+            { error: 'Unsupported file format. Please upload .json, .zip, or .csv.' },
             { status: 400 }
           );
         }
+      }
 
-        const mainBuffer = zipFilesMap.get(mainFile)!;
-        if (mainFile.endsWith('.json')) {
-          try {
-            rawQuestionsData = JSON.parse(mainBuffer.toString('utf-8'));
-          } catch {
-            return NextResponse.json({ error: 'Malformed JSON inside questions.json.' }, { status: 400 });
-          }
-        } else {
-          rawQuestionsData = parseCsvQuestions(mainBuffer.toString('utf-8'));
-        }
-      } else if (lowerName.endsWith('.json')) {
+      if (questionsOverrideRaw) {
         try {
-          rawQuestionsData = JSON.parse(fileBuffer.toString('utf-8'));
+          rawQuestionsData = JSON.parse(questionsOverrideRaw);
         } catch {
-          return NextResponse.json({ error: 'Malformed JSON file uploaded.' }, { status: 400 });
+          return NextResponse.json({ error: 'Malformed edited questions payload.' }, { status: 400 });
         }
-      } else if (lowerName.endsWith('.csv')) {
-        rawQuestionsData = parseCsvQuestions(fileBuffer.toString('utf-8'));
-      } else {
-        return NextResponse.json(
-          { error: 'Unsupported file format. Please upload .json, .zip, or .csv.' },
-          { status: 400 }
-        );
       }
     } else {
       // Direct JSON Body
@@ -191,46 +290,81 @@ export async function POST(req: NextRequest) {
       examDate,
     };
 
-    // 4. Validate and Normalize Questions
+    // 4. Validate, Normalize Questions, and Preview Resolved Taxonomy
     const validationResult: StructuredImportResult = validateStructuredPyqImport(
       rawQuestionsData,
       zipFilesMap,
       formMeta
     );
 
+    const examTaxonomyNodes = await loadExamTaxonomyNodes(supabase, examId);
+    const resolvedPaperStageId =
+      resolveStageIdFromText(examTaxonomyNodes.stages, tier) ||
+      resolveStageIdFromText(examTaxonomyNodes.stages, validationResult.paperMetadata?.stage || validationResult.paperMetadata?.tier);
+
+    // Annotate normalized questions with resolved canonical taxonomy labels (preserving custom edits if any)
+    for (const q of validationResult.questions) {
+      const resolvedTax = resolveQuestionTaxonomyFromNodes(
+        {
+          tier: q.tier,
+          stage: q.stage,
+          section: q.section,
+          subject: q.subject,
+          topic: q.topic,
+          subtopic: q.subtopic,
+          question_text: q.question_text,
+        },
+        examTaxonomyNodes,
+        tier
+      );
+      if (resolvedTax.stageName && (!q.stage || q.stage === tier)) {
+        q.stage = resolvedTax.stageName;
+      }
+      if (resolvedTax.sectionName && (!q.section || q.section === 'Default Section')) {
+        q.section = resolvedTax.sectionName;
+      }
+      if (resolvedTax.sectionName && (!q.subject || q.subject === 'General')) {
+        q.subject = resolvedTax.sectionName;
+      }
+    }
+
     // If ZIP contains images and action is 'validate', enrich preview with data URLs so admin can preview thumbnails
+    const zipPreviewSourceMap: Record<number, { question?: string; explanation?: string; options?: Record<string, string> }> = {};
     if (action === 'validate') {
       if (zipFilesMap && zipFilesMap.size > 0) {
         for (const q of validationResult.questions) {
+          const entrySources: { question?: string; explanation?: string; options?: Record<string, string> } = {};
           if (q.question_image && !q.question_image.startsWith('http') && !q.question_image.startsWith('data:')) {
-            const cleanPath = q.question_image.replace(/\\/g, '/').replace(/^\.?\//, '');
-            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-            if (buf) {
-              q.question_image = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+            const match = findZipEntryBuffer(zipFilesMap, q.question_image);
+            if (match) {
+              entrySources.question = q.question_image;
+              q.question_image = `data:${getMimeType(match.cleanPath)};base64,${match.buf.toString('base64')}`;
             }
           }
 
           if (q.explanation_image && !q.explanation_image.startsWith('http') && !q.explanation_image.startsWith('data:')) {
-            const cleanPath = q.explanation_image.replace(/\\/g, '/').replace(/^\.?\//, '');
-            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-            if (buf) {
-              q.explanation_image = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+            const match = findZipEntryBuffer(zipFilesMap, q.explanation_image);
+            if (match) {
+              entrySources.explanation = q.explanation_image;
+              q.explanation_image = `data:${getMimeType(match.cleanPath)};base64,${match.buf.toString('base64')}`;
             }
           }
 
           if (q.option_images) {
             for (const [k, optImg] of Object.entries(q.option_images)) {
               if (optImg && !optImg.startsWith('http') && !optImg.startsWith('data:')) {
-                const cleanPath = optImg.replace(/\\/g, '/').replace(/^\.?\//, '');
-                const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-                const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-                if (buf) {
-                  q.option_images[k] = `data:${getMimeType(cleanPath)};base64,${buf.toString('base64')}`;
+                const match = findZipEntryBuffer(zipFilesMap, optImg);
+                if (match) {
+                  if (!entrySources.options) entrySources.options = {};
+                  entrySources.options[k] = optImg;
+                  q.option_images[k] = `data:${getMimeType(match.cleanPath)};base64,${match.buf.toString('base64')}`;
                 }
               }
             }
+          }
+
+          if (entrySources.question || entrySources.explanation || entrySources.options) {
+            zipPreviewSourceMap[q.question_number] = entrySources;
           }
         }
       }
@@ -241,6 +375,7 @@ export async function POST(req: NextRequest) {
         paperMetadata: validationResult.paperMetadata,
         metadataConflict: validationResult.metadataConflict,
         questions: validationResult.questions,
+        zipPreviewSourceMap,
       });
     }
 
@@ -271,105 +406,56 @@ export async function POST(req: NextRequest) {
     const paperSlug = `${examSlug}-pyq-${year}-${tierSlug}-${shiftSlug}${dateSlug ? `-${dateSlug}` : ''}`;
     const paperTitle = `${examName} ${year} ${tier} (${shift}) Solved Paper`;
 
-    // 5. Upload and Normalize Images to Permanent Supabase Storage ('documents' bucket)
+    // 5. Upload and Normalize Images to Public Storage ('public-assets' bucket)
     const uploadedStoragePaths: string[] = [];
-    const storageBucket = 'documents';
+    const storageBucket = 'public-assets';
+    const docBucket = 'documents';
 
     try {
       for (const q of reviewedQuestions) {
-        // Question Image
         if (q.question_image) {
-          if (zipFilesMap && !q.question_image.startsWith('http')) {
-            const cleanPath = q.question_image.replace(/\\/g, '/').replace(/^\.?\//, '');
-            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-            if (buf) {
-              const ext = cleanPath.split('.').pop() || 'png';
-              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_q_${Date.now()}.${ext}`;
-              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
-                contentType: getMimeType(cleanPath),
-                upsert: true,
-              });
-              if (!upErr) {
-                uploadedStoragePaths.push(targetPath);
-                q.question_image = targetPath;
-              }
-            }
-          } else if (q.question_image.startsWith('http')) {
-            try {
-              const { buffer, mimeType, extension } = await fetchAndValidateExternalImage(q.question_image);
-              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_q_${Date.now()}.${extension}`;
-              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buffer, {
-                contentType: mimeType,
-                upsert: true,
-              });
-              if (!upErr) {
-                uploadedStoragePaths.push(targetPath);
-                q.question_image = targetPath;
-              }
-            } catch (fetchErr: any) {
-              console.warn(`Failed to fetch external image for Q#${q.question_number}:`, fetchErr.message);
-            }
-          }
+          const uploadedUrl = await resolveAndUploadPyqImage(
+            supabase,
+            storageBucket,
+            q.question_image,
+            paperSlug,
+            q.question_number,
+            'q',
+            zipFilesMap,
+            uploadedStoragePaths
+          );
+          q.question_image = uploadedUrl;
         }
 
-        // Explanation Image
         if (q.explanation_image) {
-          if (zipFilesMap && !q.explanation_image.startsWith('http')) {
-            const cleanPath = q.explanation_image.replace(/\\/g, '/').replace(/^\.?\//, '');
-            const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-            const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-            if (buf) {
-              const ext = cleanPath.split('.').pop() || 'png';
-              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_exp_${Date.now()}.${ext}`;
-              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
-                contentType: getMimeType(cleanPath),
-                upsert: true,
-              });
-              if (!upErr) {
-                uploadedStoragePaths.push(targetPath);
-                q.explanation_image = targetPath;
-                q.explanation_image_path = targetPath;
-              }
-            }
-          } else if (q.explanation_image.startsWith('http')) {
-            try {
-              const { buffer, mimeType, extension } = await fetchAndValidateExternalImage(q.explanation_image);
-              const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_exp_${Date.now()}.${extension}`;
-              const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buffer, {
-                contentType: mimeType,
-                upsert: true,
-              });
-              if (!upErr) {
-                uploadedStoragePaths.push(targetPath);
-                q.explanation_image = targetPath;
-                q.explanation_image_path = targetPath;
-              }
-            } catch (fetchErr: any) {
-              console.warn(`Failed to fetch external explanation image for Q#${q.question_number}:`, fetchErr.message);
-            }
-          }
+          const uploadedExpUrl = await resolveAndUploadPyqImage(
+            supabase,
+            storageBucket,
+            q.explanation_image,
+            paperSlug,
+            q.question_number,
+            'exp',
+            zipFilesMap,
+            uploadedStoragePaths
+          );
+          q.explanation_image = uploadedExpUrl;
+          q.explanation_image_path = uploadedExpUrl;
         }
 
-        // Option Images
-        if (q.option_images && zipFilesMap) {
+        if (q.option_images) {
           for (const [optKey, optImg] of Object.entries(q.option_images)) {
-            if (optImg && !optImg.startsWith('http')) {
-              const cleanPath = optImg.replace(/\\/g, '/').replace(/^\.?\//, '');
-              const altPath = cleanPath.startsWith('images/') ? cleanPath.slice(7) : `images/${cleanPath}`;
-              const buf = zipFilesMap.get(cleanPath) || zipFilesMap.get(altPath);
-              if (buf) {
-                const ext = cleanPath.split('.').pop() || 'png';
-                const targetPath = `pyq_images/${paperSlug}/q${q.question_number}_opt_${optKey}_${Date.now()}.${ext}`;
-                const { error: upErr } = await supabase.storage.from(storageBucket).upload(targetPath, buf, {
-                  contentType: getMimeType(cleanPath),
-                  upsert: true,
-                });
-                if (!upErr) {
-                  uploadedStoragePaths.push(targetPath);
-                  q.option_images[optKey] = targetPath;
-                }
-              }
+            if (optImg) {
+              const uploadedOptUrl = await resolveAndUploadPyqImage(
+                supabase,
+                storageBucket,
+                optImg,
+                paperSlug,
+                q.question_number,
+                `opt_${optKey}`,
+                zipFilesMap,
+                uploadedStoragePaths
+              );
+              q.option_images[optKey] = uploadedOptUrl;
             }
           }
         }
@@ -379,9 +465,10 @@ export async function POST(req: NextRequest) {
       if (uploadedStoragePaths.length > 0) {
         await supabase.storage.from(storageBucket).remove(uploadedStoragePaths);
       }
+      const isMissingLocal = String(imgUploadErr.message || '').includes('has no image file attached');
       return NextResponse.json(
-        { error: `Image upload processing failed: ${imgUploadErr.message}` },
-        { status: 500 }
+        { error: imgUploadErr.message || 'Image upload processing failed.' },
+        { status: isMissingLocal ? 422 : 500 }
       );
     }
 
@@ -401,7 +488,7 @@ export async function POST(req: NextRequest) {
     const resolvedStorageBucket =
       providedStorageBucket ||
       existingPaper?.storage_bucket ||
-      storageBucket;
+      docBucket;
 
     // 6. Upsert PYQ Paper into pyq_papers table
     const { data: pyqPaper, error: paperErr } = await supabase
@@ -409,6 +496,7 @@ export async function POST(req: NextRequest) {
       .upsert(
         {
           exam_id: examId,
+          exam_stage_id: resolvedPaperStageId,
           title: paperTitle,
           slug: paperSlug,
           year: Number(year),
@@ -532,6 +620,20 @@ export async function POST(req: NextRequest) {
       const existing = existingMap.get(qNum);
       const isFlagged = flaggedReplacements.some((f) => f.question_number === qNum);
 
+      const resolvedTax = resolveQuestionTaxonomyFromNodes(
+        {
+          tier: q.tier,
+          stage: q.stage,
+          section: q.section,
+          subject: q.subject,
+          topic: q.topic,
+          subtopic: q.subtopic,
+          question_text: q.question_text,
+        },
+        examTaxonomyNodes,
+        tier
+      );
+
       if (existing && (!isFlagged || (!confirmReplacements && !allowForcePublish))) {
         // CASE A: Same Question / Minor Correction -> Preserve UUID & A-Code
         await supabase
@@ -544,8 +646,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: examId,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year,
             shift,
+            is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: 1.0,
             question_image: q.question_image || null,
@@ -596,9 +702,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: examId,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year,
             shift,
             is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: 1.0,
             question_image: q.question_image || null,
@@ -633,9 +742,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: examId,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year,
             shift,
             is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: 1.0,
             question_image: q.question_image || null,
@@ -676,17 +788,25 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 10. Finalize Job Status
+    // 10. Finalize Job Status & Revalidate Public Pages
     if (currentJobId) {
       await supabase
         .from('pyq_processing_jobs')
         .update({
           status: 'published',
+          pyq_paper_id: pyqPaper.id,
           structured_questions: reviewedQuestions,
           updated_at: new Date().toISOString(),
         })
         .eq('id', currentJobId);
     }
+
+    revalidatePath('/');
+    revalidatePath('/pyqs');
+    revalidatePath('/pyqs/practice');
+    revalidatePath(`/pyqs/${paperSlug}`);
+    revalidatePath(`/exams/${examSlug}`);
+    revalidatePath(`/exams/${examSlug}/pyq`);
 
     // Return Admin Success Summary
     return NextResponse.json({

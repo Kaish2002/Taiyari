@@ -9,7 +9,6 @@ import {
   CheckCircle2, 
   X, 
   FolderTree, 
-  BookOpen, 
   Tag, 
   Check, 
   Search,
@@ -18,37 +17,30 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { ExamCategory, Exam, Subject, Topic } from '@/lib/types';
+import { ExamCategory, Exam } from '@/lib/types';
 import { ExamTaxonomyManager } from '@/components/admin/ExamTaxonomyManager';
 
-type ActiveTab = 'exams' | 'taxonomy' | 'categories' | 'subjects' | 'topics';
+type ActiveTab = 'exams' | 'taxonomy' | 'categories';
 
 export default function AdminExamsClient() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('exams');
   const [taxonomyInitialExamId, setTaxonomyInitialExamId] = useState<string>('');
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [topicSubjectFilter, setTopicSubjectFilter] = useState('all');
 
   // Modals state
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
   const [isExamModalOpen, setIsExamModalOpen] = useState(false);
-  const [isSubModalOpen, setIsSubModalOpen] = useState(false);
-  const [isTopicModalOpen, setIsTopicModalOpen] = useState(false);
 
   // Editing targets (null = creating new)
   const [editingCategory, setEditingCategory] = useState<ExamCategory | null>(null);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
-  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
-  const [editingTopic, setEditingTopic] = useState<Topic | null>(null);
 
   // Category Form
   const [catName, setCatName] = useState('');
@@ -70,18 +62,6 @@ export default function AdminExamsClient() {
   const [examSyllabusJson, setExamSyllabusJson] = useState('{"sections": []}');
   const [examPatternJson, setExamPatternJson] = useState('{"tiers": []}');
 
-  // Subject Form
-  const [subName, setSubName] = useState('');
-  const [subSlug, setSubSlug] = useState('');
-  const [subIcon, setSubIcon] = useState('BookOpen');
-
-  // Topic Form
-  const [topName, setTopName] = useState('');
-  const [topSlug, setTopSlug] = useState('');
-  const [topSubjectId, setTopSubjectId] = useState('');
-  const [topParentId, setTopParentId] = useState('');
-  const [topOrder, setTopOrder] = useState(1);
-
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -100,11 +80,9 @@ export default function AdminExamsClient() {
 
   const loadAllData = async () => {
     try {
-      const [cRes, eRes, sRes, tRes] = await Promise.all([
+      const [cRes, eRes] = await Promise.all([
         supabase.from('exam_categories').select('*').order('display_order', { ascending: true }),
-        supabase.from('exams').select('*, category:exam_categories(*)').order('name', { ascending: true }),
-        supabase.from('subjects').select('*').order('name', { ascending: true }),
-        supabase.from('topics').select('*').order('name', { ascending: true }),
+        supabase.from('exams').select('*, category:exam_categories(*)').order('display_order', { ascending: true }),
       ]);
 
       if (cRes.data) {
@@ -112,11 +90,6 @@ export default function AdminExamsClient() {
         if (!examCatId && cRes.data.length > 0) setExamCatId(cRes.data[0].id);
       }
       if (eRes.data) setExams(eRes.data);
-      if (sRes.data) {
-        setSubjects(sRes.data);
-        if (!topSubjectId && sRes.data.length > 0) setTopSubjectId(sRes.data[0].id);
-      }
-      if (tRes.data) setTopics(tRes.data);
     } catch (err: any) {
       console.error(err);
       showNotification(err.message || 'Failed to fetch data', true);
@@ -306,128 +279,6 @@ export default function AdminExamsClient() {
     }
   };
 
-  // --- Subject Actions ---
-  const openSubjectModal = (sub?: Subject) => {
-    if (sub) {
-      setEditingSubject(sub);
-      setSubName(sub.name);
-      setSubSlug(sub.slug);
-      setSubIcon(sub.icon || 'BookOpen');
-    } else {
-      setEditingSubject(null);
-      setSubName('');
-      setSubSlug('');
-      setSubIcon('BookOpen');
-    }
-    setIsSubModalOpen(true);
-  };
-
-  const handleSaveSubject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const slug = subSlug || subName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const payload = {
-        name: subName,
-        slug,
-        icon: subIcon,
-      };
-
-      if (editingSubject) {
-        const { error } = await supabase.from('subjects').update(payload).eq('id', editingSubject.id);
-        if (error) throw error;
-        showNotification(`Subject "${subName}" updated!`);
-      } else {
-        const { error } = await supabase.from('subjects').insert(payload);
-        if (error) throw error;
-        showNotification(`New subject "${subName}" created!`);
-      }
-
-      setIsSubModalOpen(false);
-      loadAllData();
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to save subject', true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteSubject = async (id: string, name: string) => {
-    if (!confirm(`Delete subject "${name}" and its associated topics?`)) return;
-    try {
-      const { error } = await supabase.from('subjects').delete().eq('id', id);
-      if (error) throw error;
-      showNotification(`Subject "${name}" deleted.`);
-      loadAllData();
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to delete subject', true);
-    }
-  };
-
-  // --- Topic Actions ---
-  const openTopicModal = (top?: Topic) => {
-    if (top) {
-      setEditingTopic(top);
-      setTopName(top.name);
-      setTopSlug(top.slug);
-      setTopSubjectId(top.subject_id);
-      setTopParentId((top as any).parent_topic_id || '');
-      setTopOrder((top as any).display_order || 1);
-    } else {
-      setEditingTopic(null);
-      setTopName('');
-      setTopSlug('');
-      setTopSubjectId(topicSubjectFilter !== 'all' ? topicSubjectFilter : subjects[0]?.id || '');
-      setTopParentId('');
-      setTopOrder(topics.length + 1);
-    }
-    setIsTopicModalOpen(true);
-  };
-
-  const handleSaveTopic = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const slug = topSlug || topName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const payload = {
-        name: topName,
-        slug,
-        subject_id: topSubjectId,
-        parent_topic_id: topParentId || null,
-        display_order: Number(topOrder),
-      };
-
-      if (editingTopic) {
-        const { error } = await supabase.from('topics').update(payload).eq('id', editingTopic.id);
-        if (error) throw error;
-        showNotification(`Topic "${topName}" updated!`);
-      } else {
-        const { error } = await supabase.from('topics').insert(payload);
-        if (error) throw error;
-        showNotification(`New topic "${topName}" added!`);
-      }
-
-      setIsTopicModalOpen(false);
-      loadAllData();
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to save topic', true);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDeleteTopic = async (id: string, name: string) => {
-    if (!confirm(`Delete topic "${name}"?`)) return;
-    try {
-      const { error } = await supabase.from('topics').delete().eq('id', id);
-      if (error) throw error;
-      showNotification(`Topic "${name}" deleted.`);
-      loadAllData();
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to delete topic', true);
-    }
-  };
-
   // Filtered lists
   const filteredExams = exams.filter((e) => 
     e.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -439,17 +290,6 @@ export default function AdminExamsClient() {
     c.slug.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredSubjects = subjects.filter((s) =>
-    s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.slug.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const filteredTopics = topics.filter((t) => {
-    const matchSubject = topicSubjectFilter === 'all' || t.subject_id === topicSubjectFilter;
-    const matchQuery = t.name.toLowerCase().includes(searchQuery.toLowerCase()) || t.slug.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchSubject && matchQuery;
-  });
-
   return (
     <div className="space-y-6">
       
@@ -458,7 +298,7 @@ export default function AdminExamsClient() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Taxonomy & Exams Management</h1>
           <p className="text-xs text-slate-500">
-            Configure competitive exam hubs, categories, subjects, and granular syllabus topics.
+            Manage UPSC, SSC, and NEET exam hubs, categories, stages, sections, and syllabus topics.
           </p>
         </div>
 
@@ -482,24 +322,6 @@ export default function AdminExamsClient() {
               <span>Add Category</span>
             </button>
           )}
-          {activeTab === 'subjects' && (
-            <button
-              onClick={() => openSubjectModal()}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Subject</span>
-            </button>
-          )}
-          {activeTab === 'topics' && (
-            <button
-              onClick={() => openTopicModal()}
-              className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm flex items-center space-x-1.5"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Topic</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -517,7 +339,7 @@ export default function AdminExamsClient() {
         </div>
       )}
 
-      {/* 5-Tab Navigation */}
+      {/* 3-Tab Navigation */}
       <div className="flex items-center space-x-2 border-b border-slate-200 overflow-x-auto pb-1 sm:pb-0">
         <button
           onClick={() => { setActiveTab('exams'); setSearchQuery(''); }}
@@ -554,30 +376,6 @@ export default function AdminExamsClient() {
           <Tag className="w-4 h-4" />
           <span>Categories ({categories.length})</span>
         </button>
-
-        <button
-          onClick={() => { setActiveTab('subjects'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
-            activeTab === 'subjects'
-              ? 'border-emerald-600 text-emerald-600 bg-emerald-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>Legacy Subjects ({subjects.length})</span>
-        </button>
-
-        <button
-          onClick={() => { setActiveTab('topics'); setSearchQuery(''); }}
-          className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center space-x-2 shrink-0 ${
-            activeTab === 'topics'
-              ? 'border-amber-500 text-amber-700 bg-amber-50/50 rounded-t-xl'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <Tag className="w-4 h-4" />
-          <span>Legacy Topics ({topics.length})</span>
-        </button>
       </div>
 
       {/* Global Filter Bar */}
@@ -592,21 +390,6 @@ export default function AdminExamsClient() {
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
-
-        {activeTab === 'topics' && (
-          <div className="w-full sm:w-64">
-            <select
-              value={topicSubjectFilter}
-              onChange={(e) => setTopicSubjectFilter(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 font-semibold"
-            >
-              <option value="all">All Subjects (Filter)</option>
-              {subjects.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
       </div>
 
       {/* TAB 1: EXAMS CATALOG */}
@@ -750,111 +533,6 @@ export default function AdminExamsClient() {
         </div>
       )}
 
-      {/* TAB 3: SUBJECTS */}
-      {activeTab === 'subjects' && (
-        <div className="space-y-4">
-          {filteredSubjects.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {filteredSubjects.map((sub) => {
-                const subTopicsCount = topics.filter((t) => t.subject_id === sub.id).length;
-                return (
-                  <div key={sub.id} className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 font-bold flex items-center justify-center">
-                        <BookOpen className="w-4 h-4" />
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <button
-                          onClick={() => openSubjectModal(sub)}
-                          className="p-1.5 text-slate-500 hover:text-emerald-700 rounded-lg hover:bg-emerald-50"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteSubject(sub.id, sub.name)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">{sub.name}</h4>
-                      <p className="text-[11px] text-slate-400 font-mono">Slug: {sub.slug}</p>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100 text-xs font-semibold text-emerald-700">
-                      {subTopicsCount} Granular Topics Configured
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="text-center py-12 bg-slate-50 rounded-2xl text-xs text-slate-400">
-              No subjects found.
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 4: TOPICS */}
-      {activeTab === 'topics' && (
-        <div className="space-y-4">
-          {filteredTopics.length > 0 ? (
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-400 font-bold uppercase text-[10px]">
-                  <tr>
-                    <th className="py-3 px-4">Topic Name</th>
-                    <th className="py-3 px-4">Subject</th>
-                    <th className="py-3 px-4">Slug</th>
-                    <th className="py-3 px-4">Order</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {filteredTopics.map((top) => {
-                    const subjectObj = subjects.find((s) => s.id === top.subject_id);
-                    return (
-                      <tr key={top.id} className="hover:bg-slate-50">
-                        <td className="py-3 px-4 font-bold text-slate-900">{top.name}</td>
-                        <td className="py-3 px-4">
-                          <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">
-                            {subjectObj?.name || 'Subject'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-500">{top.slug}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-600">#{(top as any).display_order || 1}</td>
-                        <td className="py-3 px-4 text-right space-x-1">
-                          <button
-                            onClick={() => openTopicModal(top)}
-                            className="p-1.5 text-slate-600 hover:text-amber-700 hover:bg-amber-50 rounded-lg"
-                            title="Edit Topic"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteTopic(top.id, top.name)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
-                            title="Delete Topic"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="text-center py-12 bg-slate-50 rounded-2xl text-xs text-slate-400">
-              No topics found.
-            </div>
-          )}
-        </div>
-      )}
-
       {/* --- MODALS --- */}
 
       {/* 1. CATEGORY MODAL */}
@@ -953,7 +631,7 @@ export default function AdminExamsClient() {
                     required
                     value={examName}
                     onChange={(e) => setExamName(e.target.value)}
-                    placeholder="e.g. SSC Combined Graduate Level (CGL)"
+                    placeholder="e.g. SSC"
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
                   />
                 </div>
@@ -978,7 +656,7 @@ export default function AdminExamsClient() {
                     type="text"
                     value={examSlug}
                     onChange={(e) => setExamSlug(e.target.value)}
-                    placeholder="ssc-cgl"
+                    placeholder="ssc"
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono"
                   />
                 </div>
@@ -988,7 +666,7 @@ export default function AdminExamsClient() {
                     type="text"
                     value={examShortCode}
                     onChange={(e) => setExamShortCode(e.target.value)}
-                    placeholder="SSC CGL"
+                    placeholder="SSC"
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50"
                   />
                 </div>
@@ -1070,113 +748,6 @@ export default function AdminExamsClient() {
                 <button type="button" onClick={() => setIsExamModalOpen(false)} className="px-4 py-2 text-slate-600 font-bold">Cancel</button>
                 <button type="submit" disabled={saving} className="px-6 py-2.5 rounded-xl bg-brand-600 text-white font-bold">
                   {saving ? 'Saving Exam...' : 'Save Exam Hub'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 3. SUBJECT MODAL */}
-      {isSubModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-bold text-slate-900">
-                {editingSubject ? 'Edit Subject' : 'Add New Subject'}
-              </h3>
-              <button onClick={() => setIsSubModalOpen(false)}><X className="w-5 h-5 text-slate-400" /></button>
-            </div>
-            <form onSubmit={handleSaveSubject} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Subject Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={subName}
-                  onChange={(e) => setSubName(e.target.value)}
-                  placeholder="e.g. Quantitative Aptitude"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Slug</label>
-                <input
-                  type="text"
-                  value={subSlug}
-                  onChange={(e) => setSubSlug(e.target.value)}
-                  placeholder="quantitative-aptitude"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono"
-                />
-              </div>
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button type="button" onClick={() => setIsSubModalOpen(false)} className="px-4 py-2 text-slate-600 font-bold">Cancel</button>
-                <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold">
-                  {saving ? 'Saving...' : 'Save Subject'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 4. TOPIC MODAL */}
-      {isTopicModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-bold text-slate-900">
-                {editingTopic ? 'Edit Syllabus Topic' : 'Add Syllabus Topic'}
-              </h3>
-              <button onClick={() => setIsTopicModalOpen(false)}><X className="w-5 h-5 text-slate-400" /></button>
-            </div>
-            <form onSubmit={handleSaveTopic} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Parent Subject *</label>
-                <select
-                  value={topSubjectId}
-                  onChange={(e) => setTopSubjectId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
-                >
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Topic Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={topName}
-                  onChange={(e) => setTopName(e.target.value)}
-                  placeholder="e.g. Simple & Compound Interest"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Slug</label>
-                <input
-                  type="text"
-                  value={topSlug}
-                  onChange={(e) => setTopSlug(e.target.value)}
-                  placeholder="simple-and-compound-interest"
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Display Order</label>
-                <input
-                  type="number"
-                  value={topOrder}
-                  onChange={(e) => setTopOrder(parseInt(e.target.value, 10))}
-                  className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </div>
-              <div className="flex justify-end space-x-2 pt-3 border-t">
-                <button type="button" onClick={() => setIsTopicModalOpen(false)} className="px-4 py-2 text-slate-600 font-bold">Cancel</button>
-                <button type="submit" disabled={saving} className="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">
-                  {saving ? 'Saving...' : 'Save Topic'}
                 </button>
               </div>
             </form>

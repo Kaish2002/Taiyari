@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseZipArchive } from '@/lib/pyq/zipUtils';
+import { loadExamTaxonomyNodes, resolveQuestionTaxonomyFromNodes, ExamTaxonomyNodes } from '@/lib/pyq/taxonomyResolver';
 import {
   ImportQuestionRow,
   ImportErrorDetail,
@@ -29,7 +30,7 @@ function getMimeType(filename: string): string {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await verifyAdminRequest({ permission: 'manage_questions', request: req });
+  const auth = await verifyAdminRequest({ requireAal2: false, request: req });
   if (!auth.authorized) {
     return NextResponse.json({ error: 'Unauthorized. Admin session required.' }, { status: 401 });
   }
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = await verifyAdminRequest({ permission: 'manage_questions', request: req });
+    const auth = await verifyAdminRequest();
     if (!auth.authorized) {
       return NextResponse.json({ error: 'Unauthorized. Admin session required.' }, { status: 401 });
     }
@@ -207,15 +208,20 @@ export async function POST(req: NextRequest) {
         topic_id: isValidUuid(targetConfig.topic_id) ? targetConfig.topic_id : null,
       };
 
-      // Pre-fetch active sections for the target exam to resolve section names/slugs dynamically
+      // Pre-fetch active sections & 4-level taxonomy nodes for dynamic stage/section/topic/subtopic resolution
       const examSectionsMap = new Map<string, string>();
+      const taxonomyCache = new Map<string, ExamTaxonomyNodes>();
+      const getTaxonomyForExam = async (eId?: string | null): Promise<ExamTaxonomyNodes | null> => {
+        if (!eId || !isValidUuid(eId)) return null;
+        if (!taxonomyCache.has(eId)) {
+          taxonomyCache.set(eId, await loadExamTaxonomyNodes(supabase, eId));
+        }
+        return taxonomyCache.get(eId)!;
+      };
+
       if (taxDefaults.exam_id) {
-        const { data: dbSecs } = await supabase
-          .from('exam_sections')
-          .select('id, name, slug')
-          .eq('exam_id', taxDefaults.exam_id)
-          .eq('is_active', true);
-        (dbSecs || []).forEach((s) => {
+        const nodes = await getTaxonomyForExam(taxDefaults.exam_id);
+        (nodes?.sections || []).forEach((s) => {
           const norm = (str: string) => str.toLowerCase().replace(/[^a-z0-9]/g, '');
           examSectionsMap.set(norm(s.name), s.id);
           examSectionsMap.set(norm(s.slug), s.id);
@@ -316,6 +322,28 @@ export async function POST(req: NextRequest) {
             row.pyq_paper_id = targetId;
             row.is_pyq = true;
             row.origin_type = 'pyq';
+          }
+
+          const rowExamId = isValidUuid(row.exam_id) ? row.exam_id : taxDefaults.exam_id;
+          const taxNodes = await getTaxonomyForExam(rowExamId);
+          if (taxNodes && (!row.section_id || !row.exam_topic_id)) {
+            const resolvedTax = resolveQuestionTaxonomyFromNodes(
+              {
+                tier: row.tier || targetConfig.tier,
+                stage: row.stage,
+                section: row.section_name,
+                subject: row.subject_slug,
+                topic: row.topic_slug,
+                subtopic: row.subtopic,
+                question_text: row.question_text,
+                section_id: row.section_id || taxDefaults.section_id,
+                exam_topic_id: row.exam_topic_id || taxDefaults.exam_topic_id,
+              },
+              taxNodes,
+              targetConfig.tier
+            );
+            if (!row.section_id && resolvedTax.sectionId) row.section_id = resolvedTax.sectionId;
+            if (!row.exam_topic_id && resolvedTax.examTopicId) row.exam_topic_id = resolvedTax.examTopicId;
           }
 
           const resolvedDefaults = {

@@ -3,20 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CANONICAL_EXAMS_REGISTRY, getCanonicalExam } from '../../exams/canonicalExamRegistry.ts';
 
-const ACTIVE_SLUGS = [
-  'bpsc',
-  'ctet',
-  'cuet',
-  'ibps-po',
-  'neet',
-  'rrb-ntpc',
-  'sbi-po',
-  'ssc-cgl',
-  'ssc-chsl',
-  'upsc'
-];
+const ACTIVE_SLUGS = ['upsc', 'ssc', 'neet'];
 
-test('1. All 10 active exams are registered in canonicalExamRegistry', () => {
+const REMOVED_SLUGS = ['bpsc', 'ctet', 'cuet', 'ibps-po', 'rrb-ntpc', 'sbi-po', 'ssc-chsl'];
+
+test('1. Only the 3 active exams (UPSC, SSC, NEET) are registered in canonicalExamRegistry', () => {
+  assert.deepEqual(Object.keys(CANONICAL_EXAMS_REGISTRY).sort(), ['neet', 'ssc', 'upsc']);
+
   ACTIVE_SLUGS.forEach((slug) => {
     const canonical = getCanonicalExam(slug);
     assert.ok(canonical, `Canonical entry must exist for ${slug}`);
@@ -28,32 +21,28 @@ test('1. All 10 active exams are registered in canonicalExamRegistry', () => {
     assert.ok(canonical.syllabus?.sections?.length > 0, `${slug} must have syllabus sections`);
     assert.ok(canonical.important_dates?.length > 0, `${slug} must have timeline dates`);
   });
+
+  REMOVED_SLUGS.forEach((slug) => {
+    assert.equal(getCanonicalExam(slug), null, `Removed exam ${slug} must return null`);
+  });
 });
 
-test('2. BPSC is strictly isolated from NEET medical content', () => {
-  const bpsc = getCanonicalExam('bpsc');
-  assert.ok(bpsc);
+test('2. UPSC and SSC are strictly isolated from NEET medical content', () => {
+  for (const slug of ['upsc', 'ssc']) {
+    const exam = getCanonicalExam(slug);
+    assert.ok(exam);
+    const text = JSON.stringify(exam).toLowerCase();
 
-  const bpscText = JSON.stringify(bpsc).toLowerCase();
-  
-  // Forbidden NEET leaks in BPSC
-  assert.ok(!bpscText.includes('17 years of age'), 'BPSC must not contain NEET age limit (17 years of age)');
-  assert.ok(!bpscText.includes('minimum 50% aggregate marks in pcb'), 'BPSC must not contain NEET PCB 50% marks');
-  assert.ok(!bpscText.includes('physics, chemistry, biology'), 'BPSC must not contain PCB subject requirement');
-  assert.ok(!bpscText.includes('botany'), 'BPSC must not contain Botany section');
-  assert.ok(!bpscText.includes('zoology'), 'BPSC must not contain Zoology section');
-  assert.ok(!bpscText.includes('mbbs'), 'BPSC must not contain MBBS reference');
-  assert.ok(!bpscText.includes('bds'), 'BPSC must not contain BDS reference');
-  assert.ok(!bpscText.includes('mcc aiq'), 'BPSC must not contain MCC counselling reference');
-  assert.ok(!bpscText.includes('neet'), 'BPSC must not contain NEET reference');
-
-  // Required authentic BPSC attributes
-  assert.ok(bpsc.eligibility.toLowerCase().includes('graduation') || bpsc.eligibility.toLowerCase().includes('degree'), 'BPSC eligibility must require graduation');
-  assert.ok(bpsc.selection_process.toLowerCase().includes('preliminary'), 'BPSC selection must have preliminary stage');
-  assert.ok(bpsc.selection_process.toLowerCase().includes('main'), 'BPSC selection must have main stage');
-  assert.ok(bpsc.selection_process.toLowerCase().includes('interview') || bpsc.selection_process.toLowerCase().includes('personality'), 'BPSC selection must have interview stage');
-  assert.ok(bpscText.includes('bihar'), 'BPSC syllabus must have Bihar-specific context');
-  assert.equal(bpsc.exam_pattern.tiers[0].total_marks, 150, 'BPSC Prelims must be 150 marks');
+    assert.ok(!text.includes('17 years of age'), `${slug} must not contain NEET age limit`);
+    assert.ok(!text.includes('minimum 50% aggregate marks in pcb'), `${slug} must not contain NEET PCB 50% marks`);
+    assert.ok(!text.includes('physics, chemistry, biology'), `${slug} must not contain PCB subject requirement`);
+    assert.ok(!text.includes('botany'), `${slug} must not contain Botany section`);
+    assert.ok(!text.includes('zoology'), `${slug} must not contain Zoology section`);
+    assert.ok(!text.includes('mbbs'), `${slug} must not contain MBBS reference`);
+    assert.ok(!text.includes('bds'), `${slug} must not contain BDS reference`);
+    assert.ok(!text.includes('mcc aiq'), `${slug} must not contain MCC counselling reference`);
+    assert.ok(!text.includes('neet'), `${slug} must not contain NEET reference`);
+  }
 });
 
 test('3. Non-NEET exams are strictly free from medical terms and NEET-specific leaks', () => {
@@ -64,7 +53,6 @@ test('3. Non-NEET exams are strictly free from medical terms and NEET-specific l
     assert.ok(exam, `Canonical exam for ${slug} must be defined`);
     const serialized = JSON.stringify(exam).toLowerCase();
 
-    // Verify absence of NEET leakage tokens
     assert.ok(!serialized.includes('minimum 50% aggregate marks in pcb'), `${slug} must not leak NEET PCB marks requirement`);
     assert.ok(!serialized.includes('physics, chemistry, biology/biotechnology'), `${slug} must not leak NEET PCB combination`);
     assert.ok(!serialized.includes('mcc 15% all india quota'), `${slug} must not leak MCC AIQ counselling`);
@@ -90,52 +78,31 @@ test('4. Dedicated NEET UG profile remains authentic and intact', () => {
   assert.ok(syllabusSections.includes('Biology (Botany & Zoology)'), 'NEET syllabus must include Biology');
 });
 
-test('5. Aliased and canonical slugs resolve reliably', () => {
-  const bpscFromAlias = getCanonicalExam('state-govt');
-  assert.equal(bpscFromAlias?.slug, 'bpsc');
-
+test('5. Aliased and canonical slugs resolve reliably and removed aliases return null', () => {
   const upscFromAlias = getCanonicalExam('upsc-cse');
   assert.equal(upscFromAlias?.slug, 'upsc');
 
-  const cuetFromAlias = getCanonicalExam('cuet-ug');
-  assert.equal(cuetFromAlias?.slug, 'cuet');
+  const sscFromCglAlias = getCanonicalExam('ssc-cgl');
+  assert.equal(sscFromCglAlias?.slug, 'ssc');
 
-  const sscFromAlias = getCanonicalExam('ssc-combined');
-  assert.equal(sscFromAlias?.slug, 'ssc-cgl');
+  const sscFromCombinedAlias = getCanonicalExam('ssc-combined');
+  assert.equal(sscFromCombinedAlias?.slug, 'ssc');
 
-  // Case-insensitivity check
-  const bpscUpper = getCanonicalExam('BPSC');
-  assert.equal(bpscUpper?.slug, 'bpsc');
+  const neetFromAlias = getCanonicalExam('neet-ug');
+  assert.equal(neetFromAlias?.slug, 'neet');
+
+  const sscUpper = getCanonicalExam('SSC');
+  assert.equal(sscUpper?.slug, 'ssc');
+
+  assert.equal(getCanonicalExam('state-govt'), null);
+  assert.equal(getCanonicalExam('cuet-ug'), null);
 });
 
-test('6. SSC CGL has correct tier-1 100 questions / 200 marks schema', () => {
-  const sscCgl = getCanonicalExam('ssc-cgl');
-  assert.ok(sscCgl);
-  assert.equal(sscCgl.exam_pattern.tiers[0].total_questions, 100);
-  assert.equal(sscCgl.exam_pattern.tiers[0].total_marks, 200);
-  assert.equal(sscCgl.exam_pattern.tiers[0].duration_minutes, 60);
-  assert.ok(sscCgl.eligibility.toLowerCase().includes('graduation') || sscCgl.eligibility.toLowerCase().includes('bachelor'));
-});
-
-test('7. Banking exams (IBPS PO & SBI PO) have distinct authentic structures', () => {
-  const ibps = getCanonicalExam('ibps-po');
-  const sbi = getCanonicalExam('sbi-po');
-
-  assert.ok(ibps);
-  assert.ok(sbi);
-
-  assert.equal(ibps.exam_pattern.tiers[0].total_questions, 100);
-  assert.equal(ibps.exam_pattern.tiers[1].total_marks, 225);
-
-  assert.equal(sbi.exam_pattern.tiers[0].total_questions, 100);
-  assert.ok(sbi.selection_process.includes('Psychometric Test') || sbi.exam_pattern.tiers.some((t) => t.mode?.includes('Psychometric Test')));
-});
-
-test('8. CTET has Paper 1 & Paper 2 teacher eligibility structure without negative marking', () => {
-  const ctet = getCanonicalExam('ctet');
-  assert.ok(ctet);
-  assert.equal(ctet.exam_pattern.tiers.length, 2);
-  assert.equal(ctet.exam_pattern.tiers[0].negative_marking, 0.0);
-  assert.equal(ctet.exam_pattern.tiers[1].negative_marking, 0.0);
-  assert.ok(ctet.eligibility.includes('D.El.Ed') || ctet.eligibility.includes('B.Ed'));
+test('6. Consolidated SSC retains tier-1 100 questions / 200 marks schema', () => {
+  const ssc = getCanonicalExam('ssc');
+  assert.ok(ssc);
+  assert.equal(ssc.id, '22222222-2222-2222-2222-222222222201');
+  assert.equal(ssc.exam_pattern.tiers[0].total_questions, 100);
+  assert.equal(ssc.exam_pattern.tiers[0].total_marks, 200);
+  assert.equal(ssc.exam_pattern.tiers[0].duration_minutes, 60);
 });

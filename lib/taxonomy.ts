@@ -183,7 +183,7 @@ export async function getPublicExamTaxonomy(examId: string): Promise<PublicExamT
   if (!examId) return { stages: [], directSections: [] };
 
   try {
-    const [stagesRes, sectionsRes, topicsRes] = await Promise.all([
+    const [stagesRes, sectionsRes] = await Promise.all([
       supabase
         .from('exam_stages')
         .select('*')
@@ -196,16 +196,23 @@ export async function getPublicExamTaxonomy(examId: string): Promise<PublicExamT
         .eq('exam_id', examId)
         .eq('is_active', true)
         .order('display_order', { ascending: true }),
-      supabase
-        .from('exam_topics')
-        .select('*')
-        .eq('is_active', true)
-        .order('display_order', { ascending: true }),
     ]);
 
     const stages = (stagesRes.data as ExamStage[]) || [];
     const allSections = (sectionsRes.data as (ExamSection & { stage?: ExamStage | null })[]) || [];
-    const allTopics = (topicsRes.data as ExamTopic[]) || [];
+    const sectionIds = allSections.map((s) => s.id);
+
+    let allTopics: ExamTopic[] = [];
+    if (sectionIds.length > 0) {
+      const topicsRes = await supabase
+        .from('exam_topics')
+        .select('*')
+        .in('section_id', sectionIds)
+        .is('parent_topic_id', null)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+      allTopics = (topicsRes.data as ExamTopic[]) || [];
+    }
 
     // Filter root topics for each section
     const sectionTopicMap = new Map<string, ExamTopic[]>();

@@ -60,8 +60,8 @@ export function CreateExamGuideClient() {
   }));
 
   // Form State
-  const [selectedExamSlug, setSelectedExamSlug] = useState<string>('rrb-ntpc');
-  const [title, setTitle] = useState<string>('RRB NTPC Graduate Level 2026');
+  const [selectedExamSlug, setSelectedExamSlug] = useState<string>('ssc');
+  const [title, setTitle] = useState<string>('SSC 2026');
   const [subtitle, setSubtitle] = useState<string>('Complete Exam Intelligence Guide');
   const [examYear, setExamYear] = useState<number>(2026);
   const [version, setVersion] = useState<string>('v1.0');
@@ -364,7 +364,7 @@ export function CreateExamGuideClient() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  placeholder="e.g. RRB NTPC Graduate Level 2026"
+                  placeholder="e.g. SSC 2026"
                 />
               </div>
 

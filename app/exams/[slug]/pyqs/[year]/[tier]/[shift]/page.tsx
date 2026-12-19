@@ -14,6 +14,51 @@ interface PageProps {
   }>;
 }
 
+const PYQ_PAPER_WITH_QUESTIONS_SELECT = `
+  id,
+  exam_id,
+  title,
+  slug,
+  year,
+  shift,
+  tier,
+  exam_date,
+  pdf_storage_path,
+  total_questions,
+  total_marks,
+  duration_minutes,
+  has_answer_key,
+  download_count,
+  status,
+  questions (
+    id,
+    question_number,
+    section_id,
+    exam_topic_id,
+    question_text,
+    question_text_hi,
+    question_image,
+    explanation,
+    explanation_hi,
+    explanation_image_path,
+    correct_option,
+    difficulty,
+    marks,
+    negative_marks,
+    source_page,
+    status,
+    section:exam_sections(id, name, slug),
+    exam_topic:exam_topics(id, name, slug),
+    question_options (
+      id,
+      option_key,
+      option_text,
+      option_text_hi,
+      option_image
+    )
+  )
+`;
+
 async function getPyqPaperData(slug: string, year: string, tier: string, shift: string) {
   const supabase = await createClient();
   const yearNum = parseInt(year, 10);
@@ -30,94 +75,20 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
   // 1. Try exact slug match
   let { data: pyqPaper } = await supabase
     .from('pyq_papers')
-    .select(`
-      id,
-      exam_id,
-      title,
-      slug,
-      year,
-      shift,
-      tier,
-      exam_date,
-      pdf_storage_path,
-      total_questions,
-      total_marks,
-      duration_minutes,
-      has_answer_key,
-      download_count,
-      status,
-      questions (
-        id,
-        question_number,
-        question_text,
-        question_text_hi,
-        question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
-        difficulty,
-        marks,
-        negative_marks,
-        source_page,
-        status,
-        question_options (
-          id,
-          option_key,
-          option_text,
-          option_text_hi,
-          option_image
-        )
-      )
-    `)
+    .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
     .eq('slug', paperSlug)
+    .eq('status', 'published')
+    .eq('is_archived', false)
     .maybeSingle();
 
   // 2. Try prefix match (in case date was appended, e.g. -12-sept)
   if (!pyqPaper) {
     const { data: prefixPapers } = await supabase
       .from('pyq_papers')
-      .select(`
-        id,
-        exam_id,
-        title,
-        slug,
-        year,
-        shift,
-        tier,
-        exam_date,
-        pdf_storage_path,
-        total_questions,
-        total_marks,
-        duration_minutes,
-        has_answer_key,
-        download_count,
-        status,
-        questions (
-          id,
-          question_number,
-          question_text,
-          question_text_hi,
-          question_image,
-          explanation,
-          explanation_hi,
-          explanation_image_path,
-          correct_option,
-          difficulty,
-          marks,
-          negative_marks,
-          source_page,
-          status,
-          question_options (
-            id,
-            option_key,
-            option_text,
-            option_text_hi,
-            option_image
-          )
-        )
-      `)
+      .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .ilike('slug', `${paperSlug}%`)
+      .eq('status', 'published')
+      .eq('is_archived', false)
       .limit(1);
 
     if (prefixPapers && prefixPapers.length > 0) {
@@ -131,48 +102,11 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
     const shiftName = shift.replace(/-/g, ' ');
     const { data: matchedPapers } = await supabase
       .from('pyq_papers')
-      .select(`
-        id,
-        exam_id,
-        title,
-        slug,
-        year,
-        shift,
-        tier,
-        exam_date,
-        pdf_storage_path,
-        total_questions,
-        total_marks,
-        duration_minutes,
-        has_answer_key,
-        download_count,
-        status,
-        questions (
-          id,
-          question_number,
-          question_text,
-          question_text_hi,
-          question_image,
-          explanation,
-          explanation_hi,
-          explanation_image_path,
-          correct_option,
-          difficulty,
-          marks,
-          negative_marks,
-          source_page,
-          status,
-          question_options (
-            id,
-            option_key,
-            option_text,
-            option_text_hi,
-            option_image
-          )
-        )
-      `)
+      .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .eq('exam_id', exam.id)
       .eq('year', yearNum)
+      .eq('status', 'published')
+      .eq('is_archived', false)
       .ilike('tier', `%${tierName}%`)
       .ilike('shift', `%${shiftName}%`)
       .limit(1);
@@ -186,47 +120,10 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
   if (!pyqPaper && slug === 'ssc') {
     const { data: sscCglPaper } = await supabase
       .from('pyq_papers')
-      .select(`
-        id,
-        exam_id,
-        title,
-        slug,
-        year,
-        shift,
-        tier,
-        exam_date,
-        pdf_storage_path,
-        total_questions,
-        total_marks,
-        duration_minutes,
-        has_answer_key,
-        download_count,
-        status,
-        questions (
-          id,
-          question_number,
-          question_text,
-          question_text_hi,
-          question_image,
-          explanation,
-          explanation_hi,
-          explanation_image_path,
-          correct_option,
-          difficulty,
-          marks,
-          negative_marks,
-          source_page,
-          status,
-          question_options (
-            id,
-            option_key,
-            option_text,
-            option_text_hi,
-            option_image
-          )
-        )
-      `)
+      .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .ilike('slug', `ssc-cgl-pyq-${yearNum}-${tierSlug}-${shiftSlug}%`)
+      .eq('status', 'published')
+      .eq('is_archived', false)
       .limit(1);
 
     if (sscCglPaper && sscCglPaper.length > 0) {
@@ -295,7 +192,9 @@ export default async function PublishedPyqPage({ params }: PageProps) {
   const formattedTier = (pyqPaper.tier || tier).replace(/-/g, ' ').toUpperCase();
   const formattedShift = (pyqPaper.shift || shift).replace(/-/g, ' ');
 
-  const rawQuestions = (pyqPaper.questions || []).filter((q: any) => q.status !== 'archived');
+  const rawQuestions = (pyqPaper.questions || []).filter(
+    (q: any) => q.status === 'published'
+  );
   rawQuestions.sort((a: any, b: any) => (a.question_number || 0) - (b.question_number || 0));
 
   if (rawQuestions.length === 0) {
@@ -314,14 +213,24 @@ export default async function PublishedPyqPage({ params }: PageProps) {
   const questions: ExtractedQuestionData[] = rawQuestions.map((q: any) => {
     const optsObj: Record<string, string> = {};
     const optsHiObj: Record<string, string> = {};
+    const optsImgObj: Record<string, string> = {};
     if (q.question_options) {
-      q.question_options.forEach((opt: any) => {
+      const sortedOpts = [...q.question_options].sort((a: any, b: any) =>
+        (a.option_key || '').localeCompare(b.option_key || '')
+      );
+      sortedOpts.forEach((opt: any) => {
         optsObj[opt.option_key] = opt.option_text;
         if (opt.option_text_hi) {
           optsHiObj[opt.option_key] = opt.option_text_hi;
         }
+        if (opt.option_image) {
+          optsImgObj[opt.option_key] = opt.option_image;
+        }
       });
     }
+
+    const sectionName = q.section?.name || 'General Awareness';
+    const topicName = q.exam_topic?.name || 'Miscellaneous';
 
     return {
       exam: examName,
@@ -329,17 +238,20 @@ export default async function PublishedPyqPage({ params }: PageProps) {
       tier: pyqPaper.tier || formattedTier,
       date: pyqPaper.exam_date || '',
       shift: pyqPaper.shift || formattedShift,
-      subject: q.subject_id || 'General Awareness',
-      section: 'General Knowledge',
+      subject: sectionName,
+      section: sectionName,
       question_number: q.question_number || 1,
       question_text: q.question_text,
       question_text_hi: q.question_text_hi || null,
+      question_image: q.question_image || undefined,
       options: optsObj,
       options_hi: Object.keys(optsHiObj).length > 0 ? optsHiObj : null,
+      option_images: Object.keys(optsImgObj).length > 0 ? optsImgObj : undefined,
       correct_option: q.correct_option || 'A',
       explanation: q.explanation || 'Step-by-step verified answer solution.',
       explanation_hi: q.explanation_hi || null,
-      topic: q.topic_id || 'General Ability',
+      explanation_image: q.explanation_image_path || undefined,
+      topic: topicName,
       difficulty: q.difficulty || 'medium',
       source_page: q.source_page || 1,
       confidence: q.ai_confidence || 1.0,

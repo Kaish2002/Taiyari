@@ -154,11 +154,12 @@ function renderCbtComparisonSvg(): string {
   `;
 }
 
-function renderSyllabusMindmapSvg(): string {
+function renderSyllabusMindmapSvg(examShortLabel: string = 'EXAM'): string {
+  const safeLabel = escapeHtml(examShortLabel.toUpperCase());
   return `
   <svg viewBox="0 0 520 84" style="width: 100%; height: auto; display: block; margin: 3px 0;" xmlns="http://www.w3.org/2000/svg">
     <rect x="195" y="28" width="130" height="28" rx="5" fill="#1e1b4b" stroke="#4338ca" stroke-width="2" />
-    <text x="260" y="41" fill="#ffffff" font-size="6.8" font-weight="900" text-anchor="middle" font-family="sans-serif">RRB NTPC SYLLABUS</text>
+    <text x="260" y="41" fill="#ffffff" font-size="6.8" font-weight="900" text-anchor="middle" font-family="sans-serif">${safeLabel} SYLLABUS</text>
     <text x="260" y="51" fill="#a5b4fc" font-size="5.2" font-weight="700" text-anchor="middle" font-family="sans-serif">100 Marks • 3 Pillars</text>
 
     <path d="M 195 38 C 145 18, 110 18, 75 18" stroke="#7c3aed" stroke-width="2" fill="none" />
@@ -1936,7 +1937,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
       <!-- Syllabus Architecture Mindmap SVG -->
       <div>
         <div class="editorial-label">SYLLABUS ARCHITECTURE &amp; SUBJECT PILLARS MINDMAP</div>
-        ${renderSyllabusMindmapSvg()}
+        ${renderSyllabusMindmapSvg(guide.examSlug || guide.examName || 'EXAM')}
       </div>
 
       <!-- High Priority Topics (3-Column Vibrant Pillar Layout) -->
@@ -2597,7 +2598,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'AUTHENTIC PYQS',
             title: 'Authentic Shift PYQs',
             desc: 'Real shift papers with verified solutions.',
-            shortUrl: 'taiyaribook.in/g/rrb-ntpc-pyq',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-pyq`,
             bg: '#eff6ff',
             border: '#bfdbfe',
             topBorder: '#2563eb',
@@ -2609,7 +2610,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'CBT SIMULATION',
             title: 'Full-Length CBT Mocks',
             desc: 'Full-length mocks with score and rank analysis.',
-            shortUrl: 'taiyaribook.in/g/rrb-ntpc-mock',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-mock`,
             bg: '#f5f3ff',
             border: '#ddd6fe',
             topBorder: '#7c3aed',
@@ -2621,7 +2622,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'SYLLABUS PRACTICE',
             title: 'Topic-Wise Practice',
             desc: 'Topic-wise practice for high-weightage areas.',
-            shortUrl: 'taiyaribook.in/g/rrb-ntpc-practice',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-practice`,
             bg: '#ecfdf5',
             border: '#a7f3d0',
             topBorder: '#059669',
@@ -2633,7 +2634,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'CURRENT AFFAIRS',
             title: 'Daily Current Affairs',
             desc: 'Daily exam-focused current affairs and quizzes.',
-            shortUrl: 'taiyaribook.in/g/rrb-ntpc-ca',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-ca`,
             bg: '#fffbeb',
             border: '#fde68a',
             topBorder: '#d97706',
@@ -2645,7 +2646,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'OFFICIAL PORTAL',
             title: 'Recruitment Notices',
             desc: 'Recruitment notices, vacancies and admit-card updates.',
-            shortUrl: 'taiyaribook.in/g/rrb-recruitment',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-recruitment`,
             bg: '#ecfeff',
             border: '#a5f3fc',
             topBorder: '#0891b2',
@@ -2657,7 +2658,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'STUDY MATERIAL',
             title: 'Formula Books & Notes',
             desc: 'Revision notes, formulas and conceptual resources.',
-            shortUrl: 'taiyaribook.in/g/rrb-ntpc-notes',
+            shortUrl: `taiyaribook.in/g/${guide.examSlug}-notes`,
             bg: '#fff1f2',
             border: '#fecdd3',
             topBorder: '#e11d48',

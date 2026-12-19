@@ -8,11 +8,14 @@ export interface PyqQuestionCardProps {
   questionNumber: number;
   questionText: string;
   questionTextHi?: string | null;
+  questionImage?: string | null;
   options: Record<string, string>; // { A: "...", B: "...", C: "...", D: "..." }
   optionsHi?: Record<string, string> | null;
+  optionImages?: Record<string, string | null> | null;
   correctOption: 'A' | 'B' | 'C' | 'D' | 'E';
   explanation: string;
   explanationHi?: string | null;
+  explanationImage?: string | null;
   subject?: string;
   topic?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
@@ -24,11 +27,14 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
   questionNumber,
   questionText,
   questionTextHi,
+  questionImage,
   options,
   optionsHi,
+  optionImages,
   correctOption,
   explanation,
   explanationHi,
+  explanationImage,
   subject,
   topic,
   difficulty = 'medium',
@@ -88,14 +94,22 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
       )}
 
       {/* 2. Question Text Body */}
-      <div className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5 print:text-sm print:mb-3">
+      <div className="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5 print:text-sm print:mb-3 space-y-3">
         <MathRenderer content={displayQuestionText} />
+        {questionImage && (
+          <img
+            src={questionImage}
+            alt={`Question ${questionNumber} diagram`}
+            className="max-h-72 rounded-xl border border-slate-200 bg-slate-50 p-1.5 object-contain"
+          />
+        )}
       </div>
 
       {/* 3. Options Grid (A, B, C, D) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 print:grid-cols-2 print:gap-2 print:mb-3">
         {optionKeys.map((key) => {
           const optText = isHindi && optionsHi && optionsHi[key]?.trim() ? optionsHi[key] : options[key];
+          const optImg = optionImages?.[key] || null;
           const isCorrect = key === correctOption;
           const isUserSelected = key === selectedUserOption;
 
@@ -121,8 +135,15 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
               }`}>
                 {key}
               </span>
-              <div className="text-sm font-semibold leading-snug text-slate-900 print:text-xs">
+              <div className="text-sm font-semibold leading-snug text-slate-900 print:text-xs space-y-2">
                 <MathRenderer content={optText} />
+                {optImg && (
+                  <img
+                    src={optImg}
+                    alt={`Option ${key} diagram`}
+                    className="max-h-32 rounded-lg border border-slate-200 bg-white p-1 object-contain"
+                  />
+                )}
               </div>
             </div>
           );
@@ -160,6 +181,13 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
                 {isHindi ? 'विस्तृत चरणबद्ध हल:' : 'Detailed Step-by-Step Solution:'}
               </div>
               <MathRenderer content={displayExplanation} />
+              {explanationImage && (
+                <img
+                  src={explanationImage}
+                  alt={`Question ${questionNumber} explanation diagram`}
+                  className="max-h-64 rounded-lg border border-slate-200 bg-white p-1 mt-2 object-contain"
+                />
+              )}
             </div>
           </div>
         )}

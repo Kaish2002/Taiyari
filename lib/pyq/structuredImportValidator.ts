@@ -1,10 +1,11 @@
 import katex from 'katex';
-import { ExtractedQuestionData } from './types';
+import type { ExtractedQuestionData } from './types.ts';
 
 export interface PaperMetadata {
   exam?: string;
   year?: number;
   tier?: string;
+  stage?: string;
   shift?: string;
   exam_date?: string;
 }
@@ -76,7 +77,7 @@ export function isValidLaTeX(text: string): boolean {
   return true;
 }
 
-import { isSafeExternalUrl } from '@/lib/security/ssrfProtection';
+import { isSafeExternalUrl } from '../security/ssrfProtection.ts';
 export { isSafeExternalUrl };
 
 const ALLOWED_MIME_MAP: Record<string, string> = {
@@ -86,6 +87,41 @@ const ALLOWED_MIME_MAP: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
 };
+
+/**
+ * Validates and decodes a base64 raster image data URI (PNG, JPEG, WEBP, GIF).
+ * Rejects SVG/HTML data URIs, malformed base64 payloads, and oversized binaries.
+ */
+export function parseAndValidateBase64ImageDataUri(
+  dataUri: string,
+  maxBytes = 5 * 1024 * 1024
+): { buffer: Buffer; mimeType: string; extension: string } {
+  const match = dataUri.match(/^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) {
+    throw new Error('Malformed base64 image data URI. Expected data:image/(png|jpeg|webp|gif);base64,...');
+  }
+
+  const mimeType = match[1].toLowerCase().trim();
+  const extension = ALLOWED_MIME_MAP[mimeType];
+  if (!extension) {
+    throw new Error(
+      `Disallowed data URI MIME type "${mimeType}". Only PNG, JPEG, WEBP, and GIF raster images are allowed.`
+    );
+  }
+
+  const cleanBase64 = match[2].replace(/\s+/g, '');
+  const buffer = Buffer.from(cleanBase64, 'base64');
+  if (buffer.length === 0) {
+    throw new Error('Decoded base64 image payload is empty.');
+  }
+  if (buffer.length > maxBytes) {
+    throw new Error(
+      `Embedded base64 image (${(buffer.length / (1024 * 1024)).toFixed(1)}MB) exceeds 5.0MB limit.`
+    );
+  }
+
+  return { buffer, mimeType, extension };
+}
 
 /**
  * Safely fetches an external image with redirect validation, SSRF checks on every hop,
@@ -257,12 +293,16 @@ export function validateStructuredPyqImport(
     rawQuestions = rawInput;
   } else if (typeof rawInput === 'object') {
     if (rawInput.paper && typeof rawInput.paper === 'object') {
+      const paperTier = rawInput.paper.tier ? String(rawInput.paper.tier).trim() : undefined;
+      const paperStage = rawInput.paper.stage ? String(rawInput.paper.stage).trim() : undefined;
+      const paperDate = rawInput.paper.exam_date || rawInput.paper.date;
       paperMeta = {
         exam: rawInput.paper.exam ? String(rawInput.paper.exam).trim() : undefined,
         year: rawInput.paper.year ? Number(rawInput.paper.year) : undefined,
-        tier: rawInput.paper.tier ? String(rawInput.paper.tier).trim() : undefined,
+        tier: paperTier || paperStage,
+        stage: paperStage || paperTier,
         shift: rawInput.paper.shift ? String(rawInput.paper.shift).trim() : undefined,
-        exam_date: rawInput.paper.exam_date ? String(rawInput.paper.exam_date).trim() : undefined,
+        exam_date: paperDate ? String(paperDate).trim() : undefined,
       };
     }
 
@@ -424,7 +464,7 @@ export function validateStructuredPyqImport(
     let questionImage: string | null = null;
     if (rawQ.question_image) {
       const qImgStr = String(rawQ.question_image).trim();
-      const imgErr = validateImageRef(qImgStr, qNum, 'question_image', zipFiles);
+      const imgErr = validateImageRef(qImgStr, qNum, 'question_image', zipFiles, warnings);
       if (imgErr) {
         errors.push(imgErr);
       } else {
@@ -437,7 +477,7 @@ export function validateStructuredPyqImport(
     let explanationImage: string | null = null;
     if (rawQ.explanation_image) {
       const expImgStr = String(rawQ.explanation_image).trim();
-      const expErr = validateImageRef(expImgStr, qNum, 'explanation_image', zipFiles);
+      const expErr = validateImageRef(expImgStr, qNum, 'explanation_image', zipFiles, warnings);
       if (expErr) {
         errors.push(expErr);
       } else {
@@ -446,11 +486,17 @@ export function validateStructuredPyqImport(
       }
     }
 
-    // Image Validations: Option Images in ZIP
+    // Image Validations: Option Images in ZIP / URL / Data URI
     if (optionImages) {
       for (const [optKey, optImg] of Object.entries(optionImages)) {
         if (optImg) {
-          const optImgErr = validateImageRef(optImg, qNum, `option_${optKey.toLowerCase()}_image`, zipFiles);
+          const optImgErr = validateImageRef(
+            optImg,
+            qNum,
+            `option_${optKey.toLowerCase()}_image`,
+            zipFiles,
+            warnings
+          );
           if (optImgErr) {
             errors.push(optImgErr);
           }
@@ -466,14 +512,24 @@ export function validateStructuredPyqImport(
       }
     }
 
+    const rawStage = rawQ.stage ? String(rawQ.stage).trim() : '';
+    const rawTier = rawQ.tier ? String(rawQ.tier).trim() : '';
+    const resolvedTier = rawTier || rawStage || paperMeta?.tier || paperMeta?.stage || formMeta?.tier || 'Tier 1';
+    const resolvedStage = rawStage || rawTier || paperMeta?.stage || paperMeta?.tier || formMeta?.tier || 'Tier 1';
+    const resolvedSection = String(rawQ.section || rawQ.section_name || '').trim() || 'Default Section';
+    const resolvedSubject = String(rawQ.subject || rawQ.subject_name || '').trim() || (resolvedSection !== 'Default Section' ? resolvedSection : 'General');
+    const resolvedTopic = String(rawQ.topic || rawQ.topic_name || rawQ.chapter || '').trim() || 'General';
+    const resolvedSubtopic = String(rawQ.subtopic || rawQ.sub_topic || rawQ.subtopic_name || '').trim();
+
     normalizedQuestions.push({
-      exam: paperMeta?.exam || formMeta?.examName || 'Competitive Exam',
-      year: paperMeta?.year || formMeta?.year || new Date().getFullYear(),
-      tier: paperMeta?.tier || formMeta?.tier || 'Tier 1',
-      shift: paperMeta?.shift || formMeta?.shift || 'Shift 1',
-      date: paperMeta?.exam_date || formMeta?.examDate || '',
-      subject: rawQ.subject || 'General',
-      section: rawQ.section || 'Default Section',
+      exam: (rawQ.exam ? String(rawQ.exam).trim() : '') || paperMeta?.exam || formMeta?.examName || 'Competitive Exam',
+      year: (rawQ.year ? Number(rawQ.year) : 0) || paperMeta?.year || formMeta?.year || new Date().getFullYear(),
+      tier: resolvedTier,
+      stage: resolvedStage,
+      shift: (rawQ.shift ? String(rawQ.shift).trim() : '') || paperMeta?.shift || formMeta?.shift || 'Shift 1',
+      date: (rawQ.exam_date || rawQ.date ? String(rawQ.exam_date || rawQ.date).trim() : '') || paperMeta?.exam_date || formMeta?.examDate || '',
+      subject: resolvedSubject,
+      section: resolvedSection,
       question_number: qNum,
       question_text: qText,
       question_text_hi: qTextHi,
@@ -482,8 +538,8 @@ export function validateStructuredPyqImport(
       correct_option: correctOption,
       explanation,
       explanation_hi: explanationHi,
-      topic: rawQ.topic || 'General',
-      subtopic: rawQ.subtopic || '',
+      topic: resolvedTopic,
+      subtopic: resolvedSubtopic,
       difficulty: (['easy', 'medium', 'hard'].includes(rawQ.difficulty) ? rawQ.difficulty : 'medium') as 'easy' | 'medium' | 'hard',
       source_page: rawQ.source_page || 1,
       confidence: 1.0,
@@ -515,17 +571,29 @@ export function validateStructuredPyqImport(
 }
 
 /**
- * Validates an image path or URL.
+ * Validates an image path, external URL, or base64 data URI.
  * In ZIP mode: verifies file exists in archive.
  * In URL mode: verifies SSRF safety.
+ * In Data URI mode: validates raster base64 MIME & size.
  */
 function validateImageRef(
   imgRef: string,
   qNum: number,
   fieldLabel: string,
-  zipFiles?: Map<string, Buffer>
+  zipFiles?: Map<string, Buffer>,
+  warnings?: string[]
 ): string | null {
   if (!imgRef) return null;
+
+  // Check if it's a base64 Data URI
+  if (imgRef.startsWith('data:')) {
+    try {
+      parseAndValidateBase64ImageDataUri(imgRef);
+      return null;
+    } catch (err: any) {
+      return `Question #${qNum} ${fieldLabel}: ${err.message}`;
+    }
+  }
 
   // Check if it's an external URL
   if (imgRef.startsWith('http://') || imgRef.startsWith('https://')) {
@@ -537,18 +605,19 @@ function validateImageRef(
   }
 
   // Otherwise, it's a local/relative path
-  // Normalize path
   const normalizedPath = imgRef.replace(/\\/g, '/').replace(/^\.?\//, '').trim();
 
-  // If in ZIP mode, check existence
   if (zipFiles) {
     if (!zipFiles.has(normalizedPath)) {
-      // Try alternate lookup (e.g. without images/ prefix or vice versa)
       const alt1 = normalizedPath.startsWith('images/') ? normalizedPath.slice(7) : `images/${normalizedPath}`;
       if (!zipFiles.has(alt1)) {
         return `Question #${qNum}: "${imgRef}" was referenced but was not found in the ZIP archive.`;
       }
     }
+  } else if (warnings) {
+    warnings.push(
+      `Question #${qNum} (${fieldLabel}): local image path "${imgRef}" has no uploaded binary yet — attach the image in Preview or use a ZIP package / URL / Base64 Data URI.`
+    );
   }
 
   return null;
@@ -858,7 +927,12 @@ export function parseCsvQuestions(csvText: string): any[] {
       explanation: explanation,
       explanation_hi: explanationHi || null,
       explanation_image: qObj.explanation_image || null,
-      topic: qObj.topic || 'General',
+      tier: qObj.tier || qObj.stage || '',
+      stage: qObj.stage || qObj.tier || '',
+      section: qObj.section || qObj.section_name || 'Default Section',
+      subject: qObj.subject || qObj.subject_name || 'General',
+      topic: qObj.topic || qObj.topic_name || qObj.chapter || 'General',
+      subtopic: qObj.subtopic || qObj.sub_topic || '',
       difficulty: qObj.difficulty || 'medium',
     });
   }
