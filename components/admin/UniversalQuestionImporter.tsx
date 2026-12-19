@@ -785,7 +785,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                         type="text"
                         value={mockTestName}
                         onChange={(e) => setMockTestName(e.target.value)}
-                        placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
+                        placeholder="e.g. SSC Tier 1 All India Live Mock #01"
                         className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
                       />
                     </div>
@@ -802,7 +802,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                           type="text"
                           value={pyqPaperName}
                           onChange={(e) => setPyqPaperName(e.target.value)}
-                          placeholder="e.g. SSC CGL 2024 Tier 1 Official Paper (Shift 1)"
+                          placeholder="e.g. SSC 2024 Tier 1 Official Paper (Shift 1)"
                           className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
                         />
                       </div>

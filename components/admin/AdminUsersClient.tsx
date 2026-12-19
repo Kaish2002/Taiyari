@@ -72,7 +72,19 @@ export function AdminUsersClient() {
         query = query.eq('onboarding_completed', false);
       }
 
-      if (examFilter !== 'all') {
+      if (examFilter === 'UPSC') {
+        query = query.or(
+          'target_exams.cs.{"22222222-2222-2222-2222-222222222214"},target_exams.cs.{"UPSC"},target_exams.cs.{"UPSC CSE"},target_exams.cs.{"UPSC Civil Services (CSE) 2026"}'
+        );
+      } else if (examFilter === 'SSC') {
+        query = query.or(
+          'target_exams.cs.{"22222222-2222-2222-2222-222222222201"},target_exams.cs.{"SSC"},target_exams.cs.{"SSC CGL"}'
+        );
+      } else if (examFilter === 'NEET') {
+        query = query.or(
+          'target_exams.cs.{"22222222-2222-2222-2222-222222222212"},target_exams.cs.{"NEET"},target_exams.cs.{"NEET UG"},target_exams.cs.{"NEET UG 2026"}'
+        );
+      } else if (examFilter !== 'all') {
         query = query.contains('target_exams', [examFilter]);
       }
 
@@ -158,12 +170,9 @@ export function AdminUsersClient() {
             className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
           >
             <option value="all">All Target Exams</option>
-            <option value="SSC CGL">SSC CGL</option>
-            <option value="UPSC CSE">UPSC CSE</option>
-            <option value="NEET UG">NEET UG</option>
-            <option value="CUET UG">CUET UG</option>
-            <option value="IBPS PO">IBPS PO</option>
-            <option value="RRB NTPC">RRB NTPC</option>
+            <option value="UPSC">UPSC</option>
+            <option value="SSC">SSC</option>
+            <option value="NEET">NEET</option>
           </select>
         </div>
       </div>

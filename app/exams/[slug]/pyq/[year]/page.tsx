@@ -18,18 +18,22 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
 
   if (!exam || isNaN(year)) return { exam: null, papers: [], questions: [], years: [], subjects: [], year };
 
-  const [papersRes, questionsRes, allPapersRes, allQuestionsRes, examSubjectsRes] = await Promise.all([
+  const [papersRes, questionsRes, allPapersRes, allQuestionsRes, examSectionsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
       .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, total_questions, duration_minutes, has_answer_key, download_count, created_at')
       .eq('exam_id', exam.id)
       .eq('year', year)
+      .eq('status', 'published')
+      .eq('is_archived', false)
       .order('created_at', { ascending: false }),
     supabase
       .from('questions')
       .select(`
         id,
         question_number,
+        section_id,
+        exam_topic_id,
         question_text,
         question_text_hi,
         question_image,
@@ -43,25 +47,34 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
         marks,
         negative_marks,
         is_pyq,
+        section:exam_sections(id, name, slug),
+        exam_topic:exam_topics(id, name, slug),
         options:question_options(id, option_key, option_text, option_text_hi, option_image)
       `)
       .eq('exam_id', exam.id)
       .eq('is_pyq', true)
       .eq('year', year)
-      .order('created_at', { ascending: false }),
+      .eq('status', 'published')
+      .order('question_number', { ascending: true }),
     supabase
       .from('pyq_papers')
       .select('year')
-      .eq('exam_id', exam.id),
+      .eq('exam_id', exam.id)
+      .eq('status', 'published')
+      .eq('is_archived', false),
     supabase
       .from('questions')
       .select('year')
       .eq('exam_id', exam.id)
-      .eq('is_pyq', true),
+      .eq('is_pyq', true)
+      .eq('status', 'published'),
     supabase
-      .from('exam_subjects')
-      .select('subject:subjects(id, name, slug)')
-      .eq('exam_id', exam.id),
+      .from('exam_sections')
+      .select('id, name, slug')
+      .eq('exam_id', exam.id)
+      .eq('is_active', true)
+      .order('display_order', { ascending: true })
+      .order('name', { ascending: true }),
   ]);
 
   const paperList = papersRes.data || [];
@@ -74,9 +87,7 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
   const questionYears = (allQuestionsRes.data || []).map((q) => q.year).filter((y): y is number => typeof y === 'number');
   const years = Array.from(new Set([...paperYears, ...questionYears])).sort((a, b) => b - a);
 
-  const subjects = (examSubjectsRes.data || [])
-    .map((es: any) => es.subject)
-    .filter(Boolean);
+  const subjects = examSectionsRes.data || [];
 
   return { exam, papers: paperList, questions: questionList, years, subjects, year };
 }

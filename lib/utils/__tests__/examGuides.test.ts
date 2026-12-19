@@ -6,19 +6,10 @@ import { generateQrSvg, generateQrDataUri, generateQrMatrix, decodeQrMatrix, dec
 import { buildExamGuidePdfHtml } from '../../exam-guides/examGuidePdfBuilder.ts';
 import { CANONICAL_EXAMS_REGISTRY } from '../../exams/canonicalExamRegistry.ts';
 
-test('1. Canonical Exam Resolution: All 10 canonical exams generate structured intelligence data', () => {
-  const canonicalSlugs = [
-    'rrb-ntpc',
-    'ssc-cgl',
-    'ssc-chsl',
-    'ibps-po',
-    'sbi-po',
-    'upsc',
-    'bpsc',
-    'ctet',
-    'neet',
-    'cuet',
-  ];
+test('1. Canonical Exam Resolution: All 3 canonical exams (UPSC, SSC, NEET) generate structured intelligence data', () => {
+  const canonicalSlugs = ['upsc', 'ssc', 'neet'];
+
+  assert.deepStrictEqual(Object.keys(CANONICAL_EXAMS_REGISTRY).sort(), ['neet', 'ssc', 'upsc']);
 
   for (const slug of canonicalSlugs) {
     const guide = generateExamGuideContent(slug);
@@ -32,23 +23,21 @@ test('1. Canonical Exam Resolution: All 10 canonical exams generate structured i
   }
 });
 
-test('2. First Test Guide: RRB NTPC Graduate Level 2026 has expected canonical structure', () => {
-  const rrb = generateExamGuideContent('rrb-ntpc', { year: 2026 });
-  assert.strictEqual(rrb.metadata.examYear, 2026);
-  assert.ok(rrb.metadata.title.includes('RRB NTPC'));
-  assert.strictEqual(rrb.snapshot.conductingBody, 'RRB (Railway Recruitment Boards)');
-  assert.strictEqual(rrb.examPattern.tiers.length, 2);
-  assert.strictEqual(rrb.examPattern.tiers[0].totalQuestions, 100);
-  assert.strictEqual(rrb.examPattern.tiers[1].totalQuestions, 120);
+test('2. SSC 2026 Exam Guide has expected canonical structure', () => {
+  const ssc = generateExamGuideContent('ssc', { year: 2026 });
+  assert.strictEqual(ssc.metadata.examYear, 2026);
+  assert.ok(ssc.metadata.title.includes('SSC'));
+  assert.strictEqual(ssc.snapshot.conductingBody, 'SSC (Staff Selection Commission)');
+  assert.strictEqual(ssc.examPattern.tiers.length, 2);
+  assert.strictEqual(ssc.examPattern.tiers[0].totalQuestions, 100);
+  assert.strictEqual(ssc.examPattern.tiers[1].totalQuestions, 150);
 
   // Vacancy distribution
-  assert.ok(rrb.vacancies.posts.length >= 3);
-  assert.ok(rrb.vacancies.posts.some((p) => p.postName.includes('Station Master')));
-  assert.ok(rrb.vacancies.posts.some((p) => p.postName.includes('Goods')));
+  assert.ok(ssc.vacancies.posts.length >= 3);
 });
 
 test('3. Analytical Boundary: Phase 1 metrics are strictly labeled as mock_demo with warning', () => {
-  const guide = generateExamGuideContent('ssc-cgl');
+  const guide = generateExamGuideContent('ssc');
   assert.strictEqual(guide.pyqIntelligence.sourceType, 'mock_demo');
   assert.strictEqual(guide.topicAnalysis.sourceType, 'mock_demo');
   assert.strictEqual(guide.difficultyAnalysis.sourceType, 'mock_demo');
@@ -65,7 +54,7 @@ test('3. Analytical Boundary: Phase 1 metrics are strictly labeled as mock_demo 
 });
 
 test('4. Contextual TaiyariBook Links: Correct URLs and UTM campaigns generated', () => {
-  const links = resolveExamGuideLinks('rrb-ntpc', 'RRB NTPC', 2026);
+  const links = resolveExamGuideLinks('ssc', 'SSC', 2026);
   assert.strictEqual(links.length, 6);
 
   const types = links.map((l) => l.type);
@@ -80,14 +69,14 @@ test('4. Contextual TaiyariBook Links: Correct URLs and UTM campaigns generated'
     assert.ok(link.url.startsWith('https://www.taiyaribook.in/'));
     assert.ok(link.url.includes('utm_source=exam_guide'));
     assert.ok(link.url.includes('utm_medium=pdf'));
-    assert.ok(link.url.includes('utm_campaign=rrb_ntpc_2026_guide'));
+    assert.ok(link.url.includes('utm_campaign=ssc_2026_guide'));
     assert.strictEqual(link.qrEnabled, true);
     assert.strictEqual(link.isActive, true);
   }
 });
 
 test('5. QR Code Generator: Pure TypeScript generator produces valid SVG and Data URI', () => {
-  const testUrl = 'https://www.taiyaribook.in/exams/rrb-ntpc/pyqs';
+  const testUrl = 'https://www.taiyaribook.in/exams/ssc/pyqs';
   const matrix = generateQrMatrix(testUrl);
   assert.ok(Array.isArray(matrix));
   assert.ok(matrix.length >= 21, 'QR matrix should have size >= 21');
@@ -104,12 +93,13 @@ test('5. QR Code Generator: Pure TypeScript generator produces valid SVG and Dat
 });
 
 test('6. PDF HTML Builder: Produces full A4 editorial document with all branding and sections', () => {
-  const guide = generateExamGuideContent('rrb-ntpc', { year: 2026 });
+  const guide = generateExamGuideContent('ssc', { year: 2026 });
   const html = buildExamGuidePdfHtml(guide);
 
   assert.ok(html.includes('<!DOCTYPE html>'));
   assert.ok(html.includes('EXAM INTELLIGENCE GUIDE'));
-  assert.ok(html.includes('RRB NTPC'));
+  assert.ok(html.includes('SSC'));
+  assert.ok(html.includes('taiyaribook.in/g/ssc-pyq'));
   assert.ok(html.includes('PREPARE • PRACTICE • SUCCEED'));
   assert.ok(html.includes('www.taiyaribook.in'));
   assert.ok(html.includes('Continue Your Preparation on TaiyariBook'));
@@ -120,7 +110,7 @@ test('6. PDF HTML Builder: Produces full A4 editorial document with all branding
 });
 
 test('7. Section Toggles: HTML builder respects disabled sections', () => {
-  const guide = generateExamGuideContent('rrb-ntpc', {
+  const guide = generateExamGuideContent('ssc', {
     enabledSections: ['cover', 'snapshot', 'dates'], // Only 3 sections enabled
   });
   const html = buildExamGuidePdfHtml(guide);
@@ -159,33 +149,33 @@ test('8. Version Manager: Deterministic version calculation and formatting', asy
   assert.strictEqual(computeNextVersion(['v2.0', 'v2.4'], 'major'), 'v3.0');
 
   // Slug generation
-  assert.strictEqual(buildGuideSlug('rrb-ntpc', 2026, 'v1.0'), 'rrb-ntpc-2026-v1-0');
-  assert.strictEqual(buildGuideSlug('rrb-ntpc', 2026, 'v1.1'), 'rrb-ntpc-2026-v1-1');
-  assert.strictEqual(buildGuideSlug('ssc-cgl', 2026, 'v1.0'), 'ssc-cgl-2026-v1-0');
+  assert.strictEqual(buildGuideSlug('ssc', 2026, 'v1.0'), 'ssc-2026-v1-0');
+  assert.strictEqual(buildGuideSlug('ssc', 2026, 'v1.1'), 'ssc-2026-v1-1');
+  assert.strictEqual(buildGuideSlug('upsc', 2026, 'v1.0'), 'upsc-2026-v1-0');
 });
 
 test('9. Version Manager: Isolation across exams and years', async () => {
   const { buildGuideSlug } = await import('../../exam-guides/versionManager.ts');
 
-  const rrbSlug = buildGuideSlug('rrb-ntpc', 2026, 'v1.0');
-  const sscSlug = buildGuideSlug('ssc-cgl', 2026, 'v1.0');
+  const sscSlug = buildGuideSlug('ssc', 2026, 'v1.0');
+  const neetSlug = buildGuideSlug('neet', 2026, 'v1.0');
   const upscSlug = buildGuideSlug('upsc', 2027, 'v1.0');
 
-  assert.notStrictEqual(rrbSlug, sscSlug);
-  assert.notStrictEqual(rrbSlug, upscSlug);
-  assert.strictEqual(rrbSlug, 'rrb-ntpc-2026-v1-0');
-  assert.strictEqual(sscSlug, 'ssc-cgl-2026-v1-0');
+  assert.notStrictEqual(sscSlug, neetSlug);
+  assert.notStrictEqual(sscSlug, upscSlug);
+  assert.strictEqual(sscSlug, 'ssc-2026-v1-0');
+  assert.strictEqual(neetSlug, 'neet-2026-v1-0');
   assert.strictEqual(upscSlug, 'upsc-2027-v1-0');
 });
 
 test('10. QR System Phase 2.5: Encoding, 4-module quiet zone, and lossless decoding', () => {
   const testUrls = [
-    'https://www.taiyaribook.in/g/rrb-ntpc-pyq',
-    'https://www.taiyaribook.in/g/rrb-ntpc-practice',
-    'https://www.taiyaribook.in/g/rrb-ntpc-mock',
-    'https://www.taiyaribook.in/g/rrb-ntpc-ca',
-    'https://www.taiyaribook.in/g/rrb-ntpc-recruitment',
-    'https://www.taiyaribook.in/g/rrb-ntpc-notes',
+    'https://www.taiyaribook.in/g/ssc-pyq',
+    'https://www.taiyaribook.in/g/ssc-practice',
+    'https://www.taiyaribook.in/g/ssc-mock',
+    'https://www.taiyaribook.in/g/ssc-ca',
+    'https://www.taiyaribook.in/g/ssc-recruitment',
+    'https://www.taiyaribook.in/g/ssc-notes',
   ];
 
   for (const url of testUrls) {
@@ -209,7 +199,7 @@ test('10. QR System Phase 2.5: Encoding, 4-module quiet zone, and lossless decod
 
 test('11. QR Quality Gate: Zero-tolerance decoding across full PDF publication', async () => {
   const { assertQrsValid, validateDocumentQrs } = await import('../../exam-guides/qrValidator.ts');
-  const guide = generateExamGuideContent('rrb-ntpc', { year: 2026 });
+  const guide = generateExamGuideContent('ssc', { year: 2026 });
   const html = buildExamGuidePdfHtml(guide);
 
   // Validate that all rendered QR codes in the guide decode with 100% fidelity
@@ -241,44 +231,44 @@ test('12. Short Link Redirect Engine (/g/[slug]): 307 temporary redirect with at
   const { GET: getRedirect } = await import('../../../app/g/[slug]/route.ts');
 
   // Test PYQ redirect
-  const reqPyq = new Request('http://localhost:3000/g/rrb-ntpc-pyq') as any;
-  const resPyq = await getRedirect(reqPyq, { params: Promise.resolve({ slug: 'rrb-ntpc-pyq' }) });
+  const reqPyq = new Request('http://localhost:3000/g/ssc-pyq') as any;
+  const resPyq = await getRedirect(reqPyq, { params: Promise.resolve({ slug: 'ssc-pyq' }) });
   assert.strictEqual(resPyq.status, 307);
   const locPyq = resPyq.headers.get('location');
-  assert.ok(locPyq?.includes('/exams/rrb-ntpc/pyqs'), `Expected pyqs in location, got: ${locPyq}`);
+  assert.ok(locPyq?.includes('/exams/ssc/pyqs'), `Expected pyqs in location, got: ${locPyq}`);
   assert.ok(locPyq?.includes('utm_source=guide_qr'));
-  assert.ok(locPyq?.includes('utm_campaign=rrb_ntpc_guide'));
+  assert.ok(locPyq?.includes('utm_campaign=ssc_guide'));
 
   // Test Mocks redirect
-  const reqMock = new Request('http://localhost:3000/g/rrb-ntpc-mock') as any;
-  const resMock = await getRedirect(reqMock, { params: Promise.resolve({ slug: 'rrb-ntpc-mock' }) });
+  const reqMock = new Request('http://localhost:3000/g/ssc-mock') as any;
+  const resMock = await getRedirect(reqMock, { params: Promise.resolve({ slug: 'ssc-mock' }) });
   assert.strictEqual(resMock.status, 307);
   const locMock = resMock.headers.get('location');
-  assert.ok(locMock?.includes('/mock-tests?exam=rrb-ntpc'), `Expected mock-tests in location, got: ${locMock}`);
+  assert.ok(locMock?.includes('/mock-tests?exam=ssc'), `Expected mock-tests in location, got: ${locMock}`);
 
   // Test Recruitment redirect
-  const reqRecruit = new Request('http://localhost:3000/g/rrb-ntpc-recruitment') as any;
-  const resRecruit = await getRedirect(reqRecruit, { params: Promise.resolve({ slug: 'rrb-ntpc-recruitment' }) });
+  const reqRecruit = new Request('http://localhost:3000/g/ssc-recruitment') as any;
+  const resRecruit = await getRedirect(reqRecruit, { params: Promise.resolve({ slug: 'ssc-recruitment' }) });
   assert.strictEqual(resRecruit.status, 307);
   const locRecruit = resRecruit.headers.get('location');
-  assert.ok(locRecruit?.includes('/live-forms/rrb-ntpc'), `Expected live-forms in location, got: ${locRecruit}`);
+  assert.ok(locRecruit?.includes('/live-forms/ssc'), `Expected live-forms in location, got: ${locRecruit}`);
 
   // Test Notes redirect
-  const reqNotes = new Request('http://localhost:3000/g/rrb-ntpc-notes') as any;
-  const resNotes = await getRedirect(reqNotes, { params: Promise.resolve({ slug: 'rrb-ntpc-notes' }) });
+  const reqNotes = new Request('http://localhost:3000/g/ssc-notes') as any;
+  const resNotes = await getRedirect(reqNotes, { params: Promise.resolve({ slug: 'ssc-notes' }) });
   assert.strictEqual(resNotes.status, 307);
   const locNotes = resNotes.headers.get('location');
-  assert.ok(locNotes?.includes('/study-material?exam=rrb-ntpc'), `Expected study-material in location, got: ${locNotes}`);
+  assert.ok(locNotes?.includes('/study-material?exam=ssc'), `Expected study-material in location, got: ${locNotes}`);
 });
 
 test('13. Branded QR Code Engine: Error correction H, centered TaiyariBook logo badge, and lossless jsQR verification', () => {
   const testUrls = [
-    'https://www.taiyaribook.in/g/rrb-ntpc-recruitment',
-    'https://www.taiyaribook.in/g/rrb-ntpc-practice',
-    'https://www.taiyaribook.in/g/rrb-ntpc-pyq',
-    'https://www.taiyaribook.in/g/rrb-ntpc-mock',
-    'https://www.taiyaribook.in/g/rrb-ntpc-ca',
-    'https://www.taiyaribook.in/g/rrb-ntpc-notes',
+    'https://www.taiyaribook.in/g/ssc-recruitment',
+    'https://www.taiyaribook.in/g/ssc-practice',
+    'https://www.taiyaribook.in/g/ssc-pyq',
+    'https://www.taiyaribook.in/g/ssc-mock',
+    'https://www.taiyaribook.in/g/ssc-ca',
+    'https://www.taiyaribook.in/g/ssc-notes',
   ];
 
   for (const url of testUrls) {

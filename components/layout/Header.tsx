@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ExamsMenu, PracticeMenu, MoreMenu } from '@/components/layout/NavMenus';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   Search, 
@@ -115,14 +114,16 @@ export const Header: React.FC = () => {
     }, 180);
   };
 
-  // Admin console has its own chrome (AdminLayoutClient)
-  if (isExamAttempt || isOnboarding || pathname.startsWith('/admin')) {
+  if (isExamAttempt || isOnboarding) {
     return null;
   }
 
   // Active status helpers
   const isExamsActive = pathname.startsWith('/exams');
-  const isPracticeActive = pathname.startsWith('/pyqs') || pathname.startsWith('/mock-tests');
+  const isPracticeActive =
+    pathname.startsWith('/pyqs') ||
+    pathname.startsWith('/practice-sets') ||
+    pathname.startsWith('/mock-tests');
   const isLiveFormsActive = pathname.startsWith('/live-forms');
   const isCurrentAffairsActive = pathname.startsWith('/current-affairs');
   const isMoreActive = pathname.startsWith('/study-material') || pathname.startsWith('/support') || pathname.startsWith('/about') || pathname.startsWith('/age-calculator') || pathname.startsWith('/cgpa-calculator');
@@ -137,6 +138,15 @@ export const Header: React.FC = () => {
       desc: 'MBBS & BDS Medical Entrance Hub',
       href: '/exams/neet',
       icon: Stethoscope,
+    },
+    {
+      name: 'CUET UG 2026',
+      badge: 'Universities',
+      badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
+      iconBg: 'bg-blue-600 shadow-blue-500/20',
+      desc: 'DU, BHU, JNU Central Admissions',
+      href: '/exams/cuet',
+      icon: GraduationCap,
     },
     {
       name: 'UPSC CSE 2026',
@@ -158,12 +168,24 @@ export const Header: React.FC = () => {
     },
   ];
 
+  // Exam categories
+  const examCategories = [
+    { name: 'University Entrances', desc: 'CUET UG, CUET PG, Central Unis', href: '/exams?category=university', icon: GraduationCap },
+    { name: 'Civil Services', desc: 'UPSC CSE, IFS, State PCS', href: '/exams?category=civil-services', icon: Landmark },
+    { name: 'SSC Exams', desc: 'CGL, CHSL, MTS, CPO, GD', href: '/exams?category=ssc', icon: Building2 },
+    { name: 'Medical Entrance', desc: 'NEET UG, AIIMS, Nursing', href: '/exams?category=medical', icon: Stethoscope },
+    { name: 'Banking Exams', desc: 'IBPS PO, Clerk, SBI PO, RRB', href: '/exams?category=banking', icon: Building2 },
+    { name: 'Railway Exams', desc: 'RRB NTPC, Group D, ALP, JE', href: '/exams?category=railway', icon: Train },
+    { name: 'Teaching Exams', desc: 'CTET, State TET, DSSSB, KVS', href: '/exams?category=teaching', icon: GraduationCap },
+    { name: 'Defence Exams', desc: 'NDA, CDS, AFCAT, CAPF', href: '/exams?category=defence', icon: Shield },
+  ];
 
   // Practice items
   const practiceItems = [
-    { name: 'Previous Year Papers (PYQs)', desc: 'Year-wise papers, answer keys & live attempts', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50', badge: 'New' },
-    { name: 'Online Mock Tests', desc: 'Exam-specific All India CBT live test series', href: '/mock-tests', icon: Clock, color: 'text-amber-600 bg-amber-50', badge: 'Coming Soon' },
-    { name: 'Topic-wise Practice', desc: 'Custom drills by exam, subject & difficulty', href: '/pyqs/practice', icon: Target, color: 'text-emerald-600 bg-emerald-50', badge: 'Coming Soon' },
+    { name: 'Previous Year Papers (PYQs)', desc: 'Solved papers & interactive PYQ bank', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50' },
+    { name: 'Practice Sets', desc: 'Curated section & topic practice sets', href: '/practice-sets', icon: Layers, color: 'text-brand-600 bg-brand-50' },
+    { name: 'Online Mock Tests', desc: 'Exam-specific CBT live test series', href: '/mock-tests', icon: Clock, color: 'text-amber-600 bg-amber-50' },
+    { name: 'Topic-wise Practice', desc: 'Custom drills by exam, section & difficulty', href: '/pyqs/practice', icon: Target, color: 'text-emerald-600 bg-emerald-50' },
     { name: 'Saved / Bookmarked', desc: 'Access saved question papers, MCQs & mocks', href: '/bookmarks', icon: Bookmark, color: 'text-rose-600 bg-rose-50' },
     { name: 'My Performance', desc: 'Analytics, accuracy trends & weak-topic drills', href: '/dashboard', icon: BarChart3, color: 'text-purple-600 bg-purple-50' },
   ];
@@ -321,7 +343,93 @@ export const Header: React.FC = () => {
                 </button>
 
                 {/* Dropdown Popover */}
-                {activeDropdown === 'exams' && <ExamsMenu pathname={pathname} />}
+                {activeDropdown === 'exams' && (
+                  <div className="absolute top-full left-0 mt-1 w-[460px] bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                    
+                    {/* Featured Major Flagship Exams (Grid of 4) */}
+                    <div className="mb-3">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
+                          Flagship Examination Hubs
+                        </span>
+                        <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Interactive Portals
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {featuredExams.map((fExam) => {
+                          const Icon = fExam.icon;
+                          const isCurrentActive = pathname === fExam.href;
+                          return (
+                            <Link
+                              key={fExam.name}
+                              href={fExam.href}
+                              className={`flex items-start gap-2.5 p-2.5 rounded-xl transition-all duration-150 group border ${
+                                isCurrentActive
+                                  ? 'bg-slate-50 border-brand-300 shadow-xs ring-1 ring-brand-400/20'
+                                  : 'bg-slate-50/60 hover:bg-slate-50 border-slate-200/80 hover:border-brand-200 hover:shadow-xs'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${fExam.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1">
+                                  <span className="text-xs font-bold text-slate-900 group-hover:text-brand-600 transition-colors truncate">
+                                    {fExam.name}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] text-slate-500 line-clamp-1">
+                                  {fExam.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="px-2 py-1 border-t border-slate-100 mb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Explore All Categories
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1 max-h-48 overflow-y-auto pr-0.5 scrollbar-thin">
+                      {examCategories.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.name}
+                            href={item.href}
+                            className="flex items-center space-x-2.5 p-1.5 rounded-lg hover:bg-slate-50 transition-colors group"
+                          >
+                            <div className="w-6 h-6 rounded-md bg-slate-100 group-hover:bg-brand-50 text-slate-600 group-hover:text-brand-600 flex items-center justify-center shrink-0 transition-colors">
+                              <Icon className="w-3 h-3" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-xs font-semibold text-slate-800 group-hover:text-brand-600 transition-colors truncate">
+                                {item.name}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-1 pt-2 border-t border-slate-100 px-1 pb-0.5">
+                      <Link
+                        href="/exams"
+                        className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center justify-between p-1.5 rounded-lg hover:bg-brand-50/60 transition-colors"
+                      >
+                        <span>Explore Full Exam Catalog & Live Forms</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* --- Dropdown 2: Practice ▾ --- */}
@@ -343,7 +451,55 @@ export const Header: React.FC = () => {
                 </button>
 
                 {/* Dropdown Popover */}
-                {activeDropdown === 'practice' && <PracticeMenu />}
+                {activeDropdown === 'practice' && (
+                  <div className="absolute top-full left-0 mt-1 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                    <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Practice Hub & Tests
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-0.5">
+                      {practiceItems.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <Link
+                            key={item.name}
+                            href={item.href}
+                            className="flex items-center space-x-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors group"
+                          >
+                            <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-800 group-hover:text-brand-600 transition-colors">
+                                  {item.name}
+                                </span>
+                                {(item as any).badge && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                    {(item as any).badge}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[11px] text-slate-400 line-clamp-1">
+                                {item.desc}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-1 pt-2 border-t border-slate-100 px-2 pb-1">
+                      <Link
+                        href="/dashboard"
+                        className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center justify-between p-1.5 rounded-lg hover:bg-brand-50/60 transition-colors"
+                      >
+                        <span>View Performance Dashboard</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* --- Item 3: Live Forms (Direct Visible with LIVE Pill) --- */}
@@ -393,7 +549,235 @@ export const Header: React.FC = () => {
                 </button>
 
                 {/* Dropdown Popover */}
-                {activeDropdown === 'more' && <MoreMenu pathname={pathname} />}
+                {activeDropdown === 'more' && (
+                  <div className="absolute top-full right-0 mt-1 w-96 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-50 animate-in fade-in slide-in-from-top-1 duration-150 max-h-[85vh] overflow-y-auto">
+                    
+                    {/* SECTION 1: LEARN */}
+                    <div className="mb-2">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 flex items-center gap-1">
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>Learn</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {learnItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`text-xs font-bold transition-colors truncate ${
+                                    isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                  }`}>
+                                    {item.name}
+                                  </span>
+                                  {(item as any).badge === 'LIVE' ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200/90 text-[8px] font-black uppercase leading-tight shrink-0 shadow-2xs">
+                                      <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                                      <span>LIVE</span>
+                                    </span>
+                                  ) : (item as any).badge ? (
+                                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                      {(item as any).badge}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* SECTION 2: STAY UPDATED */}
+                    <div className="pt-2 border-t border-slate-100 mb-2">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Stay Updated</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {stayUpdatedItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`text-xs font-bold transition-colors truncate ${
+                                    isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                  }`}>
+                                    {item.name}
+                                  </span>
+                                  {(item as any).badge === 'LIVE' ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full bg-rose-50 text-rose-600 border border-rose-200/90 text-[8px] font-black uppercase leading-tight shrink-0 shadow-2xs">
+                                      <span className="w-1 h-1 rounded-full bg-rose-500 animate-pulse" />
+                                      <span>LIVE</span>
+                                    </span>
+                                  ) : (item as any).badge ? (
+                                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 leading-tight">
+                                      {(item as any).badge}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* SECTION: TOOLS & CALCULATORS */}
+                    <div className="pt-2 border-t border-slate-100 mb-2">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <Calculator className="w-3.5 h-3.5" />
+                          <span>Tools & Calculators</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {toolsItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className={`text-xs font-bold transition-colors truncate ${
+                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                }`}>
+                                  {item.name}
+                                </span>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* SECTION 3: SUPPORT */}
+                    <div className="pt-2 border-t border-slate-100 mb-2">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <HelpCircle className="w-3.5 h-3.5" />
+                          <span>Support</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {supportItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className={`text-xs font-bold transition-colors truncate ${
+                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                }}`}>
+                                  {item.name}
+                                </span>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* SECTION 4: ABOUT */}
+                    <div className="pt-2 border-t border-slate-100">
+                      <div className="px-2 py-1 flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <Info className="w-3.5 h-3.5" />
+                          <span>About</span>
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-1">
+                        {aboutItems.map((item) => {
+                          const Icon = item.icon;
+                          const isCurrentActive = pathname === item.href;
+                          return (
+                            <Link
+                              key={item.name}
+                              href={item.href}
+                              className={`flex items-start space-x-3 p-2 rounded-xl transition-colors group ${
+                                isCurrentActive ? 'bg-brand-50/70 text-brand-700' : 'hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className={`w-8 h-8 rounded-lg ${item.color} flex items-center justify-center shrink-0 mt-0.5 shadow-2xs`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex flex-col min-w-0">
+                                <span className={`text-xs font-bold transition-colors truncate ${
+                                  isCurrentActive ? 'text-brand-700' : 'text-slate-900 group-hover:text-brand-600'
+                                }}`}>
+                                  {item.name}
+                                </span>
+                                <span className="text-[11px] text-slate-500 line-clamp-1">
+                                  {item.desc}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                  </div>
+                )}
               </div>
 
             </nav>
@@ -599,6 +983,16 @@ export const Header: React.FC = () => {
                       })}
                     </div>
 
+                    {examCategories.map((item) => (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="block py-1 hover:text-brand-600"
+                      >
+                        {item.name}
+                      </Link>
+                    ))}
                     <Link
                       href="/exams"
                       onClick={() => setIsMobileMenuOpen(false)}

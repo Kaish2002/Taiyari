@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { PracticeSet, Exam, Subject, Topic, Question, PracticeSetQuestion, ExamSection, ExamTopic } from '@/lib/types';
-import { getExamSections, getExamTopics, getTaxonomyLineage } from '@/lib/taxonomy';
+import { getExamSections, getExamTopics, getExamTopicChildren, getTaxonomyLineage } from '@/lib/taxonomy';
 import { formatDate } from '@/lib/utils/formatters';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
@@ -138,6 +138,7 @@ export default function AdminPracticeSetsClient() {
                   const matchTop = tops.find((t) => t.id === urlTopicParam);
                   setSelectedTopic(matchTop || null);
                 }
+                setFormStatus('published');
                 setCreateStep(4);
                 // Pre-generate title
                 const numStr = String(formSetNumber).padStart(2, '0');
@@ -162,7 +163,7 @@ export default function AdminPracticeSetsClient() {
         supabase
           .from('practice_sets')
           .select(
-            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks))'
+            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks))'
           )
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
@@ -170,7 +171,8 @@ export default function AdminPracticeSetsClient() {
         supabase.from('topics').select('*').order('name', { ascending: true }),
         supabase
           .from('questions')
-          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, exam_id, section_id, exam_topic_id, subject_id, topic_id, subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, is_pyq, origin_type, status, exam_id, section_id, exam_topic_id, subject_id, topic_id, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .neq('status', 'archived')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -349,11 +351,15 @@ export default function AdminPracticeSetsClient() {
         if (error) throw error;
         showNotification('Practice set updated successfully!');
       } else {
-        const { data: newSet, error } = await supabase.from('practice_sets').insert(payload).select().single();
+        const { data: newSet, error } = await supabase
+          .from('practice_sets')
+          .insert(payload)
+          .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks))')
+          .single();
         if (error) throw error;
         showNotification('Practice set created successfully! Now manage questions.');
         // Directly open question manager for this new set
-        setManagingSet(newSet);
+        setManagingSet({ ...newSet, practice_set_questions: newSet.practice_set_questions || [] });
         setIsQuestionManagerOpen(true);
       }
 
@@ -444,10 +450,18 @@ export default function AdminPracticeSetsClient() {
     }
 
     try {
-      const { error } = await supabase.from('practice_sets').update({ status: newStatus }).eq('id', set.id);
+      const updates: { status: string; published_at?: string | null; updated_at: string } = {
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+        published_at: newStatus === 'published' ? new Date().toISOString() : null,
+      };
+      const { error } = await supabase.from('practice_sets').update(updates).eq('id', set.id);
       if (error) throw error;
       showNotification(`Set marked as ${newStatus.toUpperCase()}`);
-      setPracticeSets((prev) => prev.map((s) => (s.id === set.id ? { ...s, status: newStatus } : s)));
+      setPracticeSets((prev) => prev.map((s) => (s.id === set.id ? { ...s, ...updates } : s)));
+      if (managingSet?.id === set.id) {
+        setManagingSet({ ...managingSet, ...updates });
+      }
     } catch (err: any) {
       showNotification(err.message || 'Failed to update status', true);
     }
@@ -524,7 +538,7 @@ export default function AdminPracticeSetsClient() {
         const { data, error } = await supabase
           .from('practice_set_questions')
           .insert(linkages)
-          .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks)');
+          .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks)');
         if (error) throw error;
 
         const merged = [...(managingSet.practice_set_questions || []), ...(data || [])];
@@ -553,35 +567,78 @@ export default function AdminPracticeSetsClient() {
     setIsAutoFilling(true);
     try {
       const existingIds = new Set((managingSet.practice_set_questions || []).map((q) => q.question_id));
+      const baseFields =
+        'id, question_text, question_text_hi, difficulty, marks, negative_marks, correct_option, exam_id, section_id, exam_topic_id, subject_id, topic_id';
 
-      // Query candidate questions matching this set's exam + section/subject
-      let query = supabase.from('questions').select('id, question_text, question_text_hi, difficulty, marks, negative_marks, exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(200);
-
-      if (managingSet.exam_id) {
-        query = query.eq('exam_id', managingSet.exam_id);
-      }
-      if (managingSet.section_id) {
-        query = query.eq('section_id', managingSet.section_id);
-      } else if (managingSet.subject_id) {
-        query = query.eq('subject_id', managingSet.subject_id);
-      }
+      // Tier 1: Exact taxonomy scope (including child subtopics if exam_topic_id is a parent topic)
+      let topicFilterIds: string[] = [];
       if (managingSet.exam_topic_id) {
-        query = query.eq('exam_topic_id', managingSet.exam_topic_id);
-      } else if (managingSet.topic_id) {
-        query = query.eq('topic_id', managingSet.topic_id);
+        const childSubtopics = await getExamTopicChildren(managingSet.exam_topic_id);
+        topicFilterIds = [managingSet.exam_topic_id, ...childSubtopics.map((s) => s.id)];
       }
 
-      const { data: candidates, error } = await query;
-      if (error) throw error;
+      let strictQuery = supabase
+        .from('questions')
+        .select(baseFields)
+        .neq('status', 'archived')
+        .limit(300);
 
-      const unassigned = (candidates || []).filter((q) => !existingIds.has(q.id));
-      if (unassigned.length === 0) {
-        showNotification('No additional unassigned questions available in this topic.', true);
+      if (managingSet.exam_id) strictQuery = strictQuery.eq('exam_id', managingSet.exam_id);
+      if (managingSet.section_id) {
+        strictQuery = strictQuery.eq('section_id', managingSet.section_id);
+      } else if (managingSet.subject_id) {
+        strictQuery = strictQuery.eq('subject_id', managingSet.subject_id);
+      }
+      if (topicFilterIds.length > 0) {
+        strictQuery = strictQuery.in('exam_topic_id', topicFilterIds);
+      } else if (managingSet.topic_id) {
+        strictQuery = strictQuery.eq('topic_id', managingSet.topic_id);
+      }
+
+      const { data: strictCandidates, error: strictErr } = await strictQuery;
+      if (strictErr) throw strictErr;
+
+      let pool = (strictCandidates || []).filter((q) => !existingIds.has(q.id));
+      let fallbackSourceLabel = '';
+
+      // Tier 2: If topic-scoped has < needed, broaden to entire Section within same Exam
+      if (pool.length < needed && managingSet.exam_id && managingSet.section_id && topicFilterIds.length > 0) {
+        const { data: secCandidates } = await supabase
+          .from('questions')
+          .select(baseFields)
+          .neq('status', 'archived')
+          .eq('exam_id', managingSet.exam_id)
+          .eq('section_id', managingSet.section_id)
+          .limit(300);
+        const strictSet = new Set(pool.map((q) => q.id));
+        const extraSec = (secCandidates || []).filter((q) => !existingIds.has(q.id) && !strictSet.has(q.id));
+        if (extraSec.length > 0) {
+          pool = [...pool, ...extraSec];
+          fallbackSourceLabel = ' (including broader Section bank)';
+        }
+      }
+
+      // Tier 3: If section still has 0 or < needed (e.g. uncategorized bank imports), fall back to Exam bank
+      if (pool.length === 0 && managingSet.exam_id) {
+        const { data: examCandidates } = await supabase
+          .from('questions')
+          .select(baseFields)
+          .neq('status', 'archived')
+          .eq('exam_id', managingSet.exam_id)
+          .limit(300);
+        pool = (examCandidates || []).filter((q) => !existingIds.has(q.id));
+        if (pool.length > 0) {
+          fallbackSourceLabel = ' (sourced from full Exam Question Bank)';
+        }
+      }
+
+      if (pool.length === 0) {
+        showNotification('No unassigned questions found in this Exam Question Bank.', true);
         return;
       }
 
       // Shuffle candidates
-      const shuffled = [...unassigned].sort(() => 0.5 - Math.random());
+      const shuffled = [...pool].sort(() => 0.5 - Math.random());
       const selectedToFill = shuffled.slice(0, needed);
 
       const startOrder = currentCount + 1;
@@ -596,7 +653,7 @@ export default function AdminPracticeSetsClient() {
       const { data: inserted, error: insErr } = await supabase
         .from('practice_set_questions')
         .insert(linkages)
-        .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, difficulty, marks, negative_marks)');
+        .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks)');
 
       if (insErr) throw insErr;
 
@@ -604,7 +661,7 @@ export default function AdminPracticeSetsClient() {
       const updatedSet = { ...managingSet, practice_set_questions: merged };
       setManagingSet(updatedSet);
       setPracticeSets((prev) => prev.map((s) => (s.id === managingSet.id ? updatedSet : s)));
-      showNotification(`Auto-filled ${selectedToFill.length} questions into practice set!`);
+      showNotification(`Auto-filled ${selectedToFill.length} questions into practice set${fallbackSourceLabel}!`);
     } catch (err: any) {
       showNotification(err.message || 'Failed to auto-fill questions', true);
     } finally {
@@ -843,11 +900,23 @@ export default function AdminPracticeSetsClient() {
                       className={`px-3 py-1.5 rounded-xl font-bold text-xs border transition-all ${
                         set.status === 'published'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                          : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
                       }`}
+                      title={set.status === 'published' ? 'Published on Web (Click to move to Draft)' : 'Draft — Hidden from public web (Click to Publish)'}
                     >
-                      {set.status === 'published' ? 'Published' : 'Draft'}
+                      {set.status === 'published' ? 'Published' : 'Draft (Hidden)'}
                     </button>
+
+                    {set.status === 'published' && (
+                      <Link
+                        href={`/practice-sets/${set.slug || set.id}`}
+                        target="_blank"
+                        className="p-2 text-brand-600 hover:bg-brand-50 rounded-xl transition-colors"
+                        title="Open Live Practice Set on Web"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Link>
+                    )}
 
                     <button
                       type="button"
@@ -1105,7 +1174,7 @@ export default function AdminPracticeSetsClient() {
                     required
                     value={formTitle}
                     onChange={(e) => setFormTitle(e.target.value)}
-                    placeholder="e.g. SSC CGL • Quantitative Aptitude • Algebra Set #01"
+                    placeholder="e.g. SSC • Quantitative Aptitude • Algebra Set #01"
                     className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900"
                   />
                 </div>
@@ -1406,17 +1475,50 @@ export default function AdminPracticeSetsClient() {
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between pt-3 border-t shrink-0">
-              <span className="text-xs font-bold text-slate-500">
-                {managingSet.practice_set_questions?.length || 0} questions assigned
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsQuestionManagerOpen(false)}
-                className="px-6 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs"
-              >
-                Done
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t shrink-0">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-bold text-slate-500">
+                  {managingSet.practice_set_questions?.length || 0} questions assigned
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                    managingSet.status === 'published'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200'
+                  }`}
+                >
+                  {managingSet.status === 'published' ? 'Live on Web' : 'Draft (Hidden)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {managingSet.status !== 'published' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleTogglePublish(managingSet);
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm"
+                  >
+                    Publish Live to Web
+                  </button>
+                ) : (
+                  <Link
+                    href={`/practice-sets/${managingSet.slug || managingSet.id}`}
+                    target="_blank"
+                    className="px-4 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-bold text-xs flex items-center gap-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Live</span>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsQuestionManagerOpen(false)}
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs"
+                >
+                  Done
+                </button>
+              </div>
             </div>
 
           </div>

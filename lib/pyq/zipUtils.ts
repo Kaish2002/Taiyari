@@ -376,6 +376,8 @@ export function createZipArchive(files: { path: string; data: Buffer | string }[
   return Buffer.concat([...localHeaders, centralDir, eocd]);
 }
 
+import { SAMPLE_PYQ_PAPER_OBJECT } from './sampleSchema';
+
 // 1x1 transparent PNG buffer for safe sample images
 const SAMPLE_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -384,60 +386,10 @@ const SAMPLE_PNG_BASE64 =
  * Generates a valid sample ZIP package for testing and admin download.
  */
 export function createSampleZip(): Buffer {
-  const sampleJson = {
-    paper: {
-      exam: 'BPSC',
-      year: 2024,
-      tier: 'Tier 1',
-      shift: 'Shift 1',
-      exam_date: '9 September 2024',
-    },
-    questions: [
-      {
-        question_number: 1,
-        question_text: 'Who is known as the Father of the Indian Constitution?',
-        question_text_hi: 'भारतीय संविधान के जनक के रूप में किसे जाना जाता है?',
-        question_image: 'images/q001.png',
-        options: [
-          {
-            label: 'A',
-            text: 'Mahatma Gandhi',
-            text_hi: 'महात्मा गांधी',
-            option_image: 'images/q001-a.png',
-          },
-          {
-            label: 'B',
-            text: 'B. R. Ambedkar',
-            text_hi: 'बी. आर. अम्बेडकर',
-            option_image: null,
-          },
-          {
-            label: 'C',
-            text: 'Jawaharlal Nehru',
-            text_hi: 'जवाहरलाल नेहरू',
-            option_image: null,
-          },
-          {
-            label: 'D',
-            text: 'Rajendra Prasad',
-            text_hi: 'राजेंद्र प्रसाद',
-            option_image: null,
-          },
-        ],
-        correct_answer: 'B',
-        explanation: 'Dr. B. R. Ambedkar chaired the Drafting Committee of the Constituent Assembly.',
-        explanation_hi: 'डॉ. बी. आर. अम्बेडकर ने संविधान सभा की प्रारूप समिति की अध्यक्षता की थी।',
-        explanation_image: 'images/q001-explanation.png',
-        topic: 'Indian Polity',
-        difficulty: 'easy',
-      },
-    ],
-  };
-
   const samplePng = Buffer.from(SAMPLE_PNG_BASE64, 'base64');
 
   return createZipArchive([
-    { path: 'questions.json', data: JSON.stringify(sampleJson, null, 2) },
+    { path: 'questions.json', data: JSON.stringify(SAMPLE_PYQ_PAPER_OBJECT, null, 2) },
     { path: 'images/q001.png', data: samplePng },
     { path: 'images/q001-a.png', data: samplePng },
     { path: 'images/q001-explanation.png', data: samplePng },

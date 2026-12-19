@@ -360,7 +360,7 @@ export const TaxonomyStepSelector: React.FC<TaxonomyStepSelectorProps> = ({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={
             currentStep === 1
-              ? 'Search examination (e.g. SSC CGL, UPSC, NEET, CUET)...'
+              ? 'Search examination (e.g. UPSC, SSC, NEET)...'
               : currentStep === 2
               ? `Search subjects for ${activeExam?.name || 'examination'}...`
               : `Search topics in ${activeSection?.name || 'subject'}...`

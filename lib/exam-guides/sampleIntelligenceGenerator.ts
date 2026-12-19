@@ -139,19 +139,11 @@ export function generateExamGuideContent(
   ];
 
   // Exam-specific sample vacancies
-  const vacancyPosts = slug === 'rrb-ntpc'
-    ? [
-        { postName: 'Station Master (Level 6)', payLevel: 'Level 6 (₹35,400)', qualifications: 'Graduate Degree + CBAT', vacanciesCount: '3,850' },
-        { postName: 'Goods Train Manager (Level 5)', payLevel: 'Level 5 (₹29,200)', qualifications: 'Graduate Degree', vacanciesCount: '4,200' },
-        { postName: 'Junior Accounts Assistant cum Typist (Level 5)', payLevel: 'Level 5 (₹29,200)', qualifications: 'Graduate Degree + English/Hindi Typing', vacanciesCount: '2,180' },
-        { postName: 'Senior Commercial cum Ticket Clerk (Level 5)', payLevel: 'Level 5 (₹29,200)', qualifications: 'Graduate Degree', vacanciesCount: '3,450' },
-        { postName: 'Commercial Apprentice (Level 6)', payLevel: 'Level 6 (₹35,400)', qualifications: 'Graduate Degree', vacanciesCount: '450' },
-      ]
-    : [
-        { postName: `${shortCode} Primary Grade Officer`, payLevel: 'Level 7 / Level 8', qualifications: 'Graduation Degree in any stream', vacanciesCount: '6,400' },
-        { postName: `${shortCode} Operational & Field Inspector`, payLevel: 'Level 6 / Level 7', qualifications: 'Graduate Degree', vacanciesCount: '4,850' },
-        { postName: `${shortCode} Secretariat Executive`, payLevel: 'Level 5 / Level 6', qualifications: 'Graduate Degree', vacanciesCount: '3,200' },
-      ];
+  const vacancyPosts = [
+    { postName: `${shortCode} Primary Grade Officer`, payLevel: 'Level 7 / Level 8', qualifications: 'Graduation Degree in any stream', vacanciesCount: '6,400' },
+    { postName: `${shortCode} Operational & Field Inspector`, payLevel: 'Level 6 / Level 7', qualifications: 'Graduate Degree', vacanciesCount: '4,850' },
+    { postName: `${shortCode} Secretariat Executive`, payLevel: 'Level 5 / Level 6', qualifications: 'Graduate Degree', vacanciesCount: '3,200' },
+  ];
 
   // Subject Deep Dives
   const subjectDeepDives = canonicalSyllabus.map((sec, idx) => ({
@@ -179,18 +171,11 @@ export function generateExamGuideContent(
   );
 
   // Historical Cutoffs (Labeled Phase 1 Demo Data)
-  const cutoffRows = slug === 'rrb-ntpc'
-    ? [
-        { examYearOrCycle: 'CEN 01/2019 CBT-1 (Normalized)', tier: 'Level 6 (Station Master)', urCutoff: 74.5, obcCutoff: 69.8, scCutoff: 62.4, stCutoff: 58.1, ewsCutoff: 67.2 },
-        { examYearOrCycle: 'CEN 01/2019 CBT-1 (Normalized)', tier: 'Level 5 (Goods Guard)', urCutoff: 72.8, obcCutoff: 67.5, scCutoff: 60.1, stCutoff: 55.4, ewsCutoff: 65.0 },
-        { examYearOrCycle: 'CEN 01/2019 CBT-1 (Normalized)', tier: 'Level 3 (Commercial Ticket)', urCutoff: 76.2, obcCutoff: 71.4, scCutoff: 64.0, stCutoff: 61.2, ewsCutoff: 68.9 },
-        { examYearOrCycle: 'CEN 03/2015 CBT-1 Baseline', tier: 'Graduate All Posts (Mean)', urCutoff: 70.2, obcCutoff: 65.8, scCutoff: 57.9, stCutoff: 52.3, ewsCutoff: 'N/A' },
-      ]
-    : [
-        { examYearOrCycle: 'Cycle 2024 / Prelims (Normalized)', tier: 'Tier-1 Screening', urCutoff: 142.5, obcCutoff: 138.2, scCutoff: 124.6, stCutoff: 114.2, ewsCutoff: 135.0 },
-        { examYearOrCycle: 'Cycle 2023 / Prelims (Normalized)', tier: 'Tier-1 Screening', urCutoff: 150.0, obcCutoff: 145.9, scCutoff: 126.8, stCutoff: 118.1, ewsCutoff: 143.4 },
-        { examYearOrCycle: 'Cycle 2022 / Final Merit Benchmark', tier: 'Final Selection Rank', urCutoff: 312.0, obcCutoff: 298.5, scCutoff: 272.0, stCutoff: 254.0, ewsCutoff: 295.0 },
-      ];
+  const cutoffRows = [
+    { examYearOrCycle: 'Cycle 2024 / Prelims (Normalized)', tier: 'Tier-1 Screening', urCutoff: 142.5, obcCutoff: 138.2, scCutoff: 124.6, stCutoff: 114.2, ewsCutoff: 135.0 },
+    { examYearOrCycle: 'Cycle 2023 / Prelims (Normalized)', tier: 'Tier-1 Screening', urCutoff: 150.0, obcCutoff: 145.9, scCutoff: 126.8, stCutoff: 118.1, ewsCutoff: 143.4 },
+    { examYearOrCycle: 'Cycle 2022 / Final Merit Benchmark', tier: 'Final Selection Rank', urCutoff: 312.0, obcCutoff: 298.5, scCutoff: 272.0, stCutoff: 254.0, ewsCutoff: 295.0 },
+  ];
 
   const links = resolveExamGuideLinks(slug, shortCode, year);
 
@@ -236,7 +221,7 @@ export function generateExamGuideContent(
     importantDates,
     vacancies: {
       sourceType: 'verified',
-      totalVacancies: slug === 'rrb-ntpc' ? '14,130+' : '12,500+',
+      totalVacancies: '12,500+',
       posts: vacancyPosts,
       categoryBreakdown: [
         { category: 'UR (Unreserved)', count: '40%' },

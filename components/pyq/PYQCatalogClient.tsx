@@ -6,35 +6,57 @@ import { useSearchParams } from 'next/navigation';
 import { 
   FileText, 
   Search, 
-  ArrowRight, 
   Download, 
   Eye, 
   ChevronRight, 
   RotateCcw, 
   HelpCircle, 
   X, 
-  Stethoscope, 
-  Landmark, 
-  Building2, 
-  GraduationCap, 
   CheckCircle2, 
-  Zap 
+  Zap,
+  Layers
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Exam, Subject, Question, PYQPaper } from '@/lib/types';
+import { Exam, Question, PYQPaper } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
+
+interface ExamSectionOption {
+  id: string;
+  exam_id: string;
+  name: string;
+  slug: string;
+}
 
 const PAGE_SIZE = 12;
 
 type ActiveTab = 'pdf' | 'interactive';
 type ExamFamily = string;
 
+function matchesExamFilter(
+  examFilter: string,
+  examId?: string | null,
+  examSlug?: string | null,
+  subExam?: string | null
+): boolean {
+  if (!examFilter || examFilter === 'all') return true;
+  const target = examFilter.toLowerCase();
+  return (
+    (examId || '').toLowerCase() === target ||
+    (examSlug || '').toLowerCase() === target ||
+    (examSlug || '').toLowerCase().includes(target) ||
+    (subExam || '').toLowerCase().includes(target)
+  );
+}
+
 function PYQCatalogContent() {
   const searchParams = useSearchParams();
   const examParam = searchParams.get('exam') || 'all';
+  const tabParam = searchParams.get('tab');
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('pdf');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    tabParam === 'questions' || tabParam === 'interactive' ? 'interactive' : 'pdf'
+  );
   const [selectedFamily, setSelectedFamily] = useState<ExamFamily>(examParam);
 
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -52,58 +74,57 @@ function PYQCatalogContent() {
   const [totalQuestionCount, setTotalQuestionCount] = useState<number>(0);
   const [currentQuestionPage, setCurrentQuestionPage] = useState<number>(1);
   const [interactiveDifficulty, setInteractiveDifficulty] = useState<string>('all');
-  const [interactiveSubject, setInteractiveSubject] = useState<string>('all');
+  const [interactiveSection, setInteractiveSection] = useState<string>('all');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
 
   const [pyqPapers, setPyqPapers] = useState<PYQPaper[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [examSections, setExamSections] = useState<ExamSectionOption[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const loadCatalogData = async () => {
       setLoading(true);
       try {
-        const [eRes, sRes, pRes] = await Promise.all([
-          supabase.from('exams').select('*').eq('active', true),
-          supabase.from('subjects').select('*').order('name', { ascending: true }),
+        const [eRes, secRes, pRes] = await Promise.all([
+          supabase.from('exams').select('*').eq('active', true).order('name', { ascending: true }),
+          supabase
+            .from('exam_sections')
+            .select('id, exam_id, name, slug')
+            .eq('is_active', true)
+            .order('display_order', { ascending: true })
+            .order('name', { ascending: true }),
           supabase
             .from('pyq_papers')
             .select(`
               id,
               exam_id,
-              sub_exam,
               title,
               slug,
               year,
               shift,
               tier,
-              paper_type,
-              subject,
               language,
               pdf_storage_path,
-              pdf_url,
-              answer_key_url,
               storage_bucket,
               file_size_bytes,
               has_answer_key,
-              is_verified,
-              question_count,
               total_questions,
               duration_minutes,
               exam_date,
               download_count,
-              source,
               created_at,
               exam:exams(*)
             `)
+            .eq('status', 'published')
+            .eq('is_archived', false)
             .order('year', { ascending: false })
             .order('download_count', { ascending: false }),
         ]);
 
         if (eRes.data) setExams(eRes.data);
-        if (sRes.data) setSubjects(sRes.data);
+        if (secRes.data) setExamSections(secRes.data as ExamSectionOption[]);
         if (pRes.data) setPyqPapers(pRes.data as unknown as PYQPaper[]);
       } catch (err) {
         console.error('Error fetching PYQ catalog:', err);
@@ -121,6 +142,14 @@ function PYQCatalogContent() {
     }
   }, [examParam]);
 
+  useEffect(() => {
+    if (tabParam === 'questions' || tabParam === 'interactive') {
+      setActiveTab('interactive');
+    } else if (tabParam === 'pdf' || tabParam === 'papers') {
+      setActiveTab('pdf');
+    }
+  }, [tabParam]);
+
   const handleFamilyChange = (family: ExamFamily) => {
     setSelectedFamily(family);
     setSelectedYear('all');
@@ -129,66 +158,90 @@ function PYQCatalogContent() {
     setSelectedShift('all');
     setSelectedSSCSubExam('all');
     setSelectedUPSCStage('all');
+    setInteractiveSection('all');
+    setCurrentQuestionPage(1);
   };
+
+  const availableYears = useMemo(() => {
+    const years = Array.from(new Set(pyqPapers.map((p) => p.year).filter(Boolean)));
+    return years.sort((a, b) => b - a);
+  }, [pyqPapers]);
+
+  const availableShifts = useMemo(() => {
+    const shifts = Array.from(
+      new Set(
+        pyqPapers
+          .filter((p) => matchesExamFilter(selectedFamily, p.exam_id, p.exam?.slug, p.tier))
+          .map((p) => p.shift)
+          .filter((s): s is string => Boolean(s && s.trim()))
+      )
+    );
+    return shifts.sort();
+  }, [pyqPapers, selectedFamily]);
+
+  const availableInteractiveSections = useMemo(() => {
+    if (selectedFamily === 'all') return examSections;
+    const matchedExam = exams.find((e) => matchesExamFilter(selectedFamily, e.id, e.slug));
+    if (!matchedExam) return examSections;
+    return examSections.filter((sec) => sec.exam_id === matchedExam.id);
+  }, [examSections, exams, selectedFamily]);
 
   const filteredPapers = useMemo(() => {
     return pyqPapers.filter((paper) => {
-      const examSlug = paper.exam?.slug?.toLowerCase() || '';
-      const examId = paper.exam_id || '';
-      const subExam = paper.sub_exam?.toLowerCase() || '';
-
-      if (selectedFamily !== 'all') {
-        const matchesId = examId === selectedFamily;
-        const matchesSlug = examSlug.includes(selectedFamily.toLowerCase());
-        const matchesSub = subExam.includes(selectedFamily.toLowerCase());
-        if (!matchesId && !matchesSlug && !matchesSub) return false;
+      if (!matchesExamFilter(selectedFamily, paper.exam_id, paper.exam?.slug, paper.tier)) {
+        return false;
       }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchTitle = paper.title.toLowerCase().includes(q);
-        const matchSubject = paper.subject?.toLowerCase().includes(q);
         const matchYear = paper.year.toString().includes(q);
         const matchExam = paper.exam?.name?.toLowerCase().includes(q);
-        if (!matchTitle && !matchSubject && !matchYear && !matchExam) return false;
+        const matchShift = paper.shift?.toLowerCase().includes(q);
+        const matchTier = paper.tier?.toLowerCase().includes(q);
+        if (!matchTitle && !matchYear && !matchExam && !matchShift && !matchTier) {
+          return false;
+        }
       }
 
       if (selectedYear !== 'all' && paper.year.toString() !== selectedYear) {
         return false;
       }
 
-      if (selectedSubject !== 'all' && paper.subject !== selectedSubject) return false;
       if (selectedShift !== 'all' && paper.shift !== selectedShift) return false;
+
+      if (selectedUPSCStage !== 'all') {
+        const tierLower = `${paper.tier || ''} ${paper.title}`.toLowerCase();
+        if (!tierLower.includes(selectedUPSCStage)) return false;
+      }
+
+      if (selectedSSCSubExam !== 'all') {
+        const sscText = `${paper.tier || ''} ${paper.title}`.toLowerCase();
+        if (!sscText.includes(selectedSSCSubExam.toLowerCase())) return false;
+      }
 
       return true;
     });
   }, [
-    pyqPapers, 
-    selectedFamily, 
-    searchQuery, 
-    selectedYear, 
-    selectedSubject, 
-    selectedShift
+    pyqPapers,
+    selectedFamily,
+    searchQuery,
+    selectedYear,
+    selectedSubject,
+    selectedShift,
+    selectedUPSCStage,
+    selectedSSCSubExam,
+    selectedPaperType,
   ]);
 
   const recentlyAddedPapers = useMemo(() => {
     return [...pyqPapers]
-      .filter((p) => {
-        const slug = p.exam?.slug?.toLowerCase() || '';
-        const sub = p.sub_exam?.toLowerCase() || '';
-        return slug.includes('neet') || slug.includes('upsc') || slug.includes('ssc') || slug.includes('cuet') || ['cgl', 'chsl', 'mts', 'je', 'prelims', 'mains', 'cuet_ug'].includes(sub);
-      })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 4);
   }, [pyqPapers]);
 
   const mostPracticedPapers = useMemo(() => {
     return [...pyqPapers]
-      .filter((p) => {
-        const slug = p.exam?.slug?.toLowerCase() || '';
-        const sub = p.sub_exam?.toLowerCase() || '';
-        return slug.includes('neet') || slug.includes('upsc') || slug.includes('ssc') || slug.includes('cuet') || ['cgl', 'chsl', 'mts', 'je', 'prelims', 'mains', 'cuet_ug'].includes(sub);
-      })
       .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
       .slice(0, 4);
   }, [pyqPapers]);
@@ -223,18 +276,19 @@ function PYQCatalogContent() {
             subject:subjects(id, name, slug),
             topic:topics(id, name, slug),
             exam:exams(id, name, slug),
+            pyq_paper:pyq_papers(slug, title),
             options:question_options(id, option_key, option_text, option_text_hi, option_image)
           `, { count: 'exact' })
-          .eq('is_pyq', true);
+          .eq('is_pyq', true)
+          .eq('status', 'published');
 
         if (selectedFamily !== 'all') {
-          const matchedExam = exams.find((e) => e.slug.includes(selectedFamily));
+          const matchedExam = exams.find((e) => matchesExamFilter(selectedFamily, e.id, e.slug));
           if (matchedExam) query = query.eq('exam_id', matchedExam.id);
         }
 
-        if (interactiveSubject !== 'all') {
-          const matchedSub = subjects.find((s) => s.slug === interactiveSubject);
-          if (matchedSub) query = query.eq('subject_id', matchedSub.id);
+        if (interactiveSection !== 'all') {
+          query = query.eq('section_id', interactiveSection);
         }
 
         if (interactiveDifficulty !== 'all') {
@@ -258,7 +312,7 @@ function PYQCatalogContent() {
     };
 
     fetchQuestions();
-  }, [activeTab, selectedFamily, interactiveSubject, interactiveDifficulty, currentQuestionPage, exams, subjects]);
+  }, [activeTab, selectedFamily, interactiveSection, interactiveDifficulty, currentQuestionPage, exams]);
 
   const handleOpenPreview = (paper: PYQPaper) => {
     setPreviewPaper(paper);
@@ -296,33 +350,50 @@ function PYQCatalogContent() {
                 Previous Year Question Papers
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Access year-wise, subject-wise and paper-wise PYQs for NEET, UPSC, SSC and CUET.
+                Access year-wise, shift-wise and topic-tagged previous year questions for UPSC, SSC and NEET.
               </p>
             </div>
 
             {/* Mode Switcher Tabs */}
-            <div className="flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0">
               <button
                 onClick={() => setActiveTab('pdf')}
-                className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all ${
+                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all ${
                   activeTab === 'pdf'
                     ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <FileText className="w-4 h-4" />
-                <span>PDF Library</span>
+                <span>Solved Papers</span>
                 <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-brand-50 text-brand-600 font-extrabold border border-brand-200/60">
                   {pyqPapers.length}
                 </span>
               </button>
 
+              <button
+                onClick={() => setActiveTab('interactive')}
+                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 transition-all ${
+                  activeTab === 'interactive'
+                    ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200/80'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="w-4 h-4" />
+                <span>Question Bank</span>
+                {totalQuestionCount > 0 && (
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-50 text-emerald-700 font-extrabold border border-emerald-200/60">
+                    {totalQuestionCount}
+                  </span>
+                )}
+              </button>
+
               <Link
                 href="/pyqs/practice"
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 text-slate-700 hover:text-brand-600 hover:bg-white/80 transition-all"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center space-x-2 text-slate-700 hover:text-brand-600 hover:bg-white/80 transition-all"
               >
                 <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span>Interactive Practice Drills &rarr;</span>
+                <span>Topic Drills &rarr;</span>
               </Link>
             </div>
           </div>
@@ -344,12 +415,12 @@ function PYQCatalogContent() {
                 All Exams ({pyqPapers.length})
               </button>
               {exams.map((exam) => {
-                const isSelected = selectedFamily === exam.id || selectedFamily === exam.slug;
+                const isSelected = matchesExamFilter(selectedFamily, exam.id, exam.slug);
                 const examCount = pyqPapers.filter((p) => p.exam_id === exam.id || p.exam?.slug === exam.slug).length;
                 return (
                   <button
                     key={exam.id}
-                    onClick={() => handleFamilyChange(exam.id)}
+                    onClick={() => handleFamilyChange(exam.slug)}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                       isSelected
                         ? 'bg-brand-600 text-white shadow-xs'
@@ -428,11 +499,12 @@ function PYQCatalogContent() {
                     onChange={(e) => handleFamilyChange(e.target.value as ExamFamily)}
                     className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   >
-                    <option value="all">All 4 Target Exams</option>
-                    <option value="neet">NEET UG</option>
-                    <option value="upsc">UPSC CSE</option>
-                    <option value="ssc">SSC Exams</option>
-                    <option value="cuet">CUET UG</option>
+                    <option value="all">All Target Exams</option>
+                    {exams.map((exam) => (
+                      <option key={exam.id} value={exam.slug}>
+                        {exam.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -444,14 +516,15 @@ function PYQCatalogContent() {
                     className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
                   >
                     <option value="all">All Years</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={yr.toString()}>
+                        {yr}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
-                {selectedFamily === 'upsc' && (
+                {selectedFamily.toLowerCase().includes('upsc') && (
                   <div className="flex items-center space-x-1.5">
                     <span className="text-xs font-bold text-slate-600">Stage:</span>
                     <select
@@ -466,7 +539,7 @@ function PYQCatalogContent() {
                   </div>
                 )}
 
-                {selectedFamily === 'ssc' && (
+                {selectedFamily.toLowerCase().includes('ssc') && (
                   <div className="flex items-center space-x-1.5">
                     <span className="text-xs font-bold text-slate-600">SSC Exam:</span>
                     <select
@@ -483,7 +556,7 @@ function PYQCatalogContent() {
                   </div>
                 )}
 
-                {selectedFamily === 'neet' && (
+                {selectedFamily.toLowerCase().includes('neet') && (
                   <div className="flex items-center space-x-1.5">
                     <span className="text-xs font-bold text-slate-600">Paper Type:</span>
                     <select
@@ -498,7 +571,7 @@ function PYQCatalogContent() {
                   </div>
                 )}
 
-                {(selectedFamily === 'ssc' || selectedFamily === 'cuet') && (
+                {availableShifts.length > 0 && (
                   <div className="flex items-center space-x-1.5">
                     <span className="text-xs font-bold text-slate-600">Shift:</span>
                     <select
@@ -507,9 +580,11 @@ function PYQCatalogContent() {
                       className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
                     >
                       <option value="all">All Shifts</option>
-                      <option value="Shift 1">Shift 1</option>
-                      <option value="Shift 2">Shift 2</option>
-                      <option value="Shift 3">Shift 3</option>
+                      {availableShifts.map((shiftName) => (
+                        <option key={shiftName} value={shiftName}>
+                          {shiftName}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
@@ -548,23 +623,22 @@ function PYQCatalogContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredPapers.map((paper) => {
                   const examSlug = paper.exam?.slug?.toLowerCase() || '';
-                  const subExam = paper.sub_exam?.toLowerCase() || '';
-                  
+                  const tierLower = paper.tier?.toLowerCase() || '';
+
                   let badgeTheme = 'bg-slate-100 text-slate-700 border-slate-200';
-                  let familyLabel = 'Official PYQ';
-                  if (examSlug.includes('neet') || subExam.includes('neet')) {
+                  let familyLabel = paper.exam?.name || 'Official PYQ';
+                  if (examSlug.includes('neet')) {
                     badgeTheme = 'bg-emerald-50 text-emerald-800 border-emerald-200';
                     familyLabel = 'NEET UG';
-                  } else if (examSlug.includes('upsc') || subExam.includes('prelims') || subExam.includes('mains')) {
+                  } else if (examSlug.includes('upsc')) {
                     badgeTheme = 'bg-amber-50 text-amber-800 border-amber-200';
-                    familyLabel = paper.sub_exam === 'mains' ? 'UPSC Mains' : 'UPSC Prelims';
-                  } else if (examSlug.includes('ssc') || ['cgl', 'chsl', 'mts', 'je'].includes(subExam)) {
+                    familyLabel = tierLower.includes('mains') ? 'UPSC Mains' : 'UPSC Prelims';
+                  } else if (examSlug.includes('ssc')) {
                     badgeTheme = 'bg-indigo-50 text-indigo-800 border-indigo-200';
-                    familyLabel = `SSC ${subExam.toUpperCase()}`;
-                  } else if (examSlug.includes('cuet') || subExam.includes('cuet')) {
-                    badgeTheme = 'bg-sky-50 text-sky-800 border-sky-200';
-                    familyLabel = 'CUET UG';
+                    familyLabel = paper.tier ? `SSC ${paper.tier}` : 'SSC';
                   }
+
+                  const hasPdf = Boolean(paper.pdf_storage_path);
 
                   return (
                     <div
@@ -588,17 +662,11 @@ function PYQCatalogContent() {
                             </h4>
                           </Link>
                           <p className="text-xs text-slate-500 mt-1">
-                            {paper.subject || 'All Subjects'} • {paper.shift || 'Official Shift'}
+                            {paper.tier || 'Full Paper'} • {paper.shift || 'Official Shift'}
                           </p>
                         </div>
 
                         <div className="space-y-1.5 pt-1 text-xs">
-                          {paper.is_verified && (
-                            <div className="flex items-center space-x-1.5 text-emerald-700 font-semibold text-[11px]">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span>Verified Official Paper</span>
-                            </div>
-                          )}
                           {paper.has_answer_key && (
                             <div className="flex items-center space-x-1.5 text-indigo-700 font-semibold text-[11px]">
                               <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -606,7 +674,7 @@ function PYQCatalogContent() {
                             </div>
                           )}
                           <div className="text-[11px] text-slate-400">
-                            {paper.question_count || paper.total_questions ? `${paper.question_count || paper.total_questions} Questions` : 'Official Length'} • {paper.file_size_bytes ? `${(paper.file_size_bytes / (1024 * 1024)).toFixed(1)} MB` : 'PDF Attached'}
+                            {paper.total_questions ? `${paper.total_questions} Questions` : 'Official Length'} • {paper.file_size_bytes ? `${(paper.file_size_bytes / (1024 * 1024)).toFixed(1)} MB` : (hasPdf ? 'PDF Attached' : 'Online Solved Paper')}
                           </div>
                         </div>
 
@@ -621,21 +689,25 @@ function PYQCatalogContent() {
                           <span>Solve Online</span>
                         </Link>
 
-                        <button
-                          onClick={() => handleOpenPreview(paper)}
-                          className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                          title="Preview PDF"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
+                        {hasPdf && (
+                          <>
+                            <button
+                              onClick={() => handleOpenPreview(paper)}
+                              className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                              title="Preview PDF"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
 
-                        <a
-                          href={`/api/pyq/download/${paper.id}`}
-                          className="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                          title="Download Official PDF"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                        </a>
+                            <a
+                              href={`/api/pyq/download/${paper.id}`}
+                              className="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
+                              title="Download Official PDF"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </a>
+                          </>
+                        )}
                       </div>
 
                     </div>
@@ -654,34 +726,39 @@ function PYQCatalogContent() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {recentlyAddedPapers.map((paper) => (
-                  <div key={`recent-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-bold uppercase text-brand-600 bg-brand-50 px-2 py-0.5 rounded">
-                        {paper.year} • {paper.sub_exam?.toUpperCase() || 'OFFICIAL'}
-                      </span>
-                      <Link href={`/pyqs/${paper.slug}`}>
-                        <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
-                      </Link>
+                {recentlyAddedPapers.map((paper) => {
+                  const hasPdf = Boolean(paper.pdf_storage_path);
+                  return (
+                    <div key={`recent-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <span className="text-[10px] font-bold uppercase text-brand-600 bg-brand-50 px-2 py-0.5 rounded">
+                          {paper.year} • {paper.exam?.name || paper.tier || 'OFFICIAL'}
+                        </span>
+                        <Link href={`/pyqs/${paper.slug}`}>
+                          <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
+                        </Link>
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <Link
+                          href={`/pyqs/${paper.slug}`}
+                          className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
+                        >
+                          <Zap className="w-3 h-3" />
+                          <span>Solve</span>
+                        </Link>
+                        {hasPdf && (
+                          <button
+                            onClick={() => handleOpenPreview(paper)}
+                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
+                            title="Preview PDF"
+                          >
+                            <Eye className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 pt-1">
-                      <Link
-                        href={`/pyqs/${paper.slug}`}
-                        className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
-                      >
-                        <Zap className="w-3 h-3" />
-                        <span>Solve</span>
-                      </Link>
-                      <button
-                        onClick={() => handleOpenPreview(paper)}
-                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
-                        title="Preview PDF"
-                      >
-                        <Eye className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -690,42 +767,49 @@ function PYQCatalogContent() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-black text-slate-900">Most Practiced Papers</h3>
-                  <p className="text-xs text-slate-500">Popular papers with verified answer keys most downloaded by aspirants.</p>
+                  <p className="text-xs text-slate-500">Popular papers with verified answer keys practiced by aspirants.</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {mostPracticedPapers.map((paper) => (
-                  <div key={`popular-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                          {paper.download_count?.toLocaleString()} Downloads
-                        </span>
-                        <span className="text-xs text-slate-400">{paper.year}</span>
+                {mostPracticedPapers.map((paper) => {
+                  const hasPdf = Boolean(paper.pdf_storage_path);
+                  return (
+                    <div key={`popular-${paper.id}`} className="p-4 rounded-xl bg-white border border-slate-200 space-y-3 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                            {(paper.download_count || 0) > 0
+                              ? `${paper.download_count?.toLocaleString()} Downloads`
+                              : `${paper.total_questions || 0} Questions`}
+                          </span>
+                          <span className="text-xs text-slate-400">{paper.year}</span>
+                        </div>
+                        <Link href={`/pyqs/${paper.slug}`}>
+                          <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
+                        </Link>
                       </div>
-                      <Link href={`/pyqs/${paper.slug}`}>
-                        <h5 className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors line-clamp-2">{paper.title}</h5>
-                      </Link>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <Link
+                          href={`/pyqs/${paper.slug}`}
+                          className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
+                        >
+                          <Zap className="w-3 h-3" />
+                          <span>Solve</span>
+                        </Link>
+                        {hasPdf && (
+                          <button
+                            onClick={() => handleOpenPreview(paper)}
+                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
+                            title="Preview PDF"
+                          >
+                            <Eye className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5 pt-1">
-                      <Link
-                        href={`/pyqs/${paper.slug}`}
-                        className="flex-1 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center justify-center gap-1 shadow-2xs"
-                      >
-                        <Zap className="w-3 h-3" />
-                        <span>Solve</span>
-                      </Link>
-                      <button
-                        onClick={() => handleOpenPreview(paper)}
-                        className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold"
-                        title="Preview PDF"
-                      >
-                        <Eye className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -744,19 +828,44 @@ function PYQCatalogContent() {
                     onChange={(e) => handleFamilyChange(e.target.value as ExamFamily)}
                     className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
                   >
-                    <option value="all">All 4 Target Exams</option>
-                    <option value="neet">NEET UG</option>
-                    <option value="upsc">UPSC CSE</option>
-                    <option value="ssc">SSC Exams</option>
-                    <option value="cuet">CUET UG</option>
+                    <option value="all">All Target Exams</option>
+                    {exams.map((exam) => (
+                      <option key={exam.id} value={exam.slug}>
+                        {exam.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
+
+                {availableInteractiveSections.length > 0 && (
+                  <div className="flex items-center space-x-1.5">
+                    <span className="font-bold text-slate-600">Section:</span>
+                    <select
+                      value={interactiveSection}
+                      onChange={(e) => {
+                        setInteractiveSection(e.target.value);
+                        setCurrentQuestionPage(1);
+                      }}
+                      className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 max-w-52"
+                    >
+                      <option value="all">All Sections</option>
+                      {availableInteractiveSections.map((sec) => (
+                        <option key={sec.id} value={sec.id}>
+                          {sec.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="flex items-center space-x-1.5">
                   <span className="font-bold text-slate-600">Difficulty:</span>
                   <select
                     value={interactiveDifficulty}
-                    onChange={(e) => setInteractiveDifficulty(e.target.value)}
+                    onChange={(e) => {
+                      setInteractiveDifficulty(e.target.value);
+                      setCurrentQuestionPage(1);
+                    }}
                     className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
                   >
                     <option value="all">All Difficulties</option>
@@ -781,41 +890,74 @@ function PYQCatalogContent() {
               <div className="p-12 text-center bg-white rounded-2xl border border-slate-200 space-y-3">
                 <HelpCircle className="w-12 h-12 text-slate-300 mx-auto" />
                 <h4 className="text-sm font-bold text-slate-800">No questions found matching criteria</h4>
-                <p className="text-xs text-slate-500">Try switching your exam or difficulty filter.</p>
+                <p className="text-xs text-slate-500">Try switching your exam, section, or difficulty filter.</p>
               </div>
             ) : (
               <div className="space-y-4">
                 {questions.map((q, idx) => {
                   const qNum = (currentQuestionPage - 1) * PAGE_SIZE + idx + 1;
                   const isSolutionRevealed = !!revealedSolutions[q.id];
+                  const sectionName = (q as { section?: { name?: string } }).section?.name || q.subject?.name;
+                  const topicName = (q as { exam_topic?: { name?: string } }).exam_topic?.name || q.topic?.name;
+                  const paperMeta = (q as { pyq_paper?: { slug?: string; title?: string } }).pyq_paper;
+                  const sortedOptions = [...(q.options || [])].sort((a, b) =>
+                    (a.option_key || '').localeCompare(b.option_key || '')
+                  );
 
                   return (
                     <div key={q.id} className="p-6 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
                       
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 text-xs font-black flex items-center justify-center">
                             Q{qNum}
                           </span>
-                          <span className="text-xs font-bold text-slate-600">
-                            {q.exam?.name || 'Target Exam'} • {(q as any).section?.name || q.subject?.name ? `${(q as any).section?.name || q.subject?.name} • ` : ''}{q.year || '2024'} {q.shift ? `(${q.shift})` : ''}
+                          <span className="text-xs font-bold text-slate-700">
+                            {q.exam?.name || 'Target Exam'} {q.year ? `• ${q.year}` : ''} {q.shift ? `(${q.shift})` : ''}
+                          </span>
+                          {sectionName && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70">
+                              {sectionName}
+                            </span>
+                          )}
+                          {topicName && (
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                              {topicName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {paperMeta?.slug && (
+                            <Link
+                              href={`/pyqs/${paperMeta.slug}`}
+                              className="text-[11px] font-bold text-brand-600 hover:underline"
+                            >
+                              View Full Paper →
+                            </Link>
+                          )}
+                          <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                            q.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                            q.difficulty === 'hard' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                            'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}>
+                            {q.difficulty || 'Medium'}
                           </span>
                         </div>
-                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
-                          q.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                          q.difficulty === 'hard' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
-                          'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}>
-                          {q.difficulty || 'Medium'}
-                        </span>
                       </div>
 
-                      <div className="text-sm text-slate-900 font-medium leading-relaxed">
+                      <div className="text-sm text-slate-900 font-medium leading-relaxed space-y-3">
                         <MathRenderer text={q.question_text} />
+                        {q.question_image && (
+                          <img
+                            src={q.question_image}
+                            alt={`Question ${qNum} diagram`}
+                            className="max-h-64 w-auto rounded-xl border border-slate-200 object-contain bg-white"
+                          />
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        {q.options?.map((opt) => {
+                        {sortedOptions.map((opt) => {
                           const isSelected = selectedAnswers[q.id] === (opt.id || opt.option_key);
                           const isCorrect = opt.option_key === q.correct_option;
                           const showCorrect = isSolutionRevealed && isCorrect;
@@ -832,25 +974,43 @@ function PYQCatalogContent() {
                             <button
                               key={opt.id || opt.option_key}
                               onClick={() => handleOptionSelect(q.id, opt.id || opt.option_key)}
-                              className={`p-3 rounded-xl border text-left text-xs flex items-center space-x-2 transition-all ${btnStyle}`}
+                              className={`p-3 rounded-xl border text-left text-xs flex items-start space-x-2 transition-all ${btnStyle}`}
                             >
-                              <span className="w-5 h-5 rounded-md bg-white/80 border border-slate-200 flex items-center justify-center font-bold text-[10px] shrink-0">
+                              <span className="w-5 h-5 rounded-md bg-white/80 border border-slate-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                                 {opt.option_key}
                               </span>
-                              <span className="flex-1"><MathRenderer text={opt.option_text} /></span>
+                              <span className="flex-1 space-y-1.5">
+                                <MathRenderer text={opt.option_text} />
+                                {opt.option_image && (
+                                  <img
+                                    src={opt.option_image}
+                                    alt={`Option ${opt.option_key}`}
+                                    className="max-h-24 w-auto rounded-lg border border-slate-200 object-contain bg-white"
+                                  />
+                                )}
+                              </span>
                             </button>
                           );
                         })}
                       </div>
 
-                      {isSolutionRevealed && q.explanation && (
-                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 animate-in fade-in duration-150">
+                      {isSolutionRevealed && (q.explanation || q.explanation_image_path) && (
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2 animate-in fade-in duration-150">
                           <span className="font-extrabold text-brand-700 uppercase tracking-wider block">
                             Explanation & Concept Breakdown:
                           </span>
-                          <div className="text-slate-700 leading-relaxed">
-                            <MathRenderer text={q.explanation} />
-                          </div>
+                          {q.explanation && (
+                            <div className="text-slate-700 leading-relaxed">
+                              <MathRenderer text={q.explanation} />
+                            </div>
+                          )}
+                          {q.explanation_image_path && (
+                            <img
+                              src={q.explanation_image_path}
+                              alt={`Question ${qNum} explanation`}
+                              className="max-h-56 w-auto rounded-xl border border-slate-200 object-contain bg-white"
+                            />
+                          )}
                         </div>
                       )}
 

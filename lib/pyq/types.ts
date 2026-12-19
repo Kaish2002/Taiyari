@@ -8,6 +8,7 @@ export interface ExtractedQuestionData {
   exam: string;
   year: number;
   tier: string;
+  stage?: string;
   date: string;
   shift: string;
   subject: string;
