@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getClerkServerSupabase } from '@/lib/supabase/clerkServerClient';
 import { UserDashboardSummary } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
-import { normalizeExamToken, resolveCanonicalTargetExam, resolveExamDisplayName } from '@/lib/utils/personalization';
+import { normalizeExamToken, resolveCanonicalTargetExam, resolveExamDisplayName, shortExamName } from '@/lib/utils/personalization';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +61,7 @@ export async function GET() {
       // B. Active Exams
       supabase
         .from('exams')
-        .select('id, name, slug, short_code, syllabus')
+        .select('id, name, slug, short_code, short_name, syllabus')
         .eq('active', true),
 
       // C. All Question Attempts for current user (Scoped to user_id)
@@ -99,8 +99,7 @@ export async function GET() {
         .lt('accuracy', 65)
         .gt('incorrect_attempts', 0)
         .order('incorrect_attempts', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(10),
 
       // G. Live Recruitment Forms
       supabase
@@ -125,12 +124,16 @@ export async function GET() {
     // Target Exam Resolution via Canonical Resolver
     let targetExamName = 'Select an exam';
     let targetExamSlug = '';
+    let targetExamShortName = '';
+    let targetExamId: string | null = null;
     let hasTargetExam = false;
 
     const canonicalTarget = resolveCanonicalTargetExam(profile?.target_exams, allExams as any);
     if (canonicalTarget) {
       targetExamName = canonicalTarget.canonicalName;
       targetExamSlug = canonicalTarget.canonicalSlug;
+      targetExamShortName = shortExamName(canonicalTarget.exam as any);
+      targetExamId = canonicalTarget.exam?.id && (allExams as any[]).some((e) => e.id === canonicalTarget.exam?.id) ? canonicalTarget.exam.id : null;
       hasTargetExam = true;
     }
 
@@ -160,7 +163,9 @@ export async function GET() {
     // 5. Study Streak
     const streakCount = profile?.streak_count || 0;
     const lastActiveDate = profile?.last_active_date || null;
-    const isStreakActive = streakCount > 0;
+    // Active means the user practised today (IST), not merely that a streak exists.
+    const todayIST = `${year}-${month}-${day}`;
+    const isStreakActive = streakCount > 0 && typeof lastActiveDate === 'string' && lastActiveDate.slice(0, 10) === todayIST;
 
     // 6. Mock Percentile Calculation (Strictly Real Cohort Calculation)
     let mockPercentile: {
@@ -301,35 +306,57 @@ export async function GET() {
       }
     }
 
-    // 8. Recommended Drill (Real Weak Topic or Honest Neutral High-Yield Syllabus Recommendation)
-    let recommendedDrill: UserDashboardSummary['recommendedDrill'];
+    // 8. Recommended Drill: a real weak topic for the target exam, else a high-yield
+    // topic from the target exam's own syllabus. Never another exam's topic.
+    let recommendedDrill: UserDashboardSummary['recommendedDrill'] = null;
+    const drillUrlFor = (topicName: string) =>
+      `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(topicName)}`;
 
-    if (weakTopicsRes.data && weakTopicsRes.data.topic) {
-      const wt = weakTopicsRes.data;
+    const weakRows: any[] = (weakTopicsRes.data as any[]) || [];
+    const weak =
+      weakRows.find((w) => w?.topic?.name && hasTargetExam && (w.exam_id === targetExamId || w.exam?.slug === targetExamSlug)) ||
+      (!hasTargetExam ? weakRows.find((w) => w?.topic?.name) : null);
+
+    if (weak) {
       recommendedDrill = {
         isPersonalized: true,
-        topicName: wt.topic.name,
-        subjectName: wt.subject?.name || 'Core Section',
-        accuracy: Math.round(Number(wt.accuracy || 0)),
-        drillUrl: `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(wt.topic.name)}`,
-        badgeText: 'Recommended Drill',
+        topicName: weak.topic.name,
+        subjectName: weak.subject?.name || undefined,
+        accuracy: Math.round(Number(weak.accuracy || 0)),
+        drillUrl: drillUrlFor(weak.topic.name),
+        badgeText: `Weak topic · ${Math.round(Number(weak.accuracy || 0))}% accuracy`,
       };
-    } else {
-      // Neutral high-yield recommendation without claiming personal performance accuracy
-      const fallbackTopic = targetExamSlug.includes('neet')
-        ? 'Human Physiology & Cell Biology'
-        : targetExamSlug.includes('upsc')
-        ? 'Indian Polity & Constitution'
-        : 'Percentage, Profit & Loss';
+    } else if (hasTargetExam && targetExamId) {
+      const { data: sections } = await supabase
+        .from('exam_sections')
+        .select('name, display_order, topics:exam_topics(name, is_high_yield, display_order, parent_topic_id)')
+        .eq('exam_id', targetExamId)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
 
-      recommendedDrill = {
-        isPersonalized: false,
-        topicName: fallbackTopic,
-        subjectName: targetExamName,
-        accuracy: null,
-        drillUrl: `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(fallbackTopic)}`,
-        badgeText: 'High-Yield Recommendation',
-      };
+      const candidates = ((sections as any[]) || []).flatMap((sec) =>
+        ((sec.topics as any[]) || [])
+          .filter((t) => t?.name && !t.parent_topic_id)
+          .map((t) => ({ topic: t.name as string, section: sec.name as string, highYield: !!t.is_high_yield, order: Number(t.display_order || 0) }))
+      );
+      const pick = candidates.find((c) => c.highYield) || candidates.sort((x, y) => x.order - y.order)[0];
+
+      const syllabusSection = ((canonicalTarget?.exam as any)?.syllabus?.sections || []).find(
+        (sec: any) => Array.isArray(sec?.topics) && sec.topics.some((t: any) => typeof t === 'string' && t.trim())
+      );
+      const syllabusTopic = syllabusSection?.topics.find((t: any) => typeof t === 'string' && t.trim());
+
+      const topicName = pick?.topic || syllabusTopic;
+      if (topicName) {
+        recommendedDrill = {
+          isPersonalized: false,
+          topicName,
+          subjectName: pick?.section || syllabusSection?.name || undefined,
+          accuracy: null,
+          drillUrl: drillUrlFor(topicName),
+          badgeText: pick?.highYield ? `High-yield for ${targetExamShortName}` : `Start with this ${targetExamShortName} topic`,
+        };
+      }
     }
 
     // 9. Live Recruitment Update (Real Stored Source / Live Forms)
@@ -402,6 +429,7 @@ export async function GET() {
       targetExam: {
         name: targetExamName,
         slug: targetExamSlug,
+        shortName: targetExamShortName || targetExamName,
         hasTargetExam,
       },
     };

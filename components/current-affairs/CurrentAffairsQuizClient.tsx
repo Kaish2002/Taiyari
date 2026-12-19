@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase/client';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { useAuth } from '@/lib/context/AuthContext';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
+import { recordPracticeAttempts } from '@/lib/practice/recordPracticeAttempts';
 
 function CurrentAffairsQuizContent() {
   const searchParams = useSearchParams();
@@ -160,22 +161,10 @@ function CurrentAffairsQuizContent() {
     }
 
     if (profile?.id) {
-      try {
-        await supabase.from('question_attempts').insert({
-          user_id: profile.id,
-          question_id: currentQ.id,
-          selected_option: selectedOption,
-          is_correct: isCorrect,
-          time_spent_seconds: 10,
-          source: 'quiz',
-          subject_id: currentQ.subject_id || null,
-          topic_id: currentQ.topic_id || null,
-          exam_id: currentQ.exam_id || null,
-        });
-        incrementStreak();
-      } catch (e) {
-        console.error('Failed to log quiz question attempt:', e);
-      }
+      const result = await recordPracticeAttempts([
+        { questionId: currentQ.id, selectedOption, timeSpentSeconds: 10, source: 'quiz' },
+      ]);
+      if (result && result.saved > 0) incrementStreak();
     }
   };
 
