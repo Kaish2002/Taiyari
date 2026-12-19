@@ -31,7 +31,7 @@ export const SSCExamComparison: React.FC<SSCExamComparisonProps> = ({ exams = []
   const displayExams = exams.length > 0 ? exams : (DEFAULT_SSC_EXAMS as Exam[]);
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

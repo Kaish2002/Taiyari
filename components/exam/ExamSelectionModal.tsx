@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Exam } from '@/lib/types';
 import { supabase } from '@/lib/supabase/client';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 export type ExamActionIntent = 'practice' | 'pyqs' | 'mocks' | 'pdf';
 
@@ -30,14 +31,10 @@ interface ExamSelectionModalProps {
 const DEFAULT_POPULAR_EXAMS: { id: string; name: string; slug: string; categoryName: string; tag: string }[] = [
   { id: 'ssc-cgl', name: 'SSC CGL', slug: 'ssc-cgl', categoryName: 'SSC', tag: 'Tier 1 & Tier 2 • All Shifts' },
   { id: 'ssc-chsl', name: 'SSC CHSL', slug: 'ssc-chsl', categoryName: 'SSC', tag: '10+2 Level • Full PYQs' },
-  { id: 'rrb-ntpc', name: 'RRB NTPC', slug: 'rrb-ntpc', categoryName: 'Railways', tag: 'CBT 1 & CBT 2 • Verified' },
-  { id: 'ibps-po', name: 'IBPS PO', slug: 'ibps-po', categoryName: 'Banking', tag: 'Prelims & Mains • CBT' },
-  { id: 'sbi-po', name: 'SBI PO', slug: 'sbi-po', categoryName: 'Banking', tag: 'Probationary Officer' },
+  { id: 'ssc-mts', name: 'SSC MTS', slug: 'ssc-mts', categoryName: 'SSC', tag: '10th Level • Session I & II' },
+  { id: 'ssc-gd', name: 'SSC GD Constable', slug: 'ssc-gd', categoryName: 'SSC', tag: 'Constable Examination' },
   { id: 'upsc-cse', name: 'UPSC Civil Services (CSE)', slug: 'upsc', categoryName: 'Civil Services', tag: 'GS Paper 1 & CSAT' },
   { id: 'neet-ug', name: 'NEET UG', slug: 'neet', categoryName: 'Medical', tag: 'Physics, Chem & Biology' },
-  { id: 'cuet-ug', name: 'CUET UG', slug: 'cuet', categoryName: 'University', tag: 'Domain & General Test' },
-  { id: 'ssc-gd', name: 'SSC GD Constable', slug: 'ssc-gd', categoryName: 'SSC', tag: 'Constable Examination' },
-  { id: 'rrb-group-d', name: 'RRB Group D', slug: 'rrb-group-d', categoryName: 'Railways', tag: 'Trackman & Level 1' },
 ];
 
 export function ExamSelectionModal({
@@ -48,7 +45,7 @@ export function ExamSelectionModal({
   onSelect,
 }: ExamSelectionModalProps) {
   const router = useRouter();
-  const [examsList, setExamsList] = useState<Exam[]>(initialExams || []);
+  const [examsList, setExamsList] = useState<Exam[]>((initialExams || []).filter((e) => isLaunchedExam(e)));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isLoading, setIsLoading] = useState(false);
@@ -56,7 +53,7 @@ export function ExamSelectionModal({
   // Fetch active exams from Supabase if not provided
   useEffect(() => {
     if (initialExams && initialExams.length > 0) {
-      setExamsList(initialExams);
+      setExamsList(initialExams.filter((e) => isLaunchedExam(e)));
       return;
     }
 
@@ -69,7 +66,7 @@ export function ExamSelectionModal({
         .order('name', { ascending: true })
         .then(({ data }) => {
           if (data && data.length > 0) {
-            setExamsList(data);
+            setExamsList(data.filter((e) => isLaunchedExam(e)));
           }
           setIsLoading(false);
         });

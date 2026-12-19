@@ -18,6 +18,7 @@ import { MemberHome } from '@/components/home/member/MemberHome';
 import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketingHomepage';
 import { GuestHero } from '@/components/home/guest/GuestHero';
 import { ExamSelectionModal } from '@/components/exam/ExamSelectionModal';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 export function HomeClient() {
   const { profile, user, loading: authLoading, setIsProfileModalOpen, isAdmin } = useAuth();
@@ -374,6 +375,9 @@ export function HomeClient() {
     </section>
   );
 
+  // Guests only see launched exams (SSC, UPSC CSE, NEET UG); members keep their own targets.
+  const launchedExams = exams.filter((e) => isLaunchedExam(e));
+
   return (
     <div className={`${isAuthenticated ? '' : 'space-y-14 sm:space-y-20 lg:space-y-24'} pb-20`}>
       {isAuthenticated ? (
@@ -415,7 +419,7 @@ export function HomeClient() {
         /* SIGNED OUT: public marketing homepage */
         <>
           <div>
-            <GuestHero exams={exams} liveForms={displayLiveForms} onBrowseAllExams={() => setIsGuestExamModalOpen(true)} />
+            <GuestHero exams={launchedExams} liveForms={displayLiveForms} onBrowseAllExams={() => setIsGuestExamModalOpen(true)} />
             <LiveNotificationStrip />
           </div>
           <PublicMarketingHomepage
@@ -424,14 +428,14 @@ export function HomeClient() {
             examSubjects={examSubjects}
             displayLiveForms={displayLiveForms}
             displayCurrentAffairs={displayCurrentAffairs}
-            exams={exams}
+            exams={launchedExams}
             featuredSlot={featuredSlot}
           />
           <ExamSelectionModal
             isOpen={isGuestExamModalOpen}
             onClose={() => setIsGuestExamModalOpen(false)}
             intent="practice"
-            exams={exams}
+            exams={launchedExams}
           />
         </>
       )}

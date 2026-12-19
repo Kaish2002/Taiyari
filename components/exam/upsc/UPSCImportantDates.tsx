@@ -25,7 +25,7 @@ export const UPSCImportantDates: React.FC = () => {
   ];
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -36,7 +36,7 @@ export const UPSCImportantDates: React.FC = () => {
               UPSC Examination Calendar
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC CSE 2026 Important Dates & Timeline
           </h2>
           <p className="text-sm text-slate-600 mt-1">

@@ -18,7 +18,7 @@ export const NEETFAQs: React.FC = () => {
   const faqs = [
     {
       q: '1. What is the total duration and question count in NEET UG 2026?',
-      a: 'NEET UG 2026 consists of 180 questions (45 Physics, 45 Chemistry, 45 Botany, and 45 Zoology) for a total of 720 marks. The examination duration is 200 minutes (3 Hours 20 Minutes) conducted from 02:00 PM to 05:20 PM IST.'
+      a: 'NEET UG 2026 consists of 180 questions (45 Physics, 45 Chemistry, 45 Botany, and 45 Zoology) for a total of 720 marks. The examination duration is 180 minutes (3 hours), from 02:00 PM to 05:00 PM IST, and all 180 questions are compulsory.'
     },
     {
       q: '2. What is the marking scheme for NEET UG 2026?',
@@ -59,18 +59,18 @@ export const NEETFAQs: React.FC = () => {
   ];
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              <HelpCircle className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+              <HelpCircle className="w-3.5 h-3.5 text-teal-600" />
               Frequently Asked Questions
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             NEET UG Aspirant FAQs
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -95,7 +95,7 @@ export const NEETFAQs: React.FC = () => {
                 <span className="font-bold text-slate-900 text-sm sm:text-base">
                   {faq.q}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180 text-teal-600' : ''}`} />
               </button>
 
               {isOpen && (

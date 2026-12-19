@@ -27,11 +27,10 @@ interface GuestHeroProps {
 const POPULAR_EXAMS: { name: string; slug: string }[] = [
   { name: 'SSC CGL', slug: 'ssc-cgl' },
   { name: 'SSC CHSL', slug: 'ssc-chsl' },
-  { name: 'RRB NTPC', slug: 'rrb-ntpc' },
-  { name: 'IBPS PO', slug: 'ibps-po' },
+  { name: 'SSC MTS', slug: 'ssc-mts' },
+  { name: 'SSC GD', slug: 'ssc-gd' },
   { name: 'UPSC CSE', slug: 'upsc' },
   { name: 'NEET UG', slug: 'neet' },
-  { name: 'CUET UG', slug: 'cuet' },
 ];
 
 const TRUST_POINTS = [

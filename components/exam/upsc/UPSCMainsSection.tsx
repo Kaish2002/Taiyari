@@ -62,8 +62,8 @@ export const UPSCMainsSection: React.FC = () => {
       time: '3 Hours (20 Questions)',
       nature: 'Governance, Constitution, Polity & IR',
       icon: Scale,
-      color: 'border-indigo-200 bg-indigo-50/40 text-indigo-900',
-      badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      color: 'border-maroon-200 bg-maroon-50/40 text-maroon-900',
+      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
       domains: ['Indian Constitution, Historical Underpinnings & Amendments', 'Functions & Responsibilities of Union & States, Federalism', 'Judiciary, Separation of Powers, Dispute Redressal Mechanisms', 'Governance, Accountability, E-governance & Citizen Charters', 'Social Justice: Health, Education, Human Resources & Vulnerable Sections', 'International Relations: Bilateral Treaties, Global Groupings (G20, Quad, BRICS)'],
       frameworks: 'Constitutional article references, Supreme Court landmark judgments, Law Commission reports, and committee recommendations.',
     },
@@ -88,8 +88,8 @@ export const UPSCMainsSection: React.FC = () => {
       time: '3 Hours (12 Questions + Case Studies)',
       nature: 'Ethics, Integrity and Aptitude',
       icon: BrainCircuit,
-      color: 'border-purple-200 bg-purple-50/40 text-purple-900',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      color: 'border-amber-200 bg-amber-50/40 text-amber-900',
+      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       domains: ['Ethics and Human Interface: Essence, Determinants & Consequences', 'Attitude: Content, Structure, Function & Moral/Political Attitudes', 'Aptitude & Foundational Values for Civil Service: Integrity, Impartiality, Empathy', 'Emotional Intelligence: Concepts and Utility in Administration', 'Moral Thinkers & Philosophers (Indian & Western)', 'Public/Civil Service Values and Ethics in Public Administration', 'Ethical Case Studies: Practical Dilemmas, Stakeholder Analysis & Action Plans'],
       frameworks: 'Stakeholder mapping, ethical dilemma identification, administrative options matrix with merits/demerits, and practical ethical resolution.',
     },
@@ -113,18 +113,18 @@ export const UPSCMainsSection: React.FC = () => {
     : mainsPapers.filter((p) => p.id === selectedPaper);
 
   return (
-    <section id="mains-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-900 border border-indigo-200">
-              <FileEdit className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-maroon-100 text-maroon-900 border border-maroon-200">
+              <FileEdit className="w-3.5 h-3.5 text-maroon-600" />
               Stage 2 • 1750 Merit Marks
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC Mains Preparation
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -150,7 +150,7 @@ export const UPSCMainsSection: React.FC = () => {
               onClick={() => setSelectedPaper(pid)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all uppercase ${
                 selectedPaper === pid
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-maroon-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -181,7 +181,7 @@ export const UPSCMainsSection: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-slate-800 group-hover:text-indigo-600 transition-colors">
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-slate-800 group-hover:text-maroon-600 transition-colors">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div>
@@ -202,7 +202,7 @@ export const UPSCMainsSection: React.FC = () => {
                   <ul className="space-y-1 text-xs text-slate-700">
                     {paper.domains.map((d, i) => (
                       <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-indigo-500 font-bold">•</span>
+                        <span className="text-maroon-500 font-bold">•</span>
                         <span className="leading-snug">{d}</span>
                       </li>
                     ))}
@@ -215,23 +215,6 @@ export const UPSCMainsSection: React.FC = () => {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-slate-200/80 flex items-center gap-2">
-                <button
-                  onClick={() => scrollTo('answer-writing-section')}
-                  className="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <FileEdit className="w-3.5 h-3.5" />
-                  <span>Answer Writing</span>
-                </button>
-                <button
-                  onClick={() => scrollTo('pyqs-section')}
-                  className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Mains PYQs</span>
-                </button>
-              </div>
             </div>
           );
         })}

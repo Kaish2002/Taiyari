@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
+import { Fraunces } from 'next/font/google';
 import { UPSCExamContainer } from '@/components/exam/upsc/UPSCExamContainer';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
+
+// Classic serif for the UPSC hub's headings (loaded on this page only).
+const upscSerif = Fraunces({ subsets: ['latin'], variable: '--font-upsc-serif', display: 'swap', weight: ['600', '700'], style: ['normal', 'italic'] });
 
 export const metadata: Metadata = constructMetadata({
   title: 'UPSC Civil Services (CSE) 2026 Preparation — Prelims GS & CSAT PYQs',
@@ -39,7 +43,9 @@ export default function UPSCExamPage() {
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
       <JsonLdScript data={courseJsonLd} />
-      <UPSCExamContainer />
+      <div className={upscSerif.variable}>
+        <UPSCExamContainer />
+      </div>
     </>
   );
 }

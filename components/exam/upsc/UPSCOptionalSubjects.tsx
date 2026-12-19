@@ -78,7 +78,7 @@ export const UPSCOptionalSubjects: React.FC = () => {
   const activeSubjectData = optionalSubjectsList.find((s) => s.id === selectedSubject) || optionalSubjectsList[0];
 
   return (
-    <section id="optional-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -89,7 +89,7 @@ export const UPSCOptionalSubjects: React.FC = () => {
               1 Subject • 2 Papers • 500 Merit Marks
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC Optional Subjects Explorer
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -228,13 +228,6 @@ export const UPSCOptionalSubjects: React.FC = () => {
 
           {/* Action Trigger Buttons */}
           <div className="space-y-2 pt-2 border-t border-slate-200">
-            <button
-              onClick={() => scrollTo('pyqs-section')}
-              className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Explore {activeSubjectData.name} PYQs</span>
-            </button>
             <button
               onClick={() => scrollTo('study-resources-section')}
               className="w-full py-2 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center gap-2 transition-colors"

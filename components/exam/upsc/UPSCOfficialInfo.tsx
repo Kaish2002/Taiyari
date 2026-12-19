@@ -45,7 +45,7 @@ export const UPSCOfficialInfo: React.FC = () => {
             A candidate must have attained the age of <strong>21 years</strong> and must not have attained the age of <strong>32 years</strong> on the 1st of August of the examination year.
           </p>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full min-w-[720px] text-left text-xs border-collapse">
               <thead className="bg-slate-100 font-bold text-slate-900 border-b border-slate-200">
                 <tr>
                   <th className="p-2.5">Category</th>
@@ -61,22 +61,22 @@ export const UPSCOfficialInfo: React.FC = () => {
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Other Backward Classes (OBC-NCL)</td>
-                  <td className="p-2.5 font-bold text-indigo-700">35 Years</td>
+                  <td className="p-2.5 font-bold text-maroon-700">35 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+3 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Scheduled Caste (SC) / Scheduled Tribe (ST)</td>
-                  <td className="p-2.5 font-bold text-indigo-700">37 Years</td>
+                  <td className="p-2.5 font-bold text-maroon-700">37 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+5 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Persons with Benchmark Disabilities (PwBD)</td>
-                  <td className="p-2.5 font-bold text-indigo-700">42 Years</td>
+                  <td className="p-2.5 font-bold text-maroon-700">42 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+10 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Ex-Servicemen / Commissioned Officers</td>
-                  <td className="p-2.5 font-bold text-indigo-700">37 Years</td>
+                  <td className="p-2.5 font-bold text-maroon-700">37 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+5 Years</td>
                 </tr>
               </tbody>
@@ -114,19 +114,19 @@ export const UPSCOfficialInfo: React.FC = () => {
               <span className="text-[10px] text-slate-400 font-bold block">GENERAL / EWS</span>
               <span className="text-lg font-black text-slate-900">6 Attempts</span>
             </div>
-            <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-              <span className="text-[10px] text-indigo-800 font-bold block">OBC-NCL</span>
-              <span className="text-lg font-black text-indigo-900">9 Attempts</span>
+            <div className="p-3 rounded-xl bg-maroon-50 border border-maroon-200">
+              <span className="text-[10px] text-maroon-800 font-bold block">OBC-NCL</span>
+              <span className="text-lg font-black text-maroon-900">9 Attempts</span>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
               <span className="text-[10px] text-emerald-800 font-bold block">SC / ST</span>
               <span className="text-lg font-black text-emerald-900">Unlimited</span>
               <span className="text-[10px] text-emerald-700 block">Up to 37 Yrs</span>
             </div>
-            <div className="p-3 rounded-xl bg-purple-50 border border-purple-200">
-              <span className="text-[10px] text-purple-800 font-bold block">PwBD</span>
-              <span className="text-lg font-black text-purple-900">9 Attempts</span>
-              <span className="text-[10px] text-purple-700 block">Unlimited for SC/ST</span>
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <span className="text-[10px] text-amber-800 font-bold block">PwBD</span>
+              <span className="text-lg font-black text-amber-900">9 Attempts</span>
+              <span className="text-[10px] text-amber-700 block">Unlimited for SC/ST</span>
             </div>
           </div>
         </div>
@@ -184,7 +184,7 @@ export const UPSCOfficialInfo: React.FC = () => {
   ];
 
   return (
-    <section id="official-info-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -195,7 +195,7 @@ export const UPSCOfficialInfo: React.FC = () => {
               Official UPSC Guidelines
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC CSE 2026 — Official Exam Guidelines
           </h2>
           <p className="text-sm text-slate-600 mt-1">

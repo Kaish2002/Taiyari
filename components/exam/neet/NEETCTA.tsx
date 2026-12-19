@@ -1,76 +1,50 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
-import { 
-  Zap, 
-  FileText, 
-  Award, 
-  Sparkles, 
-  ShieldCheck,
-  Stethoscope,
-  ArrowRight
-} from 'lucide-react';
+import { ArrowRight, BookOpen, Stethoscope } from 'lucide-react';
 
-export const NEETCTA: React.FC = () => {
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+interface NEETCTAProps {
+  onJump: (id: string) => void;
+}
 
+export const NEETCTA: React.FC<NEETCTAProps> = ({ onJump }) => {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white p-8 md:p-12 shadow-xl border border-slate-800">
-      {/* Background radial glow */}
-      <div className="absolute top-0 right-0 -mt-10 -mr-10 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 -mb-10 -ml-10 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative max-w-3xl mx-auto text-center space-y-6">
-        
-        <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-          <Stethoscope className="w-3.5 h-3.5 text-indigo-400" />
-          <span>Secure Your Dream MBBS / BDS Government Seat</span>
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-800 to-slate-900 p-6 text-white sm:p-10">
+      <div aria-hidden className="tb-plus-grid absolute inset-0 opacity-25" />
+      <div aria-hidden className="tb-drift absolute -right-16 -top-16 h-64 w-64 rounded-full bg-cyan-400/25 blur-3xl" />
+      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-xl">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-200">Your NEET plan</p>
+          <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">NCERT first. Then everything else.</h2>
+          <p className="mt-2 text-sm leading-relaxed text-teal-100/85">
+            Most NEET questions come straight from NCERT Class 11 and 12. Go chapter by chapter, Biology first — it is half
+            the paper.
+          </p>
         </div>
-
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
-          Ready to Score 680+ in NEET UG 2026?
-        </h2>
-
-        <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-          Practice thousands of NCERT line-by-line Biology questions, Physics numerical derivations, Chemistry reaction mechanisms, and full 720-mark CBT simulation tests on TaiyariBook.
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-          <Link
-            href="/mock-tests/55555555-5555-5555-5555-555555555504"
-            className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
-          >
-            <Award className="w-4 h-4 text-slate-950" />
-            <span>Attempt Full 720M Live Mock</span>
-          </Link>
-
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:min-w-[460px]">
           <button
-            onClick={() => scrollTo('pyqs-section')}
-            className="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 shadow-xs"
+            type="button"
+            onClick={() => onJump('subject-prep-section')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-teal-900 transition hover:bg-teal-50"
           >
-            <FileText className="w-4 h-4 text-indigo-400" />
-            <span>Practice 2021–2025 PYQs</span>
+            <BookOpen className="h-4 w-4" />
+            Chapters
           </button>
+          <button
+            type="button"
+            onClick={() => onJump('official-info-section')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/15"
+          >
+            <Stethoscope className="h-4 w-4" />
+            Pattern
+          </button>
+          <Link
+            href="/live-forms"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/20 transition hover:bg-white/15"
+          >
+            Live forms
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-
-        <div className="pt-4 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400 font-medium">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> 100% NCERT & NTA Syllabus Mapped
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-indigo-400" /> +4 / -1 Marking Standard
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Stethoscope className="w-4 h-4 text-amber-400" /> AIIMS & GMC Benchmarks
-          </span>
-        </div>
-
       </div>
     </section>
   );

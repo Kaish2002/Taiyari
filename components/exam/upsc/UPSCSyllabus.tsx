@@ -43,7 +43,7 @@ export const UPSCSyllabus: React.FC = () => {
       id: 'p-csat',
       title: 'Paper II — General Studies II / CSAT (200 Marks / 2 Hours)',
       badge: 'Qualifying (33% Min)',
-      badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
       topics: [
         'Comprehension.',
         'Interpersonal skills including communication skills.',
@@ -103,7 +103,7 @@ export const UPSCSyllabus: React.FC = () => {
       id: 'm-gs2',
       title: 'Paper III — General Studies II (Governance, Constitution, Polity, Social Justice and International Relations)',
       badge: '250 Marks',
-      badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
       topics: [
         'Indian Constitution—historical underpinnings, evolution, features, amendments, significant provisions and basic structure.',
         'Functions and responsibilities of the Union and the States, issues and challenges pertaining to the federal structure, devolution of powers and finances up to local levels and challenges therein.',
@@ -159,7 +159,7 @@ export const UPSCSyllabus: React.FC = () => {
       id: 'm-gs4',
       title: 'Paper V — General Studies IV (Ethics, Integrity and Aptitude)',
       badge: '250 Marks',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       topics: [
         'Ethics and Human Interface: Essence, determinants and consequences of Ethics in-human actions; dimensions of ethics; ethics - in private and public relationships. Human Values - lessons from the lives and teachings of great leaders, reformers and administrators; role of family society and educational institutions in inculcating values.',
         'Attitude: content, structure, function; its influence and relation with thought and behaviour; moral and political attitudes; social influence and persuasion.',
@@ -174,18 +174,18 @@ export const UPSCSyllabus: React.FC = () => {
   ];
 
   return (
-    <section id="syllabus-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-maroon-50 text-maroon-800 border border-maroon-200">
+              <BookOpen className="w-3.5 h-3.5 text-maroon-600" />
               Official UPSC Curriculum
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Complete UPSC CSE Syllabus
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -194,7 +194,7 @@ export const UPSCSyllabus: React.FC = () => {
         </div>
 
         {/* Stage Selector */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setActiveStage('prelims')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
@@ -206,7 +206,7 @@ export const UPSCSyllabus: React.FC = () => {
           <button
             onClick={() => setActiveStage('mains')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeStage === 'mains' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeStage === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             MAINS (GS I-IV & Essay)
@@ -249,7 +249,7 @@ export const UPSCSyllabus: React.FC = () => {
                   <span className="text-xs text-slate-500 font-semibold hidden sm:inline">
                     {paper.topics.length} Subtopics
                   </span>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180 text-indigo-600' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180 text-maroon-600' : ''}`} />
                 </div>
               </button>
 
@@ -258,7 +258,7 @@ export const UPSCSyllabus: React.FC = () => {
                   <ul className="space-y-2 text-xs text-slate-700 pt-3">
                     {paper.topics.map((t, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-maroon-600 shrink-0 mt-0.5" />
                         <span className="leading-relaxed">{t}</span>
                       </li>
                     ))}

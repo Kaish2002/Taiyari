@@ -139,15 +139,6 @@ export const Header: React.FC = () => {
       icon: Stethoscope,
     },
     {
-      name: 'CUET UG 2026',
-      badge: 'Universities',
-      badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-      iconBg: 'bg-blue-600 shadow-blue-500/20',
-      desc: 'DU, BHU, JNU Central Admissions',
-      href: '/exams/cuet',
-      icon: GraduationCap,
-    },
-    {
       name: 'UPSC CSE 2026',
       badge: 'Civil Services',
       badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -167,17 +158,6 @@ export const Header: React.FC = () => {
     },
   ];
 
-  // Exam categories
-  const examCategories = [
-    { name: 'University Entrances', desc: 'CUET UG, CUET PG, Central Unis', href: '/exams?category=university', icon: GraduationCap },
-    { name: 'Civil Services', desc: 'UPSC CSE, IFS, State PCS', href: '/exams?category=civil-services', icon: Landmark },
-    { name: 'SSC Exams', desc: 'CGL, CHSL, MTS, CPO, GD', href: '/exams?category=ssc', icon: Building2 },
-    { name: 'Medical Entrance', desc: 'NEET UG, AIIMS, Nursing', href: '/exams?category=medical', icon: Stethoscope },
-    { name: 'Banking Exams', desc: 'IBPS PO, Clerk, SBI PO, RRB', href: '/exams?category=banking', icon: Building2 },
-    { name: 'Railway Exams', desc: 'RRB NTPC, Group D, ALP, JE', href: '/exams?category=railway', icon: Train },
-    { name: 'Teaching Exams', desc: 'CTET, State TET, DSSSB, KVS', href: '/exams?category=teaching', icon: GraduationCap },
-    { name: 'Defence Exams', desc: 'NDA, CDS, AFCAT, CAPF', href: '/exams?category=defence', icon: Shield },
-  ];
 
   // Practice items
   const practiceItems = [
@@ -619,16 +599,6 @@ export const Header: React.FC = () => {
                       })}
                     </div>
 
-                    {examCategories.map((item) => (
-                      <Link
-                        key={item.name}
-                        href={item.href}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="block py-1 hover:text-brand-600"
-                      >
-                        {item.name}
-                      </Link>
-                    ))}
                     <Link
                       href="/exams"
                       onClick={() => setIsMobileMenuOpen(false)}
