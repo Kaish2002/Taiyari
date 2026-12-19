@@ -41,6 +41,8 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
         negative_marks,
         source_page,
         status,
+        section:exam_sections(id, name, slug),
+        exam_topic:exam_topics(id, name, slug),
         question_options (
           id,
           option_key,

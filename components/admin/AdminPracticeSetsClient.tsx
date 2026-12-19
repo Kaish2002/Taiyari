@@ -440,7 +440,7 @@ export default function AdminPracticeSetsClient() {
   // Toggle Publish / Unpublish
   const handleTogglePublish = async (set: PracticeSet) => {
     const questionCount = set.practice_set_questions?.length || 0;
-    const newStatus = set.status === 'published' ? 'draft' : 'published';
+    const newStatus: PracticeSet['status'] = set.status === 'published' ? 'draft' : 'published';
 
     if (newStatus === 'published' && questionCount < set.total_questions) {
       if (!confirm(`This practice set only has ${questionCount}/${set.total_questions} questions. Publish anyway?`)) {
@@ -449,7 +449,7 @@ export default function AdminPracticeSetsClient() {
     }
 
     try {
-      const updates: { status: string; published_at?: string | null; updated_at: string } = {
+      const updates: { status: PracticeSet['status']; published_at?: string | null; updated_at: string } = {
         status: newStatus,
         updated_at: new Date().toISOString(),
         published_at: newStatus === 'published' ? new Date().toISOString() : null,

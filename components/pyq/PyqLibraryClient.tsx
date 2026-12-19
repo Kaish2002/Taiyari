@@ -134,7 +134,8 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
               </button>
             )}
           </div>
-          <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter by exam">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pb-1">
+            <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Filter by exam">
             {([{ key: 'all', name: 'All exams' }, ...LAUNCHED_HUBS] as { key: HubFilter; name: string }[]).map((h) => {
               const active = hub === h.key;
               const accent = h.key === 'all' ? DEFAULT_ACCENT : HUB_ACCENT[h.key] ?? DEFAULT_ACCENT;
@@ -153,6 +154,15 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
                 </button>
               );
             })}
+            </div>
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Link href="/practice-sets" className="rounded-xl bg-emerald-50 px-3 py-1.5 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100">
+                Practice Sets →
+              </Link>
+              <Link href="/pyqs/practice" className="rounded-xl bg-brand-50 px-3 py-1.5 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100">
+                Topic Drills →
+              </Link>
+            </div>
           </div>
         </div>
       </div>

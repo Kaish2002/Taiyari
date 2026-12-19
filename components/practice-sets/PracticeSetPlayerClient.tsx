@@ -15,7 +15,7 @@ import {
   Send,
   XCircle,
 } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
+import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { PublicPracticeSetItem } from './PracticeSetsCatalogClient';
@@ -121,26 +121,6 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
     }));
   };
 
-  const logAttemptIfAuthenticated = async (q: PlayerQuestion, selectedOption: string) => {
-    if (!profile?.id) return;
-    try {
-      await supabase.from('question_attempts').insert({
-        user_id: profile.id,
-        question_id: q.id,
-        selected_option: selectedOption,
-        is_correct: selectedOption === q.correct_option,
-        time_spent_seconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, currentIndex + 1))),
-        source: q.is_pyq ? 'pyq' : 'practice',
-        subject_id: q.subject_id || null,
-        topic_id: q.topic_id || null,
-        exam_id: q.exam_id || practiceSet.exam_id || null,
-      });
-      incrementStreak();
-    } catch (err) {
-      console.error('Failed to log practice set attempt:', err);
-    }
-  };
-
   const handleCheckCurrent = async () => {
     if (!currentAnswer.selectedOption || !currentQuestion) return;
     setAnswers((prev) => ({
@@ -150,20 +130,40 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
         isSubmitted: true,
       },
     }));
-    await logAttemptIfAuthenticated(currentQuestion, currentAnswer.selectedOption);
+    if (profile?.id) {
+      const res = await recordPracticeAttempts([
+        {
+          questionId: currentQuestion.id,
+          selectedOption: currentAnswer.selectedOption,
+          timeSpentSeconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, currentIndex + 1))),
+          source: currentQuestion.is_pyq ? 'pyq' : 'practice',
+        },
+      ]);
+      if (res && res.saved > 0) incrementStreak();
+    }
   };
 
   const handleFinishSet = async () => {
     const updated: Record<number, AnswerState> = { ...answers };
+    const toSave: PracticeAttemptInput[] = [];
     for (let i = 0; i < questions.length; i++) {
       const existing = updated[i];
       if (existing?.selectedOption && !existing.isSubmitted) {
-        await logAttemptIfAuthenticated(questions[i], existing.selectedOption);
+        toSave.push({
+          questionId: questions[i].id,
+          selectedOption: existing.selectedOption,
+          timeSpentSeconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, questions.length))),
+          source: questions[i].is_pyq ? 'pyq' : 'drill',
+        });
       }
       updated[i] = {
         selectedOption: existing?.selectedOption || null,
         isSubmitted: true,
       };
+    }
+    if (profile?.id && toSave.length > 0) {
+      const res = await recordPracticeAttempts(toSave);
+      if (res && res.saved > 0) incrementStreak();
     }
     setAnswers(updated);
     setIsSubmittedAll(true);

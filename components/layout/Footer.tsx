@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const pathname = usePathname();
 
   // Hide footer inside full examination attempt screen and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding') {
+  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
     return null;
   }
 
@@ -93,7 +93,6 @@ export const Footer: React.FC = () => {
                 <li><Link href="/exams/ssc" className="hover:text-white transition-colors block py-0.5">SSC Exams</Link></li>
                 <li><Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">UPSC CSE</Link></li>
                 <li><Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">NEET UG</Link></li>
-                <li><Link href="/exams/cuet" className="hover:text-white transition-colors block py-0.5">CUET UG</Link></li>
                 <li>
                   <Link href="/mock-tests" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                     <span>Mock Tests</span>
@@ -103,7 +102,6 @@ export const Footer: React.FC = () => {
                 <li>
                   <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                     <span>Previous Papers</span>
-                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
                   </Link>
                 </li>
               </ul>
@@ -196,28 +194,18 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link href="/exams?category=banking" className="hover:text-white transition-colors block py-0.5">
-                  Banking
-                </Link>
-              </li>
-              <li>
-                <Link href="/exams?category=railway" className="hover:text-white transition-colors block py-0.5">
-                  Railways
-                </Link>
-              </li>
-              <li>
                 <Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">
                   UPSC
                 </Link>
               </li>
               <li>
-                <Link href="/exams?category=state" className="hover:text-white transition-colors block py-0.5">
-                  State Exams
+                <Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">
+                  NEET UG
                 </Link>
               </li>
               <li>
                 <Link href="/exams" className="text-brand-400 hover:text-brand-300 font-bold inline-flex items-center gap-1 pt-1 group">
-                  <span>View All Exams</span>
+                  <span>All exam hubs</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </li>
