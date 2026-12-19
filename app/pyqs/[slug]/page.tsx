@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { getPyqPaperBySlug } from '@/lib/pyq/paperData';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
+import { PyqAnswerKey } from '@/components/pyq/PyqAnswerKey';
+import { toAttemptQuestions } from '@/lib/pyq/attempt';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
@@ -9,62 +11,6 @@ interface PageProps {
   params: Promise<{
     slug: string;
   }>;
-}
-
-async function getPyqPaperBySlug(slug: string) {
-  const supabase = await createClient();
-  const normalizedSlug = slug.trim().toLowerCase();
-
-  const { data: pyqPaper, error } = await supabase
-    .from('pyq_papers')
-    .select(`
-      id,
-      title,
-      slug,
-      year,
-      shift,
-      tier,
-      exam_date,
-      pdf_storage_path,
-      total_questions,
-      total_marks,
-      duration_minutes,
-      has_answer_key,
-      download_count,
-      status,
-      exam:exams(id, name, slug, description),
-      questions (
-        id,
-        question_number,
-        question_text,
-        question_text_hi,
-        question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
-        difficulty,
-        marks,
-        negative_marks,
-        source_page,
-        status,
-        question_options (
-          id,
-          option_key,
-          option_text,
-          option_text_hi,
-          option_image
-        )
-      )
-    `)
-    .eq('slug', normalizedSlug)
-    .maybeSingle();
-
-  if (error || !pyqPaper) {
-    return null;
-  }
-
-  return pyqPaper;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -209,6 +155,14 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
         paperId={pyqPaper.id}
         hasPdf={Boolean(pyqPaper.pdf_storage_path)}
         downloadCount={pyqPaper.download_count || 0}
+      />
+
+      <PyqAnswerKey
+        title={pyqPaper.title}
+        examName={examName}
+        questions={toAttemptQuestions(rawQuestions)}
+        official={Boolean(pyqPaper.has_answer_key)}
+        attemptHref={`/pyqs/${pyqPaper.slug}/attempt`}
       />
     </>
   );

@@ -7,14 +7,16 @@
  */
 export const PRACTICE_LIVE = {
   mocks: false,
-  pyqs: false,
+  pyqs: true,
   subjects: false,
 } as const;
 
 export type PracticeKind = keyof typeof PRACTICE_LIVE;
 
 export const mockTestsHref = (examSlug: string) => `/mock-tests?exam=${encodeURIComponent(examSlug)}`;
-export const pyqHref = (examSlug: string) => `/exams/${encodeURIComponent(examSlug)}/pyq`;
+/** The PYQ library, pre-searched for the exam (e.g. `ssc-cgl` → `?q=ssc+cgl`). */
+export const pyqHref = (examSlug: string) =>
+  `/pyqs?q=${encodeURIComponent(examSlug.replace(/-/g, ' ')).replace(/%20/g, '+')}`;
 export const subjectHref = (examSlug: string, subjectSlug: string) =>
   `/exams/${encodeURIComponent(examSlug)}/${encodeURIComponent(subjectSlug)}`;
 

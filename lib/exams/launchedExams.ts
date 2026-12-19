@@ -7,6 +7,8 @@ export interface LaunchedHub {
   key: 'ssc' | 'upsc' | 'neet';
   name: string;
   tagline: string;
+  /** Body that conducts the exam (searchable on the PYQ library). */
+  conductingBody: string;
   exams: string;
   href: string;
   /** Category slugs (exam_categories.slug) whose exams belong to this hub. */
@@ -22,6 +24,7 @@ export const LAUNCHED_HUBS: readonly LaunchedHub[] = [
     key: 'ssc',
     name: 'SSC',
     tagline: 'Staff Selection Commission',
+    conductingBody: 'Staff Selection Commission (SSC)',
     exams: 'CGL, CHSL, MTS, GD, CPO, JE',
     href: '/exams/ssc',
     categorySlugs: ['ssc'],
@@ -32,6 +35,7 @@ export const LAUNCHED_HUBS: readonly LaunchedHub[] = [
     key: 'upsc',
     name: 'UPSC CSE',
     tagline: 'Civil Services — IAS, IPS, IFS',
+    conductingBody: 'Union Public Service Commission (UPSC)',
     exams: 'Prelims, Mains, Interview',
     href: '/exams/upsc',
     categorySlugs: [],
@@ -41,6 +45,7 @@ export const LAUNCHED_HUBS: readonly LaunchedHub[] = [
     key: 'neet',
     name: 'NEET UG',
     tagline: 'Medical entrance — MBBS, BDS',
+    conductingBody: 'National Testing Agency (NTA)',
     exams: 'Physics, Chemistry, Biology',
     href: '/exams/neet',
     categorySlugs: [],
@@ -53,17 +58,24 @@ type ExamLike = {
   category?: { slug?: string | null } | null;
 };
 
+/** The launched hub an exam belongs to, or null when it is not launched. */
+export function launchedHubFor(exam: ExamLike | null | undefined): LaunchedHub | null {
+  const slug = exam?.slug?.toLowerCase().trim();
+  if (!slug) return null;
+  const categorySlug = exam?.category?.slug?.toLowerCase().trim() ?? '';
+  return (
+    LAUNCHED_HUBS.find(
+      (hub) =>
+        hub.examSlugs.includes(slug) ||
+        (hub.examSlugPattern ? hub.examSlugPattern.test(slug) : false) ||
+        (categorySlug !== '' && hub.categorySlugs.includes(categorySlug))
+    ) ?? null
+  );
+}
+
 /** True when an exam (from the `exams` table) belongs to a launched hub. */
 export function isLaunchedExam(exam: ExamLike | null | undefined): boolean {
-  const slug = exam?.slug?.toLowerCase().trim();
-  if (!slug) return false;
-  const categorySlug = exam?.category?.slug?.toLowerCase().trim() ?? '';
-  return LAUNCHED_HUBS.some(
-    (hub) =>
-      hub.examSlugs.includes(slug) ||
-      (hub.examSlugPattern ? hub.examSlugPattern.test(slug) : false) ||
-      (categorySlug !== '' && hub.categorySlugs.includes(categorySlug))
-  );
+  return launchedHubFor(exam) !== null;
 }
 
 /** Same check when only the slug is known (e.g. a URL segment). */

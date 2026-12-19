@@ -102,7 +102,6 @@ export const Footer: React.FC = () => {
                 <li>
                   <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                     <span>Previous Papers</span>
-                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
                   </Link>
                 </li>
               </ul>
@@ -226,7 +225,6 @@ export const Footer: React.FC = () => {
               <li>
                 <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                   <span>Previous Year Questions</span>
-                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
