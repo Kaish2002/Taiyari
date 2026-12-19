@@ -1,19 +1,21 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import type { ExamTheme } from './examThemes';
 
-export interface SSCNavItem {
+export interface ExamNavItem {
   id: string;
   label: string;
 }
 
-interface SSCSectionNavProps {
-  items: SSCNavItem[];
+interface ExamSectionNavProps {
+  items: ExamNavItem[];
   onJump: (id: string) => void;
+  theme: ExamTheme;
 }
 
 /** Sticky in-page navigation with scroll-spy. Scrolls horizontally on phones. */
-export const SSCSectionNav: React.FC<SSCSectionNavProps> = ({ items, onJump }) => {
+export const ExamSectionNav: React.FC<ExamSectionNavProps> = ({ items, onJump, theme }) => {
   const [active, setActive] = useState(items[0]?.id ?? '');
   const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -65,7 +67,7 @@ export const SSCSectionNav: React.FC<SSCSectionNavProps> = ({ items, onJump }) =
               }}
               aria-current={selected ? 'true' : undefined}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                selected ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                selected ? theme.navActive : theme.navIdle
               }`}
             >
               {item.label}
@@ -77,4 +79,4 @@ export const SSCSectionNav: React.FC<SSCSectionNavProps> = ({ items, onJump }) =
   );
 };
 
-export default SSCSectionNav;
+export default ExamSectionNav;

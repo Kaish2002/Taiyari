@@ -1,101 +1,69 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase/client';
-import { Question } from '@/lib/types';
+import React, { useCallback } from 'react';
+import { FileText, Target, Timer } from 'lucide-react';
 import { NEETHero } from './NEETHero';
-import { NEETPreparationModules } from './NEETPreparationModules';
 import { NEETSubjectPreparation } from './NEETSubjectPreparation';
-import { NEETQuickPractice } from './NEETQuickPractice';
 import { NEETOfficialInfo } from './NEETOfficialInfo';
-import { NEETMockTests } from './NEETMockTests';
-import { NEETPYQSection } from './NEETPYQSection';
 import { NEETCutoffTrends } from './NEETCutoffTrends';
 import { NEETFAQs } from './NEETFAQs';
 import { NEETCTA } from './NEETCTA';
-import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
+import { ExamSectionNav, type ExamNavItem } from '../shared/ExamSectionNav';
+import { ExamComingSoonStrip } from '../shared/ExamComingSoonStrip';
+import { EXAM_THEMES } from '../shared/examThemes';
+import { RevealOnScroll } from '../shared/RevealOnScroll';
+
+const NAV_ITEMS: ExamNavItem[] = [
+  { id: 'official-info-section', label: 'Pattern & eligibility' },
+  { id: 'subject-prep-section', label: 'Subjects & chapters' },
+  { id: 'cutoff-section', label: 'Cut-offs' },
+  { id: 'neet-practice', label: 'Practice' },
+  { id: 'neet-faqs', label: 'FAQs' },
+];
+
+const ANCHOR = 'scroll-mt-28 sm:scroll-mt-32 lg:scroll-mt-36';
+const theme = EXAM_THEMES.neet;
 
 export const NEETExamContainer: React.FC = () => {
-  const [pyqs, setPyqs] = useState<Question[]>([]);
-
-  useEffect(() => {
-    const fetchNEETPYQs = async () => {
-      try {
-        const { data } = await supabase
-          .from('questions')
-          .select(`
-            id,
-            question_text,
-            question_text_hi,
-            question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
-            difficulty,
-            subject:subjects(id, name, slug),
-            options:question_options(id, option_key, option_text, option_text_hi, option_image)
-          `)
-          .eq('exam_id', '22222222-2222-2222-2222-222222222212')
-          .eq('is_pyq', true)
-          .limit(10);
-
-        if (data && data.length > 0) {
-          setPyqs(data);
-        }
-      } catch (err) {
-        console.error('Error fetching NEET PYQs:', err);
-      }
-    };
-
-    fetchNEETPYQs();
+  const jumpTo = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   return (
-    <div className="space-y-16 lg:space-y-24 pb-24">
-      
-      {/* 1 & 2. NEET UG 2026 Hero + LIVE MOCK TEST Card */}
-      <NEETHero />
+    <div className={`${theme.root} bg-slate-50/60 pb-24`}>
+      <RevealOnScroll />
+      <NEETHero onJump={jumpTo} />
+      <ExamSectionNav items={NAV_ITEMS} onJump={jumpTo} theme={theme} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 lg:space-y-24">
-        
-        {/* 3. Preparation Modules Hub */}
-        <NEETPreparationModules />
-
-        {/* 4. Subject-Wise Preparation (Physics, Chemistry, Botany, Zoology) */}
-        <NEETSubjectPreparation />
-
-        {/* 5. Quick Practice / Daily Drills (Question of the Day) */}
-        <section id="quick-practice-section" className="scroll-mt-20">
-          <SectionComingSoon
-            isEmbedded={true}
-            title="NEET Daily Drill & Question of the Day"
-            subtitle="NCERT-standard daily practice drills and speed challenges are currently being prepared by our medical faculty."
-            backUrl="/exams/neet"
-            backText="Back to NEET Hub"
+      <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:space-y-14 lg:px-8 lg:pt-12">
+        <div id="official-info-section" className={ANCHOR} data-reveal>
+          <NEETOfficialInfo />
+        </div>
+        <div id="subject-prep-section" className={ANCHOR} data-reveal>
+          <NEETSubjectPreparation />
+        </div>
+        <div id="cutoff-section" className={ANCHOR} data-reveal>
+          <NEETCutoffTrends />
+        </div>
+        <div id="neet-practice" className={ANCHOR} data-reveal>
+          <ExamComingSoonStrip
+            theme={theme}
+            title="NEET practice is being prepared"
+            description="Every question is matched to its NCERT chapter and checked against the official answer key."
+            items={[
+              { icon: FileText, title: 'Chapter-wise PYQs', body: 'Physics, Chemistry, Botany and Zoology from past NEET papers.' },
+              { icon: Timer, title: 'Full mock tests', body: '180 questions, 720 marks, 3 hours, +4 / −1 — like the real paper.' },
+              { icon: Target, title: 'Daily NCERT drill', body: 'A short set of high-yield questions every day.' },
+            ]}
           />
-        </section>
-
-        {/* 6. NEET UG 2026 Official Information (Eligibility, 180-Q Pattern, Dates) */}
-        <NEETOfficialInfo />
-
-        {/* 7. NEET Mock Tests (Full 720M / 180Q CBT Mocks) */}
-        <NEETMockTests />
-
-        {/* 8. Previous Year Questions (PYQs) */}
-        <NEETPYQSection questions={pyqs} />
-
-        {/* 9. Cutoff / Previous Year Trends (Qualifying percentiles & AIIMS closing ranks) */}
-        <NEETCutoffTrends />
-
-        {/* 10. Candidate FAQs */}
-        <NEETFAQs />
-
-        {/* 11. Final Action CTA */}
-        <NEETCTA />
-
+        </div>
+        <div id="neet-faqs" className={ANCHOR} data-reveal>
+          <NEETFAQs />
+        </div>
+        <div data-reveal>
+          <NEETCTA onJump={jumpTo} />
+        </div>
       </div>
-
     </div>
   );
 };

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { 
   Sparkles, 
   Calendar, 
@@ -51,7 +50,7 @@ export const UPSCCurrentAffairs: React.FC = () => {
       tag: 'prelims',
       category: 'Indian Economy',
       icon: TrendingUp,
-      color: 'text-indigo-600 bg-indigo-50 border-indigo-200',
+      color: 'text-maroon-600 bg-maroon-50 border-maroon-200',
       summary: 'CPI headline vs core inflation dynamics, Repo rate policy stance, and liquidity management via Standing Deposit Facility (SDF).',
       prelimsPoints: 'Statutory basis of MPC under RBI Act Sec 45ZB (6 members, Governor casting vote), target 4% (+/-2%), and CPI weighting (Food: 45.86%).',
       mainsPoints: 'Supply-side bottlenecks vs interest rate transmission, agricultural cold chain infrastructure, and fiscal-monetary coordination.',
@@ -75,18 +74,18 @@ export const UPSCCurrentAffairs: React.FC = () => {
     : currentAffairsList.filter((item) => item.tag === selectedTag || item.tag === 'both');
 
   return (
-    <section id="current-affairs-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200">
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
               UPSC Current Affairs Hub
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Thematic Current Affairs Analysis
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -95,11 +94,11 @@ export const UPSCCurrentAffairs: React.FC = () => {
         </div>
 
         {/* Tag Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setSelectedTag('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              selectedTag === 'all' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              selectedTag === 'all' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             All Themes
@@ -115,7 +114,7 @@ export const UPSCCurrentAffairs: React.FC = () => {
           <button
             onClick={() => setSelectedTag('mains')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              selectedTag === 'mains' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              selectedTag === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Mains Analysis
@@ -130,7 +129,7 @@ export const UPSCCurrentAffairs: React.FC = () => {
           return (
             <div
               key={item.id}
-              className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-purple-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
+              className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-amber-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -138,14 +137,14 @@ export const UPSCCurrentAffairs: React.FC = () => {
                     <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg border ${item.color}`}>
                       {item.category}
                     </span>
-                    <span className="text-[11px] font-extrabold uppercase text-purple-700 bg-purple-100 px-2 py-0.5 rounded">
+                    <span className="text-[11px] font-extrabold uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
                       {item.tag === 'both' ? 'Prelims & Mains' : `${item.tag} Focus`}
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 font-medium">{item.date}</span>
                 </div>
 
-                <h3 className="font-bold text-slate-900 text-base leading-snug group-hover:text-purple-700 transition-colors">
+                <h3 className="font-bold text-slate-900 text-base leading-snug group-hover:text-amber-700 transition-colors">
                   {item.title}
                 </h3>
 
@@ -162,8 +161,8 @@ export const UPSCCurrentAffairs: React.FC = () => {
                     <p className="text-slate-700 text-[11px] mt-0.5">{item.prelimsPoints}</p>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-200/80">
-                    <span className="font-bold text-indigo-900 text-[10.5px] uppercase tracking-wider block">
+                  <div className="p-2.5 rounded-xl bg-maroon-50/60 border border-maroon-200/80">
+                    <span className="font-bold text-maroon-900 text-[10.5px] uppercase tracking-wider block">
                       ✍️ Mains Analytical Angles:
                     </span>
                     <p className="text-slate-700 text-[11px] mt-0.5">{item.mainsPoints}</p>
@@ -172,13 +171,12 @@ export const UPSCCurrentAffairs: React.FC = () => {
               </div>
 
               <div className="pt-2">
-                <Link
-                  href="/current-affairs"
-                  className="w-full py-2 px-3 rounded-xl bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                <span
+                  aria-disabled="true"
+                  className="w-full py-2 px-3 rounded-xl bg-amber-50/60 text-amber-700/80 border border-amber-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"
                 >
-                  <span>Read Full Issue Analysis</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                  Full analysis coming soon
+                </span>
               </div>
             </div>
           );

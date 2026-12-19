@@ -1,147 +1,141 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FileText, PenLine, Timer } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Question, LiveForm } from '@/lib/types';
+import { LiveForm } from '@/lib/types';
 import { UPSCHero } from './UPSCHero';
 import { UPSCJourney } from './UPSCJourney';
 import { UPSCQuickStructure } from './UPSCQuickStructure';
 import { UPSCPrelimsSection } from './UPSCPrelimsSection';
 import { UPSCMainsSection } from './UPSCMainsSection';
 import { UPSCOptionalSubjects } from './UPSCOptionalSubjects';
-import { UPSCPYQSection } from './UPSCPYQSection';
-import { UPSCMockTests } from './UPSCMockTests';
 import { UPSCStudyResources } from './UPSCStudyResources';
 import { UPSCCurrentAffairs } from './UPSCCurrentAffairs';
-import { UPSCMainsAnswerWriting } from './UPSCMainsAnswerWriting';
 import { UPSCSyllabus } from './UPSCSyllabus';
-import { UPSCDailyPractice } from './UPSCDailyPractice';
 import { UPSCOfficialInfo } from './UPSCOfficialInfo';
 import { UPSCImportantDates } from './UPSCImportantDates';
 import { UPSCCutoffTrends } from './UPSCCutoffTrends';
 import { UPSCFAQs } from './UPSCFAQs';
 import { UPSCCTA } from './UPSCCTA';
 import { ExamLiveForms } from '../ExamLiveForms';
+import { ExamSectionNav, type ExamNavItem } from '../shared/ExamSectionNav';
+import { ExamComingSoonStrip } from '../shared/ExamComingSoonStrip';
+import { EXAM_THEMES } from '../shared/examThemes';
+import { RevealOnScroll } from '../shared/RevealOnScroll';
+
+const NAV_ITEMS: ExamNavItem[] = [
+  { id: 'upsc-stages', label: 'Stages' },
+  { id: 'upsc-pattern', label: 'Pattern' },
+  { id: 'prelims-section', label: 'Prelims' },
+  { id: 'mains-section', label: 'Mains' },
+  { id: 'optional-section', label: 'Optionals' },
+  { id: 'syllabus-section', label: 'Syllabus' },
+  { id: 'cutoffs-section', label: 'Cut-offs' },
+  { id: 'official-info-section', label: 'Eligibility' },
+  { id: 'current-affairs-section', label: 'Current affairs' },
+  { id: 'upsc-faqs', label: 'FAQs' },
+];
+
+const ANCHOR = 'scroll-mt-28 sm:scroll-mt-32 lg:scroll-mt-36';
+const theme = EXAM_THEMES.upsc;
 
 export const UPSCExamContainer: React.FC = () => {
-  const [pyqs, setPyqs] = useState<Question[]>([]);
   const [liveForms, setLiveForms] = useState<LiveForm[]>([]);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const fetchUPSCData = async () => {
+    let cancelled = false;
+    (async () => {
       try {
-        setLoading(true);
-        const [pyqRes, formsRes] = await Promise.all([
-          supabase
-            .from('questions')
-            .select(`
-              id,
-              question_text,
-              question_text_hi,
-              question_image,
-              explanation,
-              explanation_hi,
-              explanation_image_path,
-              correct_option,
-              difficulty,
-              subject:subjects(id, name, slug),
-              options:question_options(id, option_key, option_text, option_text_hi, option_image)
-            `)
-            .eq('exam_id', '22222222-2222-2222-2222-222222222214')
-            .eq('is_pyq', true)
-            .limit(10),
-          supabase
-            .from('live_forms')
-            .select('*')
-            .in('category', ['UPSC', 'Other'])
-            .not('status', 'in', '("draft","archived")')
-            .order('application_last_date', { ascending: true })
-            .limit(3)
-        ]);
-
-        if (pyqRes.data && pyqRes.data.length > 0) {
-          setPyqs(pyqRes.data);
-        }
-        if (formsRes.data && formsRes.data.length > 0) {
-          setLiveForms(formsRes.data);
-        }
+        const { data } = await supabase
+          .from('live_forms')
+          .select('*')
+          .in('category', ['UPSC', 'Other'])
+          .not('status', 'in', '("draft","archived")')
+          .order('application_last_date', { ascending: true })
+          .limit(3);
+        if (!cancelled && data && data.length > 0) setLiveForms(data);
       } catch (err) {
-        console.error('Error fetching UPSC dynamic elements:', err);
-      } finally {
-        setLoading(false);
+        console.error('Error fetching UPSC live forms:', err);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
+  }, []);
 
-    fetchUPSCData();
+  const jumpTo = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   return (
-    <div className="space-y-16 lg:space-y-24 pb-24">
-      
-      {/* 1 & 2 & 3. Header, Breadcrumb & Hero */}
-      <UPSCHero />
+    <div className={`${theme.root} pb-24`}>
+      <RevealOnScroll />
+      <UPSCHero onJump={jumpTo} />
+      <ExamSectionNav items={NAV_ITEMS} onJump={jumpTo} theme={theme} />
 
-      {/* 4. UPSC Preparation Journey (01 Prelims -> 02 Mains -> 03 Interview -> 04 Final) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 lg:space-y-24">
-        
-        <UPSCJourney />
+      <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:space-y-14 lg:px-8 lg:pt-12">
+        <div id="upsc-stages" className={ANCHOR} data-reveal>
+          <UPSCJourney />
+        </div>
+        <div id="upsc-pattern" className={ANCHOR} data-reveal>
+          <UPSCQuickStructure />
+        </div>
+        <div id="prelims-section" className={ANCHOR} data-reveal>
+          <UPSCPrelimsSection />
+        </div>
+        <div id="mains-section" className={ANCHOR} data-reveal>
+          <UPSCMainsSection />
+        </div>
+        <div id="optional-section" className={ANCHOR} data-reveal>
+          <UPSCOptionalSubjects />
+        </div>
+        <div id="syllabus-section" className={ANCHOR} data-reveal>
+          <UPSCSyllabus />
+        </div>
+        <div id="cutoffs-section" className={ANCHOR} data-reveal>
+          <UPSCCutoffTrends />
+        </div>
+        <div id="official-info-section" className={ANCHOR} data-reveal>
+          <UPSCOfficialInfo />
+        </div>
+        <div data-reveal>
+          <UPSCImportantDates />
+        </div>
 
-        {/* 5. Quick Exam Structure & Marks Scheme */}
-        <UPSCQuickStructure />
+        <div id="upsc-practice" className={ANCHOR} data-reveal>
+          <ExamComingSoonStrip
+            theme={theme}
+            title="UPSC practice is being prepared"
+            description="Questions and model answers are reviewed against official papers before they go live."
+            items={[
+              { icon: FileText, title: 'Prelims PYQs', body: 'GS Paper I and CSAT questions, year by year, with explanations.' },
+              { icon: Timer, title: 'Prelims mock tests', body: 'Full 100-question GS tests with the 1/3 negative marking.' },
+              { icon: PenLine, title: 'Mains answer writing', body: 'Daily questions with word limits and model answer outlines.' },
+            ]}
+          />
+        </div>
 
-        {/* 6. Prelims Preparation (GS 1 + CSAT) */}
-        <UPSCPrelimsSection />
+        <div id="current-affairs-section" className={ANCHOR} data-reveal>
+          <UPSCCurrentAffairs />
+        </div>
+        <div id="study-resources-section" className={ANCHOR} data-reveal>
+          <UPSCStudyResources />
+        </div>
 
-        {/* 7. Mains Preparation (Essay + GS I-IV + Optional) */}
-        <UPSCMainsSection />
-
-        {/* 8. Optional Subjects Explorer (25+ Subjects, Paper 1 & 2) */}
-        <UPSCOptionalSubjects />
-
-        {/* 9. Previous Year Questions (Triple-Tab: Prelims / Mains / Optional) */}
-        <UPSCPYQSection questions={pyqs} />
-
-        {/* 10. Mock Tests (Prelims CBT & Mains Descriptive) */}
-        <UPSCMockTests />
-
-        {/* 11. Study Resources (Segregated by Stage) */}
-        <UPSCStudyResources />
-
-        {/* 12. Current Affairs (Thematic & Tagged Prelims/Mains) */}
-        <UPSCCurrentAffairs />
-
-        {/* 13. Mains Answer Writing (Daily Prompts & Rubrics) */}
-        <UPSCMainsAnswerWriting />
-
-        {/* 14. Official UPSC Syllabus Checklist */}
-        <UPSCSyllabus />
-
-        {/* 15. Daily Practice Modules */}
-        <UPSCDailyPractice />
-
-        {/* 16. Official Exam Information Accordions */}
-        <UPSCOfficialInfo />
-
-        {/* 17. Important Dates & Calendar */}
-        <UPSCImportantDates />
-
-        {/* 18. UPSC Cutoff Trends (Prelims / Mains / Final) */}
-        <UPSCCutoffTrends />
-
-        {/* Active UPSC Live Forms (if available) */}
         {liveForms.length > 0 && (
-          <ExamLiveForms forms={liveForms} examName="UPSC Civil Services" />
+          <div data-reveal>
+            <ExamLiveForms forms={liveForms} examName="UPSC Civil Services" />
+          </div>
         )}
 
-        {/* 19. UPSC FAQs */}
-        <UPSCFAQs />
-
-        {/* 20. Final Action CTA */}
-        <UPSCCTA />
-
+        <div id="upsc-faqs" className={ANCHOR} data-reveal>
+          <UPSCFAQs />
+        </div>
+        <div data-reveal>
+          <UPSCCTA onJump={jumpTo} />
+        </div>
       </div>
-
     </div>
   );
 };

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { 
   BookOpen, 
   FileText, 
@@ -39,7 +38,7 @@ export const UPSCStudyResources: React.FC = () => {
   ];
 
   return (
-    <section id="study-resources-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -50,7 +49,7 @@ export const UPSCStudyResources: React.FC = () => {
               Curated Study Vault
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC Study Material & High-Yield Notes
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -59,7 +58,7 @@ export const UPSCStudyResources: React.FC = () => {
         </div>
 
         {/* Stage Filter Chips */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setActiveStage('prelims')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -71,7 +70,7 @@ export const UPSCStudyResources: React.FC = () => {
           <button
             onClick={() => setActiveStage('mains')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeStage === 'mains' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeStage === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             MAINS (GS & Ethics)
@@ -122,13 +121,13 @@ export const UPSCStudyResources: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-slate-200 flex items-center gap-2">
-              <Link
-                href="/study-material"
-                className="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
+              <span
+                aria-disabled="true"
+                className="flex-1 py-2 px-3 rounded-xl bg-stone-100 text-stone-500 ring-1 ring-stone-200 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download PDF Notes</span>
-              </Link>
+                <span>PDF coming soon</span>
+              </span>
             </div>
           </div>
         ))}

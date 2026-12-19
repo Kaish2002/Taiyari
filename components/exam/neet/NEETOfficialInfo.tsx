@@ -44,7 +44,7 @@ export const NEETOfficialInfo: React.FC = () => {
       content: (
         <div className="space-y-2.5 text-xs text-slate-700 leading-relaxed">
           <p>
-            • <strong>Mode of Examination:</strong> Pen & Paper (OMR) test conducted in a single afternoon shift from <strong>02:00 PM to 05:20 PM IST</strong> (Duration: 200 Minutes / 3 Hours 20 Minutes).
+            • <strong>Mode of Examination:</strong> Pen & Paper (OMR) test conducted in a single afternoon shift from <strong>02:00 PM to 05:00 PM IST</strong> (Duration: 180 Minutes / 3 Hours; all 180 questions are compulsory).
           </p>
           <p>
             • <strong>Total Questions:</strong> 180 Multiple Choice Questions (MCQs) divided across 4 subjects:
@@ -66,7 +66,7 @@ export const NEETOfficialInfo: React.FC = () => {
           <p>• <strong>Correct Answer:</strong> +4 marks are awarded for each correct option marked on the OMR sheet.</p>
           <p>• <strong>Incorrect Answer:</strong> -1 mark is deducted (Negative marking) for each wrong response.</p>
           <p>• <strong>Unanswered / Blank:</strong> 0 marks (No penalty for questions left blank).</p>
-          <p className="text-indigo-900 bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+          <p className="text-teal-900 bg-teal-50 p-2.5 rounded-xl border border-teal-200">
             <strong>Formula:</strong> Total NEET Score = (Number of Correct Answers × 4) - (Number of Incorrect Answers × 1)
           </p>
         </div>
@@ -82,13 +82,13 @@ export const NEETOfficialInfo: React.FC = () => {
             { event: 'Online Application & Registration Window', date: 'February – March 2026', status: 'Active' },
             { event: 'Application Correction Window', date: 'March 2026', status: 'Upcoming' },
             { event: 'NEET UG 2026 City Intimation Slip & Admit Card', date: 'April 2026', status: 'Upcoming' },
-            { event: 'NEET UG 2026 Examination Date', date: 'May 2026 (02:00 PM – 05:20 PM)', status: 'Expected' },
+            { event: 'NEET UG 2026 Examination Date', date: 'May 2026 (02:00 PM – 05:00 PM)', status: 'Expected' },
             { event: 'Declaration of All-India Result & Merit Lists', date: 'June 2026', status: 'Upcoming' },
             { event: 'MCC AIQ 15% & State 85% Quota Counselling Round 1', date: 'July 2026', status: 'Upcoming' },
           ].map((d, idx) => (
             <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
               <span className="font-semibold text-slate-900">{d.event}</span>
-              <span className="font-bold text-indigo-700">{d.date}</span>
+              <span className="font-bold text-teal-700">{d.date}</span>
             </div>
           ))}
         </div>
@@ -97,18 +97,18 @@ export const NEETOfficialInfo: React.FC = () => {
   ];
 
   return (
-    <section id="official-info-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
               National Testing Agency Guidelines
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             NEET UG 2026 Official Information
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -144,7 +144,7 @@ export const NEETOfficialInfo: React.FC = () => {
                 <span className="font-bold text-slate-900 text-sm sm:text-base">
                   {item.title}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180 text-teal-600' : ''}`} />
               </button>
 
               {isOpen && (

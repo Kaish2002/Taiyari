@@ -45,34 +45,29 @@ function SoonTag() {
 
 /* ---------------- Exams ---------------- */
 
-const EXAM_CATEGORIES = [
-  { name: 'SSC', exams: 'CGL, CHSL, MTS, GD, CPO', href: '/exams/ssc', icon: Landmark, tile: 'from-indigo-500 to-violet-600' },
-  { name: 'Banking', exams: 'IBPS PO, Clerk, SBI, RRB', href: '/exams?category=banking', icon: Building2, tile: 'from-emerald-500 to-teal-600' },
-  { name: 'Railways', exams: 'NTPC, Group D, ALP, JE', href: '/exams?category=railway', icon: TrainFront, tile: 'from-sky-500 to-blue-600' },
-  { name: 'Civil Services', exams: 'UPSC CSE, State PCS', href: '/exams?category=civil-services', icon: Scale, tile: 'from-amber-400 to-orange-500' },
-  { name: 'Defence', exams: 'NDA, CDS, AFCAT, CAPF', href: '/exams?category=defence', icon: ShieldHalf, tile: 'from-rose-500 to-red-600' },
-  { name: 'Teaching', exams: 'CTET, TET, DSSSB, KVS', href: '/exams?category=teaching', icon: GraduationCap, tile: 'from-violet-500 to-fuchsia-600' },
-  { name: 'Medical', exams: 'NEET UG, AIIMS, Nursing', href: '/exams?category=medical', icon: Stethoscope, tile: 'from-teal-400 to-cyan-600' },
-  { name: 'University', exams: 'CUET UG, CUET PG', href: '/exams?category=university', icon: School, tile: 'from-blue-500 to-indigo-600' },
+const EXAM_HUBS = [
+  { name: 'SSC', exams: 'CGL, CHSL, MTS, GD, CPO, JE', href: '/exams/ssc', icon: Landmark, tile: 'from-indigo-500 to-orange-500' },
+  { name: 'UPSC CSE', exams: 'IAS, IPS, IFS · Prelims & Mains', href: '/exams/upsc', icon: Scale, tile: 'from-rose-800 to-amber-500' },
+  { name: 'NEET UG', exams: 'MBBS, BDS · Physics, Chemistry, Biology', href: '/exams/neet', icon: Stethoscope, tile: 'from-teal-500 to-cyan-600' },
 ];
 
 const POPULAR_EXAMS = [
   { name: 'SSC CGL', href: '/exams/ssc-cgl' },
-  { name: 'NEET UG', href: '/exams/neet' },
+  { name: 'SSC CHSL', href: '/exams/ssc-chsl' },
+  { name: 'SSC MTS', href: '/exams/ssc-mts' },
+  { name: 'SSC GD', href: '/exams/ssc-gd' },
   { name: 'UPSC CSE', href: '/exams/upsc' },
-  { name: 'CUET UG', href: '/exams/cuet' },
-  { name: 'RRB NTPC', href: '/exams/rrb-ntpc' },
-  { name: 'IBPS PO', href: '/exams/ibps-po' },
+  { name: 'NEET UG', href: '/exams/neet' },
 ];
 
 export function ExamsMenu({ pathname }: { pathname: string }) {
   return (
-    <div className={`${panel} left-0 w-[720px]`}>
-      <div className="grid grid-cols-3">
-        <div className="col-span-2 p-4">
-          <GroupTitle>Browse by category</GroupTitle>
-          <div className="grid grid-cols-2 gap-1">
-            {EXAM_CATEGORIES.map((c) => {
+    <div className={`${panel} left-0 w-[640px]`}>
+      <div className="grid grid-cols-5">
+        <div className="col-span-3 p-4">
+          <GroupTitle>Exam hubs</GroupTitle>
+          <div className="space-y-1">
+            {EXAM_HUBS.map((c) => {
               const Icon = c.icon;
               const active = pathname === c.href;
               return (
@@ -81,7 +76,7 @@ export function ExamsMenu({ pathname }: { pathname: string }) {
                   href={c.href}
                   className={`group flex items-center gap-3 rounded-xl p-2 transition-colors ${active ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
                 >
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${c.tile} text-white shadow-sm`}>
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${c.tile} text-white shadow-sm`}>
                     <Icon className="h-5 w-5" strokeWidth={1.75} />
                   </span>
                   <span className="min-w-0">
@@ -92,9 +87,10 @@ export function ExamsMenu({ pathname }: { pathname: string }) {
               );
             })}
           </div>
+          <p className="px-2 pt-3 text-xs text-slate-400">More exams are being added one by one.</p>
         </div>
 
-        <div className="flex flex-col bg-slate-50 p-4 border-l border-slate-100">
+        <div className="col-span-2 flex flex-col bg-slate-50 p-4 border-l border-slate-100">
           <GroupTitle>Popular exams</GroupTitle>
           <ul className="space-y-0.5">
             {POPULAR_EXAMS.map((e) => (
@@ -111,9 +107,9 @@ export function ExamsMenu({ pathname }: { pathname: string }) {
           </ul>
           <Link
             href="/exams"
-            className="mt-auto flex items-center justify-between rounded-xl bg-slate-900 px-3.5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
+            className="mt-4 flex items-center justify-between rounded-xl bg-slate-900 px-3.5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
           >
-            See all exams <ArrowRight className="h-4 w-4 text-saffron-300" />
+            All exams <ArrowRight className="h-4 w-4 text-saffron-300" />
           </Link>
         </div>
       </div>

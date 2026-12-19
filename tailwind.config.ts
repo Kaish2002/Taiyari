@@ -29,6 +29,20 @@ const config: Config = {
           900: "#0f172a",
           950: "#020617",
         },
+        // UPSC hub theme: deep constitutional maroon.
+        maroon: {
+          50: "#fdf3f3",
+          100: "#fbe5e5",
+          200: "#f6cfcf",
+          300: "#eeaaab",
+          400: "#e27a7c",
+          500: "#d15155",
+          600: "#b5363c",
+          700: "#962a30",
+          800: "#7c262c",
+          900: "#5f1f24",
+          950: "#3a0d11",
+        },
         saffron: {
           50: "#fffbeb",
           100: "#fef3c7",

@@ -2,218 +2,200 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { 
-  Landmark, 
-  ChevronRight, 
-  Zap, 
-  FileText, 
-  Clock, 
-  Award, 
-  CheckCircle2, 
-  Sparkles, 
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  BookOpen
-} from 'lucide-react';
+import { ArrowRight, BookOpenText, CalendarDays, ChevronRight, Landmark, Scale, ScrollText, Users } from 'lucide-react';
 
 interface UPSCHeroProps {
-  onStartPrelims?: () => void;
-  onExplorePYQs?: () => void;
-  onExploreMains?: () => void;
+  onJump: (sectionId: string) => void;
 }
 
-export const UPSCHero: React.FC<UPSCHeroProps> = ({
-  onStartPrelims,
-  onExplorePYQs,
-  onExploreMains
-}) => {
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+const STAGES = [
+  {
+    step: 'I',
+    name: 'Preliminary',
+    detail: 'GS Paper I (200) · CSAT qualifying at 33%',
+    note: 'Objective · screening only',
+  },
+  {
+    step: 'II',
+    name: 'Mains',
+    detail: 'Essay · GS I–IV · Optional (2 papers) = 1750',
+    note: 'Descriptive · + 2 qualifying language papers',
+  },
+  {
+    step: 'III',
+    name: 'Personality Test',
+    detail: 'Interview board — 275 marks',
+    note: 'Final merit out of 2025',
+  },
+];
 
+const FACTS = [
+  { icon: Landmark, label: 'Services', value: 'IAS, IPS, IFS & 20+' },
+  { icon: Users, label: 'Eligibility', value: 'Graduate, 21–32 yrs' },
+  { icon: ScrollText, label: 'Merit total', value: '2025 marks' },
+  { icon: CalendarDays, label: 'Cycle', value: 'Once a year' },
+];
+
+/** Decorative seal: concentric rings with a dotted band (line art). */
+function Seal({ className }: { className?: string }) {
+  const ticks = Array.from({ length: 48 }, (_, i) => (i * 360) / 48);
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 text-white pt-10 pb-14 lg:pt-14 lg:pb-18">
-      {/* Subtle Grid Pattern */}
-      <div className="absolute inset-0 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:28px_28px] opacity-15 pointer-events-none" />
-      
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs text-slate-400">
-          <Link href="/" className="hover:text-white transition-colors">Home</Link>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <Link href="/exams" className="hover:text-white transition-colors">Exams</Link>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <span className="text-amber-400 font-medium">Civil Services</span>
-          <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          <span className="text-white font-semibold truncate">UPSC CSE 2026</span>
+    <svg viewBox="0 0 200 200" aria-hidden className={className} fill="none" stroke="currentColor">
+      <circle cx="100" cy="100" r="96" strokeWidth="1.5" />
+      <circle cx="100" cy="100" r="86" strokeWidth="0.75" />
+      <circle cx="100" cy="100" r="60" strokeWidth="1" strokeDasharray="1 5" />
+      {ticks.map((deg) => (
+        <line
+          key={deg}
+          x1={100 + 86 * Math.cos((deg * Math.PI) / 180)}
+          y1={100 + 86 * Math.sin((deg * Math.PI) / 180)}
+          x2={100 + 96 * Math.cos((deg * Math.PI) / 180)}
+          y2={100 + 96 * Math.sin((deg * Math.PI) / 180)}
+          strokeWidth="1"
+        />
+      ))}
+    </svg>
+  );
+}
+
+/** Decorative colonnade line art. */
+function Columns({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 320 160" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth="1.2">
+      <path d="M10 40 L160 6 L310 40 Z" />
+      <line x1="10" y1="48" x2="310" y2="48" />
+      {[30, 80, 130, 180, 230, 280].map((x) => (
+        <g key={x}>
+          <rect x={x - 8} y="52" width="16" height="6" />
+          <line x1={x - 5} y1="58" x2={x - 5} y2="140" />
+          <line x1={x} y1="58" x2={x} y2="140" />
+          <line x1={x + 5} y1="58" x2={x + 5} y2="140" />
+          <rect x={x - 9} y="140" width="18" height="6" />
+        </g>
+      ))}
+      <line x1="4" y1="152" x2="316" y2="152" />
+    </svg>
+  );
+}
+
+export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
+  return (
+    <section className="relative overflow-hidden border-b border-[#eadfcd] bg-[#fbf6ec]">
+      <div aria-hidden className="tb-paper pointer-events-none absolute inset-0" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-maroon-800 via-amber-500 to-maroon-800" />
+      <Seal className="tb-spin-slower pointer-events-none absolute -right-28 -top-28 h-[380px] w-[380px] text-amber-600/15 lg:-right-10 lg:-top-20 lg:h-[460px] lg:w-[460px]" />
+      <Columns className="pointer-events-none absolute -bottom-2 left-1/2 hidden h-40 w-[520px] -translate-x-1/2 text-maroon-800/[0.06] lg:block" />
+
+      <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-7 sm:px-6 sm:pt-9 lg:px-8 lg:pb-16 lg:pt-12">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-stone-500">
+          <Link href="/" className="hover:text-maroon-800">Home</Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+          <Link href="/exams" className="hover:text-maroon-800">Exams</Link>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+          <span className="font-semibold text-maroon-900">UPSC CSE</span>
         </nav>
 
-        {/* 2-Column Hero Grid on Desktop, Stacked on Mobile */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* LEFT COLUMN: Title & Details (7 Cols) */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-              <Landmark className="w-4 h-4 text-amber-400" />
-              <span>Union Public Service Commission • CSE 2026</span>
-            </div>
+        <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-7">
+            <span className="tb-rise inline-flex items-center gap-2 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-maroon-800">
+              <Scale className="h-3.5 w-3.5 text-amber-600" />
+              Union Public Service Commission
+            </span>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white">
-              UPSC Civil Services (CSE) 2026
+            <h1
+              className="tb-rise mt-4 text-[2.15rem] font-bold leading-[1.08] text-maroon-950 sm:text-5xl lg:text-[3.6rem]"
+              style={{ '--d': '60ms' } as React.CSSProperties}
+            >
+              Civil Services
+              <span className="block italic text-amber-700">Examination 2026</span>
             </h1>
 
-            <p className="text-base sm:text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-indigo-100 to-amber-400">
-              &ldquo;Prepare Smarter. Practice Better. Succeed with a structured Prelims-to-Mains strategy.&rdquo;
+            <div className="tb-rise mt-4 flex items-center gap-3" style={{ '--d': '100ms' } as React.CSSProperties}>
+              <span className="h-px w-10 bg-amber-500" />
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">IAS · IPS · IFS</span>
+            </div>
+
+            <p
+              className="tb-rise mt-4 max-w-xl text-sm leading-relaxed text-stone-700 sm:text-base"
+              style={{ '--d': '140ms' } as React.CSSProperties}
+            >
+              The full map of India&apos;s toughest exam — Prelims and CSAT, the nine Mains papers, optional subjects, the
+              complete GS syllabus and years of cut-off trends, laid out stage by stage.
             </p>
 
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              Complete preparation for UPSC Civil Services Examination — Prelims GS & CSAT, Mains 9 Papers, 500-Mark Optional Subjects, verified PYQs, and All-India mock test series.
-            </p>
-
-            {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="tb-rise mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3" style={{ '--d': '200ms' } as React.CSSProperties}>
               <button
-                onClick={() => onStartPrelims ? onStartPrelims() : scrollTo('prelims-section')}
-                className="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+                type="button"
+                onClick={() => onJump('upsc-stages')}
+                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-maroon-800 px-5 py-3 text-sm font-bold text-amber-50 shadow-lg shadow-maroon-900/20 transition hover:bg-maroon-900 sm:col-span-1"
               >
-                <Zap className="w-4 h-4 fill-slate-950" />
-                <span>Start Prelims Practice</span>
+                Start with the stages
+                <ArrowRight className="h-4 w-4" />
               </button>
-
               <button
-                onClick={() => onExplorePYQs ? onExplorePYQs() : scrollTo('pyqs-section')}
-                className="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 shadow-xs"
+                type="button"
+                onClick={() => onJump('syllabus-section')}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-maroon-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
               >
-                <FileText className="w-4 h-4 text-amber-400" />
-                <span>Explore PYQs</span>
+                <BookOpenText className="h-4 w-4 text-amber-600" />
+                Syllabus
               </button>
-
               <button
-                onClick={() => onExploreMains ? onExploreMains() : scrollTo('mains-section')}
-                className="px-5 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base hover:-translate-y-0.5 transition-all flex items-center justify-center space-x-2 shadow-md shadow-indigo-600/30"
+                type="button"
+                onClick={() => onJump('cutoffs-section')}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-maroon-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
               >
-                <BookOpen className="w-4 h-4 text-white" />
-                <span>Explore Mains</span>
+                <ScrollText className="h-4 w-4 text-amber-600" />
+                Cut-offs
               </button>
             </div>
 
-            {/* Quick Metrics Badges */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3">
-              <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">STAGE 1</span>
-                <span className="text-sm font-black text-white">Prelims (400M)</span>
-                <span className="text-[10px] text-amber-300 block">GS 1 + CSAT (33%)</span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">STAGE 2</span>
-                <span className="text-sm font-black text-white">Mains (1750M)</span>
-                <span className="text-[10px] text-indigo-300 block">9 Written Papers</span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">STAGE 3</span>
-                <span className="text-sm font-black text-white">Interview (275M)</span>
-                <span className="text-[10px] text-emerald-300 block">Personality Test</span>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/80">
-                <span className="text-[10px] font-extrabold uppercase text-slate-400 block">FINAL MERIT</span>
-                <span className="text-sm font-black text-amber-400">2025 Marks</span>
-                <span className="text-[10px] text-slate-400 block">IAS • IPS • IFS</span>
-              </div>
-            </div>
+            <dl className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+              {FACTS.map(({ icon: Icon, label, value }, i) => (
+                <div
+                  key={label}
+                  className="tb-rise rounded-2xl border border-[#eadfcd] bg-white/80 p-3"
+                  style={{ '--d': `${260 + i * 60}ms` } as React.CSSProperties}
+                >
+                  <Icon className="h-4 w-4 text-maroon-700" />
+                  <dt className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">{label}</dt>
+                  <dd className="mt-0.5 text-xs font-bold leading-snug text-stone-900 sm:text-sm">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          {/* RIGHT COLUMN: Premium Dark Live Mock Test Card (5 Cols) */}
-          <div className="lg:col-span-5">
-            <div className="relative rounded-3xl p-6 sm:p-7 bg-slate-900/90 border border-amber-500/30 backdrop-blur-xl shadow-2xl shadow-indigo-950/80 space-y-5 hover:border-amber-400/50 transition-all group">
-              
-              {/* Subtle top glow line */}
-              <div className="absolute top-0 left-1/4 right-1/4 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
-
-              {/* Card Header: Live indicator & Active status */}
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-black tracking-wider">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  <span>LIVE MOCK TEST</span>
-                </div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-                  ACTIVE
-                </span>
-              </div>
-
-              {/* Card Title */}
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black text-white leading-snug">
-                  UPSC CSE Prelims GS Paper 1 All-India Mock #1
-                </h2>
-                <p className="text-xs text-slate-400 mt-1">
-                  Full 200-mark official simulation strictly matching UPSC question formats and standard negative marking.
-                </p>
-              </div>
-
-              {/* Stats Box */}
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/80">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-400 block">TOTAL MARKS</span>
-                  <span className="text-base font-black text-white">200 Marks</span>
-                </div>
-                <div className="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/80">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-400 block">DURATION</span>
-                  <span className="text-base font-black text-white">2 Hours</span>
-                  <span className="text-[10px] text-slate-400 block">(120 Minutes)</span>
-                </div>
-                <div className="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/80">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-400 block">QUESTIONS</span>
-                  <span className="text-base font-black text-white">100 Questions</span>
-                </div>
-                <div className="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/80">
-                  <span className="text-[10px] font-extrabold uppercase text-slate-400 block">NEGATIVE MARK</span>
-                  <span className="text-base font-black text-rose-400">-0.66 Marks</span>
-                </div>
-              </div>
-
-              {/* Sections List */}
-              <div className="p-3 rounded-2xl bg-slate-800/50 border border-slate-700/50 text-xs">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                  SYLLABUS COVERAGE:
-                </span>
-                <div className="flex items-center justify-between text-slate-200 font-bold text-[11px]">
-                  <span>Polity</span>
-                  <span>•</span>
-                  <span>Economy</span>
-                  <span>•</span>
-                  <span>History</span>
-                  <span>•</span>
-                  <span>Geography</span>
-                  <span>•</span>
-                  <span>Environment</span>
-                </div>
-              </div>
-
-              {/* Primary Action Button */}
+          <aside className="tb-rise lg:col-span-5" style={{ '--d': '220ms' } as React.CSSProperties}>
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-maroon-900 to-maroon-950 p-5 text-amber-50 shadow-2xl shadow-maroon-950/30 sm:p-6">
+              <div aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">The three stages</p>
+              <ol className="mt-4 space-y-4">
+                {STAGES.map((s, i) => (
+                  <li key={s.step} className="relative flex gap-4">
+                    {i < STAGES.length - 1 && (
+                      <span aria-hidden className="absolute left-[17px] top-10 h-[calc(100%-12px)] w-px bg-amber-400/30" />
+                    )}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-400/60 bg-maroon-800 font-serif text-sm font-bold text-amber-200">
+                      {s.step}
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-bold leading-tight text-white">{s.name}</h2>
+                      <p className="mt-0.5 text-sm text-amber-100/90">{s.detail}</p>
+                      <p className="mt-0.5 text-xs text-amber-200/60">{s.note}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
               <Link
-                href="/mock-tests/55555555-5555-5555-5555-555555555506"
-                className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-sm sm:text-base flex items-center justify-center space-x-2 shadow-xl shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 transition-all"
+                href="/live-forms"
+                className="mt-6 flex items-center justify-between rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-maroon-950 transition hover:bg-amber-300"
               >
-                <span>Attempt Full Mock Now</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                Check live notifications
+                <ArrowRight className="h-4 w-4" />
               </Link>
-
-              <div className="text-center">
-                <span className="text-[11px] text-slate-400">
-                  Free instant All-India rank, detailed answer keys & weak-area analytics.
-                </span>
-              </div>
-
             </div>
-          </div>
-
+          </aside>
         </div>
-
       </div>
     </section>
   );

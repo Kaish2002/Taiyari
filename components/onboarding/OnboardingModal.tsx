@@ -17,6 +17,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Exam, ExamCategory, UserGender } from '@/lib/types';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 interface OnboardingModalProps {
   isOpen: boolean;
@@ -79,8 +80,11 @@ export function OnboardingModal({ isOpen, onClose, onCompleted }: OnboardingModa
           profile?.id ? supabase.from('user_exam_preferences').select('exam_id').eq('user_id', profile.id) : Promise.resolve({ data: null }),
         ]);
 
-        if (catsRes.data) setCategories(catsRes.data);
-        if (examsRes.data) setExams(examsRes.data);
+        // Only launched exams (SSC, UPSC CSE, NEET UG) can be chosen as targets for now.
+        const launched = (examsRes.data ?? []).filter((e) => isLaunchedExam(e));
+        const launchedCats = new Set(launched.map((e) => e.category_id));
+        if (catsRes.data) setCategories(catsRes.data.filter((c) => launchedCats.has(c.id)));
+        setExams(launched);
 
         // Preselect existing preference if user has one
         if (userPrefsRes?.data && userPrefsRes.data.length > 0) {

@@ -39,7 +39,7 @@ export const SSCExamCards: React.FC<SSCExamCardsProps> = ({ exams = [], onSelect
   const displayExams = exams.length > 0 ? exams : (DEFAULT_SSC_EXAMS as Exam[]);
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       <div className="mb-5 flex flex-col gap-1 sm:mb-6">
         <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
           Choose your SSC exam

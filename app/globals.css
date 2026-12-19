@@ -267,3 +267,85 @@
 }
 .tb-fade-in { animation: tb-fade-in 0.5s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tb-fade-in { animation: none; } }
+
+/* ---------- Exam hub themes (SSC / UPSC / NEET) ---------- */
+/* Each hub wraps its page in .exam-theme-<key>; cards opt in with data-exam-card. */
+.exam-theme-ssc {
+  --exam-stripe: linear-gradient(90deg, #f97316 0%, #fb923c 30%, #e2e8f0 50%, #22c55e 70%, #16a34a 100%);
+  --exam-tint: #eef2ff;
+  --exam-heading: #1e1b4b;
+}
+.exam-theme-upsc {
+  --exam-stripe: linear-gradient(90deg, #7c262c, #d97706 50%, #7c262c);
+  --exam-tint: #fdf3f3;
+  --exam-heading: #3a0d11;
+  background-color: #fbf8f3;
+}
+.exam-theme-neet {
+  --exam-stripe: linear-gradient(90deg, #14b8a6, #06b6d4 50%, #10b981);
+  --exam-tint: #f0fdfa;
+  --exam-heading: #042f2e;
+}
+
+[data-exam-card] { position: relative; overflow: hidden; }
+[data-exam-card]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--exam-stripe, transparent);
+  pointer-events: none;
+}
+.exam-theme-ssc [data-exam-card] h2,
+.exam-theme-upsc [data-exam-card] h2,
+.exam-theme-neet [data-exam-card] h2 { color: var(--exam-heading); }
+
+/* UPSC: classic serif headings and warm paper cards */
+.exam-theme-upsc h1,
+.exam-theme-upsc h2,
+.exam-theme-upsc h3 { font-family: var(--font-upsc-serif), Georgia, 'Times New Roman', serif; letter-spacing: -0.01em; }
+.exam-theme-upsc [data-exam-card] { background-color: #fffdf8; border-color: #eadfcd; }
+
+/* Paper grain for the UPSC hero */
+.tb-paper {
+  background-image:
+    radial-gradient(rgba(124, 38, 44, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 1px);
+  background-size: 18px 18px, 31px 31px;
+  background-position: 0 0, 9px 13px;
+}
+
+/* NEET: clinical plus-grid */
+.tb-plus-grid {
+  background-image:
+    linear-gradient(rgba(20, 184, 166, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 184, 166, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes tb-spin-slow { to { transform: rotate(360deg); } }
+.tb-spin-slow { animation: tb-spin-slow 60s linear infinite; transform-origin: center; }
+.tb-spin-slower { animation: tb-spin-slow 120s linear infinite reverse; transform-origin: center; }
+
+/* ECG trace: draws itself, then repeats */
+@keyframes tb-ecg-draw {
+  0% { stroke-dashoffset: 1200; }
+  60%, 100% { stroke-dashoffset: 0; }
+}
+.tb-ecg { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: tb-ecg-draw 4s ease-in-out infinite; }
+
+@keyframes tb-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.6); opacity: 0.35; }
+}
+.tb-pulse-dot { animation: tb-pulse-dot 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+
+@keyframes tb-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.tb-rise { animation: tb-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-spin-slow, .tb-spin-slower, .tb-ecg, .tb-pulse-dot, .tb-rise { animation: none; stroke-dashoffset: 0; }
+}

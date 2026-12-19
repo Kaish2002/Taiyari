@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
 import { getLatestDeclaredResults } from '@/lib/data/resultsData';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -27,12 +28,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${SITE_URL}/exams/neet`,
-      lastModified: currentDate,
-      changeFrequency: 'daily',
-      priority: 0.95,
-    },
-    {
-      url: `${SITE_URL}/exams/cuet`,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.95,
@@ -136,10 +131,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const examSections = examSectionsRes.data || [];
     const examTopics = examTopicsRes.data || [];
 
-    const dedicatedSlugs = new Set(['neet', 'cuet', 'upsc', 'ssc']);
+    const dedicatedSlugs = new Set(['neet', 'upsc', 'ssc']);
 
     // 2. Process Exams
-    exams.forEach((exam: any) => {
+    // Only launched exams (SSC, UPSC CSE, NEET UG) are public for now.
+    exams.filter((exam: any) => isLaunchedExam(exam)).forEach((exam: any) => {
       const examSlug = exam.slug;
       const lastMod = exam.updated_at || currentDate;
 

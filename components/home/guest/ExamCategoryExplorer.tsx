@@ -5,15 +5,12 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Landmark,
-  TrainFront,
-  Building2,
   Scale,
-  ShieldHalf,
-  GraduationCap,
   Stethoscope,
   LayoutGrid,
 } from 'lucide-react';
 import { Exam } from '@/lib/types';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 interface ExamCategoryExplorerProps {
   exams: Exam[];
@@ -49,92 +46,31 @@ const CATEGORIES: CategoryDef[] = [
     ],
   },
   {
-    id: 'banking',
-    label: 'Banking & Insurance',
-    hubHref: '/exams?category=banking',
-    icon: Building2,
-    tile: 'from-emerald-500 to-teal-600 shadow-emerald-500/30',
-    glow: 'bg-emerald-100',
-    match: /bank|ibps|sbi|rbi|nabard|insurance/i,
-    fallback: [
-      { name: 'IBPS PO', slug: 'ibps-po' },
-      { name: 'SBI PO', slug: 'sbi-po' },
-      { name: 'IBPS Clerk', slug: 'ibps-clerk' },
-      { name: 'RBI Grade B', slug: 'rbi-grade-b' },
-    ],
-  },
-  {
-    id: 'railways',
-    label: 'Railways',
-    hubHref: '/exams?category=railways',
-    icon: TrainFront,
-    tile: 'from-sky-500 to-blue-600 shadow-sky-500/30',
-    glow: 'bg-sky-100',
-    match: /rail|rrb|rpf/i,
-    fallback: [
-      { name: 'RRB NTPC', slug: 'rrb-ntpc' },
-      { name: 'Group D', slug: 'rrb-group-d' },
-      { name: 'ALP', slug: 'rrb-alp' },
-      { name: 'RRB JE', slug: 'rrb-je' },
-    ],
-  },
-  {
     id: 'civil',
-    label: 'UPSC & State PSC',
+    label: 'UPSC Civil Services',
     hubHref: '/exams/upsc',
     icon: Scale,
-    tile: 'from-amber-400 to-orange-500 shadow-amber-500/30',
+    tile: 'from-maroon-700 to-amber-500 shadow-maroon-500/30',
     glow: 'bg-amber-100',
-    match: /upsc|psc|civil service|bpsc|uppsc|mppsc|rpsc/i,
+    match: /^upsc(-cse)?$/i,
     fallback: [
-      { name: 'UPSC CSE', slug: 'upsc' },
-      { name: 'BPSC', slug: 'bpsc' },
-      { name: 'UPPSC', slug: 'uppsc' },
-      { name: 'CDS', slug: 'upsc-cds' },
-    ],
-  },
-  {
-    id: 'defence',
-    label: 'Defence & Police',
-    hubHref: '/exams?category=defence',
-    icon: ShieldHalf,
-    tile: 'from-rose-500 to-red-600 shadow-rose-500/30',
-    glow: 'bg-rose-100',
-    match: /defen|nda|afcat|agniveer|police/i,
-    fallback: [
-      { name: 'NDA', slug: 'nda' },
-      { name: 'AFCAT', slug: 'afcat' },
-      { name: 'Agniveer', slug: 'agniveer' },
-      { name: 'Delhi Police', slug: 'delhi-police' },
-    ],
-  },
-  {
-    id: 'teaching',
-    label: 'Teaching',
-    hubHref: '/exams?category=teaching',
-    icon: GraduationCap,
-    tile: 'from-violet-500 to-fuchsia-600 shadow-violet-500/30',
-    glow: 'bg-violet-100',
-    match: /teach|ctet|\btet\b|kvs|nvs|ugc/i,
-    fallback: [
-      { name: 'CTET', slug: 'ctet' },
-      { name: 'UGC NET', slug: 'ugc-net' },
-      { name: 'KVS', slug: 'kvs' },
-      { name: 'Super TET', slug: 'super-tet' },
+      { name: 'Prelims', slug: 'upsc' },
+      { name: 'Mains', slug: 'upsc' },
+      { name: 'Interview', slug: 'upsc' },
     ],
   },
   {
     id: 'entrance',
-    label: 'NEET, JEE & CUET',
+    label: 'NEET UG',
     hubHref: '/exams/neet',
     icon: Stethoscope,
     tile: 'from-teal-400 to-cyan-600 shadow-teal-500/30',
     glow: 'bg-teal-100',
-    match: /neet|jee|cuet|medical|entrance|university/i,
+    match: /^neet(-ug)?$/i,
     fallback: [
-      { name: 'NEET UG', slug: 'neet' },
-      { name: 'CUET UG', slug: 'cuet' },
-      { name: 'JEE Main', slug: 'jee-main' },
+      { name: 'Physics', slug: 'neet' },
+      { name: 'Chemistry', slug: 'neet' },
+      { name: 'Biology', slug: 'neet' },
     ],
   },
 ];
@@ -157,16 +93,16 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
   const cards = useMemo(
     () =>
       CATEGORIES.map((cat) => {
-        // Match on the exam's own category first; only fall back to its name when it has none.
-        const live = exams.filter((e) =>
-          e.category
-            ? cat.match.test(`${e.category.name} ${e.category.slug}`)
-            : cat.match.test(`${e.name} ${e.slug}`) && !(cat.id === 'railways' && /ibps/i.test(e.name))
-        );
+        // Only launched exams are shown. SSC lists its real sub-exams; UPSC and NEET
+        // are single exams, so they show their stages / subjects instead.
+        const live =
+          cat.id === 'ssc'
+            ? exams.filter((e) => isLaunchedExam(e) && (cat.match.test(e.slug) || e.category?.slug === 'ssc'))
+            : [];
         const list = live.length
           ? live.map((e) => ({ name: shortExamName(e, cat.id), slug: e.slug }))
           : cat.fallback;
-        return { ...cat, list, total: live.length || cat.fallback.length };
+        return { ...cat, list, total: live.length || cat.fallback.length, isMulti: cat.id === 'ssc' };
       }),
     [exams]
   );
@@ -200,15 +136,17 @@ export function ExamCategoryExplorer({ exams, onBrowseAllExams }: ExamCategoryEx
                 </span>
                 <span className="block sm:mt-5">
                   <span className="block font-display text-[15px] sm:text-lg font-bold leading-tight text-slate-900">{cat.label}</span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{cat.total} {cat.total === 1 ? 'exam' : 'exams'}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {cat.isMulti ? `${cat.total} exams` : cat.list.map((x) => x.name).join(' · ')}
+                  </span>
                 </span>
               </Link>
 
               <ul className="relative mt-4 hidden sm:flex flex-wrap gap-1.5">
                 {cat.list.slice(0, 4).map((exam) => (
-                  <li key={exam.slug}>
+                  <li key={`${exam.slug}-${exam.name}`}>
                     <Link
-                      href={`/exams/${exam.slug}`}
+                      href={cat.isMulti ? `/exams/${exam.slug}` : cat.hubHref}
                       className="block rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70 hover:bg-white hover:text-brand-700 hover:ring-brand-200 transition-colors"
                     >
                       {exam.name}

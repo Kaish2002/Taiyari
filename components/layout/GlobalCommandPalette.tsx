@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 export interface PaletteItem {
   id: string;
@@ -169,7 +170,7 @@ export function GlobalCommandPalette() {
             .from('exams')
             .select('id, name, slug, description')
             .or(`name.ilike.%${q}%,slug.ilike.%${q}%`)
-            .limit(4),
+            .limit(12),
           // Mock Tests
           supabase
             .from('mock_tests')
@@ -206,7 +207,7 @@ export function GlobalCommandPalette() {
         ]);
 
         if (eRes.data) {
-          setExamResults(eRes.data.map((e: any) => ({
+          setExamResults(eRes.data.filter((e: any) => isLaunchedExam(e)).slice(0, 4).map((e: any) => ({
             id: `exam-${e.id}`,
             category: 'Exams',
             title: e.name,

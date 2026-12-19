@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { ExamsCatalogClient } from '@/components/exam/ExamsCatalogClient';
+import { ExamHubsLanding } from '@/components/exam/ExamHubsLanding';
+import { RevealOnScroll } from '@/components/exam/shared/RevealOnScroll';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
 import type { Exam, ExamCategory } from '@/lib/types';
@@ -20,36 +22,36 @@ async function getCatalog(): Promise<{ categories: ExamCategory[]; exams: Exam[]
         .order('name', { ascending: true }),
     ]);
     if (catRes.error || examRes.error) return null;
-    return { categories: (catRes.data ?? []) as ExamCategory[], exams: (examRes.data ?? []) as Exam[] };
+    return {
+      categories: (catRes.data ?? []) as ExamCategory[],
+      exams: ((examRes.data ?? []) as Exam[]).filter((e) => isLaunchedExam(e)),
+    };
   } catch {
     return null;
   }
 }
 
 export const metadata: Metadata = constructMetadata({
-  title: 'Competitive Exams in India — Syllabus, PYQs, Mock Tests & Pattern',
+  title: 'Exam Hubs — SSC, UPSC Civil Services & NEET UG Preparation',
   description:
-    'Explore comprehensive exam hubs for SSC, Banking, Railways, Teaching, NEET UG, and UPSC Civil Services. Download shift PYQ PDFs and take online mock tests.',
+    'Exam-specific preparation hubs for SSC (CGL, CHSL, MTS, GD, CPO, JE), UPSC Civil Services and NEET UG: patterns, syllabus, cut-offs and official updates.',
   canonicalPath: '/exams',
   keywords: [
     'Competitive Exams India',
     'SSC CGL 2026 Exam Pattern',
     'NEET UG 2026 Preparation',
     'UPSC CSE Syllabus',
-    'CUET UG 2026 Domain Papers',
-    'Banking Exams IBPS PO SBI',
-    'Railway RRB NTPC Recruitment',
+    'SSC CHSL MTS GD CPO',
   ],
 });
 
-export default async function ExamsCatalogPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
-  const { q, category } = await searchParams;
+export default async function ExamsCatalogPage() {
   const catalog = await getCatalog();
   const itemListJsonLd = catalog
     ? {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: 'Competitive exams in India',
+        name: 'Exam hubs on TaiyariBook',
         numberOfItems: catalog.exams.length,
         itemListElement: catalog.exams.slice(0, 100).map((e, i) => ({
           '@type': 'ListItem',
@@ -68,12 +70,8 @@ export default async function ExamsCatalogPage({ searchParams }: { searchParams:
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
       {itemListJsonLd && <JsonLdScript data={itemListJsonLd} />}
-      <ExamsCatalogClient
-        initialCategories={catalog?.categories}
-        initialExams={catalog?.exams}
-        initialQuery={typeof q === 'string' ? q.slice(0, 80) : ''}
-        initialCategory={typeof category === 'string' ? category : 'all'}
-      />
+      <RevealOnScroll />
+      <ExamHubsLanding exams={catalog?.exams ?? []} />
     </>
   );
 }

@@ -37,7 +37,7 @@ export const UPSCJourney: React.FC = () => {
       subtitle: 'Essay + GS I-IV + Optional Subjects',
       description: 'Master structured answer writing, analytical frameworks, ethical case studies, and deep domain knowledge in your chosen Optional.',
       badge: '1750 Merit Marks',
-      badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
       actionText: 'Prepare for Mains',
       targetId: 'mains-section',
       icon: FileEdit,
@@ -59,7 +59,7 @@ export const UPSCJourney: React.FC = () => {
       subtitle: 'Total: 2025 Marks',
       description: 'Combined merit based on 1750 Mains written marks + 275 Personality Test marks for allocation to IAS, IPS, IFS, IRS, and central services.',
       badge: 'Final Selection',
-      badgeColor: 'bg-purple-100 text-purple-800 border-purple-200',
+      badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
       actionText: 'View Cutoff Trends',
       targetId: 'cutoffs-section',
       icon: Award,
@@ -67,7 +67,7 @@ export const UPSCJourney: React.FC = () => {
   ];
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
@@ -76,7 +76,7 @@ export const UPSCJourney: React.FC = () => {
               Structured 4-Stage Roadmap
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Your UPSC Preparation Journey
           </h2>
           <p className="text-sm text-slate-600 mt-1">

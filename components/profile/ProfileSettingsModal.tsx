@@ -17,6 +17,7 @@ import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Exam, ExamCategory, UserGender } from '@/lib/types';
 import { calculateAge } from '@/lib/utils/personalization';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;
@@ -65,8 +66,18 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
           profile?.id ? supabase.from('user_exam_preferences').select('exam_id').eq('user_id', profile.id) : Promise.resolve({ data: null }),
         ]);
 
-        if (catsRes.data) setCategories(catsRes.data);
-        if (examsRes.data) setExams(examsRes.data);
+        // Launched exams only, plus any exam the user already targets so it is not dropped on save.
+        const targets = new Set(
+          [...(profile?.target_exams ?? []), ...((userPrefsRes?.data ?? []) as { exam_id: string }[]).map((p) => p.exam_id)]
+            .filter(Boolean)
+            .map((t) => String(t).toLowerCase())
+        );
+        const visible = (examsRes.data ?? []).filter(
+          (e) => isLaunchedExam(e) || targets.has(e.id.toLowerCase()) || targets.has(e.slug.toLowerCase())
+        );
+        const visibleCats = new Set(visible.map((e) => e.category_id));
+        if (catsRes.data) setCategories(catsRes.data.filter((c) => visibleCats.has(c.id)));
+        setExams(visible);
 
         if (userPrefsRes?.data && userPrefsRes.data.length > 0) {
           setSelectedExamIds(userPrefsRes.data.map((p: any) => p.exam_id));

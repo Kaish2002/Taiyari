@@ -203,7 +203,7 @@ export const UPSCCutoffTrends: React.FC = () => {
   const activeYearData = cutoffData[selectedYear] || cutoffData['2025'];
 
   return (
-    <section id="cutoffs-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section data-exam-card className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -214,7 +214,7 @@ export const UPSCCutoffTrends: React.FC = () => {
               Official UPSC Cutoff Archives
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             UPSC CSE Cutoff Trends
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -257,7 +257,7 @@ export const UPSCCutoffTrends: React.FC = () => {
           onClick={() => setActiveTab('mains')}
           className={`flex-1 py-2 rounded-lg text-xs font-extrabold transition-all ${
             activeTab === 'mains'
-              ? 'bg-indigo-600 text-white shadow-xs'
+              ? 'bg-maroon-600 text-white shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -286,8 +286,8 @@ export const UPSCCutoffTrends: React.FC = () => {
       )}
 
       {activeTab === 'mains' && (
-        <div className="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex items-start gap-2.5 mb-6">
-          <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-xl bg-maroon-50 border border-maroon-200 text-xs text-maroon-900 flex items-start gap-2.5 mb-6">
+          <Info className="w-4 h-4 text-maroon-600 shrink-0 mt-0.5" />
           <div>
             <strong>Mains Written Cutoff:</strong> Minimum marks scored in the 7 merit papers (Essay, GS I-IV, Optional I & II out of 1750 marks) required to qualify for the Personality Test (Interview). Both Language papers (Paper A & B) must be qualified with 25% minimum.
           </div>
@@ -305,7 +305,7 @@ export const UPSCCutoffTrends: React.FC = () => {
 
       {/* Cutoff Table */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full min-w-[720px] text-left text-xs border-collapse">
           <thead className="bg-slate-100 text-slate-900 font-bold border-b border-slate-200">
             <tr>
               <th className="p-3.5">Category</th>
@@ -329,7 +329,7 @@ export const UPSCCutoffTrends: React.FC = () => {
                     activeTab === 'prelims'
                       ? 'bg-amber-50 text-amber-900 border border-amber-200'
                       : activeTab === 'mains'
-                      ? 'bg-indigo-50 text-indigo-900 border border-indigo-200'
+                      ? 'bg-maroon-50 text-maroon-900 border border-maroon-200'
                       : 'bg-emerald-50 text-emerald-900 border border-emerald-200'
                   }`}>
                     {row.cutoff}
@@ -357,7 +357,7 @@ export const UPSCCutoffTrends: React.FC = () => {
           href="https://upsc.gov.in/examinations/cutoff-marks"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-bold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+          className="font-bold text-maroon-600 hover:text-maroon-700 inline-flex items-center gap-1"
         >
           <span>View UPSC Official Archive</span>
           <ExternalLink className="w-3.5 h-3.5" />
