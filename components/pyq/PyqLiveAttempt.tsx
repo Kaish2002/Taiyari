@@ -28,12 +28,28 @@ interface PyqLiveAttemptProps {
   examName: string;
   paperSlug: string;
   durationMinutes: number | null;
+  /** Exam marking scheme used for unset marks, e.g. "SSC CGL Tier 1". */
+  schemeLabel?: string | null;
   questions: AttemptQuestion[];
+}
+
+/** Question / option / explanation figure. Signed storage URLs, so a plain img. */
+function QImage({ src, alt, small = false }: { src: string | null; alt: string; small?: boolean }) {
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={`mt-3 h-auto max-w-full rounded-xl bg-white ring-1 ring-slate-200 ${small ? 'max-h-40' : 'max-h-[420px]'} object-contain`}
+    />
+  );
 }
 
 type Phase = 'intro' | 'running' | 'done';
 
-export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, questions }: PyqLiveAttemptProps) {
+export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, schemeLabel, questions }: PyqLiveAttemptProps) {
   const total = attemptDurationSeconds(durationMinutes, questions.length);
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
@@ -120,6 +136,7 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
               <li>• The timer starts when you press Start and the paper submits itself when time runs out.</li>
               <li>• Move freely between questions, flag ones to revisit, and change answers until you submit.</li>
               <li>• After submitting you’ll see your score, the answer key and explanations.</li>
+              {schemeLabel && <li>• Marking follows the standard {schemeLabel} scheme.</li>}
               <li className="text-slate-400">• This practice attempt isn’t saved to your profile yet.</li>
             </ul>
             <div className="flex flex-wrap gap-3 px-6 pb-7 sm:px-8">
@@ -210,6 +227,7 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
                     </span>
                     <div className="min-w-0 flex-1 text-sm text-slate-800">
                       <MathRenderer content={q.text} />
+                      <QImage src={q.image} alt={`Question ${q.number} figure`} />
                       <ul className="mt-3 space-y-1.5">
                         {q.options.map((o) => {
                           const isCorrect = o.key === q.correct;
@@ -228,6 +246,7 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
                               <span className="font-bold text-slate-500">{o.key}.</span>
                               <span className="flex-1">
                                 <MathRenderer content={o.text} />
+                                <QImage src={o.image} alt={`Option ${o.key}`} small />
                               </span>
                               {isCorrect && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}
                               {isMine && !isCorrect && <XCircle className="h-4 w-4 shrink-0 text-rose-600" />}
@@ -239,7 +258,11 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
                         <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[13px] text-slate-600">
                           <span className="font-bold text-slate-700">Explanation: </span>
                           <MathRenderer content={q.explanation} />
+                          <QImage src={q.explanationImage} alt={`Explanation for question ${q.number}`} />
                         </div>
+                      )}
+                      {!q.explanation && q.explanationImage && (
+                        <QImage src={q.explanationImage} alt={`Explanation for question ${q.number}`} />
                       )}
                     </div>
                   </div>
@@ -303,6 +326,7 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
           </div>
           <div className="mt-4 text-base leading-relaxed text-slate-900">
             <MathRenderer content={q.text} />
+            <QImage src={q.image} alt={`Question ${index + 1} figure`} />
           </div>
           <div className="mt-6 space-y-2.5" role="radiogroup" aria-label={`Options for question ${index + 1}`}>
             {q.options.map((o) => {
@@ -329,6 +353,7 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, qu
                   </span>
                   <span className="flex-1 pt-0.5">
                     <MathRenderer content={o.text} />
+                    <QImage src={o.image} alt={`Option ${o.key}`} small />
                   </span>
                 </button>
               );

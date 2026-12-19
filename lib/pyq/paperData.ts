@@ -59,3 +59,34 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
 
   return pyqPaper;
 });
+
+/**
+ * Turn stored image references into URLs the browser can load: http(s) and
+ * data: URLs pass through; storage paths in the private bucket get signed
+ * URLs. Paths that cannot be signed are left out, so the UI hides them.
+ */
+export async function resolvePyqImageUrls(
+  paths: string[],
+  bucket = 'documents',
+  expiresInSeconds = 4 * 60 * 60
+): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  const toSign: string[] = [];
+  for (const p of paths) {
+    if (/^(https?:|data:image\/)/i.test(p)) urls.set(p, p);
+    else toSign.push(p);
+  }
+  if (toSign.length === 0) return urls;
+
+  try {
+    const { getPyqServerSupabase } = await import('@/lib/supabase/pyqServerClient');
+    const { data, error } = await getPyqServerSupabase().storage.from(bucket).createSignedUrls(toSign, expiresInSeconds);
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (row.path && row.signedUrl && !row.error) urls.set(row.path, row.signedUrl);
+    }
+  } catch (err) {
+    console.warn('[PYQ] Could not sign question images:', err instanceof Error ? err.message : err);
+  }
+  return urls;
+}

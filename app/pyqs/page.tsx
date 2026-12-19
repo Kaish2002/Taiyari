@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
 import type { LibraryExam, LibraryPaper } from '@/lib/pyq/library';
+import { resolveMarkingScheme } from '@/lib/pyq/marking';
 import { PyqLibraryClient } from '@/components/pyq/PyqLibraryClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -48,7 +49,10 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
         shift: p.shift ?? null,
         exam_date: p.exam_date ?? null,
         total_questions: p.total_questions ?? null,
-        duration_minutes: p.duration_minutes ?? null,
+        duration_minutes:
+          p.duration_minutes ||
+          resolveMarkingScheme({ examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title })?.durationMinutes ||
+          null,
         has_answer_key: Boolean(p.has_answer_key),
         has_pdf: Boolean(p.pdf_storage_path),
         question_count: countRow?.count ?? 0,

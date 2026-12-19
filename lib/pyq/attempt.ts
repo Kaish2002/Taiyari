@@ -1,19 +1,24 @@
 /** Live-attempt helpers for PYQ papers (pure, unit-tested). */
+import { questionMarks, type MarkingScheme } from './marking.ts';
 
 export interface AttemptOption {
   key: string;
   text: string;
+  /** Storage path or URL until signed on the server, then a URL. */
+  image: string | null;
 }
 
 export interface AttemptQuestion {
   id: string;
   number: number;
   text: string;
+  image: string | null;
   options: AttemptOption[];
   correct: string | null;
   marks: number;
   negative: number;
   explanation: string | null;
+  explanationImage: string | null;
 }
 
 export interface AttemptScore {
@@ -26,11 +31,13 @@ export interface AttemptScore {
   accuracy: number;
 }
 
-type RawOption = { option_key?: string | null; option_text?: string | null };
+type RawOption = { option_key?: string | null; option_text?: string | null; option_image?: string | null };
 type RawQuestion = {
   id: string;
   question_number?: number | null;
   question_text?: string | null;
+  question_image?: string | null;
+  explanation_image_path?: string | null;
   correct_option?: string | null;
   marks?: number | string | null;
   negative_marks?: number | string | null;
@@ -39,29 +46,64 @@ type RawQuestion = {
   question_options?: RawOption[] | null;
 };
 
-const num = (v: unknown, fallback: number) => {
-  const n = typeof v === 'string' ? Number(v) : typeof v === 'number' ? v : NaN;
-  return Number.isFinite(n) ? n : fallback;
+const num = (v: unknown): number | null => {
+  const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : typeof v === 'number' ? v : NaN;
+  return Number.isFinite(n) ? n : null;
 };
 
-/** Map DB rows to attempt questions: drops archived ones, sorts by number, normalises keys. */
-export function toAttemptQuestions(rows: RawQuestion[] | null | undefined): AttemptQuestion[] {
+const img = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+
+/**
+ * Map DB rows to attempt questions: drops archived ones, sorts by number,
+ * normalises keys, and fills marks from the exam's scheme where unset.
+ */
+export function toAttemptQuestions(
+  rows: RawQuestion[] | null | undefined,
+  scheme: MarkingScheme | null = null
+): AttemptQuestion[] {
   return (rows ?? [])
     .filter((q) => q.status !== 'archived')
     .map((q, i) => ({
       id: q.id,
       number: q.question_number || i + 1,
       text: q.question_text ?? '',
+      image: img(q.question_image),
       options: (q.question_options ?? [])
         .filter((o) => o.option_key)
-        .map((o) => ({ key: String(o.option_key).trim().toUpperCase(), text: o.option_text ?? '' }))
+        .map((o) => ({
+          key: String(o.option_key).trim().toUpperCase(),
+          text: o.option_text ?? '',
+          image: img(o.option_image),
+        }))
         .sort((a, b) => a.key.localeCompare(b.key)),
       correct: q.correct_option ? q.correct_option.trim().toUpperCase() : null,
-      marks: num(q.marks, 1),
-      negative: Math.abs(num(q.negative_marks, 0)),
+      ...questionMarks({ marks: num(q.marks), negative: num(q.negative_marks) }, scheme),
       explanation: q.explanation ?? null,
+      explanationImage: img(q.explanation_image_path),
     }))
     .sort((a, b) => a.number - b.number);
+}
+
+/** Every image path a set of questions refers to (question, options, explanation). */
+export function attemptImagePaths(questions: AttemptQuestion[]): string[] {
+  const out = new Set<string>();
+  for (const q of questions) {
+    if (q.image) out.add(q.image);
+    if (q.explanationImage) out.add(q.explanationImage);
+    for (const o of q.options) if (o.image) out.add(o.image);
+  }
+  return [...out];
+}
+
+/** Replace image paths using a path → URL map; paths with no URL are dropped. */
+export function applyImageUrls(questions: AttemptQuestion[], urls: Map<string, string>): AttemptQuestion[] {
+  const map = (p: string | null) => (p ? urls.get(p) ?? null : null);
+  return questions.map((q) => ({
+    ...q,
+    image: map(q.image),
+    explanationImage: map(q.explanationImage),
+    options: q.options.map((o) => ({ ...o, image: map(o.image) })),
+  }));
 }
 
 export function scoreAttempt(questions: AttemptQuestion[], answers: Record<string, string | undefined>): AttemptScore {
@@ -94,9 +136,21 @@ export function scoreAttempt(questions: AttemptQuestion[], answers: Record<strin
   };
 }
 
-/** Paper duration in seconds: the paper's own, else one minute per question (min 10 min). */
-export function attemptDurationSeconds(durationMinutes: number | null | undefined, questionCount: number): number {
-  const minutes = durationMinutes && durationMinutes > 0 ? durationMinutes : Math.max(10, questionCount);
+/**
+ * Paper duration in seconds: the paper's own, else the exam scheme's, else
+ * one minute per question (min 10 min).
+ */
+export function attemptDurationSeconds(
+  durationMinutes: number | null | undefined,
+  questionCount: number,
+  schemeMinutes?: number | null
+): number {
+  const minutes =
+    durationMinutes && durationMinutes > 0
+      ? durationMinutes
+      : schemeMinutes && schemeMinutes > 0
+        ? schemeMinutes
+        : Math.max(10, questionCount);
   return Math.round(minutes * 60);
 }
 

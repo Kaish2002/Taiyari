@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getPyqPaperBySlug } from '@/lib/pyq/paperData';
-import { toAttemptQuestions } from '@/lib/pyq/attempt';
+import { getPyqPaperBySlug, resolvePyqImageUrls } from '@/lib/pyq/paperData';
+import { applyImageUrls, attemptImagePaths, toAttemptQuestions } from '@/lib/pyq/attempt';
+import { resolveMarkingScheme } from '@/lib/pyq/marking';
 import { PyqLiveAttempt } from '@/components/pyq/PyqLiveAttempt';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata } from '@/lib/seo';
@@ -27,8 +28,10 @@ export default async function PyqAttemptPage({ params }: PageProps) {
   const paper = await getPyqPaperBySlug(slug);
   if (!paper || paper.status !== 'published') notFound();
 
-  const questions = toAttemptQuestions(paper.questions as any[]).filter((q) => q.options.length > 0);
   const exam: any = Array.isArray(paper.exam) ? paper.exam[0] : paper.exam;
+  const scheme = resolveMarkingScheme({ examSlug: exam?.slug, tier: paper.tier, shift: paper.shift, title: paper.title });
+  const parsed = toAttemptQuestions(paper.questions as any[], scheme).filter((q) => q.options.length > 0);
+  const questions = applyImageUrls(parsed, await resolvePyqImageUrls(attemptImagePaths(parsed)));
 
   if (questions.length === 0) {
     return (
@@ -46,7 +49,8 @@ export default async function PyqAttemptPage({ params }: PageProps) {
       title={paper.title}
       examName={exam?.name ?? 'Previous year paper'}
       paperSlug={paper.slug}
-      durationMinutes={paper.duration_minutes ?? null}
+      durationMinutes={paper.duration_minutes || scheme?.durationMinutes || null}
+      schemeLabel={scheme?.label ?? null}
       questions={questions}
     />
   );
