@@ -6,7 +6,13 @@ import { ArrowRight, Calculator, Puzzle, Languages, Globe2, BookOpenCheck, Chevr
 
 interface SubjectPracticeProps {
   subjects: { id?: string; name: string; slug?: string; topicNames: string[] }[];
+  title?: string;
+  description?: string;
+  /** Builds the drill link for a subject (and optionally one of its topics). */
+  hrefFor?: (subjectKey: string, topic?: string) => string;
 }
+
+const defaultHref = (subjectKey: string) => `/pyqs/practice?mode=subject&subject=${subjectKey}`;
 
 type Theme = { icon: React.ElementType; tile: string; band: string; ink: string; btn: string; tagline: string };
 
@@ -68,17 +74,22 @@ const DEFAULT_THEME: Theme = {
 
 const themeFor = (name: string) => THEMES.find((t) => t.match.test(name))?.theme || DEFAULT_THEME;
 
-export function SubjectPractice({ subjects }: SubjectPracticeProps) {
+export function SubjectPractice({
+  subjects,
+  title = 'Strengthen every section',
+  description = 'Topic-wise drills for the four sections that decide your score.',
+  hrefFor = defaultHref,
+}: SubjectPracticeProps) {
   if (subjects.length === 0) return null;
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-labelledby="subjects-heading">
       <div data-reveal className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 id="subjects-heading" className="font-display text-2xl sm:text-[2.1rem] font-extrabold tracking-tight text-slate-900">
-          Strengthen every section
+          {title}
         </h2>
         <p className="mt-2 text-sm sm:text-base text-slate-500">
-          Topic-wise drills for the four sections that decide your score.
+          {description}
         </p>
       </div>
 
@@ -109,7 +120,7 @@ export function SubjectPractice({ subjects }: SubjectPracticeProps) {
                 {subject.topicNames.slice(0, 3).map((topic) => (
                   <li key={topic}>
                     <Link
-                      href={`/pyqs/practice?mode=subject&subject=${subjectKey}`}
+                      href={hrefFor(subjectKey, topic)}
                       className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm text-slate-700 hover:bg-slate-50"
                     >
                       <span className="truncate">{topic}</span>
@@ -121,7 +132,7 @@ export function SubjectPractice({ subjects }: SubjectPracticeProps) {
 
               <div className="px-5 pb-5">
                 <Link
-                  href={`/pyqs/practice?mode=subject&subject=${subjectKey}`}
+                  href={hrefFor(subjectKey)}
                   className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold text-white transition-colors ${t.btn}`}
                 >
                   Start drill <ArrowRight className="h-4 w-4" />
