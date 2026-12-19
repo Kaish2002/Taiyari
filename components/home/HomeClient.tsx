@@ -14,8 +14,7 @@ import {
 } from '@/lib/utils/personalization';
 import { HeroCarousel } from '@/components/home/hero/HeroCarousel';
 import { LiveNotificationStrip } from '@/components/home/notifications/LiveNotificationStrip';
-import { MobilePreparationLauncher } from '@/components/home/mobile/MobilePreparationLauncher';
-import { DesktopPreparationDashboard } from '@/components/home/desktop/DesktopPreparationDashboard';
+import { MemberHome } from '@/components/home/member/MemberHome';
 import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketingHomepage';
 import { GuestHero } from '@/components/home/guest/GuestHero';
 import { ExamSelectionModal } from '@/components/exam/ExamSelectionModal';
@@ -237,7 +236,8 @@ export function HomeClient() {
   // 8. Practice / Subjects & Topics
   let examSubjects: { id?: string; name: string; slug?: string; topicNames: string[] }[] = [];
 
-  if (isPersonalizedMode && primaryTargetExam) {
+  // Signed-in users with a target exam only ever see that exam's sections (never the SSC defaults).
+  if (hasTargetExam && primaryTargetExam) {
     const targetSections = examSections.filter((sec) =>
       isContentMatchingExam(primaryTargetExam, {
         itemExamId: sec.exam_id,
@@ -368,94 +368,72 @@ export function HomeClient() {
     />
   );
 
+  const featuredSlot = (
+    <section aria-label="Featured" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="overflow-hidden rounded-3xl">{heroCarousel}</div>
+    </section>
+  );
+
   return (
-    <div className={`${isGuestView ? 'space-y-14 sm:space-y-20 lg:space-y-24' : 'space-y-8 sm:space-y-12 lg:space-y-20'} pb-20`}>
-      {/* 0. HERO SECTION & LIVE NOTIFICATION STRIP */}
-      <div>
-        {isGuestView ? (
-          <GuestHero exams={exams} liveForms={displayLiveForms} onBrowseAllExams={() => setIsGuestExamModalOpen(true)} />
-        ) : (
-          heroCarousel
-        )}
-
-        {/* Live Notification Strip (Immediately below Hero/CMS Section) */}
-        <LiveNotificationStrip />
-      </div>
-
-      {/* AUTHENTICATED STATE: Render Personalized Preparation Workspace */}
+    <div className={`${isAuthenticated ? '' : 'space-y-14 sm:space-y-20 lg:space-y-24'} pb-20`}>
       {isAuthenticated ? (
+        /* SIGNED IN: personal workspace in the same design language as the guest page */
         <>
-          {/* Mobile Preparation Launcher (< 768px) */}
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 md:hidden">
-            <MobilePreparationLauncher
-              profile={profile}
-              targetExamName={targetExamName || 'SSC CGL'}
-              targetExamSlug={targetExamSlug || 'ssc-cgl'}
-              isPersonalizedMode={isPersonalizedMode}
-              hasTargetExam={hasTargetExam}
-              onOpenExamSelector={() => setIsProfileModalOpen(true)}
-              mockTestCount={mockTests.length}
-              liveForms={displayLiveForms}
-              currentAffairs={displayCurrentAffairs}
-              dashboardData={dashboardData}
-              isLoading={dashboardLoading}
-              exams={exams}
-            />
-          </section>
-
-          {/* Desktop Preparation Dashboard (>= 768px) */}
-          <DesktopPreparationDashboard
+          <LiveNotificationStrip />
+          <MemberHome
             profile={profile}
-            targetExamName={targetExamName || 'SSC CGL'}
-            targetExamSlug={targetExamSlug || 'ssc-cgl'}
-            isPersonalizedMode={isPersonalizedMode}
+            exams={exams}
             hasTargetExam={hasTargetExam}
+            targetExamName={targetExamName}
+            targetExamSlug={targetExamSlug}
+            isPersonalizedMode={isPersonalizedMode}
             onOpenExamSelector={() => setIsProfileModalOpen(true)}
-            mockTests={mockTests}
+            dashboardData={dashboardData}
+            isLoading={dashboardLoading}
             displayPYQs={displayPYQs}
             displayMocks={displayMocks}
             examSubjects={examSubjects}
             displayCurrentAffairs={displayCurrentAffairs}
             displayLiveForms={displayLiveForms}
-            exams={exams}
-            dashboardData={dashboardData}
-            isLoading={dashboardLoading}
+            featuredSlot={featuredSlot}
           />
         </>
-      ) : (authLoading && !authWaitTimeout) ? (
-        /* Auth Loading Skeleton to prevent flash of guest content or demo stats */
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="h-44 rounded-3xl bg-slate-100 animate-pulse" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
-            ))}
+      ) : !isGuestView ? (
+        /* Auth still resolving: light skeleton (no dark carousel flash) */
+        <section className="bg-white border-b border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="h-7 w-48 rounded-full bg-slate-100 animate-pulse" />
+              <div className="h-12 w-4/5 rounded-xl bg-slate-100 animate-pulse" />
+              <div className="h-12 w-3/5 rounded-xl bg-slate-100 animate-pulse" />
+              <div className="h-12 w-52 rounded-xl bg-slate-100 animate-pulse" />
+            </div>
+            <div className="lg:col-span-5 h-64 rounded-3xl bg-slate-100 animate-pulse" />
           </div>
-        </div>
+        </section>
       ) : (
-        /* LOGGED-OUT GUEST STATE: Render Full Public Marketing Homepage */
-        <PublicMarketingHomepage
-          displayPYQs={displayPYQs}
-          displayMocks={displayMocks}
-          examSubjects={examSubjects}
-          displayLiveForms={displayLiveForms}
-          displayCurrentAffairs={displayCurrentAffairs}
-          exams={exams}
-          featuredSlot={
-            <section aria-label="Featured" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="overflow-hidden rounded-3xl">{heroCarousel}</div>
-            </section>
-          }
-        />
-      )}
-
-      {isGuestView && (
-        <ExamSelectionModal
-          isOpen={isGuestExamModalOpen}
-          onClose={() => setIsGuestExamModalOpen(false)}
-          intent="practice"
-          exams={exams}
-        />
+        /* SIGNED OUT: public marketing homepage */
+        <>
+          <div>
+            <GuestHero exams={exams} liveForms={displayLiveForms} onBrowseAllExams={() => setIsGuestExamModalOpen(true)} />
+            <LiveNotificationStrip />
+          </div>
+          <PublicMarketingHomepage
+            displayPYQs={displayPYQs}
+            displayMocks={displayMocks}
+            examSubjects={examSubjects}
+            displayLiveForms={displayLiveForms}
+            displayCurrentAffairs={displayCurrentAffairs}
+            exams={exams}
+            featuredSlot={featuredSlot}
+          />
+          <ExamSelectionModal
+            isOpen={isGuestExamModalOpen}
+            onClose={() => setIsGuestExamModalOpen(false)}
+            intent="practice"
+            exams={exams}
+          />
+        </>
       )}
     </div>
   );
