@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Send,
   XCircle,
 } from 'lucide-react';
+import { supabase } from '@/lib/supabase/client';
 import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
@@ -74,7 +75,9 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
     profile?.preferred_language === 'hi' ? 'hi' : 'en'
   );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'correct' | 'incorrect' | 'unattempted'>('all');
+  const lastRecordedSecondRef = useRef(0);
 
   useEffect(() => {
     if (isSubmittedAll) return;
@@ -123,6 +126,8 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
 
   const handleCheckCurrent = async () => {
     if (!currentAnswer.selectedOption || !currentQuestion) return;
+    const spentDelta = Math.max(1, elapsedSeconds - lastRecordedSecondRef.current);
+    lastRecordedSecondRef.current = elapsedSeconds;
     setAnswers((prev) => ({
       ...prev,
       [currentIndex]: {
@@ -135,7 +140,7 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
         {
           questionId: currentQuestion.id,
           selectedOption: currentAnswer.selectedOption,
-          timeSpentSeconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, currentIndex + 1))),
+          timeSpentSeconds: spentDelta,
           source: currentQuestion.is_pyq ? 'pyq' : 'practice',
         },
       ]);
@@ -144,36 +149,68 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
   };
 
   const handleFinishSet = async () => {
-    const updated: Record<number, AnswerState> = { ...answers };
-    const toSave: PracticeAttemptInput[] = [];
-    for (let i = 0; i < questions.length; i++) {
-      const existing = updated[i];
-      if (existing?.selectedOption && !existing.isSubmitted) {
-        toSave.push({
-          questionId: questions[i].id,
-          selectedOption: existing.selectedOption,
-          timeSpentSeconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, questions.length))),
-          source: questions[i].is_pyq ? 'pyq' : 'drill',
-        });
+    if (isSubmitting || isSubmittedAll) return;
+    setIsSubmitting(true);
+    try {
+      const updated: Record<number, AnswerState> = { ...answers };
+      const answersMap: Record<string, string> = {};
+      const unsubmittedIndices: number[] = [];
+
+      for (let i = 0; i < questions.length; i++) {
+        const existing = updated[i];
+        if (existing?.selectedOption) {
+          answersMap[questions[i].id] = existing.selectedOption;
+          if (!existing.isSubmitted) unsubmittedIndices.push(i);
+        }
+        updated[i] = {
+          selectedOption: existing?.selectedOption || null,
+          isSubmitted: true,
+        };
       }
-      updated[i] = {
-        selectedOption: existing?.selectedOption || null,
-        isSubmitted: true,
-      };
+
+      const remainingSec = Math.max(0, elapsedSeconds - lastRecordedSecondRef.current);
+      const baseSec = unsubmittedIndices.length > 0 ? Math.floor(remainingSec / unsubmittedIndices.length) : 0;
+      const remainderSec = unsubmittedIndices.length > 0 ? remainingSec % unsubmittedIndices.length : 0;
+      lastRecordedSecondRef.current = elapsedSeconds;
+
+      const toSave: PracticeAttemptInput[] = unsubmittedIndices.map((idx, pos) => ({
+        questionId: questions[idx].id,
+        selectedOption: answersMap[questions[idx].id],
+        timeSpentSeconds: Math.max(1, baseSec + (pos < remainderSec ? 1 : 0)),
+        source: questions[idx].is_pyq ? 'pyq' : 'drill',
+      }));
+
+      if (profile?.id) {
+        if (toSave.length > 0) {
+          const res = await recordPracticeAttempts(toSave);
+          if (res && res.saved > 0) incrementStreak();
+        }
+        const { error: setErr } = await supabase.rpc('record_practice_set_attempt', {
+          p_practice_set_id: practiceSet.id,
+          p_answers: answersMap,
+          p_time_taken_seconds: Math.max(1, elapsedSeconds),
+        });
+        if (setErr) {
+          console.error('record_practice_set_attempt failed:', setErr.message);
+        } else if (toSave.length === 0) {
+          incrementStreak();
+        }
+      }
+
+      setAnswers(updated);
+      setIsSubmittedAll(true);
+    } finally {
+      setIsSubmitting(false);
     }
-    if (profile?.id && toSave.length > 0) {
-      const res = await recordPracticeAttempts(toSave);
-      if (res && res.saved > 0) incrementStreak();
-    }
-    setAnswers(updated);
-    setIsSubmittedAll(true);
   };
 
   const handleRestart = () => {
     setAnswers({});
     setIsSubmittedAll(false);
+    setIsSubmitting(false);
     setCurrentIndex(0);
     setElapsedSeconds(0);
+    lastRecordedSecondRef.current = 0;
     setReviewFilter('all');
   };
 
@@ -476,10 +513,11 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
               <button
                 type="button"
                 onClick={handleFinishSet}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Practice Set</span>
+                <span>{isSubmitting ? 'Submitting...' : 'Submit Practice Set'}</span>
               </button>
             </div>
 
@@ -610,15 +648,26 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Previous</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentIndex((p) => Math.min(questions.length - 1, p + 1))}
-                      disabled={currentIndex === questions.length - 1}
-                      className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1"
-                    >
-                      <span>Next Question</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    {currentIndex === questions.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={handleFinishSet}
+                        disabled={isSubmitting}
+                        className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{isSubmitting ? 'Submitting...' : 'Submit Practice Set'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentIndex((p) => Math.min(questions.length - 1, p + 1))}
+                        className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1"
+                      >
+                        <span>Next Question</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
