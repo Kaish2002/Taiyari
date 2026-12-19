@@ -73,7 +73,7 @@ export function GlobalCommandPalette() {
     if (isAdmin || isSuperAdmin) {
       base.unshift(
         { id: 'qa-admin', category: 'Quick Actions', title: 'Admin Control Center', subtitle: 'Access platform overview, CMS & data management', url: '/admin', icon: ShieldCheck, badge: 'Admin' },
-        { id: 'qa-hero', category: 'Quick Actions', title: 'Hero Section CMS', subtitle: 'Manage homepage carousel slides & CTAs', url: '/admin/website/hero', icon: Layers, badge: 'CMS' }
+        { id: 'qa-hero', category: 'Quick Actions', title: 'Homepage Banners', subtitle: 'Manage homepage carousel slides & CTAs', url: '/admin/website/hero', icon: Layers, badge: 'CMS' }
       );
     }
 

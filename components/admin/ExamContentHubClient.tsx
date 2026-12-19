@@ -68,6 +68,28 @@ interface ExamStats {
   pyqQuestionsCount: number;
 }
 
+/** "AFCAT (Air Force Common Admission Test)" + code "AFCAT" -> no duplicated "(AFCAT)". */
+function examOptionLabel(exam: { name: string; short_code?: string | null }): string {
+  const code = exam.short_code?.trim();
+  if (!code) return exam.name;
+  return exam.name.toLowerCase().includes(code.toLowerCase()) ? exam.name : `${exam.name} (${code})`;
+}
+
+/** Badge text for the exam avatar: a short code, never a clipped full name. */
+function examBadgeText(exam: { name?: string; short_code?: string | null; short_name?: string | null } | undefined): string {
+  const pick = [exam?.short_code, exam?.short_name].map((v) => v?.trim()).find((v) => v && v.length <= 8);
+  if (pick) return pick.toUpperCase();
+  const initials = (exam?.name || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-z0-9]/.test(w))
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 4)
+    .toUpperCase();
+  return initials || 'EXM';
+}
+
 const initialStats: ExamStats = {
   totalQuestions: 0,
   publishedQuestions: 0,
@@ -179,6 +201,15 @@ export function ExamContentHubClient() {
     }
     fetchExams();
   }, []);
+
+  // Sidebar links (Question Bank, Mock Tests, ...) only change ?tab= on this page, so
+  // the component is not remounted: follow the URL instead of reading it once.
+  const tabParam = searchParams.get('tab');
+  useEffect(() => {
+    if (tabParam && ['questions', 'mocks', 'practice', 'pyqs'].includes(tabParam)) {
+      setActiveTab(tabParam as HubTab);
+    }
+  }, [tabParam]);
 
   // Update URL and state on Exam change
   const handleSelectExam = (examId: string) => {
@@ -734,6 +765,7 @@ export function ExamContentHubClient() {
   };
 
   const selectedExam = exams.find((e) => e.id === selectedExamId);
+  const examBadge = examBadgeText(selectedExam);
 
   return (
     <div className="space-y-8 pb-20">
@@ -798,8 +830,13 @@ export function ExamContentHubClient() {
       {/* Prominent Exam Dropdown Selector */}
       <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-center space-x-4">
-          <div className="w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-brand-600/20 shrink-0">
-            {selectedExam?.short_code || selectedExam?.short_name || selectedExam?.name?.substring(0, 3)?.toUpperCase() || 'EXM'}
+          <div
+            className={`w-14 h-14 rounded-2xl bg-brand-600 text-white flex items-center justify-center font-black shadow-md shadow-brand-600/20 shrink-0 overflow-hidden px-1 text-center leading-none ${
+              examBadge.length <= 3 ? 'text-xl' : examBadge.length <= 5 ? 'text-sm' : 'text-[10px]'
+            }`}
+            title={selectedExam?.name}
+          >
+            {examBadge}
           </div>
           <div>
             <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
@@ -810,11 +847,11 @@ export function ExamContentHubClient() {
                 value={selectedExamId}
                 onChange={(e) => handleSelectExam(e.target.value)}
                 disabled={loadingExams}
-                className="appearance-none bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 text-lg font-black rounded-2xl py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer transition-all"
+                className="appearance-none max-w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-900 text-base sm:text-lg font-black rounded-2xl py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer transition-all"
               >
                 {exams.map((exam) => (
                   <option key={exam.id} value={exam.id}>
-                    {exam.name} {exam.short_code ? `(${exam.short_code})` : ''}
+                    {examOptionLabel(exam)}
                   </option>
                 ))}
               </select>
@@ -830,18 +867,23 @@ export function ExamContentHubClient() {
         )}
 
         {selectedExam && (
-          <div className="flex items-center space-x-4 text-xs font-semibold text-slate-600 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 md:justify-end md:shrink-0">
             <div className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
               Category: <span className="font-bold text-slate-900 capitalize">
                 {typeof selectedExam.category === 'object' ? selectedExam.category?.name : (selectedExam.category || 'General')}
               </span>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
-              Status: <span className="font-bold text-emerald-700">Active</span>
+              Status:{' '}
+              {selectedExam.active === false ? (
+                <span className="font-bold text-slate-500">Inactive</span>
+              ) : (
+                <span className="font-bold text-emerald-700">Active</span>
+              )}
             </div>
             <Link
               href={`/admin/exams`}
-              className="text-brand-600 hover:text-brand-700 font-bold flex items-center space-x-1"
+              className="text-brand-600 hover:text-brand-700 font-bold flex items-center space-x-1 whitespace-nowrap"
             >
               <span>Edit Taxonomy</span>
               <ExternalLink className="w-3 h-3" />
@@ -881,8 +923,8 @@ export function ExamContentHubClient() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
-            <span>{loadingStats ? '...' : stats.totalQuestions} Canonical Qs • {loadingStats ? '...' : stats.practiceEligible} Practice Eligible</span>
+          <div className="pt-3 border-t border-slate-100 flex flex-col items-start gap-1.5 text-xs font-bold text-blue-700">
+            <span>{loadingStats ? '...' : stats.totalQuestions} questions · {loadingStats ? '...' : stats.practiceEligible} practice-ready</span>
             <div className="flex items-center space-x-1">
               <span>Manage Questions</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -918,7 +960,7 @@ export function ExamContentHubClient() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-purple-700">
+          <div className="pt-3 border-t border-slate-100 flex flex-col items-start gap-1.5 text-xs font-bold text-purple-700">
             <span>{loadingStats ? '...' : stats.totalMockTests} Mock Tests</span>
             <div className="flex items-center space-x-1">
               <span>Manage Mock Tests</span>
@@ -955,7 +997,7 @@ export function ExamContentHubClient() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-700">
+          <div className="pt-3 border-t border-slate-100 flex flex-col items-start gap-1.5 text-xs font-bold text-indigo-700">
             <span>{loadingStats ? '...' : stats.totalPracticeSets} Practice Sets</span>
             <div className="flex items-center space-x-1">
               <span>Manage Practice Sets</span>
@@ -992,7 +1034,7 @@ export function ExamContentHubClient() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-800">
+          <div className="pt-3 border-t border-slate-100 flex flex-col items-start gap-1.5 text-xs font-bold text-amber-800">
             <span>{loadingStats ? '...' : stats.totalPyqPapers} Official Papers</span>
             <div className="flex items-center space-x-1">
               <span>Manage PYQs</span>
@@ -1592,7 +1634,7 @@ export function ExamContentHubClient() {
               >
                 {exams.map((exam) => (
                   <option key={exam.id} value={exam.id}>
-                    {exam.name} {exam.short_code ? `(${exam.short_code})` : ''}
+                    {examOptionLabel(exam)}
                   </option>
                 ))}
               </select>
