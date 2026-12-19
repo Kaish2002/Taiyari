@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, PenLine, Timer } from 'lucide-react';
+import { Calculator, FileClock, Landmark, MonitorPlay, Target } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { UPSCHero } from './UPSCHero';
@@ -20,7 +20,8 @@ import { UPSCFAQs } from './UPSCFAQs';
 import { UPSCCTA } from './UPSCCTA';
 import { ExamLiveForms } from '../ExamLiveForms';
 import { ExamSectionNav, type ExamNavItem } from '../shared/ExamSectionNav';
-import { ExamComingSoonStrip } from '../shared/ExamComingSoonStrip';
+import { ExamPracticeBanner } from '../shared/ExamPracticeBanner';
+import { PRACTICE_LIVE, EXAM_SUBJECTS, mockTestsHref, pyqHref, subjectHref } from '@/lib/practice/practiceLinks';
 import { EXAM_THEMES } from '../shared/examThemes';
 import { RevealOnScroll } from '../shared/RevealOnScroll';
 
@@ -28,10 +29,12 @@ const NAV_ITEMS: ExamNavItem[] = [
   { id: 'upsc-stages', label: 'Stages' },
   { id: 'upsc-pattern', label: 'Pattern' },
   { id: 'prelims-section', label: 'Prelims' },
+  { id: 'upsc-mocks', label: 'Mock tests' },
   { id: 'mains-section', label: 'Mains' },
   { id: 'optional-section', label: 'Optionals' },
   { id: 'syllabus-section', label: 'Syllabus' },
   { id: 'cutoffs-section', label: 'Cut-offs' },
+  { id: 'upsc-pyqs', label: 'PYQs' },
   { id: 'official-info-section', label: 'Eligibility' },
   { id: 'current-affairs-section', label: 'Current affairs' },
   { id: 'upsc-faqs', label: 'FAQs' },
@@ -84,6 +87,22 @@ export const UPSCExamContainer: React.FC = () => {
         <div id="prelims-section" className={ANCHOR} data-reveal>
           <UPSCPrelimsSection />
         </div>
+
+        <div id="upsc-mocks" className={ANCHOR} data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={MonitorPlay}
+            eyebrow="Prelims mock tests"
+            title="Sit a full Prelims paper under exam conditions"
+            body="A two-hour GS Paper I with one-third negative marking, then a detailed score and topic breakdown."
+            cta="Start mock"
+            live={PRACTICE_LIVE.mocks}
+            options={[
+              { label: 'GS Paper I', href: mockTestsHref('upsc'), detail: '100 Qs · 200 marks · 2 hrs · −1/3' },
+              { label: 'CSAT', href: mockTestsHref('upsc'), detail: '80 Qs · 200 marks · 2 hrs · qualifying 33%' },
+            ]}
+          />
+        </div>
         <div id="mains-section" className={ANCHOR} data-reveal>
           <UPSCMainsSection />
         </div>
@@ -93,8 +112,39 @@ export const UPSCExamContainer: React.FC = () => {
         <div id="syllabus-section" className={ANCHOR} data-reveal>
           <UPSCSyllabus />
         </div>
+
+        <div data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={Target}
+            eyebrow="Subject practice"
+            title="Practise GS and CSAT topic by topic"
+            body="Polity, History, Geography, Economy, Environment and Science for GS — and comprehension, reasoning and maths for CSAT."
+            cta="Practise"
+            live={PRACTICE_LIVE.subjects}
+            tiles={EXAM_SUBJECTS.upsc.map((sub) => ({
+              name: sub.name,
+              href: subjectHref('upsc', sub.slug),
+              icon: sub.slug === 'csat' ? Calculator : Landmark,
+              hint: sub.slug === 'csat' ? 'Paper II · qualifying' : 'Paper I · merit',
+            }))}
+          />
+        </div>
         <div id="cutoffs-section" className={ANCHOR} data-reveal>
           <UPSCCutoffTrends />
+        </div>
+
+        <div id="upsc-pyqs" className={ANCHOR} data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={FileClock}
+            eyebrow="Previous year questions"
+            title="Learn from a decade of Prelims papers"
+            body="Year-wise GS Paper I and CSAT questions with explanations, so you see which themes UPSC keeps returning to."
+            cta="Open PYQs"
+            live={PRACTICE_LIVE.pyqs}
+            options={[{ label: 'UPSC CSE', href: pyqHref('upsc') }]}
+          />
         </div>
         <div id="official-info-section" className={ANCHOR} data-reveal>
           <UPSCOfficialInfo />
@@ -103,18 +153,6 @@ export const UPSCExamContainer: React.FC = () => {
           <UPSCImportantDates />
         </div>
 
-        <div id="upsc-practice" className={ANCHOR} data-reveal>
-          <ExamComingSoonStrip
-            theme={theme}
-            title="UPSC practice is being prepared"
-            description="Questions and model answers are reviewed against official papers before they go live."
-            items={[
-              { icon: FileText, title: 'Prelims PYQs', body: 'GS Paper I and CSAT questions, year by year, with explanations.' },
-              { icon: Timer, title: 'Prelims mock tests', body: 'Full 100-question GS tests with the 1/3 negative marking.' },
-              { icon: PenLine, title: 'Mains answer writing', body: 'Daily questions with word limits and model answer outlines.' },
-            ]}
-          />
-        </div>
 
         <div id="current-affairs-section" className={ANCHOR} data-reveal>
           <UPSCCurrentAffairs />

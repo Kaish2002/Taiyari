@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { Exam } from '@/lib/types';
-import { FileText, Timer } from 'lucide-react';
+import { BookA, Brain, Calculator, FileClock, Globe2, MonitorPlay, Target } from 'lucide-react';
 import { SSCHero } from './SSCHero';
 import { ExamSectionNav, type ExamNavItem } from '../shared/ExamSectionNav';
-import { ExamComingSoonStrip } from '../shared/ExamComingSoonStrip';
+import { ExamPracticeBanner } from '../shared/ExamPracticeBanner';
+import { PRACTICE_LIVE, EXAM_SUBJECTS, mockTestsHref, pyqHref, subjectHref } from '@/lib/practice/practiceLinks';
 import { EXAM_THEMES } from '../shared/examThemes';
 import { RevealOnScroll } from '../shared/RevealOnScroll';
 import { SSCExamCards } from './SSCExamCards';
@@ -23,8 +24,10 @@ import { SSCCTA } from './SSCCTA';
 const NAV_ITEMS: ExamNavItem[] = [
   { id: 'ssc-exams', label: 'Exams' },
   { id: 'ssc-pattern', label: 'Pattern' },
+  { id: 'ssc-mocks', label: 'Mock tests' },
   { id: 'ssc-syllabus-section', label: 'Syllabus' },
   { id: 'ssc-cutoffs-section', label: 'Cut-offs' },
+  { id: 'ssc-pyqs', label: 'PYQs' },
   { id: 'ssc-posts-section', label: 'Posts & pay' },
   { id: 'ssc-compare', label: 'Compare' },
   { id: 'ssc-resources-section', label: 'Resources' },
@@ -35,6 +38,15 @@ const NAV_ITEMS: ExamNavItem[] = [
 /** Offsets anchor jumps for the sticky site header + section nav. */
 const ANCHOR = 'scroll-mt-28 sm:scroll-mt-32 lg:scroll-mt-36';
 const theme = EXAM_THEMES.ssc;
+
+const SSC_MOCKS = [
+  { label: 'CGL', slug: 'ssc-cgl', detail: 'Tier-I · 100 Qs · 200 marks · 60 min · −0.50' },
+  { label: 'CHSL', slug: 'ssc-chsl', detail: 'Tier-I · 100 Qs · 200 marks · 60 min · −0.50' },
+  { label: 'MTS', slug: 'ssc-mts', detail: 'Session-I & II · 90 Qs · 270 marks' },
+  { label: 'GD', slug: 'ssc-gd', detail: '80 Qs · 160 marks · 60 min · −0.25' },
+  { label: 'CPO', slug: 'ssc-cpo', detail: 'Paper-I · 200 Qs · 200 marks · 2 hrs · −0.25' },
+];
+const SUBJECT_ICONS = [Calculator, Brain, BookA, Globe2];
 
 export const SSCExamContainer: React.FC = () => {
   const [patternTab, setPatternTab] = useState<SSCPatternTab>('cgl');
@@ -88,12 +100,56 @@ export const SSCExamContainer: React.FC = () => {
           <SSCExamPatterns activeTab={patternTab} onChange={setPatternTab} />
         </div>
 
+        <div id="ssc-mocks" className={ANCHOR} data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={MonitorPlay}
+            eyebrow="Mock tests"
+            title="Take a full SSC mock in the real CBT interface"
+            body="Same sections, timer and negative marking as the exam, with a score and section-wise analysis at the end."
+            cta="Start mock"
+            live={PRACTICE_LIVE.mocks}
+            options={SSC_MOCKS.map((m) => ({ label: m.label, href: mockTestsHref(m.slug), detail: m.detail }))}
+          />
+        </div>
+
         <div id="ssc-syllabus-section" className={ANCHOR} data-reveal>
           <SSCSyllabus />
         </div>
 
+        <div data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={Target}
+            eyebrow="Subject practice"
+            title="Practise one subject at a time"
+            body="Topic-wise questions for each SSC Tier-I subject, from easy to exam level, with explanations."
+            cta="Practise"
+            live={PRACTICE_LIVE.subjects}
+            tiles={EXAM_SUBJECTS.ssc.map((sub, i) => ({
+              name: sub.name,
+              href: subjectHref('ssc-cgl', sub.slug),
+              icon: SUBJECT_ICONS[i] ?? Target,
+              hint: 'CGL Tier-I · 25 Qs',
+            }))}
+          />
+        </div>
+
         <div id="ssc-cutoffs-section" className={ANCHOR} data-reveal>
           <SSCCutoffTrends />
+        </div>
+
+        <div id="ssc-pyqs" className={ANCHOR} data-reveal>
+          <ExamPracticeBanner
+            theme={theme}
+            icon={FileClock}
+            eyebrow="Previous year questions"
+            title="Solve real SSC papers, shift by shift"
+            body="Questions from past CGL, CHSL, MTS, GD and CPO shifts, checked against the official answer keys."
+            cta="Open PYQs"
+            live={PRACTICE_LIVE.pyqs}
+            options={SSC_MOCKS.map((m) => ({ label: m.label, href: pyqHref(m.slug) }))}
+          />
         </div>
 
         <div id="ssc-posts-section" className={ANCHOR} data-reveal>
@@ -104,17 +160,6 @@ export const SSCExamContainer: React.FC = () => {
           <SSCExamComparison exams={exams} />
         </div>
 
-        <div data-reveal>
-          <ExamComingSoonStrip
-            theme={theme}
-            title="SSC practice is being prepared"
-            description="Every question is checked against the official answer key before it goes live."
-            items={[
-              { icon: FileText, title: 'Shift-wise PYQs', body: 'CGL, CHSL, MTS, GD, CPO and JE papers with answer keys and solutions.' },
-              { icon: Timer, title: 'CBT mock tests', body: 'Full-length tests with the real timer, sections and negative marking.' },
-            ]}
-          />
-        </div>
 
         <div id="ssc-resources-section" className={ANCHOR} data-reveal>
           <SSCResources />
