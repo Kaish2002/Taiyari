@@ -5,7 +5,8 @@ import { isLaunchedExamSlug } from '../../exams/launchedExams.ts';
 
 test('PRACTICE-LINKS-1: hrefs point at existing routes', () => {
   assert.equal(mockTestsHref('ssc-cgl'), '/mock-tests?exam=ssc-cgl');
-  assert.equal(pyqHref('neet'), '/exams/neet/pyq');
+  assert.equal(pyqHref('neet'), '/pyqs?q=neet');
+  assert.equal(pyqHref('ssc-cgl'), '/pyqs?q=ssc+cgl');
   assert.equal(subjectHref('upsc', 'csat'), '/exams/upsc/csat');
 });
 

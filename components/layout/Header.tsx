@@ -161,7 +161,7 @@ export const Header: React.FC = () => {
 
   // Practice items
   const practiceItems = [
-    { name: 'Previous Year Papers (PYQs)', desc: 'PDF Library & official shift question papers', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50', badge: 'Coming Soon' },
+    { name: 'Previous Year Papers (PYQs)', desc: 'Year-wise papers, answer keys & live attempts', href: '/pyqs', icon: FileText, color: 'text-indigo-600 bg-indigo-50', badge: 'New' },
     { name: 'Online Mock Tests', desc: 'Exam-specific All India CBT live test series', href: '/mock-tests', icon: Clock, color: 'text-amber-600 bg-amber-50', badge: 'Coming Soon' },
     { name: 'Topic-wise Practice', desc: 'Custom drills by exam, subject & difficulty', href: '/pyqs/practice', icon: Target, color: 'text-emerald-600 bg-emerald-50', badge: 'Coming Soon' },
     { name: 'Saved / Bookmarked', desc: 'Access saved question papers, MCQs & mocks', href: '/bookmarks', icon: Bookmark, color: 'text-rose-600 bg-rose-50' },

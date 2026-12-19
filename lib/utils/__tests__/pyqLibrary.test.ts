@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  buildLibrarySections,
+  searchPapers,
+  groupByYear,
+  paperSessionLabel,
+  type LibraryExam,
+  type LibraryPaper,
+} from '../../pyq/library.ts';
+
+const cgl: LibraryExam = { id: 'e-cgl', name: 'SSC CGL', slug: 'ssc-cgl', short_code: 'CGL', category_id: 'c-ssc', category: { slug: 'ssc', name: 'SSC' } };
+const chsl: LibraryExam = { id: 'e-chsl', name: 'SSC CHSL', slug: 'ssc-chsl', category_id: 'c-ssc', category: { slug: 'ssc', name: 'SSC' } };
+const upsc: LibraryExam = { id: 'e-upsc', name: 'UPSC Civil Services', slug: 'upsc-cse', category_id: 'c-civil' };
+const neet: LibraryExam = { id: 'e-neet', name: 'NEET UG', slug: 'neet-ug', category_id: 'c-med' };
+const exams = [cgl, chsl, upsc, neet];
+
+let n = 0;
+function paper(exam: LibraryExam, year: number, extra: Partial<LibraryPaper> = {}): LibraryPaper {
+  n += 1;
+  return {
+    id: `p${n}`, title: `${exam.name} ${year} paper ${n}`, slug: `p-${n}`, year,
+    tier: 'tier-1', shift: 'shift-1', exam_date: null, total_questions: 100, duration_minutes: 60,
+    has_answer_key: true, has_pdf: true, question_count: 100, download_count: 0, created_at: null,
+    exam, ...extra,
+  };
+}
+
+const papers = [paper(cgl, 2023), paper(cgl, 2024), paper(chsl, 2024), paper(upsc, 2025), paper(neet, 2022)];
+
+test('PYQLIB-1: guests get latest first, then the rest', () => {
+  const s = buildLibrarySections(papers, { exams, latestCount: 2 });
+  assert.deepEqual(s.map((x) => x.kind), ['latest', 'rest']);
+  assert.deepEqual(s[0].papers.map((p) => p.year), [2025, 2024]);
+  assert.equal(s[1].papers.length, 3);
+});
+
+test('PYQLIB-2: target exam first (year-wise), then related, then rest', () => {
+  const s = buildLibrarySections(papers, { exams, targetExamIds: ['ssc-cgl'] });
+  assert.deepEqual(s.map((x) => x.kind), ['target', 'related', 'rest']);
+  assert.deepEqual(s[0].years.map((y) => y.year), [2024, 2023]);
+  assert.deepEqual(s[1].papers.map((p) => p.exam.id), ['e-chsl']);
+  assert.equal(s[2].papers.length, 2);
+});
+
+test('PYQLIB-3: target with no papers still shows related exams', () => {
+  const others = papers.filter((p) => p.exam.id !== 'e-cgl');
+  const s = buildLibrarySections(others, { exams, targetExamIds: ['e-cgl'] });
+  assert.equal(s[0].kind, 'target');
+  assert.equal(s[0].papers.length, 0);
+  assert.equal(s[1].kind, 'related');
+});
+
+test('PYQLIB-4: unknown targets fall back to the guest order', () => {
+  const s = buildLibrarySections(papers, { exams, targetExamIds: ['clat', ''] });
+  assert.equal(s[0].kind, 'latest');
+});
+
+test('PYQLIB-5: search by exam, short code, conducting body and year', () => {
+  assert.equal(searchPapers(papers, 'cgl').length, 2);
+  assert.equal(searchPapers(papers, 'staff selection commission').length, 3);
+  assert.equal(searchPapers(papers, 'national testing agency').length, 1);
+  assert.equal(searchPapers(papers, 'union public 2025').length, 1);
+  assert.equal(searchPapers(papers, '  ').length, papers.length);
+  assert.equal(searchPapers(papers, 'clat').length, 0);
+});
+
+test('PYQLIB-6: helpers', () => {
+  assert.deepEqual(groupByYear(papers).map((g) => g.year), [2025, 2024, 2023, 2022]);
+  assert.equal(paperSessionLabel({ tier: 'tier-1', shift: 'shift_2' }), 'Tier 1 · Shift 2');
+  assert.equal(paperSessionLabel({ tier: null, shift: null }), '');
+});
