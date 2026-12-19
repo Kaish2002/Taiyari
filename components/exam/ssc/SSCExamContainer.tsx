@@ -1,18 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { Question, Exam } from '@/lib/types';
+import { Exam } from '@/lib/types';
 import { SSCHero } from './SSCHero';
+import { SSCSectionNav, type SSCNavItem } from './SSCSectionNav';
 import { SSCExamCards } from './SSCExamCards';
-import { SSCCGLSection } from './SSCCGLSection';
-import { SSCCHSLSection } from './SSCCHSLSection';
-import { SSCMTSSection } from './SSCMTSSection';
-import { SSCGDSection } from './SSCGDSection';
-import { SSCCPOSection } from './SSCCPOSection';
-import { SSCSpecializedExams } from './SSCSpecializedExams';
-import { SSCPYQSection } from './SSCPYQSection';
-import { SSCMockTests } from './SSCMockTests';
+import { SSCExamPatterns, isPatternTab, type SSCPatternTab } from './SSCExamPatterns';
+import { SSCPracticeComingSoon } from './SSCPracticeComingSoon';
 import { SSCSyllabus } from './SSCSyllabus';
 import { SSCCutoffTrends } from './SSCCutoffTrends';
 import { SSCPostsAndVacancies } from './SSCPostsAndVacancies';
@@ -22,13 +17,28 @@ import { SSCOfficialUpdates } from './SSCOfficialUpdates';
 import { SSCFAQs } from './SSCFAQs';
 import { SSCCTA } from './SSCCTA';
 
+const NAV_ITEMS: SSCNavItem[] = [
+  { id: 'ssc-exams', label: 'Exams' },
+  { id: 'ssc-pattern', label: 'Pattern' },
+  { id: 'ssc-syllabus-section', label: 'Syllabus' },
+  { id: 'ssc-cutoffs-section', label: 'Cut-offs' },
+  { id: 'ssc-posts-section', label: 'Posts & pay' },
+  { id: 'ssc-compare', label: 'Compare' },
+  { id: 'ssc-resources-section', label: 'Resources' },
+  { id: 'ssc-updates', label: 'Updates' },
+  { id: 'ssc-faqs', label: 'FAQs' },
+];
+
+/** Offsets anchor jumps for the sticky site header + section nav. */
+const ANCHOR = 'scroll-mt-28 sm:scroll-mt-32 lg:scroll-mt-36';
+
 export const SSCExamContainer: React.FC = () => {
-  const [activeExamTab, setActiveExamTab] = useState<string>('all');
+  const [patternTab, setPatternTab] = useState<SSCPatternTab>('cgl');
   const [exams, setExams] = useState<Exam[]>([]);
-  const [pyqs, setPyqs] = useState<Question[]>([]);
 
   useEffect(() => {
-    const fetchSSCExams = async () => {
+    let cancelled = false;
+    (async () => {
       try {
         const { data } = await supabase
           .from('exams')
@@ -37,129 +47,74 @@ export const SSCExamContainer: React.FC = () => {
           .eq('active', true)
           .neq('status', 'inactive')
           .order('display_order', { ascending: true });
-
-        if (data && data.length > 0) {
-          setExams(data);
-        }
+        if (!cancelled && data && data.length > 0) setExams(data);
       } catch (err) {
         console.error('Error fetching SSC exams:', err);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-
-    const fetchSSCPYQs = async () => {
-      try {
-        const { data } = await supabase
-          .from('questions')
-          .select(`
-            id,
-            question_text,
-            question_text_hi,
-            question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
-            difficulty,
-            subject:subjects(id, name, slug),
-            options:question_options(id, option_key, option_text, option_text_hi, option_image)
-          `)
-          .eq('exam_id', '22222222-2222-2222-2222-222222222201')
-          .eq('is_pyq', true)
-          .limit(10);
-
-        if (data && data.length > 0) {
-          setPyqs(data);
-        }
-      } catch (err) {
-        console.error('Error fetching SSC PYQs:', err);
-      }
-    };
-
-    fetchSSCExams();
-    fetchSSCPYQs();
   }, []);
 
-  const handleSelectExam = (examId: string) => {
-    setActiveExamTab(examId);
-    const targetElement = document.getElementById(`exam-hub-${examId}`) || document.getElementById('exam-hub-specialized');
-    if (targetElement) {
-      targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const jumpTo = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const handleSelectExam = useCallback(
+    (examId: string) => {
+      if (isPatternTab(examId)) setPatternTab(examId);
+      jumpTo('ssc-pattern');
+    },
+    [jumpTo]
+  );
 
   return (
-    <div className="space-y-16 lg:space-y-24 pb-24">
-      
-      {/* 1. Hero & Multi-Exam Header */}
-      <SSCHero activeExamTab={activeExamTab} setActiveExamTab={setActiveExamTab} />
+    <div className="bg-slate-50/60 pb-24">
+      <SSCHero onJump={jumpTo} />
+      <SSCSectionNav items={NAV_ITEMS} onJump={jumpTo} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 lg:space-y-24">
-        
-        {/* 2. Major SSC Exam Cards Directory */}
-        <SSCExamCards exams={exams} onSelectExam={handleSelectExam} />
+      <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:space-y-14 lg:px-8 lg:pt-12">
+        <div id="ssc-exams" className={ANCHOR}>
+          <SSCExamCards exams={exams} onSelectExam={handleSelectExam} />
+        </div>
 
-        {/* 3. SSC CGL 2026 Dedicated Hub */}
-        {(activeExamTab === 'all' || activeExamTab === 'cgl') && (
-          <SSCCGLSection />
-        )}
+        <div id="ssc-pattern" className={ANCHOR}>
+          <SSCExamPatterns activeTab={patternTab} onChange={setPatternTab} />
+        </div>
 
-        {/* 4. SSC CHSL 2026 Dedicated Hub */}
-        {(activeExamTab === 'all' || activeExamTab === 'chsl') && (
-          <SSCCHSLSection />
-        )}
+        <div id="ssc-syllabus-section" className={ANCHOR}>
+          <SSCSyllabus />
+        </div>
 
-        {/* 5. SSC MTS & Havaldar 2026 Dedicated Hub */}
-        {(activeExamTab === 'all' || activeExamTab === 'mts') && (
-          <SSCMTSSection />
-        )}
+        <div id="ssc-cutoffs-section" className={ANCHOR}>
+          <SSCCutoffTrends />
+        </div>
 
-        {/* 6. SSC GD Constable 2026 Dedicated Hub */}
-        {(activeExamTab === 'all' || activeExamTab === 'gd') && (
-          <SSCGDSection />
-        )}
+        <div id="ssc-posts-section" className={ANCHOR}>
+          <SSCPostsAndVacancies />
+        </div>
 
-        {/* 7. SSC CPO (Sub-Inspector) 2026 Dedicated Hub */}
-        {(activeExamTab === 'all' || activeExamTab === 'cpo') && (
-          <SSCCPOSection />
-        )}
+        <div id="ssc-compare" className={ANCHOR}>
+          <SSCExamComparison exams={exams} />
+        </div>
 
-        {/* 8. Specialized SSC Exams (JE, Stenographer, JHT, Selection Posts) */}
-        {(activeExamTab === 'all' || activeExamTab === 'je' || activeExamTab === 'steno' || activeExamTab === 'jht' || activeExamTab === 'selection_posts') && (
-          <SSCSpecializedExams />
-        )}
+        <SSCPracticeComingSoon />
 
-        {/* 9. Centralized SSC PYQ Ecosystem */}
-        <SSCPYQSection questions={pyqs} />
+        <div id="ssc-resources-section" className={ANCHOR}>
+          <SSCResources />
+        </div>
 
-        {/* 10. Exam-Specific Mock Test Ecosystem */}
-        <SSCMockTests />
+        <div id="ssc-updates" className={ANCHOR}>
+          <SSCOfficialUpdates />
+        </div>
 
-        {/* 11. Comprehensive Syllabus Directory */}
-        <SSCSyllabus />
+        <div id="ssc-faqs" className={ANCHOR}>
+          <SSCFAQs />
+        </div>
 
-        {/* 12. Exam-Specific Cutoff Trends */}
-        <SSCCutoffTrends />
-
-        {/* 13. Posts & Vacancies Directory */}
-        <SSCPostsAndVacancies />
-
-        {/* 14. Exam Comparison Matrix ("Which SSC Exam Should I Prepare For?") */}
-        <SSCExamComparison exams={exams} />
-
-        {/* 15. Preparation Resources Vault */}
-        <SSCResources />
-
-        {/* 16. Official Updates & Notices */}
-        <SSCOfficialUpdates />
-
-        {/* 17. Candidate FAQs */}
-        <SSCFAQs />
-
-        {/* 18. Final Action CTA */}
-        <SSCCTA />
-
+        <SSCCTA onJump={jumpTo} />
       </div>
-
     </div>
   );
 };

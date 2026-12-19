@@ -22,7 +22,7 @@ export const SSCCutoffTrends: React.FC = () => {
   });
 
   return (
-    <section id="ssc-cutoffs-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -33,7 +33,7 @@ export const SSCCutoffTrends: React.FC = () => {
               Official SSC Result Benchmarks
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC Exam Cutoff Trends
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -94,7 +94,7 @@ export const SSCCutoffTrends: React.FC = () => {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className="w-full min-w-[760px] text-left text-xs border-collapse">
           <thead className="bg-slate-100 text-slate-900 font-bold border-b border-slate-200">
             <tr>
               <th className="p-3.5">Exam & Stage</th>

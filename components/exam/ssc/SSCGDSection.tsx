@@ -16,7 +16,7 @@ export const SSCGDSection: React.FC = () => {
   const gdConfig = SSC_PRESENTATION_DATA['ssc-gd']!;
 
   return (
-    <section id="exam-hub-gd" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -27,7 +27,7 @@ export const SSCGDSection: React.FC = () => {
               Central Armed Police Forces Cadre
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC GD Constable 2026 Examination Hub
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -45,8 +45,8 @@ export const SSCGDSection: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left: 80 Qs CBE Pattern (6 Cols) */}
-        <div className="lg:col-span-6 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-6 p-3.5 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 bg-white border border-slate-200 px-3 py-1 rounded-lg">
               CBE Written Examination
             </span>
@@ -75,8 +75,8 @@ export const SSCGDSection: React.FC = () => {
         </div>
 
         {/* Right: Physical Efficiency & Standards (6 Cols) */}
-        <div className="lg:col-span-6 p-5 rounded-2xl bg-gradient-to-br from-amber-50/50 to-white border border-amber-200 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-6 p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-50/50 to-white border border-amber-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-200 px-3 py-1 rounded-lg">
               PET & PST Specifications
             </span>

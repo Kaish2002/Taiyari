@@ -16,7 +16,7 @@ export const SSCCPOSection: React.FC = () => {
   const cpoConfig = SSC_PRESENTATION_DATA['ssc-cpo']!;
 
   return (
-    <section id="exam-hub-cpo" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -27,7 +27,7 @@ export const SSCCPOSection: React.FC = () => {
               Police Sub-Inspector Officer Cadre
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC CPO 2026 Examination Hub
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -45,8 +45,8 @@ export const SSCCPOSection: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         {/* Stage 1: Paper-I */}
-        <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 bg-white border border-slate-200 px-2.5 py-0.5 rounded">
               Stage 1: Paper-I
             </span>
@@ -62,8 +62,8 @@ export const SSCCPOSection: React.FC = () => {
         </div>
 
         {/* Stage 2: PET / PST */}
-        <div className="p-5 rounded-2xl bg-amber-50/50 border border-amber-200 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-amber-50/50 border border-amber-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded">
               Stage 2: PET / PST
             </span>
@@ -79,8 +79,8 @@ export const SSCCPOSection: React.FC = () => {
         </div>
 
         {/* Stage 3: Paper-II */}
-        <div className="p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-indigo-900 bg-indigo-100 border border-indigo-200 px-2.5 py-0.5 rounded">
               Stage 3: Paper-II
             </span>
