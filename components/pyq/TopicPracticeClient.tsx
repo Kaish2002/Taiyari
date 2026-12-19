@@ -45,6 +45,7 @@ import {
   getPracticeQuestions,
 } from '@/lib/taxonomy';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
+import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 
 type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -443,23 +444,15 @@ function TopicPracticeContent() {
     }));
 
     if (profile?.id) {
-      const isCorrect = currentAnswer.selectedOption === currentQuestion.correct_option;
-      try {
-        await supabase.from('question_attempts').insert({
-          user_id: profile.id,
-          question_id: currentQuestion.id,
-          selected_option: currentAnswer.selectedOption,
-          is_correct: isCorrect,
-          time_spent_seconds: currentAnswer.timeSpentSeconds || 1,
+      const result = await recordPracticeAttempts([
+        {
+          questionId: currentQuestion.id,
+          selectedOption: currentAnswer.selectedOption,
+          timeSpentSeconds: currentAnswer.timeSpentSeconds || 1,
           source: currentQuestion.is_pyq ? 'pyq' : 'practice',
-          subject_id: currentQuestion.subject_id || null,
-          topic_id: currentQuestion.topic_id || null,
-          exam_id: currentQuestion.exam_id || null,
-        });
-        incrementStreak();
-      } catch (e) {
-        console.error('Failed to log question attempt:', e);
-      }
+        },
+      ]);
+      if (result && result.saved > 0) incrementStreak();
     }
   };
 
@@ -502,40 +495,29 @@ function TopicPracticeContent() {
 
     try {
       if (profile?.id) {
-        const attemptsToInsert: any[] = [];
+        const attemptsToSave: PracticeAttemptInput[] = [];
         questions.forEach((q, idx) => {
           const ans = userAnswers[idx];
-          // Only insert answered questions that have not yet been logged
+          // Only save answered questions that have not yet been logged
           if (ans?.selectedOption && !ans.isSubmitted) {
-            attemptsToInsert.push({
-              user_id: profile.id,
-              question_id: q.id,
-              selected_option: ans.selectedOption,
-              is_correct: ans.selectedOption === q.correct_option,
-              time_spent_seconds: ans.timeSpentSeconds || 1,
+            attemptsToSave.push({
+              questionId: q.id,
+              selectedOption: ans.selectedOption,
+              timeSpentSeconds: ans.timeSpentSeconds || 1,
               source: q.is_pyq ? 'pyq' : 'drill',
-              subject_id: q.subject_id || null,
-              topic_id: q.topic_id || null,
-              exam_id: q.exam_id || null,
             });
           }
         });
 
-        if (attemptsToInsert.length > 0) {
-          try {
-            const { error: insertErr } = await supabase.from('question_attempts').insert(attemptsToInsert);
-            if (insertErr) {
-              console.error('Error logging drill attempts to question_attempts:', insertErr);
+        if (attemptsToSave.length > 0) {
+          const result = await recordPracticeAttempts(attemptsToSave);
+          if (result && result.saved > 0) {
+            try {
+              await incrementStreak();
+            } catch (streakErr) {
+              console.error('Error updating streak:', streakErr);
             }
-          } catch (e) {
-            console.error('Exception inserting drill attempts:', e);
           }
-        }
-
-        try {
-          await incrementStreak();
-        } catch (streakErr) {
-          console.error('Error updating streak:', streakErr);
         }
       }
 

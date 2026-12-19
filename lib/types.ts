@@ -979,7 +979,7 @@ export interface UserDashboardSummary {
     accuracy: number | null;
     drillUrl: string;
     badgeText: string;
-  };
+  } | null;
   liveNotification: {
     hasNotification: boolean;
     title: string;
@@ -992,6 +992,8 @@ export interface UserDashboardSummary {
   targetExam: {
     name: string;
     slug: string;
+    /** Short label for headings, e.g. "CLAT UG" instead of the full official name. */
+    shortName?: string;
     hasTargetExam: boolean;
   };
 }

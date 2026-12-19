@@ -46,6 +46,30 @@ export function sanitizeExamDisplayName(
 }
 
 /**
+ * Short, heading-friendly exam label: the exam's short_name, else its name without
+ * a trailing parenthetical ("CLAT UG (Common Law Admission Test)" -> "CLAT UG").
+ * Falls back to short_code, then to the given fallback.
+ */
+export function shortExamName(
+  exam: { name?: string | null; short_name?: string | null; short_code?: string | null } | null | undefined,
+  fallback: string = 'your exam'
+): string {
+  const shortName = exam?.short_name?.trim();
+  if (shortName && !isUuid(shortName)) return shortName;
+  const name = sanitizeExamDisplayName(exam?.name, '');
+  if (name) {
+    const stripped = name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (stripped && stripped.length <= 24) return stripped;
+    const code = exam?.short_code?.trim();
+    if (code && !isUuid(code)) return code.toUpperCase();
+    return stripped || name;
+  }
+  const code = exam?.short_code?.trim();
+  if (code && !isUuid(code)) return code.toUpperCase();
+  return fallback;
+}
+
+/**
  * Normalizes an exam identifier or title into comparable alphanumeric tokens.
  */
 export function normalizeExamToken(token: string | null | undefined): string {

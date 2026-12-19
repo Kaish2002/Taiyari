@@ -379,7 +379,6 @@ export function HomeClient() {
       {isAuthenticated ? (
         /* SIGNED IN: personal workspace in the same design language as the guest page */
         <>
-          <LiveNotificationStrip />
           <MemberHome
             profile={profile}
             exams={exams}
@@ -395,7 +394,8 @@ export function HomeClient() {
             examSubjects={examSubjects}
             displayCurrentAffairs={displayCurrentAffairs}
             displayLiveForms={displayLiveForms}
-            featuredSlot={featuredSlot}
+            targetMockCount={targetMocks.length}
+            notificationSlot={<LiveNotificationStrip />}
           />
         </>
       ) : !isGuestView ? (
