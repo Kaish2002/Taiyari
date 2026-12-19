@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { findActiveNavHref } from '@/lib/admin/adminNavActive';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   ShieldCheck, 
   BarChart3, 
@@ -35,11 +34,7 @@ import {
   CheckSquare,
   FileText,
   Bell,
-  Image as ImageIcon,
-  LayoutGrid,
-  Library,
-  BookOpenCheck,
-  Newspaper,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { AdminPermissionId } from '@/lib/types';
@@ -60,7 +55,6 @@ interface NavGroup {
 
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const router = useRouter();
   const { profile, user, adminUser, isSuperAdmin, isModerator, isAdmin, can, loading, logout } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -68,72 +62,68 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
 
   const navGroups: NavGroup[] = [
     {
-      label: 'Overview',
+      label: 'Dashboard',
       items: [
-        { name: 'Dashboard', href: '/admin', icon: BarChart3 },
+        { name: 'Overview & KPIs', href: '/admin', icon: BarChart3 },
       ],
     },
     {
-      label: 'Exams',
-      items: [
-        { name: 'Exams & Taxonomy', href: '/admin/exams', icon: Layers, requiredPermission: 'manage_exams' },
-        { name: 'Exam Content Hub', href: '/admin/content/exams', icon: LayoutGrid, requiredPermission: 'manage_content' },
-        { name: 'Exam Guides', href: '/admin/exam-guides', icon: BookOpen, requiredPermission: 'manage_exams' },
-      ],
-    },
-    {
-      label: 'Questions',
+      label: 'Content Management',
       items: [
         { name: 'Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
-        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, requiredPermission: 'manage_questions' },
-        { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, requiredPermission: 'manage_content' },
-      ],
-    },
-    {
-      label: 'Tests & PYQs',
-      items: [
-        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
+        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, badge: 'Universal', requiredPermission: 'manage_questions' },
+        { name: 'PDF OCR & Digitizer', href: '/admin/ocr', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_questions' },
         { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
+        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
         { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'PYQ AI Import', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
-        { name: 'PYQ Library', href: '/admin/pyqs/manage', icon: Library, requiredPermission: 'manage_content' },
+        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
+        { name: 'Current Affairs', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
       ],
     },
     {
-      label: 'Learning Content',
+      label: 'Advanced & Specialized Tools',
       items: [
-        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpenCheck, requiredPermission: 'manage_content' },
-        { name: 'Current Affairs', href: '/admin/current-affairs', icon: Newspaper, requiredPermission: 'manage_content' },
+        { name: 'Exam Content Hub', href: '/admin/content/exams', icon: Layers, badge: 'Hub', requiredPermission: 'manage_content' },
+        { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, badge: 'Queue', requiredPermission: 'manage_content' },
+        { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
+        { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: FileText, requiredPermission: 'manage_content' },
+        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, badge: 'Media', requiredPermission: 'manage_hero' },
+        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
       ],
     },
     {
-      label: 'Recruitment',
+      label: 'Exam & Recruitment',
       items: [
+        { name: 'Exams & Taxonomy', href: '/admin/exams', icon: Layers, requiredPermission: 'manage_exams' },
         { name: 'Live Govt Forms', href: '/admin/live-forms', icon: FileCheck, badge: 'Live', requiredPermission: 'manage_recruitments' },
+        { name: 'Exam Intelligence Guides', href: '/admin/exam-guides', icon: BookOpen, badge: 'New', requiredPermission: 'manage_exams' },
       ],
     },
     {
-      label: 'Website',
+      label: 'Website & Home CMS',
       items: [
-        { name: 'Homepage Banners', href: '/admin/website/hero', icon: LayoutTemplate, requiredPermission: 'manage_hero' },
-        { name: 'Notification Strip', href: '/admin/website/notifications', icon: Bell, requiredPermission: 'manage_hero' },
-        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, requiredPermission: 'manage_hero' },
-        { name: 'Site Settings', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
+        { name: 'Hero Section CMS', href: '/admin/website/hero', icon: LayoutTemplate, badge: 'CMS', requiredPermission: 'manage_hero' },
+        { name: 'Live Notifications', href: '/admin/website/notifications', icon: Bell, badge: 'Live', requiredPermission: 'manage_hero' },
+        { name: 'Site Customization', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
       ],
     },
     {
-      label: 'People & Access',
+      label: 'User Management',
       items: [
-        { name: 'Students', href: '/admin/users', icon: Users, requiredPermission: 'manage_users' },
+        { name: 'Student Accounts', href: '/admin/users', icon: Users, requiredPermission: 'manage_users' },
+      ],
+    },
+    {
+      label: 'Access Control (RBAC)',
+      items: [
         { name: 'Admins & Moderators', href: '/admin/access/admins', icon: Shield, superAdminOnly: true },
         { name: 'Roles & Permissions', href: '/admin/access/roles', icon: Lock, superAdminOnly: true },
       ],
     },
     {
-      label: 'Operations',
+      label: 'Operations & Inquiries',
       items: [
-        { name: 'Support & Reports', href: '/admin/support', icon: HelpCircle, requiredPermission: 'manage_support' },
-        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
+        { name: 'Support & Question Reports', href: '/admin/support', icon: HelpCircle, requiredPermission: 'manage_support' },
       ],
     },
   ];
@@ -165,13 +155,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       items: visibleItems,
     };
   }).filter((group) => group.items.length > 0);
-
-  // Exactly one highlighted link, including the hub's ?tab= links.
-  const activeHref = findActiveNavHref(
-    filteredNavGroups.flatMap((g) => g.items.map((i) => i.href)),
-    pathname || '',
-    searchParams?.get('tab') ?? null
-  );
 
   if (loading && !isDevBypass) {
     return (
@@ -378,7 +361,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
                 )}
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = item.href === activeHref;
+                  const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
                   return (
                     <Link
                       key={item.name}

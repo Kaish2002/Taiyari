@@ -45,7 +45,6 @@ import {
   getPracticeQuestions,
 } from '@/lib/taxonomy';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
-import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 
 type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -69,6 +68,7 @@ function TopicPracticeContent() {
   const paramDifficulty = searchParams.get('difficulty');
   const paramCount = searchParams.get('count');
   const paramMode = searchParams.get('mode');
+  const paramQid = searchParams.get('qid');
 
   // Hierarchy Selection State
   const [selectedExamId, setSelectedExamId] = useState<string>('');
@@ -113,6 +113,18 @@ function TopicPracticeContent() {
   const [allSections, setAllSections] = useState<ExamSection[]>([]);
   const [topics, setTopics] = useState<ExamTopic[]>([]);
   const [subtopics, setSubtopics] = useState<ExamTopic[]>([]);
+  const [curatedSets, setCuratedSets] = useState<Array<{
+    id: string;
+    title: string;
+    slug: string;
+    exam_id?: string | null;
+    total_questions?: number | null;
+    duration_minutes?: number | null;
+    difficulty?: string | null;
+    exam?: { id: string; name: string; slug: string } | null;
+    section?: { id: string; name: string } | null;
+    practice_set_questions?: Array<{ count: number }>;
+  }>>([]);
   const [loadingTaxonomies, setLoadingTaxonomies] = useState<boolean>(true);
   const [loadingQuestions, setLoadingQuestions] = useState<boolean>(false);
 
@@ -153,6 +165,19 @@ function TopicPracticeContent() {
           if (bmData) {
             setBookmarkedIds(new Set(bmData.map((b) => b.content_id)));
           }
+        }
+
+        const { data: setsData } = await supabase
+          .from('practice_sets')
+          .select(
+            'id, title, slug, exam_id, total_questions, duration_minutes, difficulty, exam:exams(id, name, slug), section:exam_sections(id, name), practice_set_questions(count)'
+          )
+          .eq('status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(6);
+
+        if (setsData) {
+          setCuratedSets(setsData as any);
         }
       } catch (err) {
         console.error('Error loading exams:', err);
@@ -382,16 +407,88 @@ function TopicPracticeContent() {
     }
   };
 
+  // Load directly requested question via ?qid= link (homepage/bookmarks/deep link)
+  useEffect(() => {
+    if (!paramQid || hasAutoStarted) return;
+
+    const loadTargetedQuestion = async () => {
+      setHasAutoStarted(true);
+      setLoadingQuestions(true);
+      setErrorMessage(null);
+      try {
+        const { data: targetQ, error } = await supabase
+          .from('questions')
+          .select(`
+            *,
+            exam:exams(id, name, slug),
+            section:exam_sections(id, name, slug),
+            exam_topic:exam_topics(id, name, slug),
+            options:question_options(*)
+          `)
+          .eq('id', paramQid)
+          .eq('status', 'published')
+          .maybeSingle();
+
+        if (error || !targetQ) {
+          setErrorMessage('The requested question is currently unavailable or unpublished.');
+          return;
+        }
+
+        if (targetQ.exam_id) {
+          setSelectedExamId(targetQ.exam_id);
+        }
+
+        const peerPool = targetQ.exam_id
+          ? await getPracticeQuestions({
+              examId: targetQ.exam_id,
+              sectionId: targetQ.section_id || null,
+              limit: Math.max((paramCount ? parseInt(paramCount, 10) : 10), 10),
+            })
+          : [];
+
+        const orderedPool = [
+          targetQ,
+          ...(peerPool || []).filter((p: any) => p.id !== targetQ.id).slice(0, 9),
+        ];
+
+        const sessionSeed = `qid_${targetQ.id}_${Date.now()}`;
+        const randomized = randomizeQuestionsOptions(orderedPool, sessionSeed);
+        setQuestions(randomized as any);
+        setCurrentIndex(0);
+        setIsSessionSubmitted(false);
+
+        const initialAnswers: Record<number, UserAnswerState> = {};
+        randomized.forEach((_, idx) => {
+          initialAnswers[idx] = {
+            selectedOption: null,
+            isSubmitted: false,
+            isMarked: false,
+            timeSpentSeconds: 0,
+          };
+        });
+        setUserAnswers(initialAnswers);
+        setIsDrillActive(true);
+      } catch (err) {
+        console.error('Error loading question by qid:', err);
+        setErrorMessage('Failed to load the requested question.');
+      } finally {
+        setLoadingQuestions(false);
+      }
+    };
+
+    loadTargetedQuestion();
+  }, [paramQid, paramCount, hasAutoStarted]);
+
   // Auto-start drill if specific drill parameters were passed
   useEffect(() => {
-    if (hasAutoStarted) return;
+    if (hasAutoStarted || paramQid) return;
     if (!selectedExamId || !selectedSectionId) return;
 
     if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSection)) {
       setHasAutoStarted(true);
       handleStartDrill();
     }
-  }, [selectedExamId, selectedSectionId, selectedTopicId, paramTopic, paramMode, paramExam, paramSection, hasAutoStarted]);
+  }, [selectedExamId, selectedSectionId, selectedTopicId, paramTopic, paramMode, paramExam, paramSection, paramQid, hasAutoStarted]);
 
   useEffect(() => {
     if (!isDrillActive || questions.length === 0 || isSessionSubmitted) return;
@@ -427,7 +524,7 @@ function TopicPracticeContent() {
   };
 
   const handleCheckAnswer = async () => {
-    if (!profile && !user) {
+    if (!profile && !user && !paramQid) {
       openAuthModal({
         title: 'Sign In to Attempt MCQs',
         subtitle: 'Sign in to record your answers, view detailed explanations, and track your streak.',
@@ -444,15 +541,23 @@ function TopicPracticeContent() {
     }));
 
     if (profile?.id) {
-      const result = await recordPracticeAttempts([
-        {
-          questionId: currentQuestion.id,
-          selectedOption: currentAnswer.selectedOption,
-          timeSpentSeconds: currentAnswer.timeSpentSeconds || 1,
+      const isCorrect = currentAnswer.selectedOption === currentQuestion.correct_option;
+      try {
+        await supabase.from('question_attempts').insert({
+          user_id: profile.id,
+          question_id: currentQuestion.id,
+          selected_option: currentAnswer.selectedOption,
+          is_correct: isCorrect,
+          time_spent_seconds: currentAnswer.timeSpentSeconds || 1,
           source: currentQuestion.is_pyq ? 'pyq' : 'practice',
-        },
-      ]);
-      if (result && result.saved > 0) incrementStreak();
+          subject_id: currentQuestion.subject_id || null,
+          topic_id: currentQuestion.topic_id || null,
+          exam_id: currentQuestion.exam_id || null,
+        });
+        incrementStreak();
+      } catch (e) {
+        console.error('Failed to log question attempt:', e);
+      }
     }
   };
 
@@ -495,29 +600,40 @@ function TopicPracticeContent() {
 
     try {
       if (profile?.id) {
-        const attemptsToSave: PracticeAttemptInput[] = [];
+        const attemptsToInsert: any[] = [];
         questions.forEach((q, idx) => {
           const ans = userAnswers[idx];
-          // Only save answered questions that have not yet been logged
+          // Only insert answered questions that have not yet been logged
           if (ans?.selectedOption && !ans.isSubmitted) {
-            attemptsToSave.push({
-              questionId: q.id,
-              selectedOption: ans.selectedOption,
-              timeSpentSeconds: ans.timeSpentSeconds || 1,
+            attemptsToInsert.push({
+              user_id: profile.id,
+              question_id: q.id,
+              selected_option: ans.selectedOption,
+              is_correct: ans.selectedOption === q.correct_option,
+              time_spent_seconds: ans.timeSpentSeconds || 1,
               source: q.is_pyq ? 'pyq' : 'drill',
+              subject_id: q.subject_id || null,
+              topic_id: q.topic_id || null,
+              exam_id: q.exam_id || null,
             });
           }
         });
 
-        if (attemptsToSave.length > 0) {
-          const result = await recordPracticeAttempts(attemptsToSave);
-          if (result && result.saved > 0) {
-            try {
-              await incrementStreak();
-            } catch (streakErr) {
-              console.error('Error updating streak:', streakErr);
+        if (attemptsToInsert.length > 0) {
+          try {
+            const { error: insertErr } = await supabase.from('question_attempts').insert(attemptsToInsert);
+            if (insertErr) {
+              console.error('Error logging drill attempts to question_attempts:', insertErr);
             }
+          } catch (e) {
+            console.error('Exception inserting drill attempts:', e);
           }
+        }
+
+        try {
+          await incrementStreak();
+        } catch (streakErr) {
+          console.error('Error updating streak:', streakErr);
         }
       }
 
@@ -687,7 +803,7 @@ function TopicPracticeContent() {
               <p className="text-xs sm:text-sm text-slate-600">
                 {isSessionSubmitted
                   ? 'Comprehensive performance metrics, accuracy breakdown, and step-by-step verified explanations.'
-                  : 'Target specific exam chapters, formulas and high-yield concepts across NEET, UPSC, SSC and CUET.'}
+                  : 'Target specific exam chapters, formulas and high-yield concepts across UPSC, SSC and NEET.'}
               </p>
             </div>
 
@@ -969,6 +1085,61 @@ function TopicPracticeContent() {
                 <Play className="w-4 h-4 fill-white" />
               </button>
             </div>
+
+            {curatedSets.length > 0 && (
+              <div className="pt-6 border-t border-slate-100 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900">
+                      Ready-to-Solve Practice Sets
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Curated section & topic practice sets ready for immediate solving.
+                    </p>
+                  </div>
+                  <Link
+                    href="/practice-sets"
+                    className="text-xs font-bold text-brand-600 hover:underline flex items-center space-x-1"
+                  >
+                    <span>Browse All Practice Sets</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {curatedSets.map((ps) => {
+                    const qCount = ps.practice_set_questions?.[0]?.count ?? ps.total_questions ?? 0;
+                    return (
+                      <Link
+                        key={ps.id}
+                        href={`/practice-sets/${ps.slug || ps.id}`}
+                        className="p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-brand-300 hover:shadow-md transition-all flex flex-col justify-between space-y-2.5 group"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-extrabold uppercase">
+                            <span className="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200/70">
+                              {ps.exam?.name || 'Exam'}
+                            </span>
+                            <span className="text-slate-500">{ps.difficulty || 'medium'}</span>
+                          </div>
+                          <h5 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2">
+                            {ps.title}
+                          </h5>
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 pt-1">
+                          <span>
+                            {qCount} Qs • {ps.duration_minutes || 15}m
+                          </span>
+                          <span className="text-brand-600 flex items-center gap-0.5">
+                            Solve <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
           </div>
         ) : isSessionSubmitted ? (
@@ -1474,8 +1645,15 @@ function TopicPracticeContent() {
                         <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
                           {displayLabel}
                         </span>
-                        <div className="flex-1 text-sm pt-0.5">
+                        <div className="flex-1 text-sm pt-0.5 space-y-2">
                           <MathRenderer text={optText} />
+                          {(opt as any).option_image && (
+                            <img
+                              src={(opt as any).option_image}
+                              alt={`Option ${displayLabel}`}
+                              className="max-h-28 w-auto rounded-lg border border-slate-200 object-contain bg-white"
+                            />
+                          )}
                         </div>
                         {showExplanation && isCorrect && (
                           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />

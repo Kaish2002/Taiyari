@@ -158,7 +158,8 @@ export default function AdminMockTestsClient() {
         supabase.from('exams').select('*').order('name', { ascending: true }),
         supabase
           .from('questions')
-          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, question_type, subject_id, topic_id, exam_id, is_pyq, year, subject:subjects(*), topic:topics(*)')
+          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, question_type, section_id, exam_topic_id, subject_id, topic_id, exam_id, is_pyq, origin_type, status, year, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*)')
+          .neq('status', 'archived')
           .order('created_at', { ascending: false }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
         supabase.from('topics').select('*').order('name', { ascending: true }),
@@ -282,17 +283,26 @@ export default function AdminMockTestsClient() {
     const currentSectionQuestions = selectedEntries.filter((e) => e.section_name === sectionName);
     const existingIds = new Set(selectedEntries.map((e) => e.question_id));
     
-    // Find unassigned matching questions from bank scoped to exam and section
+    // Find unassigned matching questions from bank scoped strictly to exam and section first
     const currentSectionConfig = sectionsList.find((s) => s.name === sectionName);
-    const available = allQuestions.filter((q) => {
+    const strictAvailable = allQuestions.filter((q) => {
       if (existingIds.has(q.id)) return false;
       if (formExamId && q.exam_id && q.exam_id !== formExamId) return false;
-      if (currentSectionConfig?.section_id && q.section_id && q.section_id !== currentSectionConfig.section_id) return false;
-      if (currentSectionConfig?.subject_id && q.subject_id && q.subject_id !== currentSectionConfig.subject_id) return false;
+      if (currentSectionConfig?.section_id && q.section_id !== currentSectionConfig.section_id) return false;
+      if (currentSectionConfig?.subject_id && q.subject_id !== currentSectionConfig.subject_id) return false;
       return true;
     });
+    const fallbackAvailable = strictAvailable.length > 0
+      ? strictAvailable
+      : allQuestions.filter((q) => {
+          if (existingIds.has(q.id)) return false;
+          if (formExamId && q.exam_id !== formExamId) return false;
+          return true;
+        });
+
     const countNeeded = Math.max(1, count - currentSectionQuestions.length);
-    const chosen = available.slice(0, countNeeded);
+    const shuffled = [...fallbackAvailable].sort(() => 0.5 - Math.random());
+    const chosen = shuffled.slice(0, countNeeded);
 
     if (chosen.length === 0) {
       showNotification('No additional unallocated questions available in bank.', true);
@@ -902,7 +912,7 @@ export default function AdminMockTestsClient() {
                   required
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="e.g. SSC CGL Tier 1 All India Live Mock #01"
+                  placeholder="e.g. SSC Tier 1 All India Live Mock #01"
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 text-xs"
                 />
               </div>

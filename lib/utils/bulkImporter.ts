@@ -81,6 +81,9 @@ export interface ImportQuestionRow {
   section_id?: string | null;
   exam_topic_id?: string | null;
   section_name?: string;
+  tier?: string | null;
+  stage?: string | null;
+  subtopic?: string | null;
   difficulty?: 'easy' | 'medium' | 'hard' | null;
   year: number;
   shift: string;
@@ -187,58 +190,9 @@ export const SAMPLE_MOCK_TEST_CSV_TEMPLATE = `section,question,option_a,option_b
 "Quantitative Aptitude","If x + 1/x = 5, what is the value of x^2 + 1/x^2?","23","25","27","21","A","(x + 1/x)^2 = x^2 + 2 + 1/x^2 = 25 => x^2 + 1/x^2 = 23.","Quantitative Aptitude","Algebra","medium"
 "English Comprehension","Select the synonym of 'BENEVOLENT':","Kind","Cruel","Selfish","Lazy","A","Benevolent means kind and well-meaning.","English","Vocabulary","easy"`;
 
-export const SAMPLE_JSON_TEMPLATE = JSON.stringify(
-  {
-    paper: {
-      exam: "SSC CGL",
-      year: 2024,
-      tier: "Tier 1",
-      shift: "Shift 1"
-    },
-    questions: [
-      {
-        question_number: 1,
-        question_text: "Who was appointed as the Chairman of the Drafting Committee of the Constituent Assembly?",
-        question_text_hi: "संविधान सभा की प्रारूप समिति के अध्यक्ष के रूप में किसे नियुक्त किया गया था?",
-        question_image: "images/q001.png",
-        options: [
-          { label: "A", text: "Dr. Rajendra Prasad", text_hi: "डॉ. राजेंद्र प्रसाद", option_image: null },
-          { label: "B", text: "Dr. B. R. Ambedkar", text_hi: "डॉ. बी. आर. अम्बेडकर", option_image: null },
-          { label: "C", text: "Jawaharlal Nehru", text_hi: "जवाहरलाल नेहरू", option_image: null },
-          { label: "D", text: "Sardar Vallabhbhai Patel", text_hi: "सरदार वल्लभभाई पटेल", option_image: null }
-        ],
-        correct_answer: "B",
-        explanation: "Dr. B. R. Ambedkar was appointed Chairman of the Drafting Committee on August 29, 1947.",
-        explanation_hi: "डॉ. बी. आर. अम्बेडकर को 29 अगस्त 1947 को प्रारूप समिति का अध्यक्ष नियुक्त किया गया था।",
-        explanation_image: null,
-        subject: "General Awareness",
-        topic: "Indian Polity",
-        difficulty: "easy"
-      },
-      {
-        question_number: 2,
-        question_text: "Which cell organelle is known as the powerhouse of the cell?",
-        question_text_hi: "किस कोशिकांग को कोशिका का पावरहाउस कहा जाता है?",
-        question_image: null,
-        options: [
-          { label: "A", text: "Ribosome", text_hi: "राइबोसोम", option_image: null },
-          { label: "B", text: "Mitochondria", text_hi: "माइटोकॉन्ड्रिया", option_image: null },
-          { label: "C", text: "Golgi Complex", text_hi: "गॉल्जी कॉम्प्लेक्स", option_image: null },
-          { label: "D", text: "Lysosome", text_hi: "लाइसोसोम", option_image: null }
-        ],
-        correct_answer: "B",
-        explanation: "Mitochondria are known as the powerhouses of the cell because they generate ATP.",
-        explanation_hi: "माइटोकॉन्ड्रिया को कोशिका का पावरहाउस कहा जाता है क्योंकि वे ATP उत्पन्न करते हैं।",
-        explanation_image: null,
-        subject: "General Science",
-        topic: "Biology",
-        difficulty: "medium"
-      }
-    ]
-  },
-  null,
-  2
-);
+import { buildStandaloneSampleJsonObject } from '../pyq/sampleSchema';
+
+export const SAMPLE_JSON_TEMPLATE = JSON.stringify(buildStandaloneSampleJsonObject(), null, 2);
 
 // Backward-compatible exports for existing references
 export const SAMPLE_CSV_CONTENT = SAMPLE_CSV_TEMPLATE;
@@ -444,6 +398,10 @@ export function parseRawInputWithMapping(
       const headers = list.length > 0 && typeof list[0] === 'object' && list[0] !== null ? Object.keys(list[0]) : [];
       const rows = list.map((item: any, idx: number) => {
         if (paperMeta.exam && !item.exam && !item.exam_slug) item.exam = paperMeta.exam;
+        if ((paperMeta.stage || paperMeta.tier) && !item.stage && !item.tier) {
+          item.stage = paperMeta.stage || paperMeta.tier;
+          item.tier = paperMeta.tier || paperMeta.stage;
+        }
         if (paperMeta.year && item.year === undefined) item.year = paperMeta.year;
         if (paperMeta.shift && !item.shift) item.shift = paperMeta.shift;
         return normalizeRowObject(item, idx + 1, mergedDefaults);
@@ -725,10 +683,13 @@ export function normalizeRowObject(
     : (defaults.negative_marks || 0.5);
   const isPyq = item.is_pyq !== undefined ? String(item.is_pyq).toLowerCase() === 'true' || item.is_pyq === 1 || item.is_pyq === true : true;
   const sectionName = (item.section || item.section_name || defaults.section_name || 'General Section').trim();
+  const stageName = (item.stage || item.tier || '').toString().trim() || null;
+  const tierName = (item.tier || item.stage || '').toString().trim() || null;
+  const subtopicName = (item.subtopic || item.sub_topic || item.subtopic_name || '').toString().trim() || null;
 
   // Taxonomy slugs and UUIDs
-  const subjectSlug = (item.subject || item.subject_slug || (!isValidUuid(item.subject_id) ? item.subject_id : undefined) || '').trim() || undefined;
-  const topicSlug = (item.topic || item.topic_slug || (!isValidUuid(item.topic_id) ? item.topic_id : undefined) || '').trim() || undefined;
+  const subjectSlug = (item.subject || item.subject_slug || item.subject_name || (!isValidUuid(item.subject_id) ? item.subject_id : undefined) || '').trim() || undefined;
+  const topicSlug = (item.topic || item.topic_slug || item.topic_name || item.chapter || (!isValidUuid(item.topic_id) ? item.topic_id : undefined) || '').trim() || undefined;
   const examSlug = (item.exam || item.exam_slug || (!isValidUuid(item.exam_id) ? item.exam_id : undefined) || '').trim() || undefined;
 
   const subjectId = isValidUuid(item.subject_id) ? item.subject_id : null;
@@ -779,6 +740,9 @@ export function normalizeRowObject(
     section_id: sectionId,
     exam_topic_id: examTopicId,
     section_name: sectionName,
+    tier: tierName,
+    stage: stageName,
+    subtopic: subtopicName,
     difficulty,
     year,
     shift,

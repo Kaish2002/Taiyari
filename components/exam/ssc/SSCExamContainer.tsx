@@ -1,17 +1,21 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { Exam } from '@/lib/types';
-import { BookA, Brain, Calculator, FileClock, Globe2, MonitorPlay, Target } from 'lucide-react';
+import { Question, Exam, PYQPaper, MockTest } from '@/lib/types';
+import { fetchExamHubPyqData } from '@/components/exam/ExamPYQShowcase';
+import { fetchExamPracticeAndMocksData } from '@/components/exam/ExamPracticeAndMocksShowcase';
+import { PublicPracticeSetItem } from '@/components/practice-sets/PracticeSetsCatalogClient';
 import { SSCHero } from './SSCHero';
-import { ExamSectionNav, type ExamNavItem } from '../shared/ExamSectionNav';
-import { ExamPracticeBanner } from '../shared/ExamPracticeBanner';
-import { PRACTICE_LIVE, EXAM_SUBJECTS, mockTestsHref, pyqHref, subjectHref } from '@/lib/practice/practiceLinks';
-import { EXAM_THEMES } from '../shared/examThemes';
-import { RevealOnScroll } from '../shared/RevealOnScroll';
 import { SSCExamCards } from './SSCExamCards';
-import { SSCExamPatterns, isPatternTab, type SSCPatternTab } from './SSCExamPatterns';
+import { SSCCGLSection } from './SSCCGLSection';
+import { SSCCHSLSection } from './SSCCHSLSection';
+import { SSCMTSSection } from './SSCMTSSection';
+import { SSCGDSection } from './SSCGDSection';
+import { SSCCPOSection } from './SSCCPOSection';
+import { SSCSpecializedExams } from './SSCSpecializedExams';
+import { SSCPYQSection } from './SSCPYQSection';
+import { SSCMockTests } from './SSCMockTests';
 import { SSCSyllabus } from './SSCSyllabus';
 import { SSCCutoffTrends } from './SSCCutoffTrends';
 import { SSCPostsAndVacancies } from './SSCPostsAndVacancies';
@@ -21,40 +25,16 @@ import { SSCOfficialUpdates } from './SSCOfficialUpdates';
 import { SSCFAQs } from './SSCFAQs';
 import { SSCCTA } from './SSCCTA';
 
-const NAV_ITEMS: ExamNavItem[] = [
-  { id: 'ssc-exams', label: 'Exams' },
-  { id: 'ssc-pattern', label: 'Pattern' },
-  { id: 'ssc-mocks', label: 'Mock tests' },
-  { id: 'ssc-syllabus-section', label: 'Syllabus' },
-  { id: 'ssc-cutoffs-section', label: 'Cut-offs' },
-  { id: 'ssc-pyqs', label: 'PYQs' },
-  { id: 'ssc-posts-section', label: 'Posts & pay' },
-  { id: 'ssc-compare', label: 'Compare' },
-  { id: 'ssc-resources-section', label: 'Resources' },
-  { id: 'ssc-updates', label: 'Updates' },
-  { id: 'ssc-faqs', label: 'FAQs' },
-];
-
-/** Offsets anchor jumps for the sticky site header + section nav. */
-const ANCHOR = 'scroll-mt-28 sm:scroll-mt-32 lg:scroll-mt-36';
-const theme = EXAM_THEMES.ssc;
-
-const SSC_MOCKS = [
-  { label: 'CGL', slug: 'ssc-cgl', detail: 'Tier-I · 100 Qs · 200 marks · 60 min · −0.50' },
-  { label: 'CHSL', slug: 'ssc-chsl', detail: 'Tier-I · 100 Qs · 200 marks · 60 min · −0.50' },
-  { label: 'MTS', slug: 'ssc-mts', detail: 'Session-I & II · 90 Qs · 270 marks' },
-  { label: 'GD', slug: 'ssc-gd', detail: '80 Qs · 160 marks · 60 min · −0.25' },
-  { label: 'CPO', slug: 'ssc-cpo', detail: 'Paper-I · 200 Qs · 200 marks · 2 hrs · −0.25' },
-];
-const SUBJECT_ICONS = [Calculator, Brain, BookA, Globe2];
-
 export const SSCExamContainer: React.FC = () => {
-  const [patternTab, setPatternTab] = useState<SSCPatternTab>('cgl');
+  const [activeExamTab, setActiveExamTab] = useState<string>('all');
   const [exams, setExams] = useState<Exam[]>([]);
+  const [pyqs, setPyqs] = useState<Question[]>([]);
+  const [pyqPapers, setPyqPapers] = useState<PYQPaper[]>([]);
+  const [practiceSets, setPracticeSets] = useState<PublicPracticeSetItem[]>([]);
+  const [mockTests, setMockTests] = useState<MockTest[]>([]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    const fetchSSCExams = async () => {
       try {
         const { data } = await supabase
           .from('exams')
@@ -63,120 +43,117 @@ export const SSCExamContainer: React.FC = () => {
           .eq('active', true)
           .neq('status', 'inactive')
           .order('display_order', { ascending: true });
-        if (!cancelled && data && data.length > 0) setExams(data);
+
+        if (data && data.length > 0) {
+          setExams(data);
+        }
       } catch (err) {
         console.error('Error fetching SSC exams:', err);
       }
-    })();
-    return () => {
-      cancelled = true;
     };
+
+    const fetchSSCPYQs = async () => {
+      try {
+        const examId = '22222222-2222-2222-2222-222222222201';
+        const [{ questions, papers }, { practiceSets: sets, mockTests: mocks }] =
+          await Promise.all([
+            fetchExamHubPyqData(supabase, examId),
+            fetchExamPracticeAndMocksData(supabase, examId),
+          ]);
+        if (questions.length > 0) setPyqs(questions);
+        if (papers.length > 0) setPyqPapers(papers);
+        if (sets.length > 0) setPracticeSets(sets);
+        if (mocks.length > 0) setMockTests(mocks);
+      } catch (err) {
+        console.error('Error fetching SSC PYQs:', err);
+      }
+    };
+
+    fetchSSCExams();
+    fetchSSCPYQs();
   }, []);
 
-  const jumpTo = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
-
-  const handleSelectExam = useCallback(
-    (examId: string) => {
-      if (isPatternTab(examId)) setPatternTab(examId);
-      jumpTo('ssc-pattern');
-    },
-    [jumpTo]
-  );
+  const handleSelectExam = (examId: string) => {
+    setActiveExamTab(examId);
+    const targetElement = document.getElementById(`exam-hub-${examId}`) || document.getElementById('exam-hub-specialized');
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
-    <div className={`${theme.root} bg-slate-50/60 pb-24`}>
-      <RevealOnScroll />
-      <SSCHero onJump={jumpTo} />
-      <ExamSectionNav items={NAV_ITEMS} onJump={jumpTo} theme={theme} />
+    <div className="space-y-16 lg:space-y-24 pb-24">
+      
+      {/* 1. Hero & Multi-Exam Header */}
+      <SSCHero activeExamTab={activeExamTab} setActiveExamTab={setActiveExamTab} />
 
-      <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 sm:px-6 lg:space-y-14 lg:px-8 lg:pt-12">
-        <div id="ssc-exams" className={ANCHOR} data-reveal>
-          <SSCExamCards exams={exams} onSelectExam={handleSelectExam} />
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 lg:space-y-24">
+        
+        {/* 2. Major SSC Exam Cards Directory */}
+        <SSCExamCards exams={exams} onSelectExam={handleSelectExam} />
 
-        <div id="ssc-pattern" className={ANCHOR} data-reveal>
-          <SSCExamPatterns activeTab={patternTab} onChange={setPatternTab} />
-        </div>
+        {/* 3. SSC CGL 2026 Dedicated Hub */}
+        {(activeExamTab === 'all' || activeExamTab === 'cgl') && (
+          <SSCCGLSection />
+        )}
 
-        <div id="ssc-mocks" className={ANCHOR} data-reveal>
-          <ExamPracticeBanner
-            theme={theme}
-            icon={MonitorPlay}
-            eyebrow="Mock tests"
-            title="Take a full SSC mock in the real CBT interface"
-            body="Same sections, timer and negative marking as the exam, with a score and section-wise analysis at the end."
-            cta="Start mock"
-            live={PRACTICE_LIVE.mocks}
-            options={SSC_MOCKS.map((m) => ({ label: m.label, href: mockTestsHref(m.slug), detail: m.detail }))}
-          />
-        </div>
+        {/* 4. SSC CHSL 2026 Dedicated Hub */}
+        {(activeExamTab === 'all' || activeExamTab === 'chsl') && (
+          <SSCCHSLSection />
+        )}
 
-        <div id="ssc-syllabus-section" className={ANCHOR} data-reveal>
-          <SSCSyllabus />
-        </div>
+        {/* 5. SSC MTS & Havaldar 2026 Dedicated Hub */}
+        {(activeExamTab === 'all' || activeExamTab === 'mts') && (
+          <SSCMTSSection />
+        )}
 
-        <div data-reveal>
-          <ExamPracticeBanner
-            theme={theme}
-            icon={Target}
-            eyebrow="Subject practice"
-            title="Practise one subject at a time"
-            body="Topic-wise questions for each SSC Tier-I subject, from easy to exam level, with explanations."
-            cta="Practise"
-            live={PRACTICE_LIVE.subjects}
-            tiles={EXAM_SUBJECTS.ssc.map((sub, i) => ({
-              name: sub.name,
-              href: subjectHref('ssc-cgl', sub.slug),
-              icon: SUBJECT_ICONS[i] ?? Target,
-              hint: 'CGL Tier-I · 25 Qs',
-            }))}
-          />
-        </div>
+        {/* 6. SSC GD Constable 2026 Dedicated Hub */}
+        {(activeExamTab === 'all' || activeExamTab === 'gd') && (
+          <SSCGDSection />
+        )}
 
-        <div id="ssc-cutoffs-section" className={ANCHOR} data-reveal>
-          <SSCCutoffTrends />
-        </div>
+        {/* 7. SSC CPO (Sub-Inspector) 2026 Dedicated Hub */}
+        {(activeExamTab === 'all' || activeExamTab === 'cpo') && (
+          <SSCCPOSection />
+        )}
 
-        <div id="ssc-pyqs" className={ANCHOR} data-reveal>
-          <ExamPracticeBanner
-            theme={theme}
-            icon={FileClock}
-            eyebrow="Previous year questions"
-            title="Solve real SSC papers, shift by shift"
-            body="Questions from past CGL, CHSL, MTS, GD and CPO shifts, checked against the official answer keys."
-            cta="Open PYQs"
-            live={PRACTICE_LIVE.pyqs}
-            options={SSC_MOCKS.map((m) => ({ label: m.label, href: pyqHref(m.slug) }))}
-          />
-        </div>
+        {/* 8. Specialized SSC Exams (JE, Stenographer, JHT, Selection Posts) */}
+        {(activeExamTab === 'all' || activeExamTab === 'je' || activeExamTab === 'steno' || activeExamTab === 'jht' || activeExamTab === 'selection_posts') && (
+          <SSCSpecializedExams />
+        )}
 
-        <div id="ssc-posts-section" className={ANCHOR} data-reveal>
-          <SSCPostsAndVacancies />
-        </div>
+        {/* 9. Centralized SSC PYQ Ecosystem */}
+        <SSCPYQSection questions={pyqs} papers={pyqPapers} />
 
-        <div id="ssc-compare" className={ANCHOR} data-reveal>
-          <SSCExamComparison exams={exams} />
-        </div>
+        {/* 10. Exam-Specific Mock Test & Practice Sets Ecosystem */}
+        <SSCMockTests practiceSets={practiceSets} mockTests={mockTests} />
 
+        {/* 11. Comprehensive Syllabus Directory */}
+        <SSCSyllabus />
 
-        <div id="ssc-resources-section" className={ANCHOR} data-reveal>
-          <SSCResources />
-        </div>
+        {/* 12. Exam-Specific Cutoff Trends */}
+        <SSCCutoffTrends />
 
-        <div id="ssc-updates" className={ANCHOR} data-reveal>
-          <SSCOfficialUpdates />
-        </div>
+        {/* 13. Posts & Vacancies Directory */}
+        <SSCPostsAndVacancies />
 
-        <div id="ssc-faqs" className={ANCHOR} data-reveal>
-          <SSCFAQs />
-        </div>
+        {/* 14. Exam Comparison Matrix ("Which SSC Exam Should I Prepare For?") */}
+        <SSCExamComparison exams={exams} />
 
-        <div data-reveal>
-          <SSCCTA onJump={jumpTo} />
-        </div>
+        {/* 15. Preparation Resources Vault */}
+        <SSCResources />
+
+        {/* 16. Official Updates & Notices */}
+        <SSCOfficialUpdates />
+
+        {/* 17. Candidate FAQs */}
+        <SSCFAQs />
+
+        {/* 18. Final Action CTA */}
+        <SSCCTA />
+
       </div>
+
     </div>
   );
 };

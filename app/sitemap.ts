@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
 import { getLatestDeclaredResults } from '@/lib/data/resultsData';
-import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
 
@@ -11,8 +10,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date().toISOString();
 
   // 1. Static Core Landing Pages
-  // Coming-soon hubs (/pyqs, /mock-tests, /current-affairs, /current-affairs/quiz, /study-material)
-  // are noindex until they have real content, so they are left out of the sitemap on purpose.
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}`,
@@ -33,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
+      url: `${SITE_URL}/exams/cuet`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.95,
+    },
+    {
       url: `${SITE_URL}/exams/upsc`,
       lastModified: currentDate,
       changeFrequency: 'daily',
@@ -45,7 +48,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
+      url: `${SITE_URL}/pyqs`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/current-affairs`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/current-affairs/quiz`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.85,
+    },
+    {
       url: `${SITE_URL}/live-forms`,
+      lastModified: currentDate,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/mock-tests`,
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
@@ -55,6 +82,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/study-material`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly',
+      priority: 0.75,
     },
     {
       url: `${SITE_URL}/about`,
@@ -104,25 +137,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       examSectionsRes,
       examTopicsRes,
       examGuidesRes,
+      practiceSetsRes,
     ] = await Promise.all([
       supabase.from('exams').select('id, slug, updated_at, status').eq('active', true).neq('status', 'inactive'),
       supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")').not('publication_status', 'eq', 'draft'),
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
-      supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),
-      supabase.from('questions').select('exam_id, year').eq('is_pyq', true).limit(5000),
+      supabase.from('pyq_papers').select('id, exam_id, year, updated_at').eq('status', 'published').eq('is_archived', false).limit(150),
+      supabase.from('questions').select('exam_id, year').eq('is_pyq', true).eq('status', 'published').limit(5000),
       supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
       supabase.from('topics').select('id, subject_id, slug, name'),
-      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(5000),
+      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id').eq('status', 'published').limit(5000),
       supabase.from('exam_sections').select('id, exam_id, slug, is_active').eq('is_active', true),
       supabase.from('exam_topics').select('id, section_id, slug, is_active').eq('is_active', true).is('parent_topic_id', null),
       supabase.from('exam_guides').select('slug, exam_slug, is_current_published, updated_at').eq('status', 'published').limit(100),
+      supabase.from('practice_sets').select('id, slug, updated_at, published_at').eq('status', 'published').limit(150),
     ]);
 
     const exams = examsRes.data || [];
     const liveForms = liveFormsRes.data || [];
     const currentAffairs = currentAffairsRes.data || [];
     const mockTests = mockTestsRes.data || [];
+    const practiceSets = practiceSetsRes.data || [];
     const pyqPapers = pyqPapersRes.data || [];
     const pyqQuestions = pyqQuestionsRes.data || [];
     const examSubjects = examSubjectsRes.data || [];
@@ -131,11 +167,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const examSections = examSectionsRes.data || [];
     const examTopics = examTopicsRes.data || [];
 
-    const dedicatedSlugs = new Set(['neet', 'upsc', 'ssc']);
+    const dedicatedSlugs = new Set(['neet', 'cuet', 'upsc', 'ssc']);
 
     // 2. Process Exams
-    // Only launched exams (SSC, UPSC CSE, NEET UG) are public for now.
-    exams.filter((exam: any) => isLaunchedExam(exam)).forEach((exam: any) => {
+    exams.forEach((exam: any) => {
       const examSlug = exam.slug;
       const lastMod = exam.updated_at || currentDate;
 
@@ -282,6 +317,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: test.published_at || currentDate,
         changeFrequency: 'weekly',
         priority: 0.75,
+      });
+    });
+
+    // 8. Practice Sets
+    practiceSets.forEach((ps: any) => {
+      const setSlugOrId = ps.slug || ps.id;
+      dynamicRoutes.push({
+        url: `${SITE_URL}/practice-sets/${setSlugOrId}`,
+        lastModified: ps.updated_at || ps.published_at || currentDate,
+        changeFrequency: 'weekly',
+        priority: 0.8,
       });
     });
 

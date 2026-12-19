@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const pathname = usePathname();
 
   // Hide footer inside full examination attempt screen and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
+  if (pathname.includes('/attempt') || pathname === '/onboarding') {
     return null;
   }
 
@@ -93,6 +93,7 @@ export const Footer: React.FC = () => {
                 <li><Link href="/exams/ssc" className="hover:text-white transition-colors block py-0.5">SSC Exams</Link></li>
                 <li><Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">UPSC CSE</Link></li>
                 <li><Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">NEET UG</Link></li>
+                <li><Link href="/exams/cuet" className="hover:text-white transition-colors block py-0.5">CUET UG</Link></li>
                 <li>
                   <Link href="/mock-tests" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                     <span>Mock Tests</span>
@@ -102,6 +103,7 @@ export const Footer: React.FC = () => {
                 <li>
                   <Link href="/pyqs" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                     <span>Previous Papers</span>
+                    <span className="text-[9px] text-amber-400/90 font-medium">Soon</span>
                   </Link>
                 </li>
               </ul>
@@ -194,18 +196,28 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link href="/exams?category=banking" className="hover:text-white transition-colors block py-0.5">
+                  Banking
+                </Link>
+              </li>
+              <li>
+                <Link href="/exams?category=railway" className="hover:text-white transition-colors block py-0.5">
+                  Railways
+                </Link>
+              </li>
+              <li>
                 <Link href="/exams/upsc" className="hover:text-white transition-colors block py-0.5">
                   UPSC
                 </Link>
               </li>
               <li>
-                <Link href="/exams/neet" className="hover:text-white transition-colors block py-0.5">
-                  NEET UG
+                <Link href="/exams?category=state" className="hover:text-white transition-colors block py-0.5">
+                  State Exams
                 </Link>
               </li>
               <li>
                 <Link href="/exams" className="text-brand-400 hover:text-brand-300 font-bold inline-flex items-center gap-1 pt-1 group">
-                  <span>All exam hubs</span>
+                  <span>View All Exams</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </li>
@@ -217,9 +229,13 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-black text-white uppercase tracking-wider">PRACTICE & RESOURCES</h4>
             <ul className="space-y-2 text-xs text-slate-400 font-medium">
               <li>
+                <Link href="/practice-sets" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
+                  <span>Practice Sets</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/mock-tests" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                   <span>Mock Tests</span>
-                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
                 </Link>
               </li>
               <li>
@@ -229,8 +245,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link href="/pyqs/practice" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
-                  <span>Topic Tests</span>
-                  <span className="text-[9px] text-amber-400/90 font-medium bg-amber-950/50 border border-amber-800/50 px-1.5 py-0.2 rounded">Coming Soon</span>
+                  <span>Topic-wise Practice</span>
                 </Link>
               </li>
               <li>

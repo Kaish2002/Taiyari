@@ -9,11 +9,8 @@ import {
   Search, 
   ArrowRight, 
   Layers, 
-  Stethoscope, 
-  Landmark, 
-  Building2, 
-  GraduationCap, 
-  ChevronRight 
+  ChevronRight,
+  Target
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { MockTest, Exam } from '@/lib/types';
@@ -41,7 +38,7 @@ function MockTestsCatalogContent() {
       try {
         const [tRes, eRes] = await Promise.all([
           supabase.from('mock_tests').select('*, exam:exams(*)').eq('status', 'published').order('created_at', { ascending: false }),
-          supabase.from('exams').select('*').eq('active', true),
+          supabase.from('exams').select('*').eq('active', true).order('name', { ascending: true }),
         ]);
 
         if (tRes.data) setMockTests(tRes.data);
@@ -72,29 +69,14 @@ function MockTestsCatalogContent() {
     }
   }, [examParam, exams, profile?.target_exams]);
 
-  const examCategories = [
-    { id: 'all', label: 'All 4 Exams', icon: Layers },
-    { id: 'neet', label: 'NEET UG 2026', icon: Stethoscope, color: 'text-emerald-600' },
-    { id: 'upsc', label: 'UPSC CSE 2026', icon: Landmark, color: 'text-amber-600' },
-    { id: 'ssc', label: 'SSC Exams 2026', icon: Building2, color: 'text-indigo-600' },
-    { id: 'cuet', label: 'CUET UG 2026', icon: GraduationCap, color: 'text-sky-600' },
-  ];
-
   const filteredTests = useMemo(() => {
     return mockTests.filter((test) => {
       const examSlug = test.exam?.slug?.toLowerCase() || '';
-
-      const isTargetExam = (
-        examSlug.includes('neet') ||
-        examSlug.includes('upsc') ||
-        examSlug.includes('ssc') ||
-        examSlug.includes('cuet')
-      );
-
-      if (!isTargetExam) return false;
+      const examId = test.exam_id?.toLowerCase() || '';
 
       if (selectedExamFilter !== 'all') {
-        if (!examSlug.includes(selectedExamFilter.toLowerCase())) {
+        const target = selectedExamFilter.toLowerCase();
+        if (examId !== target && examSlug !== target && !examSlug.includes(target)) {
           return false;
         }
       }
@@ -140,38 +122,57 @@ function MockTestsCatalogContent() {
                 Online Mock Tests Series
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Take exam-specific All-India live mock tests modeled on official NEET UG, UPSC CSE, SSC, and CUET patterns with real-time scorecards and weak-area analysis.
+                Take exam-specific CBT mock tests modeled on UPSC CSE, SSC, and NEET patterns with real-time scorecards and weak-area analysis.
               </p>
             </div>
 
-            <div className="relative w-full md:max-w-xs">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search mock tests..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
-              />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+              <Link
+                href="/practice-sets"
+                className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center space-x-1.5 shrink-0"
+              >
+                <Target className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Practice Sets →</span>
+              </Link>
+
+              <div className="relative w-full md:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search mock tests..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                />
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {examCategories.map((cat) => {
-              const Icon = cat.icon;
-              const isSelected = selectedExamFilter === cat.id;
+            <button
+              onClick={() => setSelectedExamFilter('all')}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all flex items-center space-x-2 border ${
+                selectedExamFilter === 'all'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                  : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200/90'
+              }`}
+            >
+              <Layers className={`w-4 h-4 ${selectedExamFilter === 'all' ? 'text-amber-400' : 'text-slate-500'}`} />
+              <span>All Target Exams ({mockTests.length})</span>
+            </button>
+            {exams.map((exam) => {
+              const isSelected = selectedExamFilter.toLowerCase() === exam.slug.toLowerCase() || selectedExamFilter === exam.id;
               return (
                 <button
-                  key={cat.id}
-                  onClick={() => setSelectedExamFilter(cat.id)}
+                  key={exam.id}
+                  onClick={() => setSelectedExamFilter(exam.slug)}
                   className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all flex items-center space-x-2 border ${
                     isSelected
                       ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
                       : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200/90'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isSelected ? 'text-amber-400' : (cat.color || 'text-slate-500')}`} />
-                  <span>{cat.label}</span>
+                  <span>{exam.name}</span>
                 </button>
               );
             })}

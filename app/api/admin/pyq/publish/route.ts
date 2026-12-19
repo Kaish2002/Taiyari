@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { validatePyqQuestions } from '@/lib/pyq/pyqValidator';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { loadExamTaxonomyNodes, resolveQuestionTaxonomyFromNodes, resolveStageIdFromText } from '@/lib/pyq/taxonomyResolver';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +12,7 @@ export async function POST(req: NextRequest) {
   let currentJobId: string | undefined;
 
   try {
-    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
+    const { authorized } = await verifyAdminRequest();
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
@@ -92,12 +94,16 @@ export async function POST(req: NextRequest) {
       })
       .eq('id', jobId);
 
+    const examTaxonomyNodes = await loadExamTaxonomyNodes(supabase, job.exam_id);
+    const resolvedPaperStageId = resolveStageIdFromText(examTaxonomyNodes.stages, job.tier);
+
     // 2. Insert or Update PYQ Paper in pyq_papers table
     const { data: pyqPaper, error: paperErr } = await supabase
       .from('pyq_papers')
       .upsert(
         {
           exam_id: job.exam_id,
+          exam_stage_id: resolvedPaperStageId,
           title: paperTitle,
           slug: paperSlug,
           year: job.year,
@@ -217,6 +223,19 @@ export async function POST(req: NextRequest) {
       const existing = existingMap.get(qNum);
 
       const isFlagged = flaggedReplacements.some((f) => f.question_number === qNum);
+      const resolvedTax = resolveQuestionTaxonomyFromNodes(
+        {
+          tier: q.tier,
+          stage: q.stage,
+          section: q.section,
+          subject: q.subject,
+          topic: q.topic,
+          subtopic: q.subtopic,
+          question_text: q.question_text,
+        },
+        examTaxonomyNodes,
+        job.tier
+      );
 
       if (existing && (!isFlagged || (!confirmReplacements && !allowForcePublish))) {
         // CASE A: Same Question / Minor Correction
@@ -231,8 +250,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: job.exam_id,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year: job.year,
             shift: job.shift,
+            is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
             question_image: q.question_image || null,
@@ -286,9 +309,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: job.exam_id,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year: job.year,
             shift: job.shift,
             is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
             question_image: q.question_image || null,
@@ -324,9 +350,12 @@ export async function POST(req: NextRequest) {
             correct_option: q.correct_option || 'A',
             difficulty: q.difficulty || 'medium',
             exam_id: job.exam_id,
+            section_id: resolvedTax.sectionId,
+            exam_topic_id: resolvedTax.examTopicId,
             year: job.year,
             shift: job.shift,
             is_pyq: true,
+            origin_type: 'pyq',
             source_page: q.source_page || 1,
             ai_confidence: q.confidence || 1.0,
             question_image: q.question_image || null,
@@ -396,6 +425,13 @@ export async function POST(req: NextRequest) {
 
     const verifiedLive = Boolean(verifyPaper && liveQuestionsCount && liveQuestionsCount > 0);
     const liveUrl = `/pyqs/${paperSlug}`;
+
+    revalidatePath('/');
+    revalidatePath('/pyqs');
+    revalidatePath('/pyqs/practice');
+    revalidatePath(liveUrl);
+    revalidatePath(`/exams/${examSlug}`);
+    revalidatePath(`/exams/${examSlug}/pyq`);
 
     return NextResponse.json({
       success: true,
