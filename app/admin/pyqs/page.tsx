@@ -27,6 +27,7 @@ import { Exam } from '@/lib/types';
 import { PYQProcessingJob } from '@/lib/pyq/types';
 import { StructuredImportModal } from '@/components/admin/pyq/StructuredImportModal';
 import { formatPyqTimestamp } from '@/lib/pyq/dateUtils';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 async function safeParseApiResponse(res: Response): Promise<any> {
   const contentType = res.headers.get('content-type') || '';
@@ -85,7 +86,7 @@ export default function AdminPyqJobsPage() {
       ]);
 
       if (eRes.data) {
-        setExams(eRes.data as Exam[]);
+        setExams(launchedExamsOnly(eRes.data as Exam[]));
         if (eRes.data.length > 0) setSelectedExamId(eRes.data[0].id);
       }
 

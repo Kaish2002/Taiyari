@@ -48,6 +48,7 @@ import {
   getLastUsedTaxonomyContext, 
   clearLastUsedTaxonomyContext 
 } from '@/components/admin/taxonomy/TaxonomyContextTypes';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 export default function AdminQuestionsClient() {
   const router = useRouter();
@@ -172,7 +173,7 @@ export default function AdminQuestionsClient() {
             .or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null'),
         ]);
 
-        if (eRes.data) setExams(eRes.data);
+        if (eRes.data) setExams(launchedExamsOnly(eRes.data));
         if (sRes.data) setSubjects(sRes.data);
         if (tRes.data) setTopics(tRes.data);
         if (pRes.data) {

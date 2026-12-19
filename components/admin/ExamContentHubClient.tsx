@@ -44,6 +44,7 @@ import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
 import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
 import { PYQ_PAPER_BROWSER_COLUMNS, attachAdminCodes } from '@/lib/admin/browserColumns';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 type HubTab = 'questions' | 'mocks' | 'practice' | 'pyqs';
 
@@ -185,10 +186,11 @@ export function ExamContentHubClient() {
           .order('name', { ascending: true });
 
         if (!error && data) {
-          setExams(data);
-          if (data.length > 0) {
-            const found = data.find((e) => e.id === initialExamParam || e.slug === initialExamParam);
-            const defaultId = found ? found.id : data[0].id;
+          const visible = launchedExamsOnly(data);
+          setExams(visible);
+          if (visible.length > 0) {
+            const found = visible.find((e) => e.id === initialExamParam || e.slug === initialExamParam);
+            const defaultId = found ? found.id : visible[0].id;
             setSelectedExamId(defaultId);
             setUploadTargetExamId(defaultId);
           }

@@ -20,6 +20,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { ExamCategory, Exam, Subject, Topic } from '@/lib/types';
 import { ExamTaxonomyManager } from '@/components/admin/ExamTaxonomyManager';
+import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
 type ActiveTab = 'exams' | 'taxonomy' | 'categories' | 'subjects' | 'topics';
 
@@ -28,6 +29,8 @@ export default function AdminExamsClient() {
   const [taxonomyInitialExamId, setTaxonomyInitialExamId] = useState<string>('');
   const [categories, setCategories] = useState<ExamCategory[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
+  // Exams outside SSC / UPSC / NEET stay in the DB but are hidden unless asked for.
+  const [showHiddenExams, setShowHiddenExams] = useState(false);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(true);
@@ -429,9 +432,15 @@ export default function AdminExamsClient() {
   };
 
   // Filtered lists
-  const filteredExams = exams.filter((e) => 
-    e.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    e.slug.toLowerCase().includes(searchQuery.toLowerCase())
+  const launchedExamCount = exams.filter((e) => isLaunchedExam(e as any)).length;
+  const hiddenExamCount = exams.length - launchedExamCount;
+  const taxonomyExams = exams.filter(
+    (e) => showHiddenExams || isLaunchedExam(e as any) || e.id === taxonomyInitialExamId
+  );
+  const filteredExams = exams.filter((e) =>
+    (showHiddenExams || isLaunchedExam(e as any)) &&
+    (e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      e.slug.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const filteredCategories = categories.filter((c) =>
@@ -528,7 +537,7 @@ export default function AdminExamsClient() {
           }`}
         >
           <Layers className="w-4 h-4" />
-          <span>Exams Hub ({exams.length})</span>
+          <span>Exams Hub ({showHiddenExams ? exams.length : launchedExamCount})</span>
         </button>
 
         <button
@@ -592,6 +601,18 @@ export default function AdminExamsClient() {
             className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
+
+        {activeTab === 'exams' && hiddenExamCount > 0 && (
+          <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+            <input
+              type="checkbox"
+              checked={showHiddenExams}
+              onChange={(e) => setShowHiddenExams(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-300"
+            />
+            Show {hiddenExamCount} hidden exam{hiddenExamCount === 1 ? '' : 's'} (not launched)
+          </label>
+        )}
 
         {activeTab === 'topics' && (
           <div className="w-full sm:w-64">
@@ -685,8 +706,8 @@ export default function AdminExamsClient() {
       {/* TAB: EXAM TAXONOMY HIERARCHY */}
       {activeTab === 'taxonomy' && (
         <ExamTaxonomyManager
-          exams={exams}
-          initialExamId={taxonomyInitialExamId || exams[0]?.id}
+          exams={taxonomyExams}
+          initialExamId={taxonomyInitialExamId || taxonomyExams[0]?.id}
           onRefreshExams={loadAllData}
         />
       )}

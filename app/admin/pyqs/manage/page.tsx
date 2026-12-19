@@ -34,6 +34,7 @@ import { PYQProcessingJob } from '@/lib/pyq/types';
 import { formatPyqTimestamp, matchesDateFilter, DateQuickFilter } from '@/lib/pyq/dateUtils';
 import { StructuredImportModal } from '@/components/admin/pyq/StructuredImportModal';
 import { attachAdminCodes } from '@/lib/admin/browserColumns';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 interface PyqPaperRecord {
   id: string;
@@ -138,7 +139,7 @@ function AdminPyqContentManagementInner() {
           .order('year', { ascending: false }),
       ]);
 
-      if (eRes.data) setExams(eRes.data as Exam[]);
+      if (eRes.data) setExams(launchedExamsOnly(eRes.data as Exam[]));
       if (jRes.data) setJobs(jRes.data);
       if (pRes.error) console.error('Error loading PYQ papers:', pRes.error);
       if (pRes.data) setPapers(await attachAdminCodes('pyq_papers', pRes.data as PyqPaperRecord[]));

@@ -42,6 +42,7 @@ import { formatDate } from '@/lib/utils/formatters';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { QuestionSelector } from '@/components/admin/QuestionSelector';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 export default function AdminPracticeSetsClient() {
   const searchParams = useSearchParams();
@@ -174,7 +175,7 @@ export default function AdminPracticeSetsClient() {
       ]);
 
       if (setsRes.data) setPracticeSets(setsRes.data);
-      if (eRes.data) setExams(eRes.data);
+      if (eRes.data) setExams(launchedExamsOnly(eRes.data));
       if (sRes.data) setSubjects(sRes.data);
       if (tRes.data) setTopics(tRes.data);
       if (qRes.data) setAllQuestions(qRes.data as unknown as Question[]);

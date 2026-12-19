@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { Subject, Topic, Exam } from '@/lib/types';
 import { Loader2 } from 'lucide-react';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 const UniversalQuestionImporter = dynamic(
   () => import('@/components/admin/UniversalQuestionImporter').then((m) => m.UniversalQuestionImporter),
@@ -36,7 +37,7 @@ export default function BulkImportPage() {
       ]);
       if (sRes.data) setSubjects(sRes.data);
       if (tRes.data) setTopics(tRes.data);
-      if (eRes.data) setExams(eRes.data);
+      if (eRes.data) setExams(launchedExamsOnly(eRes.data));
       setLoading(false);
     }
     loadData();
