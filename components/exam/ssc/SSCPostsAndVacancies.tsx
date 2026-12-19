@@ -16,15 +16,18 @@ import { SSC_POPULAR_POSTS } from './sscData';
 export const SSCPostsAndVacancies: React.FC = () => {
   const [selectedExam, setSelectedExam] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showAll, setShowAll] = useState(false);
 
   const filteredPosts = SSC_POPULAR_POSTS.filter((p) => {
     const matchExam = selectedExam === 'all' || p.exam.toLowerCase().includes(selectedExam.toLowerCase());
     const matchSearch = p.postName.toLowerCase().includes(searchQuery.toLowerCase()) || p.department.toLowerCase().includes(searchQuery.toLowerCase());
     return matchExam && matchSearch;
   });
+  const INITIAL = 6;
+  const visiblePosts = showAll ? filteredPosts : filteredPosts.slice(0, INITIAL);
 
   return (
-    <section id="ssc-posts-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -35,7 +38,7 @@ export const SSCPostsAndVacancies: React.FC = () => {
               Central Government Cadres & Roles
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Explore SSC Posts & Pay Levels
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -90,13 +93,13 @@ export const SSCPostsAndVacancies: React.FC = () => {
 
       {/* Grid of Post Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredPosts.map((post, idx) => (
+        {visiblePosts.map((post, idx) => (
           <div
             key={idx}
-            className={`p-4.5 rounded-2xl border ${post.color} flex flex-col justify-between space-y-3 shadow-2xs hover:shadow-xs transition-all`}
+            className={`p-4 rounded-2xl border ${post.color} flex flex-col justify-between space-y-3 shadow-2xs hover:shadow-xs transition-all`}
           >
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
                   {post.exam}
                 </span>
@@ -127,6 +130,22 @@ export const SSCPostsAndVacancies: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {filteredPosts.length === 0 && (
+        <p className="py-8 text-center text-sm text-slate-500">No posts match your search.</p>
+      )}
+
+      {filteredPosts.length > INITIAL && (
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="rounded-xl bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 ring-1 ring-slate-200 transition hover:bg-slate-100"
+          >
+            {showAll ? 'Show fewer posts' : `Show all ${filteredPosts.length} posts`}
+          </button>
+        </div>
+      )}
 
     </section>
   );

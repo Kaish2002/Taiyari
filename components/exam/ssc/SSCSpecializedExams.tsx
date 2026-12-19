@@ -11,11 +11,19 @@ import {
   ChevronRight
 } from 'lucide-react';
 
-export const SSCSpecializedExams: React.FC = () => {
-  const [activeSpecialized, setActiveSpecialized] = useState<'je' | 'steno' | 'jht' | 'selection_posts'>('je');
+export type SpecializedTab = 'je' | 'steno' | 'jht' | 'selection_posts';
+
+interface SSCSpecializedExamsProps {
+  /** When set, the parent controls which exam is shown and the internal switcher is hidden. */
+  activeTab?: SpecializedTab;
+}
+
+export const SSCSpecializedExams: React.FC<SSCSpecializedExamsProps> = ({ activeTab }) => {
+  const [internalTab, setActiveSpecialized] = useState<SpecializedTab>('je');
+  const activeSpecialized = activeTab ?? internalTab;
 
   return (
-    <section id="exam-hub-specialized" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -26,7 +34,7 @@ export const SSCSpecializedExams: React.FC = () => {
               Technical, Stenography & Translation Cadres
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             Specialized SSC Examinations
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -35,7 +43,8 @@ export const SSCSpecializedExams: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto pb-1 scrollbar-none">
+        {!activeTab && (
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none">
           {([
             { id: 'je', label: 'SSC JE (Engineering)' },
             { id: 'steno', label: 'Stenographer (C & D)' },
@@ -55,11 +64,12 @@ export const SSCSpecializedExams: React.FC = () => {
             </button>
           ))}
         </div>
+        )}
       </div>
 
       {/* Dynamic Content View */}
       {activeSpecialized === 'je' && (
-        <div className="p-5 rounded-2xl bg-purple-50/30 border border-purple-200 space-y-4 animate-in fade-in duration-150">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-purple-50/30 border border-purple-200 space-y-4 animate-in fade-in duration-150">
           <div className="flex items-start justify-between gap-2 flex-wrap">
             <div>
               <span className="text-[10px] font-black uppercase text-purple-800 bg-purple-100 px-2.5 py-1 rounded-md">
@@ -100,7 +110,7 @@ export const SSCSpecializedExams: React.FC = () => {
       )}
 
       {activeSpecialized === 'steno' && (
-        <div className="p-5 rounded-2xl bg-blue-50/30 border border-blue-200 space-y-4 animate-in fade-in duration-150">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-blue-50/30 border border-blue-200 space-y-4 animate-in fade-in duration-150">
           <div className="flex items-start justify-between gap-2 flex-wrap">
             <div>
               <span className="text-[10px] font-black uppercase text-blue-800 bg-blue-100 px-2.5 py-1 rounded-md">
@@ -139,7 +149,7 @@ export const SSCSpecializedExams: React.FC = () => {
       )}
 
       {activeSpecialized === 'jht' && (
-        <div className="p-5 rounded-2xl bg-emerald-50/30 border border-emerald-200 space-y-4 animate-in fade-in duration-150">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-emerald-50/30 border border-emerald-200 space-y-4 animate-in fade-in duration-150">
           <div className="flex items-start justify-between gap-2 flex-wrap">
             <div>
               <span className="text-[10px] font-black uppercase text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-md">
@@ -178,7 +188,7 @@ export const SSCSpecializedExams: React.FC = () => {
       )}
 
       {activeSpecialized === 'selection_posts' && (
-        <div className="p-5 rounded-2xl bg-amber-50/30 border border-amber-200 space-y-4 animate-in fade-in duration-150">
+        <div className="p-3.5 sm:p-5 rounded-2xl bg-amber-50/30 border border-amber-200 space-y-4 animate-in fade-in duration-150">
           <div className="flex items-start justify-between gap-2 flex-wrap">
             <div>
               <span className="text-[10px] font-black uppercase text-amber-800 bg-amber-100 px-2.5 py-1 rounded-md">

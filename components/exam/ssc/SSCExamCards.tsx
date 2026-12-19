@@ -2,18 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { 
-  Building2, 
-  ArrowRight, 
-  GraduationCap, 
-  Calendar, 
-  Award, 
-  Layers, 
-  Users, 
-  CheckCircle2,
-  Sparkles,
-  ShieldCheck
-} from 'lucide-react';
+import { ArrowRight, Layers } from 'lucide-react';
 import { Exam } from '@/lib/types';
 import { SSC_PRESENTATION_DATA } from './sscData';
 
@@ -29,7 +18,7 @@ const DEFAULT_SSC_EXAMS: Partial<Exam>[] = [
   { id: '0c86c8e9-f2ad-4262-b347-ea7f432b84e3', name: 'SSC Selection Post', slug: 'ssc-selection-post', short_code: 'SSC Phase', status: 'coming_soon', display_order: 9, conducting_body: 'SSC' },
 ];
 
-const SLUG_TO_SECTION_ID: Record<string, string> = {
+export const SLUG_TO_SECTION_ID: Record<string, string> = {
   'ssc-cgl': 'cgl',
   'ssc-chsl': 'chsl',
   'ssc-mts': 'mts',
@@ -50,133 +39,79 @@ export const SSCExamCards: React.FC<SSCExamCardsProps> = ({ exams = [], onSelect
   const displayExams = exams.length > 0 ? exams : (DEFAULT_SSC_EXAMS as Exam[]);
 
   return (
-    <section id="exam-cards-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
-              <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              Comprehensive Recruitment Directory
-            </span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
-            Major SSC Examinations
-          </h2>
-          <p className="text-sm text-slate-600 mt-1">
-            Explore recruitment criteria, stages, pay levels, and preparation modules across Staff Selection Commission pathways.
-          </p>
-        </div>
-
-        <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-right shrink-0">
-          <span className="text-[11px] font-bold uppercase text-indigo-800 block">Exam Portals</span>
-          <span className="text-lg font-black text-indigo-900">{displayExams.length} Specialized Hubs</span>
-        </div>
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
+      <div className="mb-5 flex flex-col gap-1 sm:mb-6">
+        <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Choose your SSC exam
+        </h2>
+        <p className="text-sm text-slate-600">
+          {displayExams.length} exams by qualification, age limit and pay level. Tap &ldquo;Exam pattern&rdquo; to see the
+          paper structure below.
+        </p>
       </div>
 
-      {/* Grid of Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {displayExams.map((exam) => {
           const meta = SSC_PRESENTATION_DATA[exam.slug] || {};
           const code = meta.code || exam.short_code || exam.slug.replace('ssc-', '').toUpperCase();
-          const fullName = meta.fullName || exam.description || exam.name;
-          const qualification = meta.qualification || exam.eligibility || 'Refer to official notification';
-          const ageLimit = meta.ageLimit || 'As per notification rules';
-          const payLevel = meta.payLevel || 'Central 7th CPC Pay Scale';
-          const tentativeVacancies = meta.tentativeVacancies || 'Announced per cycle';
-          const stages = meta.stages || (exam.selection_process ? [exam.selection_process] : ['Tier-I CBT', 'Document Verification']);
-          const examSummary = meta.examSummary || exam.description;
-          const statusBadge = meta.status2026 || (exam.status === 'active' ? 'Active Exam Portal' : 'Preparation Hub Coming Soon');
+          const fullName = meta.fullName || exam.name;
+          const qualification = meta.qualification || exam.eligibility || 'As per notification';
+          const ageLimit = meta.ageLimit || 'As per notification';
+          const payLevel = meta.payLevel || '7th CPC pay scale';
+          const stages = meta.stages || (exam.selection_process ? [exam.selection_process] : []);
           const quickViewId = SLUG_TO_SECTION_ID[exam.slug] || exam.slug;
 
           return (
-            <div
+            <article
               key={exam.id || exam.slug}
-              className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4 group"
+              className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-md"
             >
-              <div className="space-y-3.5">
-                {/* Badge & Code */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-900 text-white tracking-wider">
-                    {code}
-                  </span>
-                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 truncate max-w-[180px]">
-                    {statusBadge}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-black text-slate-900 leading-snug group-hover:text-indigo-600 transition-colors">
-                    {exam.name}
-                  </h3>
-                  <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                    {fullName}
-                  </p>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                  {examSummary}
-                </p>
-
-                {/* Specs Grid */}
-                <div className="space-y-1.5 pt-2 border-t border-slate-200/80 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold text-[11px]">Qualification:</span>
-                    <span className="text-slate-800 font-semibold text-right truncate max-w-[170px]">
-                      {qualification}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold text-[11px]">Age Limit:</span>
-                    <span className="text-slate-800 font-semibold">{ageLimit}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold text-[11px]">Pay Scale:</span>
-                    <span className="text-indigo-700 font-bold">{payLevel}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-bold text-[11px]">Vacancies:</span>
-                    <span className="text-amber-700 font-bold">{tentativeVacancies}</span>
-                  </div>
-                </div>
-
-                {/* Stages List */}
-                <div className="pt-2 border-t border-slate-200/80">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Selection Stages:
-                  </span>
-                  <div className="flex flex-wrap gap-1">
-                    {stages.map((stage, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-semibold text-slate-700"
-                      >
-                        {stage}
-                      </span>
-                    ))}
-                  </div>
+              <div className="flex items-start gap-3">
+                <span className="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white">
+                  {code}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold leading-snug text-slate-900">{fullName}</h3>
+                  <p className="mt-0.5 text-xs text-slate-500">{payLevel}</p>
                 </div>
               </div>
 
-              {/* CTA Buttons */}
-              <div className="pt-2 space-y-1.5">
-                <Link
-                  href={`/exams/${exam.slug}`}
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 group-hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-between transition-colors shadow-xs"
-                >
-                  <span>{exam.name} Dedicated Portal</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Qualification</dt>
+                  <dd className="mt-0.5 font-semibold leading-snug text-slate-800">{qualification}</dd>
+                </div>
+                <div className="rounded-xl bg-slate-50 px-3 py-2">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Age limit</dt>
+                  <dd className="mt-0.5 font-semibold leading-snug text-slate-800">{ageLimit}</dd>
+                </div>
+              </dl>
+
+              {stages.length > 0 && (
+                <p className="mt-3 hidden text-[11px] leading-relaxed text-slate-500 sm:block">
+                  <span className="font-semibold text-slate-700">Stages: </span>
+                  {stages.join(' → ')}
+                </p>
+              )}
+
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-3 sm:pt-4">
                 <button
                   type="button"
                   onClick={() => onSelectExam(quickViewId)}
-                  className="w-full text-center text-[11px] font-semibold text-slate-400 hover:text-slate-700 py-1 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 ring-1 ring-slate-200 transition hover:bg-slate-100"
                 >
-                  Quick View on this Page
+                  <Layers className="h-3.5 w-3.5 text-brand-600" />
+                  Exam pattern
                 </button>
+                <Link
+                  href={`/exams/${exam.slug}`}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white transition group-hover:bg-brand-600"
+                >
+                  Exam page
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

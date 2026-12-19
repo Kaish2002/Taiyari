@@ -21,7 +21,7 @@ export const SSCCGLSection: React.FC = () => {
   const cglConfig = SSC_PRESENTATION_DATA['ssc-cgl']!;
 
   return (
-    <section id="exam-hub-cgl" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -32,7 +32,7 @@ export const SSCCGLSection: React.FC = () => {
               Premier Graduate Level Hub
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC CGL 2026 Examination Hub
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -41,7 +41,7 @@ export const SSCCGLSection: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none shrink-0">
           <button
             onClick={() => setActiveTab('pattern')}
             className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all ${
@@ -68,8 +68,8 @@ export const SSCCGLSection: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* Left: Tier-I Screening (5 Cols) */}
-            <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="lg:col-span-5 p-3.5 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-900 bg-white border border-slate-200 px-3 py-1 rounded-lg">
                   Tier-I Examination
                 </span>
@@ -99,8 +99,8 @@ export const SSCCGLSection: React.FC = () => {
             </div>
 
             {/* Right: Tier-II Merit Architecture (7 Cols) */}
-            <div className="lg:col-span-7 p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-white border border-indigo-200 space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="lg:col-span-7 p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-white border border-indigo-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="text-xs font-black uppercase tracking-wider text-indigo-900 bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-lg">
                   Tier-II Examination (Paper-I & Paper-II)
                 </span>
@@ -117,7 +117,7 @@ export const SSCCGLSection: React.FC = () => {
               {/* Sections Breakdown */}
               <div className="space-y-2.5 text-xs">
                 <div className="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <span className="font-bold text-slate-900">Section-I: Math (30 Qs) + Reasoning (30 Qs)</span>
                     <span className="font-black text-indigo-700">180 Marks (Merit)</span>
                   </div>
@@ -125,7 +125,7 @@ export const SSCCGLSection: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <span className="font-bold text-slate-900">Section-II: English (45 Qs) + General Awareness (25 Qs)</span>
                     <span className="font-black text-indigo-700">210 Marks (Merit)</span>
                   </div>
@@ -133,7 +133,7 @@ export const SSCCGLSection: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <span className="font-bold text-amber-900">Section-III: Computer Knowledge Test (20 Qs / 60 Marks)</span>
                     <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded text-[10px]">QUALIFYING</span>
                   </div>
@@ -141,7 +141,7 @@ export const SSCCGLSection: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <span className="font-bold text-amber-900">Section-IV: Data Entry Speed Test (DEST)</span>
                     <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded text-[10px]">QUALIFYING</span>
                   </div>
@@ -149,7 +149,7 @@ export const SSCCGLSection: React.FC = () => {
                 </div>
 
                 <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200 space-y-1">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <span className="font-bold text-purple-900">Paper-II: Statistics (100 Qs / 200 Marks)</span>
                     <span className="font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded text-[10px]">POST SPECIFIC</span>
                   </div>
@@ -187,7 +187,7 @@ export const SSCCGLSection: React.FC = () => {
               { role: 'Junior Statistical Officer (JSO)', dept: 'Ministry of Statistics & Programme Implementation', level: 'Pay Level 6 (₹35,400 - ₹1,12,400)', grade: 'Group B Non-Gazetted', color: 'border-blue-200 bg-blue-50/40 text-blue-900' }
             ].map((p, idx) => (
               <div key={idx} className={`p-4 rounded-2xl border ${p.color} space-y-2`}>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
                     {p.grade}
                   </span>
@@ -209,22 +209,13 @@ export const SSCCGLSection: React.FC = () => {
         <span className="text-xs text-slate-500 font-medium">
           Source: Official Staff Selection Commission CGL Examination Notification & Scheme.
         </span>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/pyqs"
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Practice CGL PYQs</span>
-          </Link>
-          <Link
-            href="/mock-tests"
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>Attempt CGL Full Mock</span>
-          </Link>
-        </div>
+        <Link
+          href="/exams/ssc-cgl"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-slate-800"
+        >
+          <span>Open SSC CGL page</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
     </section>

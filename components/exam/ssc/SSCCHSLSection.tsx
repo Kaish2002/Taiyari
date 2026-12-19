@@ -17,7 +17,7 @@ export const SSCCHSLSection: React.FC = () => {
   const chslConfig = SSC_PRESENTATION_DATA['ssc-chsl']!;
 
   return (
-    <section id="exam-hub-chsl" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -28,7 +28,7 @@ export const SSCCHSLSection: React.FC = () => {
               10+2 Higher Secondary Pathway
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC CHSL 2026 Examination Hub
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -41,8 +41,8 @@ export const SSCCHSLSection: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left: Tier-I Screening (5 Cols) */}
-        <div className="lg:col-span-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-5 p-3.5 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-slate-900 bg-white border border-slate-200 px-3 py-1 rounded-lg">
               Tier-I Examination
             </span>
@@ -71,8 +71,8 @@ export const SSCCHSLSection: React.FC = () => {
         </div>
 
         {/* Right: Tier-II Merit & Skill Tests (7 Cols) */}
-        <div className="lg:col-span-7 p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-white border border-indigo-200 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="lg:col-span-7 p-3.5 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-white border border-indigo-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
             <span className="text-xs font-black uppercase tracking-wider text-indigo-900 bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-lg">
               Tier-II Examination
             </span>
@@ -83,7 +83,7 @@ export const SSCCHSLSection: React.FC = () => {
 
           <div className="space-y-2.5 text-xs">
             <div className="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="font-bold text-slate-900">Section-I: Math (30 Qs) + Reasoning (30 Qs)</span>
                 <span className="font-black text-indigo-700">180 Marks (Merit)</span>
               </div>
@@ -91,7 +91,7 @@ export const SSCCHSLSection: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-xl bg-white border border-indigo-200 space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="font-bold text-slate-900">Section-II: English (40 Qs) + General Awareness (20 Qs)</span>
                 <span className="font-black text-indigo-700">180 Marks (Merit)</span>
               </div>
@@ -99,7 +99,7 @@ export const SSCCHSLSection: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="font-bold text-amber-900">Section-III: Computer Knowledge Module (15 Qs / 45 Marks)</span>
                 <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded text-[10px]">QUALIFYING</span>
               </div>
@@ -107,7 +107,7 @@ export const SSCCHSLSection: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 <span className="font-bold text-amber-900">Section-IV: Skill Test / Typing Test Module</span>
                 <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded text-[10px]">QUALIFYING</span>
               </div>

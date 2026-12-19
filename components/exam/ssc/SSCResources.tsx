@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { 
   BookOpen, 
   Download, 
@@ -41,7 +40,7 @@ export const SSCResources: React.FC = () => {
   };
 
   return (
-    <section id="ssc-resources-section" className="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm scroll-mt-20">
+    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -52,7 +51,7 @@ export const SSCResources: React.FC = () => {
               Comprehensive Academic Vault
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             SSC Preparation Resources
           </h2>
           <p className="text-sm text-slate-600 mt-1">
@@ -61,7 +60,7 @@ export const SSCResources: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex max-w-full items-center bg-slate-100 p-1 rounded-xl border border-slate-200 overflow-x-auto scrollbar-none">
           {([
             { id: 'quant', label: 'Quant Formulas' },
             { id: 'reasoning', label: 'Reasoning' },
@@ -108,18 +107,18 @@ export const SSCResources: React.FC = () => {
               </p>
 
               <div className="text-[11px] text-slate-400 font-medium pt-1">
-                File Size ({res.size}) • Free PDF Download
+                Free PDF · {res.size}
               </div>
             </div>
 
             <div className="pt-2">
-              <Link
-                href="/study-material"
-                className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
+              <span
+                aria-disabled="true"
+                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 ring-1 ring-slate-200 cursor-not-allowed"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Download Study Material</span>
-              </Link>
+                <span>PDF coming soon</span>
+              </span>
             </div>
           </div>
         ))}
