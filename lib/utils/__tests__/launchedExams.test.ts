@@ -28,3 +28,12 @@ test('LAUNCH-4: launchedCategoryIds keeps only categories with a launched exam',
   ]);
   assert.deepEqual([...ids].sort(), ['c-civil', 'c-ssc']);
 });
+
+import { launchedExamsOnly } from '../../exams/launchedExams.ts';
+
+test('LAUNCH-5: admin pickers keep only launched exams (plus kept ids)', () => {
+  const list = [{ id: '1', slug: 'afcat' }, { id: '2', slug: 'ssc-cgl' }, { id: '3', slug: 'neet-ug' }, { id: '4', slug: 'clat' }];
+  assert.deepEqual(launchedExamsOnly(list).map((e) => e.id), ['2', '3']);
+  assert.deepEqual(launchedExamsOnly(list, ['4', null]).map((e) => e.id), ['2', '3', '4']);
+  assert.deepEqual(launchedExamsOnly(null), []);
+});

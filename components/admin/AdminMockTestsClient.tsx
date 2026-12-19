@@ -39,6 +39,7 @@ import { SectionBulkQuestionUploader } from '@/components/admin/SectionBulkQuest
 import { QuestionSelector } from '@/components/admin/QuestionSelector';
 import { downloadTemplateFile } from '@/lib/utils/bulkImporter';
 import { formatDate } from '@/lib/utils/formatters';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 
 interface SectionFormConfig {
   name: string;
@@ -168,7 +169,7 @@ export default function AdminMockTestsClient() {
 
       if (tRes.data) setMockTests(tRes.data);
       if (eRes.data) {
-        setExams(eRes.data);
+        setExams(launchedExamsOnly(eRes.data));
         if (!formExamId && eRes.data.length > 0) setFormExamId(eRes.data[0].id);
       }
       if (qRes.data) setAllQuestions(qRes.data as Question[]);
