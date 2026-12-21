@@ -1,7 +1,8 @@
 /**
  * TaiyariBook: branded PYQ templates.
  *   hall   = two-column question paper, answers held back for a key at the end
- *   solved = one column with answers marked, a solution line and a QR side rail
+ *   solved = one column with answers marked and a solution line, then a diagnosis
+ * QR codes appear once per PDF, on the closing panel of the last page.
  * Pages are filled in the browser by measuring, so a question never splits.
  */
 import * as fs from 'fs';
@@ -67,7 +68,7 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
   const pictures = q.options.some((o) => o.imageUrl);
   const longest = Math.max(...q.options.map((o) => printedLength(o.text)));
   const wide = design === 'solved';
-  const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 13 : 5) ? 4 : longest <= (wide ? 44 : 17) ? 2 : 1;
+  const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 20 : 5) ? 4 : longest <= (wide ? 58 : 17) ? 2 : 1;
   const options = q.options
     .map((o) => {
       const ok = wide && o.key === q.correctOption;
@@ -95,6 +96,86 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
     </div>
   </article></div>`;
 }
+
+const LEVELS = ['easy', 'medium', 'hard'] as const;
+const LEVEL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const levelOf = (q: BrandedQuestion) => q.difficulty ?? 'medium';
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const listOf = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+const chip = (q: BrandedQuestion) => `<i class="chip ${levelOf(q)}">${q.questionNumber}</i>`;
+const legend = `<div class="legend">${LEVELS.map((l) => `<span><i class="chip ${l}"></i>${LEVEL_LABEL[l]}</span>`).join('')}</div>`;
+
+function groupBy<K>(qs: BrandedQuestion[], key: (q: BrandedQuestion) => K): [K, BrandedQuestion[]][] {
+  const m = new Map<K, BrandedQuestion[]>();
+  for (const q of qs) m.set(key(q), [...(m.get(key(q)) ?? []), q]);
+  return [...m];
+}
+const bySection = (qs: BrandedQuestion[]) => groupBy(qs, (q) => q.sectionName ?? 'All questions');
+const shortSection = (s: string) => s.replace(/^Part \w+:\s*/, '');
+
+/** Diagnosis, page 1: difficulty by section and what it means. All figures come from the questions. */
+function diagnosisHtml({ meta, questions }: BrandedPaper, practiceLink: string): string {
+  const sections = bySection(questions);
+  const at = (qs: BrandedQuestion[], l: (typeof LEVELS)[number]) => qs.filter((q) => levelOf(q) === l);
+  const longest = Math.max(...sections.map(([, qs]) => qs.length));
+  const marks = (n: number) => +(n * meta.marksPerQuestion).toFixed(2);
+  const rank = (l: 'easy' | 'hard') => {
+    const top = Math.max(...sections.map(([, qs]) => at(qs, l).length));
+    const names = sections.filter(([, qs]) => at(qs, l).length === top).map(([s]) => esc(shortSection(s)));
+    return { top, names: listOf(names), each: names.length > 1 ? ' each' : '' };
+  };
+  const [easiest, hardest] = [rank('easy'), rank('hard')];
+  const topics = groupBy(questions, (q) => `${q.topic ?? ''}|${q.sectionName ?? ''}`)
+    .filter(([k]) => !k.startsWith('|'))
+    .sort((a, b) => b[1].length - a[1].length);
+  const biggest = topics.slice(0, 6);
+  const tiles = LEVELS.map((l) => {
+    const n = at(questions, l).length;
+    return `<div><b>${n}</b><span><i class="chip ${l}"></i>${LEVEL_LABEL[l]}</span><small>${marks(n)} marks</small></div>`;
+  }).join('');
+  const bars = sections
+    .map(
+      ([s, qs]) =>
+        `<div class="bar"><span>${esc(shortSection(s))}</span><div style="width:${(100 * qs.length) / longest}%">${LEVELS.filter((l) => at(qs, l).length)
+          .map((l) => `<i class="${l}" style="flex:${at(qs, l).length}">${at(qs, l).length}</i>`)
+          .join('')}</div></div>`
+    )
+    .join('');
+  const lists = (['easy', 'hard'] as const)
+    .map(
+      (l) => `<div><h3>${l === 'easy' ? 'Easy: do not lose these' : 'Hard: revise these solutions'}</h3>${sections
+        .map(([s, qs]) => `<p><b>${esc(shortSection(s))}</b><span>${at(qs, l).map(chip).join('') || 'None'}</span></p>`)
+        .join('')}</div>`
+    )
+    .join('');
+  return `<div class="tail own diag"><h2 class="big">Paper diagnosis</h2>
+    <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.</p>
+    <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${marks(questions.length)} marks</small></div>${tiles}</div>
+    <h3>Difficulty by subject <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
+    <div class="two">${lists}</div>
+    <div class="two"><div><h3>Most asked topics</h3><table class="top"><tr><th>Topic</th><th>Subject</th><th>Questions</th></tr>${biggest
+      .map(([k, qs]) => `<tr><td>${esc(k.split('|')[0])}</td><td>${esc(shortSection(k.split('|')[1]))}</td><td>${qs.length}</td></tr>`)
+      .join('')}</table></div>
+    <div><h3>What this means for you</h3><ul>
+      <li>Easy questions alone carry <b>${marks(at(questions, 'easy').length)} marks</b>. Secure them first.</li>
+      <li>${easiest.names} had the most easy questions (${easiest.top}${easiest.each}).</li>
+      <li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>
+      <li>The ${biggest.length} most asked topics made up ${plural(biggest.reduce((n, [, q]) => n + q.length, 0), 'question')}.</li>
+      ${meta.negativeMarks ? `<li>Each wrong answer costs ${meta.negativeMarks} marks, so leave a hard question you cannot narrow down.</li>` : ''}
+    </ul><a class="btn" href="${practiceLink}">Practise these topics</a></div></div></div>`;
+}
+
+/** Diagnosis, page 2: every topic with its question numbers. */
+const topicMapHtml = ({ questions }: BrandedPaper) =>
+  `<div class="diag"><h2 class="big">Topic map</h2><p class="lede">Every topic asked, with its question numbers. Darker means harder.</p>${legend}<div class="map">${bySection(questions)
+    .map(
+      ([s, qs]) =>
+        `<section><h3>${esc(shortSection(s))} <small>${plural(qs.length, 'question')}</small></h3>${groupBy(qs, (q) => q.topic ?? 'Other')
+          .sort((a, b) => b[1].length - a[1].length)
+          .map(([t, tq]) => `<p><b>${esc(t)}</b><span>${tq.map(chip).join('')}</span></p>`)
+          .join('')}</section>`
+    )
+    .join('')}</div></div>`;
 
 export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDesign): Promise<string> {
   const ex = EXAM_BRANDS[paper.exam];
@@ -127,43 +208,41 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
     .filter(([, v]) => v)
     .map(([k, v]) => `<div><small>${k}</small><b>${esc(String(v))}</b></div>`)
     .join('');
-  const footer = `<footer><span>${rich(copy)}</span><a href="${homeLink}">${BRAND.siteLabel}</a><b class="pg"></b></footer>`;
+  const footer = `<footer><span>${rich(copy)}</span><a class="site" href="${homeLink}">${BRAND.siteLabel}</a><b class="pg"></b></footer>`;
   const edge = `<div class="edge">© ${year} TaiyariBook · ${BRAND.siteLabel}</div>`;
-  const mark = `<div class="mark"><img src="${owl}" alt=""><span>${BRAND.siteLabel}</span></div>`;
+  const tiles = '<b>TaiyariBook</b>'.repeat(5);
+  const mark = `<div class="mark"><img src="${owl}" alt=""></div><div class="tiles" aria-hidden="true">${`<div>${tiles}</div>`.repeat(13)}</div>`;
+  const links = `<nav class="links"><a href="${practiceLink}">Practise ${esc(ex.label)}</a><a href="${BRAND.whatsapp}">${WA_ICON}Join WhatsApp channel</a></nav>`;
 
   const mastHall = `<div class="mast">
       <div class="mast-t">${lockup}<h1>${esc(title)}</h1><p>${esc(paper.sectionLabel)}, questions ${first} to ${last}</p></div>
-      <a class="qr" href="${practiceLink}">${practiceQr}<span>Practise<br>${esc(ex.label)}</span></a>
-      <a class="qr" href="${BRAND.whatsapp}">${waQr}<span>WhatsApp<br>channel</span></a>
+      ${links}
     </div><div class="facts">${facts}</div>`;
   const mastSolved = `<div class="mast">${lockup}<div class="mast-t"><h1>${esc(title)}</h1><p>Solved paper: ${esc(
     paper.sectionLabel
-  )}, questions ${first} to ${last}</p></div></div><div class="facts">${facts}</div>`;
+  )}, questions ${first} to ${last}</p></div></div><div class="facts">${facts}</div><div class="linkbar">${links}</div>`;
   const running = `<div class="run">${lockup}<span>${esc(title)}${meta.examDate ? `, ${esc(meta.examDate)}` : ''}${
     meta.shift ? `, ${esc(meta.shift)}` : ''
-  }</span><a href="${BRAND.whatsapp}">${WA_ICON} WhatsApp channel</a></div>`;
+  }</span>${links}</div>`;
 
-  const rail = `<aside>
-      <a class="qr" href="${practiceLink}">${practiceQr}<strong>Practise ${esc(ex.label)} questions</strong><span>Topic-wise, on ${BRAND.siteLabel}</span></a>
-      <a class="qr" href="${BRAND.whatsapp}">${waQr}<strong>${WA_ICON} WhatsApp channel</strong><span>New papers and exam updates</span></a>
-      <nav><a href="${papersLink}">More ${esc(ex.label)} papers</a><a href="${setsLink}">Practice sets</a></nav>
-      <div class="rough"><small>Rough work</small></div>
-    </aside>`;
-
+  const cta = (heading: string) => `<div class="cta">
+      <a class="qr" href="${practiceLink}">${practiceQr}</a>
+      <div><h2>${heading}</h2><p>Practise more ${esc(ex.label)} questions on ${BRAND.siteLabel}.</p>
+        <a class="btn" href="${practiceLink}">Practise ${esc(ex.label)}</a>
+        <p class="more"><a href="${papersLink}">More papers</a><a href="${setsLink}">Practice sets</a></p></div>
+      <div><h2>Get new papers first</h2><p>Papers and exam updates on our WhatsApp channel.</p>
+        <a class="btn wab" href="${BRAND.whatsapp}">${WA_ICON}Join WhatsApp channel</a></div>
+      <a class="qr" href="${BRAND.whatsapp}">${waQr}</a></div>`;
   const tail =
     design === 'hall'
       ? `<div class="tail"><div class="keybox"><h2>Answer key</h2><div class="keys">${questions
           .map((q) => `<span>${q.questionNumber}<b>${esc(q.correctOption)}</b></span>`)
-          .join('')}</div></div>
-        <div class="cta"><a class="qr" href="${practiceLink}">${practiceQr}</a>
-          <div><h2>Checked your answers?</h2><p>Practise more ${esc(ex.label)} questions, topic by topic.</p>
-            <a class="btn" href="${practiceLink}">Practise ${esc(ex.label)}</a> <a class="lnk" href="${papersLink}">More papers</a> <a class="lnk" href="${setsLink}">Practice sets</a></div>
-          <div class="wac"><a class="qr" href="${BRAND.whatsapp}">${waQr}</a><a class="lnk" href="${BRAND.whatsapp}">${WA_ICON} Join the<br>WhatsApp channel</a></div></div></div>`
-      : '';
+          .join('')}</div></div>${cta('Checked your answers?')}</div>`
+      : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
 
   const shell = (head: string) =>
     `<section class="page ${design}">${mark}${edge}<header>${head}</header><main>${
-      design === 'hall' ? '<div class="col"></div><div class="col"></div>' : `<div class="col"></div>${rail}`
+      design === 'hall' ? '<div class="col"></div><div class="col"></div>' : '<div class="col"></div>'
     }</main>${footer}</section>`;
 
   const css = `
@@ -180,8 +259,10 @@ a{color:inherit;text-decoration:none}
 .page:last-child{break-after:auto}
 .page>*{position:relative}
 #qs{position:absolute;left:0;top:0;width:90mm;visibility:hidden}
-.mark{position:absolute!important;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.075}
-.mark img{width:112mm}.mark span{font:800 24pt Jakarta;color:var(--a)}
+.mark{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;opacity:.07}.mark img{width:112mm}
+.tiles{position:absolute!important;inset:-45mm;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-32deg);opacity:.13;font:800 19pt/1 Jakarta;color:var(--a);white-space:nowrap}
+.tiles div{display:flex;justify-content:space-around}.tiles div:nth-child(even){transform:translateX(26mm)}
+.links{display:flex;gap:4.500mm;white-space:nowrap}.links a,.site,.more a{color:#0B57D0;font-weight:650;text-decoration:underline;text-underline-offset:.16em}
 .edge{position:absolute!important;left:2.6mm;top:50%;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);font-size:6pt;color:#7b8a97;letter-spacing:.04em}
 .lockup{display:inline-flex;align-items:center;gap:2mm;font:800 13pt/1 Jakarta;color:var(--ink);letter-spacing:-.02em}
 .lockup img{width:8.500mm;height:8.500mm;border-radius:50%;object-fit:cover}.lockup i{font-style:normal;color:#4F46E5}
@@ -211,16 +292,16 @@ u{text-underline-offset:.15em;font-weight:650}
 table{border-collapse:collapse;margin-top:1.600mm;font-size:8pt;font-variant-numeric:tabular-nums}
 td,th{border:.2mm solid #9fb0bd;padding:.35mm 3.200mm;text-align:center}
 footer{margin-top:auto;display:flex;align-items:center;gap:5mm;font-size:6.300pt;line-height:1.35;color:var(--mute)}
-footer span{flex:1}footer a{font-weight:700;color:var(--a);font-size:7.500pt}footer .pg{font-size:7.500pt;color:var(--ink)}
+footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color:var(--ink)}
 
 .hall{padding:9mm 11mm 6mm}
 .hall .mast{display:flex;gap:6mm;align-items:flex-end}
 .hall .mast-t{flex:1}.hall h1{font:600 23pt/1.080 Fraunces;margin-top:4mm}.hall .mast p{color:var(--mute);font-size:9.500pt;margin-top:.8mm}
-.hall .mast .qr{width:22mm;text-align:center;font-size:7pt;line-height:1.250;font-weight:600}.hall .mast .qr svg{width:22mm;height:22mm;margin-bottom:1.200mm}
+.hall .mast .links{flex-direction:column;align-items:flex-end;gap:1.500mm;font-size:9.500pt}
 .hall .facts{display:flex;justify-content:space-between;border-top:.6mm solid var(--ink);border-bottom:.2mm solid var(--ink);padding:1.600mm 0;margin-top:3.500mm}
 .facts small{display:block;font-size:6.800pt;color:var(--mute)}.facts b{font-size:8.800pt;font-weight:650}
 .run{display:flex;align-items:center;gap:5mm;font-size:8pt;color:var(--mute)}
-.run>span{flex:1;text-align:right}.run>a:last-child{font-weight:650;color:var(--ink)}
+.run>span{flex:1}
 .hall .run{border-bottom:.6mm solid var(--ink);padding-bottom:2.500mm}
 .hall main{padding:4mm 0 3mm}
 .hall .col{justify-content:space-between;gap:3.4mm}.hall .col.short{justify-content:flex-start;gap:5mm}
@@ -228,19 +309,28 @@ footer span{flex:1}footer a{font-weight:700;color:var(--a);font-size:7.500pt}foo
 .hall .num{width:7mm;letter-spacing:-.04em;font-size:10pt;line-height:1.300}
 .tail{border-top:.6mm solid var(--ink);padding:3mm 0 3.500mm}
 .tail h2{font-size:10.500pt}
-.keybox{display:flex;gap:5mm;align-items:center}.keys{flex:1;display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:1.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
+.keybox h2{font-size:14pt;margin-bottom:3mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
 .keys span{text-align:center}.keys b{display:block;color:var(--ink);font-size:9.500pt}
-.cta{display:flex;align-items:center;gap:5mm;background:var(--t);margin-top:3mm;padding:3.500mm 4mm}
-.cta .qr svg:not(.wa){width:21mm;height:21mm;outline:1.200mm solid #fff}.cta>div:nth-child(2){flex:1}.cta p{margin:.4mm 0 2mm;font-size:8.800pt}
-.btn{display:inline-block;background:var(--a);color:#fff;font-weight:700;font-size:8.500pt;padding:1.300mm 3.500mm;border-radius:1mm}
-.lnk{font-weight:650;font-size:8.300pt;color:var(--a);margin-left:2.500mm}.wac{display:flex;align-items:center}
+.cta{display:flex;align-items:center;gap:5mm;background:var(--t);margin-top:14mm;padding:4mm}
+.cta .qr svg{width:25mm;height:25mm;outline:1.200mm solid #fff}.cta>div{flex:1}.cta>div+div{border-left:.2mm solid #b9d3e1;padding-left:5mm}.cta p{margin:.6mm 0 2mm;font-size:8.500pt;line-height:1.350}.cta .more{display:flex;gap:4mm;margin:2mm 0 0}
+.btn{display:inline-block;background:var(--a);color:#fff;font-weight:700;font-size:9pt;padding:1.500mm 4mm;border-radius:1mm}.wab{background:#0F7A43}.wab .wa{color:#fff;margin-right:1.200mm}.links .wa{margin-right:1mm}
+.solved .tail{border:0;margin:0 11mm;padding:6mm 0 4mm}.solved .tail.own,.solved .tail.end{flex:1;min-height:0}.solved .tail.end{display:flex;flex-direction:column;justify-content:space-between}.solved .cta{margin-top:6mm}
+.solved .tail .big{font-size:17pt;line-height:1.200}.diag h3{font:700 10.500pt/1.300 Jakarta;color:var(--d)}.diag small{font:500 8pt InterTB;color:var(--mute)}.lede{color:var(--mute);margin:.6mm 0 0}
+.chip{display:inline-block;min-width:6mm;height:4mm;padding:0 .8mm;border-radius:.8mm;font:650 7.500pt/4mm InterTB;text-align:center;margin:0 .6mm .6mm 0;font-variant-numeric:tabular-nums}
+.easy{background:#9CCBE6;color:var(--ink)}.medium{background:#2A7CAC;color:#fff}.hard{background:#0A3450;color:#fff}
+.legend{display:flex;gap:5mm;font-size:8.300pt;margin:1.500mm 0 2.500mm}.legend .chip,.stats .chip{min-width:3.200mm;width:3.200mm;height:3.200mm;padding:0;margin:0 1.400mm 0 0;vertical-align:-.5mm}
+.stats{display:flex;border-top:.5mm solid var(--d);border-bottom:.2mm solid var(--line);margin:5mm 0 7mm;padding:3mm 0}.stats div{flex:1}.stats b{display:block;font:800 23pt/1.100 Jakarta}.stats span{display:block;font-weight:600}
+.bars{display:grid;gap:2.500mm}.bar{display:flex;align-items:center}.bar>span{width:52mm;flex:none;line-height:1.250;padding-right:3mm}.bar>div{display:flex;gap:.5mm;height:6mm;max-width:136mm;flex:0 1 auto}.bar i{font:700 8.500pt/6mm InterTB;text-align:center}.bar i:last-child{border-radius:0 1mm 1mm 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:8mm}.two h3{border-bottom:.3mm solid var(--d);padding-bottom:1mm;margin-bottom:2mm}.two p{margin-bottom:2mm}.two p b{display:block;font-size:8.300pt;font-weight:600}
+.two ul{padding-left:4mm;margin-bottom:3mm}.two li{margin-bottom:1.300mm}.top{width:100%;margin:0;font-size:8.500pt}.top td,.top th{border:0;border-bottom:.2mm solid var(--line);padding:1.100mm 3mm 1.100mm 0;text-align:left}.top td:last-child,.top th:last-child{text-align:right;padding-right:0}
+.map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
 
 .solved header .mast{background:var(--d);color:#fff;padding:8mm 11mm 6mm;display:flex;align-items:center;gap:8mm}
 .solved .mast .lockup{color:#fff;font-size:16pt}.solved .mast .lockup img{width:13mm;height:13mm}.solved .mast .lockup i{color:#A5B4FC}
 .solved .mast .mast-t{flex:1;text-align:right}.solved h1{font-size:17pt;line-height:1.150;font-weight:800}.solved .mast p{font-size:9pt;color:#d3e2ec;margin-top:.8mm}
 .solved .facts{display:flex;justify-content:space-between;background:var(--t);padding:2mm 11mm}
-.solved .run{background:var(--d);color:#d3e2ec;padding:3.500mm 11mm}.solved .run .lockup{color:#fff}.solved .run .lockup i{color:#A5B4FC}.solved .run>a:last-child{color:#fff}.solved .run .wa{color:#4ade80}
-.solved main{padding:0 0 0 11mm;gap:6mm}
+.solved .run{background:var(--d);color:#d3e2ec;padding:3.500mm 11mm}.solved .run .lockup{color:#fff}.solved .run .lockup i{color:#A5B4FC}.solved .run .links a{color:#fff}.solved .run .wa{color:#4ade80}.linkbar{padding:2mm 11mm;border-bottom:.2mm solid var(--line);font-size:9pt}.linkbar .links{justify-content:space-between}
+.solved main{padding:0 11mm}
 .solved .col{padding:4mm 0 3mm;justify-content:space-between;gap:2mm}.solved .col.short{justify-content:flex-start;gap:4mm}
 .solved .item+.item{border-top:.2mm solid var(--line);padding-top:2.600mm}
 .solved .num{width:10.5mm;font-size:14.500pt;letter-spacing:-.04em;line-height:1.050}
@@ -249,11 +339,6 @@ footer span{flex:1}footer a{font-weight:700;color:var(--a);font-size:7.500pt}foo
 .solved .opt{padding:.7mm 1.400mm;border-radius:1mm}.solved .ok{background:#DDF4E6;font-weight:700}
 .solved .ok .key{background:#0F7A43;border-color:#0F7A43;color:#fff}
 .sol{margin-top:1.500mm;font-size:8.300pt;color:#33414e;line-height:1.400}.sol b{color:#0F7A43}
-aside{width:42mm;background:var(--t);padding:5mm 5mm 4mm;display:flex;flex-direction:column;gap:5mm}
-aside .qr svg:not(.wa){width:32mm;height:32mm;outline:1.500mm solid #fff;margin-bottom:3mm}
-aside strong{display:block;font:700 8.800pt/1.250 Jakarta}aside .qr span{display:block;font-size:7.300pt;line-height:1.350;color:var(--mute);margin-top:.6mm}
-aside nav a{display:block;font-weight:700;font-size:8.300pt;color:var(--a);border-top:.2mm solid #b9d3e1;padding:1.500mm 0}
-.rough{flex:1;background:#fff;padding:1.500mm 2mm}.rough small{font-size:7pt;color:var(--mute)}
 .solved footer{padding:2.500mm 11mm 5mm;border-top:.2mm solid var(--line)}
 `;
 
@@ -275,9 +360,11 @@ window.layoutPages=async()=>{
   if(cols.length===2){const h=c=>[...c.children].reduce((s,e)=>s+e.offsetHeight+14,0);
     while(cols[0].children.length>1){const m=cols[0].lastElementChild,before=Math.max(...cols.map(h));cols[1].prepend(m);
       if(Math.max(...cols.map(h))>=before||over(cols[1])){cols[0].append(m);break}}}
-  // Closing panel: under the last questions if it fits, otherwise on its own page.
-  const t=T('tail').firstElementChild;
-  if(t){page.querySelector('main').after(t);if(cols.some(over)){t.remove();add('pn');page.querySelector('main').replaceWith(t)}}
+  // Closing panels: under the last questions if it fits, otherwise (or if marked own/end) on a new page.
+  for(const t of [...T('tail').children]){
+    if(!t.matches('.own,.end')){page.querySelector('main').after(t);if(!cols.some(over))continue;t.remove()}
+    add('pn');page.querySelector('main').replaceWith(t);if(over(t))bad.push('closing page');
+  }
   const pages=[...book.children];
   pages.forEach((p,n)=>{p.querySelector('.pg').textContent=(n+1)+' / '+pages.length});
   document.querySelectorAll('.col').forEach(c=>{const used=[...c.children].reduce((s,e)=>s+e.offsetHeight,0);if(c.children.length<2||used<c.clientHeight*.8)c.classList.add('short')});

@@ -3,7 +3,9 @@
 | Design | Use it for |
 | --- | --- |
 | `hall` | Attempting the paper: two columns, answers only in a key at the end |
-| `solved` | Revision: answer marked, short solution, QR rail on every page |
+| `solved` | Revision: answer marked, short solution, then a paper diagnosis with the QR codes on the last page |
+
+To convert a new paper with Codex, use [DESIGN-FORMAT.md](DESIGN-FORMAT.md).
 
 ```bash
 npx tsx scripts/generate-branded-pyq.ts scripts/samples/ssc-cgl-2026-10-28-shift-3.json
@@ -16,5 +18,6 @@ Optional arguments after the file: output folder, `hall` or `solved`, and a ques
 - **WhatsApp link:** comes from `lib/config/socialChannels.ts`.
 - On Linux, set `PUPPETEER_EXECUTABLE_PATH` if Chrome is not found.
 - **Question text:** supports `**bold**`, `[u]underline[/u]`, `\frac{a}{b}` and `\sqrt{x}`. In JSON, write each backslash twice.
-- **Optional question fields:** `sectionName`, `passage`, `table`, `imageUrl`, `imageHeightMm`, `optionColumns`.
+- **Diagnosis:** built from `sectionName`, `topic` and `difficulty` on each question.
+- **Optional question fields:** `passage`, `table`, `imageUrl`, `imageHeightMm`, `optionColumns`.
 - The generator stops with an error if a question would be cut off.

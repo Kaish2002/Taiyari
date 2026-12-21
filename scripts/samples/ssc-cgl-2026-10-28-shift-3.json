@@ -38,7 +38,8 @@
    ],
    "correctOption": "A",
    "explanation": "Each letter moves 3 places back: S to P, M to J, I to F, L to I, E to B.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 2,
@@ -64,7 +65,8 @@
    ],
    "correctOption": "A",
    "explanation": "HOT is common to the first two codes, so HOT = 8. PLACE is common to the last two, so PLACE = 2. In 823, VERY = 3.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 3,
@@ -90,7 +92,8 @@
    ],
    "correctOption": "C",
    "explanation": "(13x − 8) / (17x − 8) = 9 / 13 gives 16x = 32, so x = 2. A is 13 × 2 = 26 years old.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 4,
@@ -116,7 +119,8 @@
    ],
    "correctOption": "C",
    "explanation": "Take cost as 100, so the marked price is 220. Then 220 × 0.80 × 0.75 = 132, a profit of 32%.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 5,
@@ -142,7 +146,8 @@
    ],
    "correctOption": "D",
    "explanation": "The other three pairs are male : female. Hen : Rooster is female : male.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 6,
@@ -168,7 +173,8 @@
    ],
    "correctOption": "C",
    "explanation": "Alternate terms 10, 60, 420, 3360 are multiplied by 6, 7, 8 and then 9. So 3360 × 9 = 30240.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 7,
@@ -194,7 +200,8 @@
    ],
    "correctOption": "B",
    "explanation": "Alternate terms 8, 56, 504, 5544 are multiplied by 7, 9, 11 and then 13. So 5544 × 13 = 72072.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 8,
@@ -220,7 +227,8 @@
    ],
    "correctOption": "C",
    "explanation": "Rank from the bottom = 55 − 20 + 1 = 36.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 9,
@@ -246,7 +254,8 @@
    ],
    "correctOption": "C",
    "explanation": "D sits next to A in options A, B and D. Only E A B C D meets every condition.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 10,
@@ -272,7 +281,8 @@
    ],
    "correctOption": "B",
    "explanation": "60 ÷ 12 + 15 × 2 − 10 = 5 + 30 − 10 = 25.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 11,
@@ -303,7 +313,8 @@
    "correctOption": "C",
    "explanation": "Figure C continues the pattern into the missing part.",
    "imageUrl": "figures/q11.png",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 12,
@@ -329,7 +340,8 @@
    ],
    "correctOption": "B",
    "explanation": "Swapping − and + gives 15 × 3 − 6 + 12 ÷ 4 = 45 − 6 + 3 = 42.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 13,
@@ -355,7 +367,8 @@
    ],
    "correctOption": "A",
    "explanation": "A campaign makes a gradual shift possible, so I follows. Nothing in the statement suggests a ban on cash.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 14,
@@ -381,7 +394,8 @@
    ],
    "correctOption": "B",
    "explanation": "75% accept a higher price for health, so II follows. \"Definitely harmful\" goes beyond the statement.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 15,
@@ -457,7 +471,8 @@
      "6"
     ]
    ],
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 16,
@@ -488,7 +503,8 @@
    "correctOption": "A",
    "explanation": "Figure X appears unchanged inside figure A.",
    "imageUrl": "figures/q16.png",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 17,
@@ -520,7 +536,8 @@
    ],
    "correctOption": "A",
    "explanation": "A mirror on the right reverses the order and flips every character. Only A flips all of them.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 18,
@@ -546,7 +563,8 @@
    ],
    "correctOption": "C",
    "explanation": "The score depends on a number, and the passage gives none.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 19,
@@ -572,7 +590,8 @@
    ],
    "correctOption": "A",
    "explanation": "Rajesh has 68% marks, is 23 on January 1, 2026 and scored 75%, so he meets every condition.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 20,
@@ -598,7 +617,8 @@
    ],
    "correctOption": "D",
    "explanation": "Each group is n, n² − 1, n² + 1. For 9 this gives 80 and 82, not 84.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 21,
@@ -624,7 +644,8 @@
    ],
    "correctOption": "D",
    "explanation": "The other three mean to criticise or scold. Applaud means to praise.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 22,
@@ -650,7 +671,8 @@
    ],
    "correctOption": "B",
    "explanation": "Once symptoms appear, the next step is to diagnose the illness.",
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 23,
@@ -678,7 +700,8 @@
    "explanation": "The small shape is at the right-hand side in A, C and D. In B it is at the centre.",
    "imageUrl": "figures/q23.png",
    "imageHeightMm": 19,
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 24,
@@ -706,7 +729,8 @@
    "explanation": "In B both arrowheads point the same way. In the others they point in different directions.",
    "imageUrl": "figures/q24.png",
    "imageHeightMm": 19,
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 25,
@@ -734,7 +758,8 @@
    "explanation": "Infosys is opposite IBM and HCL is opposite Tata. That leaves Wipro opposite Olatech.",
    "imageUrl": "figures/q25.png",
    "imageHeightMm": 26,
-   "sectionName": "Part A: General Intelligence and Reasoning"
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 26,
@@ -760,7 +785,8 @@
    ],
    "correctOption": "D",
    "explanation": "The Kaveri rises at Talakaveri in Karnataka and flows through Tamil Nadu to the Bay of Bengal. Its basin also covers part of Kerala.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 27,
@@ -786,7 +812,8 @@
    ],
    "correctOption": "C",
    "explanation": "Wheat is sown in winter and harvested in spring. Rice, cotton and jowar are grown mainly as Kharif crops.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 28,
@@ -812,7 +839,8 @@
    ],
    "correctOption": "B",
    "explanation": "Refusing or evading sample collection is itself a violation under the World Anti-Doping Code.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 29,
@@ -838,7 +866,8 @@
    ],
    "correctOption": "B",
    "explanation": "West Bengal won six titles in a row from 1993–94 to 1998–99.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 30,
@@ -864,7 +893,8 @@
    ],
    "correctOption": "C",
    "explanation": "A standard match has two halves of 45 minutes each.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 31,
@@ -890,7 +920,8 @@
    ],
    "correctOption": "C",
    "explanation": "A combination is a series of punches thrown together, not a single punch.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 32,
@@ -916,7 +947,8 @@
    ],
    "correctOption": "A",
    "explanation": "Malushahi is a ballad from the Kumaon region of Uttarakhand, not Rajasthan.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 33,
@@ -941,8 +973,9 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "Santosh Jha took over as High Commissioner in Colombo from Gopal Baglay.",
-   "sectionName": "Part B: General Awareness"
+   "explanation": "Santosh Jha took over as High Commissioner in Colombo from Gopal Baglay in December 2023 and was in post on the exam date. He held a farewell reception in December 2026, so check the current name before your exam.",
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 34,
@@ -968,7 +1001,8 @@
    ],
    "correctOption": "B",
    "explanation": "A Central or State Agricultural University acts as the technical knowledge partner for each district.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 35,
@@ -994,7 +1028,8 @@
    ],
    "correctOption": "C",
    "explanation": "The British largely left matters such as marriage and inheritance to each community’s religious law.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 36,
@@ -1020,7 +1055,8 @@
    ],
    "correctOption": "A",
    "explanation": "A. S. Rajeev, a former head of Bank of Maharashtra, was appointed Vigilance Commissioner in February 2024.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 37,
@@ -1046,7 +1082,8 @@
    ],
    "correctOption": "A",
    "explanation": "M.S. Swaminathan led India’s Green Revolution and later headed the International Rice Research Institute.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 38,
@@ -1072,7 +1109,8 @@
    ],
    "correctOption": "A",
    "explanation": "Rajendra Singh, known as the Waterman of India, revived johads in Rajasthan.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 39,
@@ -1098,7 +1136,8 @@
    ],
    "correctOption": "A",
    "explanation": "India Ports Global Limited (IPGL) operates the Shahid Beheshti terminal at Chabahar.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 40,
@@ -1123,8 +1162,9 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "Mitra Shakti is a joint exercise of the Indian and Sri Lankan armies.",
-   "sectionName": "Part B: General Awareness"
+   "explanation": "Mitra Shakti is a joint exercise of the Indian and Sri Lankan armies. The 2025 edition, the 11th, was held at Belagavi, Karnataka.",
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 41,
@@ -1150,7 +1190,8 @@
    ],
    "correctOption": "A",
    "explanation": "Taxation and public spending are the tools of fiscal policy.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 42,
@@ -1175,8 +1216,9 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "The tournament was played at Dr. Ambedkar Stadium in New Delhi.",
-   "sectionName": "Part B: General Awareness"
+   "explanation": "The tournament was played at Dr. Ambedkar Stadium in New Delhi. The question is printed as set; news reports call the 2025 event the third edition, held 21–29 July.",
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 43,
@@ -1202,7 +1244,8 @@
    ],
    "correctOption": "B",
    "explanation": "Tokyo hosted the 2025 World Athletics Championships.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 44,
@@ -1228,7 +1271,8 @@
    ],
    "correctOption": "B",
    "explanation": "The parcel uses its own energy to expand, so it cools without exchanging heat with its surroundings.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 45,
@@ -1254,7 +1298,8 @@
    ],
    "correctOption": "C",
    "explanation": "Air, water, land and living things are linked, so a change in one affects the rest.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 46,
@@ -1280,7 +1325,8 @@
    ],
    "correctOption": "C",
    "explanation": "Points on the budget line use up the whole income. A point below it costs less than the income.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 47,
@@ -1306,7 +1352,8 @@
    ],
    "correctOption": "B",
    "explanation": "8 × 2 = 16.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 48,
@@ -1332,7 +1379,8 @@
    ],
    "correctOption": "B",
    "explanation": "Emphysema destroys the walls of the alveoli. Smoking is its main cause.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 49,
@@ -1358,7 +1406,8 @@
    ],
    "correctOption": "B",
    "explanation": "The 1773 Act left the powers of the Supreme Court at Calcutta unclear. The 1781 Act defined and limited them.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 50,
@@ -1384,7 +1433,8 @@
    ],
    "correctOption": "D",
    "explanation": "The Cabinet Mission Plan of 1946 proposed a Union, provinces and groups of provinces.",
-   "sectionName": "Part B: General Awareness"
+   "sectionName": "Part B: General Awareness",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 51,
@@ -1410,7 +1460,8 @@
    ],
    "correctOption": "B",
    "explanation": "2 − \\frac{1}{2} = \\frac{3}{2}, and 2 + \\frac{2}{3} = \\frac{8}{3}. So the value is 2 + \\frac{3}{8} = \\frac{19}{8}.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 52,
@@ -1436,7 +1487,8 @@
    ],
    "correctOption": "B",
    "explanation": "The lines meet at (3, 2). The line through (0, 0) and (3, 2) is 2x = 3y.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 53,
@@ -1462,7 +1514,8 @@
    ],
    "correctOption": "B",
    "explanation": "Solving gives a = 2 and b = −1. So 2a − b = 4 + 1 = 5.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 54,
@@ -1488,7 +1541,8 @@
    ],
    "correctOption": "A",
    "explanation": "The distances are equal, so the ratio is tan 60° : tan 45° = \\sqrt{3} : 1.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 55,
@@ -1514,7 +1568,8 @@
    ],
    "correctOption": "C",
    "explanation": "96 litres = 96000 cm³. So 12k³ = 96000, k³ = 8000 and k = 20 cm.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 56,
@@ -1540,7 +1595,8 @@
    ],
    "correctOption": "D",
    "explanation": "Multiply top and bottom by (1 + sin A) to get \\frac{1 + sin A}{cos A} = sec A + tan A.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 57,
@@ -1566,7 +1622,8 @@
    ],
    "correctOption": "A",
    "explanation": "The root equals \\frac{1 − cos θ}{sin θ} = cosec θ − cot θ. Adding cot θ leaves cosec θ.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 58,
@@ -1592,7 +1649,8 @@
    ],
    "correctOption": "B",
    "explanation": "Base perimeter = 432 ÷ 18 = 24, so the sides are 6, 8 and 10. Base area = 24 cm², and 24 × 18 = 432 cm³.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 59,
@@ -1618,7 +1676,8 @@
    ],
    "correctOption": "D",
    "explanation": "Divide the first fraction by sin θ and put cot θ = \\frac{x}{y}. It becomes \\frac{x² − y²}{x² + y²}, which cancels and leaves 2.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 60,
@@ -1644,7 +1703,8 @@
    ],
    "correctOption": "D",
    "explanation": "There are 1500 ml of each liquid, so the answer is the average of 9% and 14% = 11.5%.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 61,
@@ -1670,7 +1730,8 @@
    ],
    "correctOption": "C",
    "explanation": "The extra 10% discount equals ₹200, so the marked price is ₹2000.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 62,
@@ -1696,7 +1757,8 @@
    ],
    "correctOption": "D",
    "explanation": "4 × 2πr² = 6 × 2πr × 18, so 4r = 108 and r = 27 m.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 63,
@@ -1722,7 +1784,8 @@
    ],
    "correctOption": "B",
    "explanation": "A square ends in 6 only if the number ends in 4 or 6. That gives 2 values.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 64,
@@ -1748,7 +1811,8 @@
    ],
    "correctOption": "C",
    "explanation": "50,000 × 1.10 × 1.10² × 1.05⁴ = 66,550 × 1.2155 ≈ ₹80,892.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 65,
@@ -1774,7 +1838,8 @@
    ],
    "correctOption": "D",
    "explanation": "(1,20,000 × 8 + 80,000 × 6) × r ÷ 100 = 1,08,000. So 14,400r = 1,08,000 and r = 7.5%.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 66,
@@ -1800,7 +1865,8 @@
    ],
    "correctOption": "A",
    "explanation": "Take the work as 48 units: M does 3 a day and N does 2. 75% is 36 units. 14 days give 35, and M needs \\frac{1}{3} day for the last unit.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 67,
@@ -1826,7 +1892,8 @@
    ],
    "correctOption": "C",
    "explanation": "The two angles add up to 90°. So 2θ + 12° = 90° and θ = 39°.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 68,
@@ -1852,7 +1919,8 @@
    ],
    "correctOption": "A",
    "explanation": "The diagonal is 52 m. Area = 52² ÷ 2 = 1352 m².",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 69,
@@ -1880,7 +1948,8 @@
    "explanation": "Batteries under 350 hours: 10 + 25 + 40 = 75. Under 250 hours: 10. So the probability is \\frac{10}{75} = \\frac{2}{15}.",
    "imageUrl": "figures/q69.png",
    "imageHeightMm": 46,
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 70,
@@ -1906,7 +1975,8 @@
    ],
    "correctOption": "B",
    "explanation": "Height = 50 sin 30° = 25 m. Distance moved = 25\\sqrt{3} − \\frac{25}{\\sqrt{3}} = \\frac{50\\sqrt{3}}{3} m.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 71,
@@ -1932,7 +2002,8 @@
    ],
    "correctOption": "C",
    "explanation": "5\\sqrt{5} + 15\\sqrt{2} + 6\\sqrt{5} + 2\\sqrt{2} = 11\\sqrt{5} + 17\\sqrt{2}.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 72,
@@ -1960,7 +2031,8 @@
    "explanation": "Total paid = 48,000 + 63,000 + 1,12,500 + 75,000 = 2,98,500 for 70 freelancers. The average is Rs. 4264.29.",
    "imageUrl": "figures/q72.png",
    "imageHeightMm": 47,
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 73,
@@ -1986,7 +2058,8 @@
    ],
    "correctOption": "C",
    "explanation": "a + b = −c and so on, so the sum is a⁴ + b⁴ + c⁴. When a + b + c = 0 this equals 42² ÷ 2 = 882.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 74,
@@ -2012,7 +2085,8 @@
    ],
    "correctOption": "D",
    "explanation": "A: 5 × 0.96 + 1.4 × 0.90 = 6.06. B: 5.6 × 0.90 = 5.04. The ratio is 606 : 504 = 101 : 84.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 75,
@@ -2038,7 +2112,8 @@
    ],
    "correctOption": "A",
    "explanation": "(3 + \\sqrt{7})² = 9 + 6\\sqrt{7} + 7 = 16 + 6\\sqrt{7}.",
-   "sectionName": "Part C: Quantitative Aptitude"
+   "sectionName": "Part C: Quantitative Aptitude",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 76,
@@ -2064,7 +2139,8 @@
    ],
    "correctOption": "B",
    "explanation": "Abate means to become less strong, which is to diminish.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 77,
@@ -2090,7 +2166,8 @@
    ],
    "correctOption": "C",
    "explanation": "Pragmatic means dealing with things in a practical way.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 78,
@@ -2116,7 +2193,8 @@
    ],
    "correctOption": "A",
    "explanation": "Corroborative means supporting or confirming. Its opposite is contradictory.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 79,
@@ -2142,7 +2220,8 @@
    ],
    "correctOption": "D",
    "explanation": "Lanky means tall and thin. Stocky means short and sturdy.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 80,
@@ -2168,7 +2247,8 @@
    ],
    "correctOption": "B",
    "explanation": "The correct spelling is quarantine.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 81,
@@ -2194,7 +2274,8 @@
    ],
    "correctOption": "C",
    "explanation": "The correct spelling is vicissitudes, meaning changes of fortune.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 82,
@@ -2220,7 +2301,8 @@
    ],
    "correctOption": "D",
    "explanation": "Concentration is the strength of a solution in P and focused mental effort in Q.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 83,
@@ -2246,7 +2328,8 @@
    ],
    "correctOption": "D",
    "explanation": "To toe the line is to follow the official rules or policy.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 84,
@@ -2272,7 +2355,8 @@
    ],
    "correctOption": "A",
    "explanation": "A pronoun goes between the parts of a phrasal verb: phase them out, not phase out them.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 85,
@@ -2298,7 +2382,8 @@
    ],
    "correctOption": "B",
    "explanation": "The correct phrase is face up to the reality.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 86,
@@ -2324,7 +2409,8 @@
    ],
    "correctOption": "A",
    "explanation": "“Would have been contained” needs the past perfect: Had the central bank intervened. The result clause is “would not have eroded”.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 87,
@@ -2349,8 +2435,9 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "“An” goes before the vowel sounds in undeniable and architect. “The” points to a particular man.",
-   "sectionName": "Part D: English Comprehension"
+   "explanation": "“An” goes before the vowel sounds in undeniable and architect. The key takes “the” as pointing to one particular man; “a man” (option C) is also grammatical, so treat this one as arguable.",
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 88,
@@ -2376,7 +2463,8 @@
    ],
    "correctOption": "C",
    "explanation": "“Properties” is plural, so the pronoun must be “those”.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 89,
@@ -2402,7 +2490,8 @@
    ],
    "correctOption": "A",
    "explanation": "Aegis-X is itself a platform, so it must be compared with “any other” platform.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 90,
@@ -2428,7 +2517,8 @@
    ],
    "correctOption": "B",
    "explanation": "Resembles becomes resembled, will becomes would, and the adjective “incredible” stays an adjective.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 91,
@@ -2454,7 +2544,8 @@
    ],
    "correctOption": "A",
    "explanation": "Repugnance to takes a gerund, so both “paying” and “subscribing” are needed.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 92,
@@ -2480,7 +2571,8 @@
    ],
    "correctOption": "A",
    "explanation": "The simple past “pulled” becomes “was pulled”.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 93,
@@ -2506,7 +2598,8 @@
    ],
    "correctOption": "B",
    "explanation": "Developed (Q) leads to “to high order” (S), “while” leads to P, and “supplemented” leads to “by cascades” (R).",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 94,
@@ -2532,7 +2625,8 @@
    ],
    "correctOption": "C",
    "explanation": "“Covered” leads to “with them” (P), “representing” to “subjects” (S), “designs” to “on the stone” (Q), and “because” to R.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "hard"
   },
   {
    "questionNumber": 95,
@@ -2558,7 +2652,8 @@
    ],
    "correctOption": "D",
    "explanation": "After “recommended that”, the verb stays in its base form: force.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 96,
@@ -2586,7 +2681,8 @@
    "explanation": "Reliability is often doubted when the data is poor, so “frequently” fits.",
    "passageTitle": "Passage for questions 96 to 100",
    "passage": "**Complete the following passage by filling in the blanks with the most appropriate words from the options given below.**\nModern organisations increasingly rely on algorithmic systems to analyse large volumes of data and improve decision-making. Although these systems can identify patterns more quickly than human analysts, their reliability is (A)________ questioned when the data used to train them are incomplete or inaccurate. Therefore, organisations must evaluate automated recommendations carefully rather than accept them without verification.\nThe implementation of algorithmic systems usually evolves through repeated feedback, during which technical adjustments and human supervision become (B)________ intertwined. A change in the system may affect employee decisions, while human responses may require further modification of the technology. This process demonstrates that automation cannot function effectively without appropriate human oversight.\nThe credibility of such systems is often contingent (C)________ transparent evaluation procedures. Regular audits can identify errors, reveal hidden biases, and improve confidence in automated decisions. Organisations must also clearly explain how important conclusions are reached.\n(D)________, employees should receive proper training before using algorithmic tools. Without sufficient knowledge, they may misunderstand the results or rely on recommendations that are unsuitable for a particular situation.\nUltimately, the successful use of algorithmic systems will depend on whether organisations can (E)________ technological efficiency with responsible human supervision. Such a balance can help ensure that automation supports sound judgement instead of replacing it entirely.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 97,
@@ -2612,7 +2708,8 @@
    ],
    "correctOption": "D",
    "explanation": "“Inextricably intertwined” means linked so closely that they cannot be separated.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "medium"
   },
   {
    "questionNumber": 98,
@@ -2638,7 +2735,8 @@
    ],
    "correctOption": "D",
    "explanation": "Contingent is followed by “on” or “upon”.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 99,
@@ -2664,7 +2762,8 @@
    ],
    "correctOption": "C",
    "explanation": "The sentence adds another requirement, so “Moreover” fits.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   },
   {
    "questionNumber": 100,
@@ -2690,7 +2789,8 @@
    ],
    "correctOption": "D",
    "explanation": "The next sentence speaks of “such a balance”. To reconcile two things is to bring them into balance.",
-   "sectionName": "Part D: English Comprehension"
+   "sectionName": "Part D: English Comprehension",
+   "difficulty": "easy"
   }
  ]
 }
