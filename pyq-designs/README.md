@@ -31,5 +31,6 @@ For a paper that exists only as a scan, `scripts/generate-scan-pyq.ts` prints cl
 npx tsx scripts/generate-scan-pyq.ts pyq-designs/data/upsc-csp-2026-gs-paper-1.json <folder of crops>
 ```
 
+- Then run `python3 scripts/shrink-scan-pdf.py <file.pdf>`. It cuts the PDF to about a quarter of its size, so it opens and previews quickly.
 - The JSON holds the paper details and each question's subject, topic and level.
 - Crops are 300 dpi PNGs named `aen-1.png` and `ahi-1.png` (`a` is the JSON `prefix`). A passage printed before question 6 is `ben-D6.png` and `bhi-D6.png`. The crops are not stored in the repository.
