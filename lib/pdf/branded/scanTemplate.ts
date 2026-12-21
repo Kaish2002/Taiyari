@@ -34,6 +34,20 @@ export interface ScanPaper {
   /** Crops are `<prefix>en-<n>.png` and `<prefix>hi-<n>.png`; a passage printed before question n is `D<n>`. */
   prefix: string;
   questions: ScanQuestion[];
+  /** Page size of the original booklet, for pages appended to it (see analysisTemplate.ts). */
+  pageMm?: [number, number];
+  analysis?: PaperAnalysis;
+}
+export interface PaperAnalysis {
+  headline: string;
+  summary: string;
+  formatTitle: string;
+  /** [label, number of questions, note]; the counts must add up to the paper. */
+  formats: [string, number, string][];
+  /** First and last question of the hardest run. */
+  stretch: [number, number];
+  stretchText: string;
+  takeaways: [string, string][];
 }
 
 /**

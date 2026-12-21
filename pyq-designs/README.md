@@ -34,3 +34,15 @@ npx tsx scripts/generate-scan-pyq.ts pyq-designs/data/upsc-csp-2026-gs-paper-1.j
 - Then run `python3 scripts/shrink-scan-pdf.py <file.pdf>`. It cuts the PDF to about a quarter of its size, so it opens and previews quickly.
 - The JSON holds the paper details and each question's subject, topic and level.
 - Crops are 300 dpi PNGs named `aen-1.png` and `ahi-1.png` (`a` is the JSON `prefix`). A passage printed before question 6 is `ben-D6.png` and `bhi-D6.png`. The crops are not stored in the repository.
+
+## Original paper plus analysis
+
+Keeps the official PDF exactly as it is and adds three pages at the end: overview, topics by subject, then advice, a score sheet and the QR codes.
+
+```bash
+npx tsx scripts/generate-paper-analysis.ts pyq-designs/data/upsc-csp-2026-gs-paper-1.json
+python3 scripts/append-pages.py <original.pdf> pyq-designs/analysis/upsc-csp-2026-gs-paper-1-analysis.pdf <output.pdf>
+```
+
+- `pageMm` in the JSON is the page size of the original. `analysis` holds the headline, findings and advice, which are written by hand for each paper.
+- The combined PDFs are about 30 MB each, so only the analysis pages are stored here.

@@ -10,6 +10,55 @@
  "marks": 2.5,
  "negative": "one-third",
  "prefix": "b",
+ "pageMm": [
+  203,
+  268
+ ],
+ "analysis": {
+  "headline": "The easy questions almost qualify you",
+  "summary": "24 easy questions carry 60 marks, and qualifying needs 66. Maths and reading passages together made up 55 of the 80 questions.",
+  "formatTitle": "Where the marks were",
+  "formats": [
+   [
+    "Maths questions",
+    32,
+    "80 marks, 11 of them easy"
+   ],
+   [
+    "On reading passages",
+    23,
+    "57.5 marks across 11 passages"
+   ],
+   [
+    "Reasoning and other skills",
+    25,
+    "62.5 marks, 10 of them easy"
+   ]
+  ],
+  "stretch": [
+   14,
+   23
+  ],
+  "stretchText": "Hardest stretch: Q14 to Q23, with 5 hard questions out of 10.",
+  "takeaways": [
+   [
+    "Collect the easy marks first",
+    "24 easy questions carry 60 marks. Add three medium ones, with nothing wrong, and you pass the 66 needed to qualify."
+   ],
+   [
+    "Do not go strictly in order",
+    "Q14 to Q23 had 5 hard questions, while Q41 to Q50 had 7 easy ones. A quick first pass over the whole paper pays off."
+   ],
+   [
+    "Keep basic maths fresh",
+    "Quantitative Aptitude had 32 questions, and 11 were easy: ratio, percentage, unit digit, partnership and similar basics."
+   ],
+   [
+    "Guess only after you eliminate",
+    "A blind guess among four options averages zero marks. Rule out one wrong option and the average becomes +0.28 per question."
+   ]
+  ]
+ },
  "questions": [
   {
    "n": 1,

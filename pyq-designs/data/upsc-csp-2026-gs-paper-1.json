@@ -10,6 +10,55 @@
  "marks": 2,
  "negative": "one-third",
  "prefix": "a",
+ "pageMm": [
+  194.2,
+  268.8
+ ],
+ "analysis": {
+  "headline": "A paper that tested judgement more than recall",
+  "summary": "69 of 100 questions asked you to weigh statements. History, Art & Culture was the largest subject, and hard questions bunched up between Q69 and Q78.",
+  "formatTitle": "How the questions were framed",
+  "formats": [
+   [
+    "Judge the statements",
+    69,
+    "Decide which of several statements hold"
+   ],
+   [
+    "Direct question",
+    21,
+    "Pick one answer from four"
+   ],
+   [
+    "Match or pair",
+    10,
+    "Lists, pairs and tables"
+   ]
+  ],
+  "stretch": [
+   69,
+   78
+  ],
+  "stretchText": "Hardest stretch: Q69 to Q78, with 7 hard questions out of 10.",
+  "takeaways": [
+   [
+    "Practise statements first",
+    "69 questions asked you to judge statements. Train on finding one false statement, because it often removes two options at once."
+   ],
+   [
+    "Give History its due",
+    "History, Art & Culture had 21 questions worth 42 marks, and 7 of them were hard. Art and ancient India need more than one reading."
+   ],
+   [
+    "Do not get stuck in the 70s",
+    "Q69 to Q78 leaned on international bodies, defence and current affairs. In a long paper, mark such a run and return to it later."
+   ],
+   [
+    "Guess only after you eliminate",
+    "A blind guess among four options averages zero marks. Rule out one wrong option and the average becomes +0.22 per question."
+   ]
+  ]
+ },
  "questions": [
   {
    "n": 1,
