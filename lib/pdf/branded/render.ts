@@ -10,7 +10,7 @@ export async function renderBrandedPyqPdf(html: string): Promise<{ pdf: Buffer; 
     await page.setContent(html, { waitUntil: 'load' });
     const result = (await page.evaluate('window.layoutPages()')) as { pages: number; oversized: string[] };
     if (result.oversized.length) {
-      throw new Error(`Question(s) ${result.oversized.join(', ')} are taller than one column and would be cut off.`);
+      throw new Error(`Question(s) ${result.oversized.join(', ')} do not fit their column and would be cut off.`);
     }
     const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true });
     return { pdf: Buffer.from(pdf), pages: result.pages };

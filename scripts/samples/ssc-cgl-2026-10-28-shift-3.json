@@ -12,7 +12,7 @@
   "marksPerQuestion": 2,
   "negativeMarks": 0.5
  },
- "sectionLabel": "General Intelligence and Reasoning",
+ "sectionLabel": "All four sections",
  "questions": [
   {
    "questionNumber": 1,
@@ -37,7 +37,8 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "Each letter moves 3 places back: S to P, M to J, I to F, L to I, E to B."
+   "explanation": "Each letter moves 3 places back: S to P, M to J, I to F, L to I, E to B.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 2,
@@ -62,7 +63,8 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "HOT is common to the first two codes, so HOT = 8. PLACE is common to the last two, so PLACE = 2. In 823, VERY = 3."
+   "explanation": "HOT is common to the first two codes, so HOT = 8. PLACE is common to the last two, so PLACE = 2. In 823, VERY = 3.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 3,
@@ -87,7 +89,8 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "(13x − 8) / (17x − 8) = 9 / 13 gives 16x = 32, so x = 2. A is 13 × 2 = 26 years old."
+   "explanation": "(13x − 8) / (17x − 8) = 9 / 13 gives 16x = 32, so x = 2. A is 13 × 2 = 26 years old.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 4,
@@ -112,7 +115,8 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "Take cost as 100, so the marked price is 220. Then 220 × 0.80 × 0.75 = 132, a profit of 32%."
+   "explanation": "Take cost as 100, so the marked price is 220. Then 220 × 0.80 × 0.75 = 132, a profit of 32%.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 5,
@@ -137,7 +141,8 @@
     }
    ],
    "correctOption": "D",
-   "explanation": "The other three pairs are male : female. Hen : Rooster is female : male."
+   "explanation": "The other three pairs are male : female. Hen : Rooster is female : male.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 6,
@@ -162,7 +167,8 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "Alternate terms 10, 60, 420, 3360 are multiplied by 6, 7, 8 and then 9. So 3360 × 9 = 30240."
+   "explanation": "Alternate terms 10, 60, 420, 3360 are multiplied by 6, 7, 8 and then 9. So 3360 × 9 = 30240.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 7,
@@ -187,7 +193,8 @@
     }
    ],
    "correctOption": "B",
-   "explanation": "Alternate terms 8, 56, 504, 5544 are multiplied by 7, 9, 11 and then 13. So 5544 × 13 = 72072."
+   "explanation": "Alternate terms 8, 56, 504, 5544 are multiplied by 7, 9, 11 and then 13. So 5544 × 13 = 72072.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 8,
@@ -212,7 +219,8 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "Rank from the bottom = 55 − 20 + 1 = 36."
+   "explanation": "Rank from the bottom = 55 − 20 + 1 = 36.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 9,
@@ -237,7 +245,8 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "D sits next to A in options A, B and D. Only E A B C D meets every condition."
+   "explanation": "D sits next to A in options A, B and D. Only E A B C D meets every condition.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 10,
@@ -262,7 +271,8 @@
     }
    ],
    "correctOption": "B",
-   "explanation": "60 ÷ 12 + 15 × 2 − 10 = 5 + 30 − 10 = 25."
+   "explanation": "60 ÷ 12 + 15 × 2 − 10 = 5 + 30 − 10 = 25.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 11,
@@ -292,7 +302,8 @@
    ],
    "correctOption": "C",
    "explanation": "Figure C continues the pattern into the missing part.",
-   "imageUrl": "figures/q11.png"
+   "imageUrl": "figures/q11.png",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 12,
@@ -317,7 +328,8 @@
     }
    ],
    "correctOption": "B",
-   "explanation": "Swapping − and + gives 15 × 3 − 6 + 12 ÷ 4 = 45 − 6 + 3 = 42."
+   "explanation": "Swapping − and + gives 15 × 3 − 6 + 12 ÷ 4 = 45 − 6 + 3 = 42.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 13,
@@ -342,7 +354,8 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "A campaign makes a gradual shift possible, so I follows. Nothing in the statement suggests a ban on cash."
+   "explanation": "A campaign makes a gradual shift possible, so I follows. Nothing in the statement suggests a ban on cash.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 14,
@@ -367,7 +380,8 @@
     }
    ],
    "correctOption": "B",
-   "explanation": "75% accept a higher price for health, so II follows. \"Definitely harmful\" goes beyond the statement."
+   "explanation": "75% accept a higher price for health, so II follows. \"Definitely harmful\" goes beyond the statement.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 15,
@@ -442,7 +456,8 @@
      "21",
      "6"
     ]
-   ]
+   ],
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 16,
@@ -472,7 +487,8 @@
    ],
    "correctOption": "A",
    "explanation": "Figure X appears unchanged inside figure A.",
-   "imageUrl": "figures/q16.png"
+   "imageUrl": "figures/q16.png",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 17,
@@ -503,7 +519,8 @@
     }
    ],
    "correctOption": "A",
-   "explanation": "A mirror on the right reverses the order and flips every character. Only A flips all of them."
+   "explanation": "A mirror on the right reverses the order and flips every character. Only A flips all of them.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
   },
   {
    "questionNumber": 18,
@@ -528,7 +545,2152 @@
     }
    ],
    "correctOption": "C",
-   "explanation": "The score depends on a number, and the passage gives none."
+   "explanation": "The score depends on a number, and the passage gives none.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 19,
+   "topic": "Decision making",
+   "questionText": "Read the given situation carefully and consider all the relevant facts, conditions, and constraints. Choose the option that represents the most appropriate, practical and logical decision based solely on the information provided.\nAn IT company selects Systems Administrators based on the following criteria: The candidate must be a Computer Science graduate with at least 60% marks, must be at least 21 years old as of January 1, 2026 and must have cleared the technical assessment with a minimum score of 70%. Rajesh is a Computer Science graduate with 68% marks, was born on May 12, 2002 and scored 75% in the technical assessment.\nWhat decision should be made regarding his application?",
+   "options": [
+    {
+     "key": "A",
+     "text": "The candidate should be selected for the position."
+    },
+    {
+     "key": "B",
+     "text": "The candidate should be rejected for the position."
+    },
+    {
+     "key": "C",
+     "text": "The application should be referred to the IT Director."
+    },
+    {
+     "key": "D",
+     "text": "The data provided is inadequate to take a decision."
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Rajesh has 68% marks, is 23 on January 1, 2026 and scored 75%, so he meets every condition.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 20,
+   "topic": "Odd one out",
+   "questionText": "Direction: Observe the given information carefully and identify the relevant similarities, differences, patterns or distinguishing features.\nSelect the odd group of numbers.\n(Note: Operations should be performed on the whole numbers, without breaking the numbers down into their constituent digits.)",
+   "options": [
+    {
+     "key": "A",
+     "text": "(5-24-26)"
+    },
+    {
+     "key": "B",
+     "text": "(6-35-37)"
+    },
+    {
+     "key": "C",
+     "text": "(8-63-65)"
+    },
+    {
+     "key": "D",
+     "text": "(9-80-84)"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Each group is n, n² − 1, n² + 1. For 9 this gives 80 and 82, not 84.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 21,
+   "topic": "Odd one out",
+   "questionText": "In the following question, three of the four words belong to the same semantic class or share a common relationship. Select the word that does not belong to the group.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Rebuke"
+    },
+    {
+     "key": "B",
+     "text": "Reprove"
+    },
+    {
+     "key": "C",
+     "text": "Chastise"
+    },
+    {
+     "key": "D",
+     "text": "Applaud"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The other three mean to criticise or scold. Applaud means to praise.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 22,
+   "topic": "Logical sequence",
+   "questionText": "Complete the following logical sequence by choosing the most appropriate option.\nExposure → Infection → Symptoms → ?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Immunity"
+    },
+    {
+     "key": "B",
+     "text": "Diagnosis"
+    },
+    {
+     "key": "C",
+     "text": "Vaccination"
+    },
+    {
+     "key": "D",
+     "text": "Pathogen"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Once symptoms appear, the next step is to diagnose the illness.",
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 23,
+   "topic": "Odd figure out",
+   "questionText": "Inspect the picture and find the figure that is different from the rest.",
+   "options": [
+    {
+     "key": "A",
+     "text": "A"
+    },
+    {
+     "key": "B",
+     "text": "B"
+    },
+    {
+     "key": "C",
+     "text": "C"
+    },
+    {
+     "key": "D",
+     "text": "D"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The small shape is at the right-hand side in A, C and D. In B it is at the centre.",
+   "imageUrl": "figures/q23.png",
+   "imageHeightMm": 19,
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 24,
+   "topic": "Odd figure out",
+   "questionText": "Analyse the figures based on the directions of the two arrowheads and identify the figure that does NOT belong to the group.",
+   "options": [
+    {
+     "key": "A",
+     "text": "A"
+    },
+    {
+     "key": "B",
+     "text": "B"
+    },
+    {
+     "key": "C",
+     "text": "C"
+    },
+    {
+     "key": "D",
+     "text": "D"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "In B both arrowheads point the same way. In the others they point in different directions.",
+   "imageUrl": "figures/q24.png",
+   "imageHeightMm": 19,
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 25,
+   "topic": "Cube folding",
+   "questionText": "In the cube formed by the given arrangement, which face will be opposite to Olatech?",
+   "options": [
+    {
+     "key": "A",
+     "text": "HCL"
+    },
+    {
+     "key": "B",
+     "text": "WIPRO"
+    },
+    {
+     "key": "C",
+     "text": "IBM"
+    },
+    {
+     "key": "D",
+     "text": "TATA"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Infosys is opposite IBM and HCL is opposite Tata. That leaves Wipro opposite Olatech.",
+   "imageUrl": "figures/q25.png",
+   "imageHeightMm": 26,
+   "sectionName": "Part A: General Intelligence and Reasoning"
+  },
+  {
+   "questionNumber": 26,
+   "topic": "Rivers",
+   "questionText": "Through which group of Indian states does the River Kaveri flow?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Madhya Pradesh, Maharashtra, and Gujarat"
+    },
+    {
+     "key": "B",
+     "text": "Bihar, Odisha, and West Bengal"
+    },
+    {
+     "key": "C",
+     "text": "Madhya Pradesh, Gujarat, and Rajasthan"
+    },
+    {
+     "key": "D",
+     "text": "Karnataka, Kerala, and Tamil Nadu"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The Kaveri rises at Talakaveri in Karnataka and flows through Tamil Nadu to the Bay of Bengal. Its basin also covers part of Kerala.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 27,
+   "topic": "Agriculture",
+   "questionText": "Which of the following crops is classified as a Rabi crop in the northern states of India?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Rice"
+    },
+    {
+     "key": "B",
+     "text": "Cotton"
+    },
+    {
+     "key": "C",
+     "text": "Wheat"
+    },
+    {
+     "key": "D",
+     "text": "Jowar"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Wheat is sown in winter and harvested in spring. Rice, cotton and jowar are grown mainly as Kharif crops.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 28,
+   "topic": "Sports",
+   "questionText": "Which of these is an ADRV (Anti-Doping Rule Violation) even without a positive test?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Losing"
+    },
+    {
+     "key": "B",
+     "text": "Refusal to submit sample"
+    },
+    {
+     "key": "C",
+     "text": "Following a diet plan"
+    },
+    {
+     "key": "D",
+     "text": "Training regularly"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Refusing or evading sample collection is itself a violation under the World Anti-Doping Code.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 29,
+   "topic": "Sports",
+   "questionText": "In the history of the Santosh Trophy, West Bengal holds the record for the most successive titles. In which specific decade did they achieve six back-to-back triumphs?",
+   "options": [
+    {
+     "key": "A",
+     "text": "1970 – 1976"
+    },
+    {
+     "key": "B",
+     "text": "1993 – 1999"
+    },
+    {
+     "key": "C",
+     "text": "1941 – 1947"
+    },
+    {
+     "key": "D",
+     "text": "2005 – 2011"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "West Bengal won six titles in a row from 1993–94 to 1998–99.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 30,
+   "topic": "Sports",
+   "questionText": "In football, how long is one half of a standard match?",
+   "options": [
+    {
+     "key": "A",
+     "text": "30 minutes"
+    },
+    {
+     "key": "B",
+     "text": "40 minutes"
+    },
+    {
+     "key": "C",
+     "text": "45 minutes"
+    },
+    {
+     "key": "D",
+     "text": "50 minutes"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "A standard match has two halves of 45 minutes each.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 31,
+   "topic": "Sports",
+   "questionText": "In boxing, which of the following is NOT a individual punch technique?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Jab"
+    },
+    {
+     "key": "B",
+     "text": "Hook"
+    },
+    {
+     "key": "C",
+     "text": "Combination"
+    },
+    {
+     "key": "D",
+     "text": "Uppercut"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "A combination is a series of punches thrown together, not a single punch.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 32,
+   "topic": "Art and culture",
+   "questionText": "Consider the following pairs of folk music traditions/ballads and their corresponding states:\n1. Jammukula – Andhra Pradesh\n2. Malushahi – Rajasthan\nWhich of the pairs given above is/are **correctly** matched?",
+   "options": [
+    {
+     "key": "A",
+     "text": "1 only"
+    },
+    {
+     "key": "B",
+     "text": "2 only"
+    },
+    {
+     "key": "C",
+     "text": "Both 1 and 2"
+    },
+    {
+     "key": "D",
+     "text": "Neither 1 nor 2"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Malushahi is a ballad from the Kumaon region of Uttarakhand, not Rajasthan.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 33,
+   "topic": "Current affairs",
+   "questionText": "Which Indian diplomat is serving as the High Commissioner to Sri Lanka as of 2026, and is associated with India’s “Neighbourhood First” policy?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Santosh Jha"
+    },
+    {
+     "key": "B",
+     "text": "Gopal Baglay"
+    },
+    {
+     "key": "C",
+     "text": "Jawed Ashraf"
+    },
+    {
+     "key": "D",
+     "text": "Naveen Srivastava"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Santosh Jha took over as High Commissioner in Colombo from Gopal Baglay.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 34,
+   "topic": "Government schemes",
+   "questionText": "Under the PMDDKY (Pradhan Mantri Dhan-Dhaanya Krishi Yojana) in India, which institution partners with each district to provide technical knowledge and support?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Indian Space Research Organisation (ISRO)"
+    },
+    {
+     "key": "B",
+     "text": "Central or State Agricultural University"
+    },
+    {
+     "key": "C",
+     "text": "National Bank for Agriculture and Rural Development (NABARD)"
+    },
+    {
+     "key": "D",
+     "text": "Food Corporation of India (FCI)"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "A Central or State Agricultural University acts as the technical knowledge partner for each district.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 35,
+   "topic": "Modern history",
+   "questionText": "The colonial approach to personal laws in India was primarily based on:",
+   "options": [
+    {
+     "key": "A",
+     "text": "Codification of uniform civil laws for all communities"
+    },
+    {
+     "key": "B",
+     "text": "Complete absence of legal intervention in society"
+    },
+    {
+     "key": "C",
+     "text": "Non-interference in religious personal laws"
+    },
+    {
+     "key": "D",
+     "text": "Abolition of customary practices"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The British largely left matters such as marriage and inheritance to each community’s religious law.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 36,
+   "topic": "Appointments",
+   "questionText": "Who was appointed as a Vigilance Commissioner in the Central Vigilance Commission (CVC) by the President of India in February 2024 under the Central Vigilance Commission Act, 2003?",
+   "options": [
+    {
+     "key": "A",
+     "text": "A. S. Rajeev"
+    },
+    {
+     "key": "B",
+     "text": "Rajesh Verma"
+    },
+    {
+     "key": "C",
+     "text": "Suresh N Patel"
+    },
+    {
+     "key": "D",
+     "text": "Sanjay Kothari"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A. S. Rajeev, a former head of Bank of Maharashtra, was appointed Vigilance Commissioner in February 2024.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 37,
+   "topic": "Personalities",
+   "questionText": "Which individual is widely known as the ‘Father of the Green Revolution in India’ and later served in leadership roles in international agricultural and food-security organizations?",
+   "options": [
+    {
+     "key": "A",
+     "text": "M.S. Swaminathan"
+    },
+    {
+     "key": "B",
+     "text": "Norman Borlaug"
+    },
+    {
+     "key": "C",
+     "text": "Verghese Kurien"
+    },
+    {
+     "key": "D",
+     "text": "A. P. J. Abdul Kalam"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "M.S. Swaminathan led India’s Green Revolution and later headed the International Rice Research Institute.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 38,
+   "topic": "Personalities",
+   "questionText": "Which unsung hero is known for reviving traditional water harvesting systems (Johads) in Rajasthan?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Rajendra Singh"
+    },
+    {
+     "key": "B",
+     "text": "Anna Hazare"
+    },
+    {
+     "key": "C",
+     "text": "Baba Amte"
+    },
+    {
+     "key": "D",
+     "text": "Vandana Shiva"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Rajendra Singh, known as the Waterman of India, revived johads in Rajasthan.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 39,
+   "topic": "International relations",
+   "questionText": "Which Indian public sector enterprise is officially designated to operate and manage the development of the Chabahar Port in Iran?",
+   "options": [
+    {
+     "key": "A",
+     "text": "India Ports Global Limited"
+    },
+    {
+     "key": "B",
+     "text": "Shipping Corporation of India"
+    },
+    {
+     "key": "C",
+     "text": "Adani Ports Limited"
+    },
+    {
+     "key": "D",
+     "text": "Mumbai Port Authority Board"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "India Ports Global Limited (IPGL) operates the Shahid Beheshti terminal at Chabahar.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 40,
+   "topic": "Defence",
+   "questionText": "Exercise MITRA SHAKTI 2025 is a bilateral military exercise between which of the following countries?",
+   "options": [
+    {
+     "key": "A",
+     "text": "India and Sri Lanka"
+    },
+    {
+     "key": "B",
+     "text": "India and Nepal"
+    },
+    {
+     "key": "C",
+     "text": "India and Singapore"
+    },
+    {
+     "key": "D",
+     "text": "India and Seychelles"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Mitra Shakti is a joint exercise of the Indian and Sri Lankan armies.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 41,
+   "topic": "Economy",
+   "questionText": "**Fill in the blank:**\nTax reforms under 1991 economic reforms were concerned with ____.",
+   "options": [
+    {
+     "key": "A",
+     "text": "fiscal policy only"
+    },
+    {
+     "key": "B",
+     "text": "monetary policy only"
+    },
+    {
+     "key": "C",
+     "text": "industrial policy only"
+    },
+    {
+     "key": "D",
+     "text": "trade policy only"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Taxation and public spending are the tools of fiscal policy.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 42,
+   "topic": "Sports",
+   "questionText": "At which venue was the fourth edition of the Oriental Cup football tournament held from 7–16 July 2025?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Salt Lake Stadium, Kolkata"
+    },
+    {
+     "key": "B",
+     "text": "Kalinga Stadium, Bhubaneswar"
+    },
+    {
+     "key": "C",
+     "text": "Dr. Ambedkar Stadium, New Delhi"
+    },
+    {
+     "key": "D",
+     "text": "Jawaharlal Nehru Stadium, Kochi"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The tournament was played at Dr. Ambedkar Stadium in New Delhi.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 43,
+   "topic": "Sports",
+   "questionText": "The 2025 World Athletics Championships, in which Indian athletes such as Neeraj Chopra participated, were hosted in which city from 13 to 21 September 2025?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Osaka, Japan"
+    },
+    {
+     "key": "B",
+     "text": "Tokyo, Japan"
+    },
+    {
+     "key": "C",
+     "text": "Kyoto, Japan"
+    },
+    {
+     "key": "D",
+     "text": "Nagoya, Japan"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Tokyo hosted the 2025 World Athletics Championships.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 44,
+   "topic": "Physical geography",
+   "questionText": "An unsaturated air parcel rises through the atmosphere and expands adiabatically. What happens to its temperature?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Pressure increases"
+    },
+    {
+     "key": "B",
+     "text": "Temperature decreases"
+    },
+    {
+     "key": "C",
+     "text": "Density increases"
+    },
+    {
+     "key": "D",
+     "text": "Humidity decreases"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The parcel uses its own energy to expand, so it cools without exchanging heat with its surroundings.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 45,
+   "topic": "Environment",
+   "questionText": "Which of the following best explains why ecosystems are considered interdependent systems?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Every ecosystem contains equal numbers of organisms."
+    },
+    {
+     "key": "B",
+     "text": "Abiotic components function independently of living organisms."
+    },
+    {
+     "key": "C",
+     "text": "Disturbance in one environmental sphere affects the functioning of others."
+    },
+    {
+     "key": "D",
+     "text": "Ecosystems depend only on climatic conditions."
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Air, water, land and living things are linked, so a change in one affects the rest.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 46,
+   "topic": "Economy",
+   "questionText": "What does a consumption combination lying below the consumer’s budget line indicate?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Some portion of the consumer’s utility remains unattained."
+    },
+    {
+     "key": "B",
+     "text": "Some portion of the required expenditure exceeds the consumer’s income."
+    },
+    {
+     "key": "C",
+     "text": "Some portion of the consumer’s income remains unspent."
+    },
+    {
+     "key": "D",
+     "text": "Some portion of the maximum possible utility remains unattained."
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Points on the budget line use up the whole income. A point below it costs less than the income.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 47,
+   "topic": "Biology",
+   "questionText": "A fertilized egg, called a zygote, undergoes repeated cell divisions. The number of cells follows this pattern:\n1 cell → 2 cells → 4 cells → 8 cells\nIf the number of cells continues to double after each division, how many cells will be present after the next division?",
+   "options": [
+    {
+     "key": "A",
+     "text": "10"
+    },
+    {
+     "key": "B",
+     "text": "16"
+    },
+    {
+     "key": "C",
+     "text": "12"
+    },
+    {
+     "key": "D",
+     "text": "20"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "8 × 2 = 16.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 48,
+   "topic": "Biology",
+   "questionText": "A person who smokes regularly develops damage to the alveoli, the tiny air sacs in the lungs, and experiences difficulty breathing. Which disease is most likely responsible for this condition?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Malaria"
+    },
+    {
+     "key": "B",
+     "text": "Emphysema"
+    },
+    {
+     "key": "C",
+     "text": "Cholera"
+    },
+    {
+     "key": "D",
+     "text": "Typhoid"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Emphysema destroys the walls of the alveoli. Smoking is its main cause.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 49,
+   "topic": "Modern history",
+   "questionText": "Which provision of the Regulating Act of 1773 was later found inadequate and led to the passing of the Amending Act of 1781?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Creation of Governor-General’s office"
+    },
+    {
+     "key": "B",
+     "text": "Establishment of Supreme Court jurisdiction"
+    },
+    {
+     "key": "C",
+     "text": "Abolition of Company trade"
+    },
+    {
+     "key": "D",
+     "text": "Introduction of local self-government"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The 1773 Act left the powers of the Supreme Court at Calcutta unclear. The 1781 Act defined and limited them.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 50,
+   "topic": "Modern history",
+   "questionText": "Which constitutional proposal recommended a three-tier constitutional structure consisting of the Centre, Provinces and Groups of Provinces?",
+   "options": [
+    {
+     "key": "A",
+     "text": "August Offer"
+    },
+    {
+     "key": "B",
+     "text": "Cripps Mission"
+    },
+    {
+     "key": "C",
+     "text": "Wavell Plan"
+    },
+    {
+     "key": "D",
+     "text": "Cabinet Mission Plan"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The Cabinet Mission Plan of 1946 proposed a Union, provinces and groups of provinces.",
+   "sectionName": "Part B: General Awareness"
+  },
+  {
+   "questionNumber": 51,
+   "topic": "Simplification",
+   "questionText": "**Find the value of** 2 + \\frac{1}{2 + \\frac{1}{2 − \\frac{1}{2}}}.",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\frac{5}{6}"
+    },
+    {
+     "key": "B",
+     "text": "\\frac{19}{8}"
+    },
+    {
+     "key": "C",
+     "text": "\\frac{17}{5}"
+    },
+    {
+     "key": "D",
+     "text": "\\frac{6}{7}"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "2 − \\frac{1}{2} = \\frac{3}{2}, and 2 + \\frac{2}{3} = \\frac{8}{3}. So the value is 2 + \\frac{3}{8} = \\frac{19}{8}.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 52,
+   "topic": "Coordinate geometry",
+   "questionText": "What is the equation of the line passing through the origin and the point of intersection of x + 2y = 7 and 2x - y = 4?",
+   "options": [
+    {
+     "key": "A",
+     "text": "y = x"
+    },
+    {
+     "key": "B",
+     "text": "2x = 3y"
+    },
+    {
+     "key": "C",
+     "text": "3x = 2y"
+    },
+    {
+     "key": "D",
+     "text": "y = 2x"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The lines meet at (3, 2). The line through (0, 0) and (3, 2) is 2x = 3y.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 53,
+   "topic": "Linear equations",
+   "questionText": "The graphs of the equations 3x - 2y = 8 and 4x + 3y = 5 intersect at the point P(a, b). What is the value of (2a - b)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "3"
+    },
+    {
+     "key": "B",
+     "text": "5"
+    },
+    {
+     "key": "C",
+     "text": "4"
+    },
+    {
+     "key": "D",
+     "text": "6"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Solving gives a = 2 and b = −1. So 2a − b = 4 + 1 = 5.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 54,
+   "topic": "Heights and distances",
+   "questionText": "From a point exactly midway between two towers X and Y, the angles of elevation of their tops are 60° and 45° respectively. Find the ratio of the height of X to that of Y.",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\sqrt{3} : 1"
+    },
+    {
+     "key": "B",
+     "text": "\\sqrt{3} : 2"
+    },
+    {
+     "key": "C",
+     "text": "2 : \\sqrt{3}"
+    },
+    {
+     "key": "D",
+     "text": "1 : \\sqrt{3}"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The distances are equal, so the ratio is tan 60° : tan 45° = \\sqrt{3} : 1.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 55,
+   "topic": "Mensuration",
+   "questionText": "The dimensions of a cuboidal vessel are in the ratio 1:3:4. If the total capacity of the vessel is 96 liters, what is the length(in cm) of the shortest side?",
+   "options": [
+    {
+     "key": "A",
+     "text": "15 cm"
+    },
+    {
+     "key": "B",
+     "text": "18 cm"
+    },
+    {
+     "key": "C",
+     "text": "20 cm"
+    },
+    {
+     "key": "D",
+     "text": "23 cm"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "96 litres = 96000 cm³. So 12k³ = 96000, k³ = 8000 and k = 20 cm.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 56,
+   "topic": "Trigonometry",
+   "questionText": "**Simplify:** \\sqrt{\\frac{1 + sin A}{1 − sin A}}.",
+   "options": [
+    {
+     "key": "A",
+     "text": "sin A + cos A"
+    },
+    {
+     "key": "B",
+     "text": "sin A + cot A"
+    },
+    {
+     "key": "C",
+     "text": "cos A + tan A"
+    },
+    {
+     "key": "D",
+     "text": "sec A + tan A"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Multiply top and bottom by (1 + sin A) to get \\frac{1 + sin A}{cos A} = sec A + tan A.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 57,
+   "topic": "Trigonometry",
+   "questionText": "If 0° < θ < 90°, find the value of \\sqrt{\\frac{1 − cos θ}{1 + cos θ}} + cot θ.",
+   "options": [
+    {
+     "key": "A",
+     "text": "cosecθ"
+    },
+    {
+     "key": "B",
+     "text": "cosθ"
+    },
+    {
+     "key": "C",
+     "text": "secθ"
+    },
+    {
+     "key": "D",
+     "text": "tanθ"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The root equals \\frac{1 − cos θ}{sin θ} = cosec θ − cot θ. Adding cot θ leaves cosec θ.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 58,
+   "topic": "Mensuration",
+   "questionText": "The height of a right triangular prism is 18 cm and the ratio of the sides of its base is 3 : 4 : 5. If the total area of the three lateral surfaces is 432 cm², then what is the volume of the prism in cubic centimeters?",
+   "options": [
+    {
+     "key": "A",
+     "text": "512 cm³"
+    },
+    {
+     "key": "B",
+     "text": "432 cm³"
+    },
+    {
+     "key": "C",
+     "text": "384 cm³"
+    },
+    {
+     "key": "D",
+     "text": "468 cm³"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Base perimeter = 432 ÷ 18 = 24, so the sides are 6, 8 and 10. Base area = 24 cm², and 24 × 18 = 432 cm³.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 59,
+   "topic": "Trigonometry",
+   "questionText": "If cot θ = \\frac{x}{y}, then find the value of \\frac{x cos θ − y sin θ}{x cos θ + y sin θ} − \\frac{x² − y²}{x² + y²} + 2.",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\frac{x}{y}"
+    },
+    {
+     "key": "B",
+     "text": "0"
+    },
+    {
+     "key": "C",
+     "text": "\\frac{y}{x}"
+    },
+    {
+     "key": "D",
+     "text": "2"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Divide the first fraction by sin θ and put cot θ = \\frac{x}{y}. It becomes \\frac{x² − y²}{x² + y²}, which cancels and leaves 2.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 60,
+   "topic": "Mixtures",
+   "questionText": "Liquid A is available in 750 ml containers and contains 9% of a chemical substance. Liquid B is available in 500 ml containers and contains 14% of the same chemical substance. If 2 containers of Liquid A and 3 containers of Liquid B are mixed, what is the percentage of the chemical substance in the resulting mixture?",
+   "options": [
+    {
+     "key": "A",
+     "text": "12.5%"
+    },
+    {
+     "key": "B",
+     "text": "10.5%"
+    },
+    {
+     "key": "C",
+     "text": "13.5%"
+    },
+    {
+     "key": "D",
+     "text": "11.5%"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "There are 1500 ml of each liquid, so the answer is the average of 9% and 14% = 11.5%.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 61,
+   "topic": "Discount",
+   "questionText": "A man buys a shirt at a discount of 15%. If he had received a discount of 25%, he would have paid ₹200 less. What is the marked price of the shirt?",
+   "options": [
+    {
+     "key": "A",
+     "text": "₹1500"
+    },
+    {
+     "key": "B",
+     "text": "₹1700"
+    },
+    {
+     "key": "C",
+     "text": "₹2000"
+    },
+    {
+     "key": "D",
+     "text": "₹2800"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The extra 10% discount equals ₹200, so the marked price is ₹2000.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 62,
+   "topic": "Mensuration",
+   "questionText": "A cylindrical tank is 18 m high. If four times the area of its two circular ends equals six times its curved surface area, find the radius of the tank (in m).",
+   "options": [
+    {
+     "key": "A",
+     "text": "18 m"
+    },
+    {
+     "key": "B",
+     "text": "21 m"
+    },
+    {
+     "key": "C",
+     "text": "24 m"
+    },
+    {
+     "key": "D",
+     "text": "27 m"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "4 × 2πr² = 6 × 2πr × 18, so 4r = 108 and r = 27 m.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 63,
+   "topic": "Number system",
+   "questionText": "The square of a two-digit number has 6 at its unit place. How many possible values exist for the unit digit of the square root of that square?",
+   "options": [
+    {
+     "key": "A",
+     "text": "1"
+    },
+    {
+     "key": "B",
+     "text": "2"
+    },
+    {
+     "key": "C",
+     "text": "3"
+    },
+    {
+     "key": "D",
+     "text": "4"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "A square ends in 6 only if the number ends in 4 or 6. That gives 2 values.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 64,
+   "topic": "Compound interest",
+   "questionText": "A sum of ₹50,000 is invested for 3 years. For the first year, the interest is 10% per annum compounded annually; for the second year, it is 20% per annum compounded half-yearly; and for the final year, it is 20% per annum compounded quarterly. Find the approximate total amount after 3 years (Round your answer to the nearest rupee). (Take 1.05⁴ ≈ 1.2155)",
+   "options": [
+    {
+     "key": "A",
+     "text": "₹99,280"
+    },
+    {
+     "key": "B",
+     "text": "₹80,311"
+    },
+    {
+     "key": "C",
+     "text": "₹80,892"
+    },
+    {
+     "key": "D",
+     "text": "₹1,11,372"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "50,000 × 1.10 × 1.10² × 1.05⁴ = 66,550 × 1.2155 ≈ ₹80,892.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 65,
+   "topic": "Simple interest",
+   "questionText": "A person invested ₹1,20,000. Two years later, he invested another ₹80,000 at the same simple interest rate. Eight years after the first investment, the combined interest from both investments was ₹1,08,000. Find the rate of interest.",
+   "options": [
+    {
+     "key": "A",
+     "text": "8.5%"
+    },
+    {
+     "key": "B",
+     "text": "5.5%"
+    },
+    {
+     "key": "C",
+     "text": "6.5%"
+    },
+    {
+     "key": "D",
+     "text": "7.5%"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "(1,20,000 × 8 + 80,000 × 6) × r ÷ 100 = 1,08,000. So 14,400r = 1,08,000 and r = 7.5%.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 66,
+   "topic": "Time and work",
+   "questionText": "Restorer M can clean an ancient fresco in 16 days, while restorer N can do it in 24 days. To avoid crowding the scaffolding, they decide to alternate working days, starting with restorer M on Day 1. How much time do they need to clean exactly 75% of the fresco?",
+   "options": [
+    {
+     "key": "A",
+     "text": "14\\frac{1}{3} days"
+    },
+    {
+     "key": "B",
+     "text": "14\\frac{1}{2} days"
+    },
+    {
+     "key": "C",
+     "text": "15\\frac{1}{3} days"
+    },
+    {
+     "key": "D",
+     "text": "15\\frac{3}{4} days"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Take the work as 48 units: M does 3 a day and N does 2. 75% is 36 units. 14 days give 35, and M needs \\frac{1}{3} day for the last unit.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 67,
+   "topic": "Trigonometry",
+   "questionText": "Solve for acute θ: sin(θ + 30°) = cos(θ − 18°)",
+   "options": [
+    {
+     "key": "A",
+     "text": "36°"
+    },
+    {
+     "key": "B",
+     "text": "42°"
+    },
+    {
+     "key": "C",
+     "text": "39°"
+    },
+    {
+     "key": "D",
+     "text": "45°"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The two angles add up to 90°. So 2θ + 12° = 90° and θ = 39°.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 68,
+   "topic": "Mensuration",
+   "questionText": "A square courtyard is to be paved with tiles. The courtyard is inscribed inside a circular boundary of radius 26 m, so that all four corners of the square touch the circle. The contractor wants to know the exact area of the square to order tiles.",
+   "options": [
+    {
+     "key": "A",
+     "text": "1352 m²"
+    },
+    {
+     "key": "B",
+     "text": "1333 m²"
+    },
+    {
+     "key": "C",
+     "text": "1300 m²"
+    },
+    {
+     "key": "D",
+     "text": "1250 m²"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The diagonal is 52 m. Area = 52² ÷ 2 = 1352 m².",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 69,
+   "topic": "Data interpretation",
+   "questionText": "Study the graph and answer.\nOne battery is chosen at random from the group of all prototype batteries that lasted less than 350 hours. What is the probability that this chosen battery failed within the first 250 hours?",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\frac{1}{10}"
+    },
+    {
+     "key": "B",
+     "text": "\\frac{2}{15}"
+    },
+    {
+     "key": "C",
+     "text": "\\frac{1}{5}"
+    },
+    {
+     "key": "D",
+     "text": "\\frac{2}{5}"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Batteries under 350 hours: 10 + 25 + 40 = 75. Under 250 hours: 10. So the probability is \\frac{10}{75} = \\frac{2}{15}.",
+   "imageUrl": "figures/q69.png",
+   "imageHeightMm": 46,
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 70,
+   "topic": "Heights and distances",
+   "questionText": "A drone is flying at a constant height. At a certain instant, it is attached to a point O on the ground by a taut cable of length 50 m, and the angle of elevation of the drone from point O is 30°. The drone then moves horizontally towards point O until the angle of elevation becomes 60°. Find the total horizontal distance traveled by the drone.",
+   "options": [
+    {
+     "key": "A",
+     "text": "100\\sqrt{3} m"
+    },
+    {
+     "key": "B",
+     "text": "50\\frac{\\sqrt{3}}{3} m"
+    },
+    {
+     "key": "C",
+     "text": "25\\sqrt{3} m"
+    },
+    {
+     "key": "D",
+     "text": "50(\\sqrt{3} − 1) m"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Height = 50 sin 30° = 25 m. Distance moved = 25\\sqrt{3} − \\frac{25}{\\sqrt{3}} = \\frac{50\\sqrt{3}}{3} m.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 71,
+   "topic": "Surds",
+   "questionText": "Expand the following expression completely:\n(\\sqrt{5} + \\sqrt{2})³",
+   "options": [
+    {
+     "key": "A",
+     "text": "11\\sqrt{5} + 13\\sqrt{2}"
+    },
+    {
+     "key": "B",
+     "text": "7\\sqrt{5} + 17\\sqrt{2}"
+    },
+    {
+     "key": "C",
+     "text": "11\\sqrt{5} + 17\\sqrt{2}"
+    },
+    {
+     "key": "D",
+     "text": "11\\sqrt{5} + 15\\sqrt{2}"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "5\\sqrt{5} + 15\\sqrt{2} + 6\\sqrt{5} + 2\\sqrt{2} = 11\\sqrt{5} + 17\\sqrt{2}.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 72,
+   "topic": "Data interpretation",
+   "questionText": "A startup company hires freelancers for different assignments on a quarterly basis (Q1 to Q4). The number of freelancers hired and the flat payment made per freelancer in each quarter are shown in the bar graphs below.\nWhat is the approximate weighted average payment made per freelancer hired across the entire year?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Rs. 4156.92"
+    },
+    {
+     "key": "B",
+     "text": "Rs. 4210.75"
+    },
+    {
+     "key": "C",
+     "text": "Rs. 4225.50"
+    },
+    {
+     "key": "D",
+     "text": "Rs. 4264.29"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Total paid = 48,000 + 63,000 + 1,12,500 + 75,000 = 2,98,500 for 70 freelancers. The average is Rs. 4264.29.",
+   "imageUrl": "figures/q72.png",
+   "imageHeightMm": 47,
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 73,
+   "topic": "Algebra",
+   "questionText": "If a + b + c = 0 and a² + b² + c² = 42, what is the value of (a + b)⁴ + (b + c)⁴ + (c + a)⁴?",
+   "options": [
+    {
+     "key": "A",
+     "text": "840"
+    },
+    {
+     "key": "B",
+     "text": "861"
+    },
+    {
+     "key": "C",
+     "text": "882"
+    },
+    {
+     "key": "D",
+     "text": "903"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "a + b = −c and so on, so the sum is a⁴ + b⁴ + c⁴. When a + b + c = 0 this equals 42² ÷ 2 = 882.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 74,
+   "topic": "Ratio and percentage",
+   "questionText": "Warehouses A and B initially contain items in the ratio 5 : 7, with defect rates of 4% and 10%, respectively. One-fifth of B’s entire stock is transferred to A and the transferred stock retains B’s defect composition. What is the ratio of non-defective items in A to those remaining in B?",
+   "options": [
+    {
+     "key": "A",
+     "text": "84 : 101"
+    },
+    {
+     "key": "B",
+     "text": "101 : 86"
+    },
+    {
+     "key": "C",
+     "text": "202 : 169"
+    },
+    {
+     "key": "D",
+     "text": "101 : 84"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "A: 5 × 0.96 + 1.4 × 0.90 = 6.06. B: 5.6 × 0.90 = 5.04. The ratio is 606 : 504 = 101 : 84.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 75,
+   "topic": "Surds",
+   "questionText": "A designer is creating a square glass panel whose side length is (3 + \\sqrt{7}) metres. Before ordering the glass, the designer needs to calculate the exact area of the panel. What is the area in simplified surd form?",
+   "options": [
+    {
+     "key": "A",
+     "text": "16 + 6\\sqrt{7} m²"
+    },
+    {
+     "key": "B",
+     "text": "16 + 3\\sqrt{7} m²"
+    },
+    {
+     "key": "C",
+     "text": "9 + 7\\sqrt{7} m²"
+    },
+    {
+     "key": "D",
+     "text": "22 + 6\\sqrt{7} m²"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "(3 + \\sqrt{7})² = 9 + 6\\sqrt{7} + 7 = 16 + 6\\sqrt{7}.",
+   "sectionName": "Part C: Quantitative Aptitude"
+  },
+  {
+   "questionNumber": 76,
+   "topic": "Synonym",
+   "questionText": "**Choose the most appropriate synonym of the underlined word.**\nThe storm began to [u]abate[/u] after several hours.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Intensify"
+    },
+    {
+     "key": "B",
+     "text": "Diminish"
+    },
+    {
+     "key": "C",
+     "text": "Destroy"
+    },
+    {
+     "key": "D",
+     "text": "Delay"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Abate means to become less strong, which is to diminish.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 77,
+   "topic": "Synonym",
+   "questionText": "**Choose the most appropriate synonym of the underlined word.**\nShe took a [u]pragmatic[/u] approach to solving the problem.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Idealistic"
+    },
+    {
+     "key": "B",
+     "text": "Emotional"
+    },
+    {
+     "key": "C",
+     "text": "Practical"
+    },
+    {
+     "key": "D",
+     "text": "Theoretical"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Pragmatic means dealing with things in a practical way.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 78,
+   "topic": "Antonym",
+   "questionText": "**Choose the most appropriate antonym of the underlined word.**\nThe witness provided [u]corroborative[/u] evidence that supported the suspect’s alibi.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Contradictory"
+    },
+    {
+     "key": "B",
+     "text": "Supporting"
+    },
+    {
+     "key": "C",
+     "text": "Confirming"
+    },
+    {
+     "key": "D",
+     "text": "Validating"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Corroborative means supporting or confirming. Its opposite is contradictory.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 79,
+   "topic": "Antonym",
+   "questionText": "**Choose the most appropriate antonym of the underlined word.**\nThe basketball team was looking for a [u]lanky[/u] player to defend the post.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Tall"
+    },
+    {
+     "key": "B",
+     "text": "Thin"
+    },
+    {
+     "key": "C",
+     "text": "Gaunt"
+    },
+    {
+     "key": "D",
+     "text": "Stocky"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Lanky means tall and thin. Stocky means short and sturdy.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 80,
+   "topic": "Spelling",
+   "questionText": "**Select the correctly spelt word to replace the highlighted word in the given sentence.**\nThe ship was kept in [u]quarrentine[/u].",
+   "options": [
+    {
+     "key": "A",
+     "text": "Quarrentine"
+    },
+    {
+     "key": "B",
+     "text": "Quarantine"
+    },
+    {
+     "key": "C",
+     "text": "Quarantyne"
+    },
+    {
+     "key": "D",
+     "text": "Quarentine"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The correct spelling is quarantine.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 81,
+   "topic": "Spelling",
+   "questionText": "**Select the correctly spelt word to replace the highlighted word in the given sentence.**\nThe [u]vicisitudes[/u] of life can be quite challenging for anyone.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Vicisitudes"
+    },
+    {
+     "key": "B",
+     "text": "Visissitudes"
+    },
+    {
+     "key": "C",
+     "text": "Vicissitudes"
+    },
+    {
+     "key": "D",
+     "text": "Vicissatudes"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The correct spelling is vicissitudes, meaning changes of fortune.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 82,
+   "topic": "Homonyms",
+   "questionText": "Pick out the homonym from the given options that can suitably complete both Sentence (P) and Sentence (Q) given below.\n(P) Analytical chemists utilized high-performance liquid chromatography to precisely quantify the molecular _______ of the active pharmaceutical ingredient suspended within the saline solvent.\n(Q) Cognitive psychologists theorize that the prolonged, uninterrupted _______ of mental bandwidth required for advanced data analysis causes rapid depletion of an individual’s executive functioning reserves.",
+   "options": [
+    {
+     "key": "A",
+     "text": "magnetism"
+    },
+    {
+     "key": "B",
+     "text": "conjunction"
+    },
+    {
+     "key": "C",
+     "text": "reduction"
+    },
+    {
+     "key": "D",
+     "text": "concentration"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Concentration is the strength of a solution in P and focused mental effort in Q.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 83,
+   "topic": "Idioms",
+   "questionText": "Select the idiom that contextually fits the blank to complete the following sentence most suitably.\nJunior members of the diplomatic mission were explicitly warned that they must _______ during the international summit, as any public departure from the official state policy would result in immediate dismissal.",
+   "options": [
+    {
+     "key": "A",
+     "text": "hit the mark"
+    },
+    {
+     "key": "B",
+     "text": "stretch the truth"
+    },
+    {
+     "key": "C",
+     "text": "go against the grain"
+    },
+    {
+     "key": "D",
+     "text": "toe the line"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "To toe the line is to follow the official rules or policy.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 84,
+   "topic": "Error spotting",
+   "questionText": "The sentence given below is divided into four segments labelled P, Q, R, and S. Read the sentence carefully to determine which segment contains a grammatical, syntactic, or idiomatic error. Select the letter corresponding to that specific segment as your answer. (Note: Every sentence contains exactly one error. Ignore errors of punctuation, if any.)\n(P) Intending to phase out them by the conclusion of the hardware lifecycle, / (Q) the Chief Technology Officer systematically replaced the legacy mainframe servers / (R) with a decentralised, quantum-resistant cloud computing network / (S) to optimise real-time data processing across all global subsidiaries.",
+   "options": [
+    {
+     "key": "A",
+     "text": "P"
+    },
+    {
+     "key": "B",
+     "text": "Q"
+    },
+    {
+     "key": "C",
+     "text": "R"
+    },
+    {
+     "key": "D",
+     "text": "S"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A pronoun goes between the parts of a phrasal verb: phase them out, not phase out them.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 85,
+   "topic": "Error spotting",
+   "questionText": "The sentence given below is divided into four segments labelled P, Q, R, and S. Read the sentence carefully to determine which segment contains a grammatical, syntactic, or idiomatic error. Select the letter corresponding to that specific segment as your answer. (Note: Every sentence contains exactly one error. Ignore errors of punctuation, if any.)\n(P) Backed by comprehensive chemical analysis from independent environmental scientists, / (Q) the manufacturing consortium was finally forced to face up the reality / (R) of its severe heavy-metal contamination of the local watershed / (S) and initiate an immediate multi-million dollar soil reclamation project.",
+   "options": [
+    {
+     "key": "A",
+     "text": "P"
+    },
+    {
+     "key": "B",
+     "text": "Q"
+    },
+    {
+     "key": "C",
+     "text": "R"
+    },
+    {
+     "key": "D",
+     "text": "S"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The correct phrase is face up to the reality.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 86,
+   "topic": "Fill in the blanks",
+   "questionText": "Fill in the blanks in the following sentence with the most appropriate set of words to form a grammatically correct and meaningful sentence.\n_____ the central bank intervened more decisively during the liquidity crisis, the cascading defaults that _______ the financial sector would have been largely contained, and investor confidence _______ so dramatically.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Had, crippled, would not have eroded"
+    },
+    {
+     "key": "B",
+     "text": "Should, crippled, would not have eroded"
+    },
+    {
+     "key": "C",
+     "text": "If, had crippled, would not erode"
+    },
+    {
+     "key": "D",
+     "text": "Had, crippling, would not have eroded"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "“Would have been contained” needs the past perfect: Had the central bank intervened. The result clause is “would not have eroded”.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 87,
+   "topic": "Articles",
+   "questionText": "Fill in the blanks with the most appropriate option to make the sentence grammatically correct and meaningful.\nIt was _______ undeniable irony that _______ man once celebrated as _______ architect of peace should become the very symbol of conflict.",
+   "options": [
+    {
+     "key": "A",
+     "text": "an, the, an"
+    },
+    {
+     "key": "B",
+     "text": "a, a, the"
+    },
+    {
+     "key": "C",
+     "text": "an, a, an"
+    },
+    {
+     "key": "D",
+     "text": "the, the, an"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "“An” goes before the vowel sounds in undeniable and architect. “The” points to a particular man.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 88,
+   "topic": "Sentence improvement",
+   "questionText": "Read the sentence given below carefully, focusing on the underlined portion. Select the option (A/ B/ C) that can suitably replace the underlined segment to improve the sentence. If the sentence is correct as it is written, then select Option D (No improvement required).\nThe insulating properties of the new synthetic polymer [u]are significantly superior to that of[/u] standard industrial fibreglass.",
+   "options": [
+    {
+     "key": "A",
+     "text": "is significantly superior to that of"
+    },
+    {
+     "key": "B",
+     "text": "are significantly superior to"
+    },
+    {
+     "key": "C",
+     "text": "are significantly superior to those of"
+    },
+    {
+     "key": "D",
+     "text": "No improvement required"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "“Properties” is plural, so the pronoun must be “those”.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 89,
+   "topic": "Sentence improvement",
+   "questionText": "Read the sentence given below carefully, focusing on the underlined portion. Select the option (A/ B/ C) that can suitably replace the underlined segment to improve the sentence. If the sentence is correct as it is written, then select Option D (No improvement required).\nAs a pioneer of early cybersecurity protocols in the late 1990s, Aegis-X provided more robust end-to-end data encryption [u]than any network security platform[/u] of the time.",
+   "options": [
+    {
+     "key": "A",
+     "text": "than any other network security platform"
+    },
+    {
+     "key": "B",
+     "text": "to any other network security platform"
+    },
+    {
+     "key": "C",
+     "text": "than did any network security platform"
+    },
+    {
+     "key": "D",
+     "text": "No improvement required"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Aegis-X is itself a platform, so it must be compared with “any other” platform.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 90,
+   "topic": "Indirect speech",
+   "questionText": "Convert the following exclamatory sentence from direct to indirect speech. Select the option that correctly applies tense shift, pronoun change, and maintains grammatical accuracy.\nAnant said to Vansh, \"How truly incredible it is that it resembles a seraph in the artistic sketches, like two dark wings, which will cross the sky and lift into the high peaks, briefly parting the mist that quickly swirls opaque again!\"",
+   "options": [
+    {
+     "key": "A",
+     "text": "Anant exclaimed to Vansh with wonder that it was truly incredibly that it resembled a seraph in the artistic sketches, like two dark wings, which would cross the sky and lift into the high peaks, briefly parting the mist that quickly swirled opaque again."
+    },
+    {
+     "key": "B",
+     "text": "Anant exclaimed to Vansh with wonder that it was truly incredible that it resembled a seraph in the artistic sketches, like two dark wings, which would cross the sky and lift into the high peaks, briefly parting the mist that quickly swirled opaque again."
+    },
+    {
+     "key": "C",
+     "text": "Anant exclaimed to Vansh with wonder that it was truly incredible that it was resembling a seraph in the artistic sketches, like two dark wings, which would cross the sky and lift into the high peaks, briefly parting the mist that quickly swirled opaque again."
+    },
+    {
+     "key": "D",
+     "text": "Anant exclaimed to Vansh with wonder that it was truly incredible that it resembled a seraph in the artistic sketches, like two dark wings, which would have crossed the sky and lift into the high peaks, briefly parting the mist that quickly swirled opaque again."
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Resembles becomes resembled, will becomes would, and the adjective “incredible” stays an adjective.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 91,
+   "topic": "Direct speech",
+   "questionText": "Identify the choice that provides the accurate direct speech rendering of the reported statement.\nPrateek told Anik that in him, the parsimony which he had inherited had taken the form at the time of a strong repugnance to paying direct taxes or, as he had preferred to call it, to subscribing directly to the financial support of local politicians.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Prateek said to Anik, “In me, the parsimony which I had inherited took the form at the time of a strong repugnance to paying direct taxes or, as I preferred to call it, to subscribing directly to the financial support of local politicians.”"
+    },
+    {
+     "key": "B",
+     "text": "Prateek said to Anik, “In me, the parsimony which I had inherited took the form at the time of a strong repugnance to pay direct taxes or, as I preferred to call it, to subscribing directly to the financial support of local politicians.”"
+    },
+    {
+     "key": "C",
+     "text": "Prateek said to Anik, “In me, the parsimony which I had inherited took the form at the time of a strong repugnance to paying direct taxes or, as I preferred to call it, to subscribe directly to the financial support of local politicians.”"
+    },
+    {
+     "key": "D",
+     "text": "Prateek said to Anik, “In me, the parsimony which I had inherited took the form at the time of a strong repugnance to pay direct taxes or, as I preferred to call it, to subscribe directly to the financial support of local politicians.”"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Repugnance to takes a gerund, so both “paying” and “subscribing” are needed.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 92,
+   "topic": "Active and passive voice",
+   "questionText": "**Select the correct passive form of the given sentence.**\nThe horse pulled the heavy cart along the narrow mountain road.",
+   "options": [
+    {
+     "key": "A",
+     "text": "The heavy cart was pulled by the horse along the narrow mountain road."
+    },
+    {
+     "key": "B",
+     "text": "The heavy cart has been pulled by the horse along the narrow mountain road."
+    },
+    {
+     "key": "C",
+     "text": "The heavy cart was being pulled by the horse along the narrow mountain road."
+    },
+    {
+     "key": "D",
+     "text": "The heavy cart had been pulled by the horse along the narrow mountain road."
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The simple past “pulled” becomes “was pulled”.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 93,
+   "topic": "Para jumbles",
+   "questionText": "The following sentence has been divided into four parts (P, Q, R, and S). The last part (S5) is fixed. Rearrange the remaining parts to form a grammatically correct and meaningful sentence, and choose the correct sequence.\nS1: Close to the royal dwelling was the fore-court, which was as often dressed out with flowers and lawn as with tiles and flags\nP: tennis-courts came to be a regularly installed accessory, and the basins and \"mirrors\" of water were frequently supplemented\nQ: and from it radiated long alleys and avenues stretching out almost to infinity at a time when the grass-plots were developed\nR: by cascades, with some of the canals being so large that barges of state floated thereon under bridges\nS: to high order and featured groves, rest-houses, bowers, and theatres de verdure at each turning, while\nS5: built as fantastic in design as those of the Japanese, and again others as monumental as the Pont Neuf.",
+   "options": [
+    {
+     "key": "A",
+     "text": "RQSP"
+    },
+    {
+     "key": "B",
+     "text": "QSPR"
+    },
+    {
+     "key": "C",
+     "text": "PSQR"
+    },
+    {
+     "key": "D",
+     "text": "SQRP"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Developed (Q) leads to “to high order” (S), “while” leads to P, and “supplemented” leads to “by cascades” (R).",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 94,
+   "topic": "Para jumbles",
+   "questionText": "The following sentence has been divided into four parts (P, Q, R, and S). The last part (S5) is fixed. Rearrange the remaining parts to form a grammatically correct and meaningful sentence, and choose the correct sequence.\nS1: The earliest works of Egyptian sculpture are the bas-reliefs found in the chambers of the tombs, where the walls are covered\nP: with them and painted with colours still bright and fresh, though more than four thousand years have passed, representing\nQ: on the stone and cutting it away between the figures, though the mode of arrangement does not satisfy our modern ideas, because\nR: it seems the artists had no finished plan in mind, on the contrary, impressing us as if the sculptors simply added figures to tell a fact\nS: subjects taken from the life, possessions, and occupations of the buried individuals, which were made by tracing the designs\nS5: without attention to the beauty of the whole, resulting in disjointed parts which lack unity and have no relation to each other.",
+   "options": [
+    {
+     "key": "A",
+     "text": "RQSP"
+    },
+    {
+     "key": "B",
+     "text": "QSPR"
+    },
+    {
+     "key": "C",
+     "text": "PSQR"
+    },
+    {
+     "key": "D",
+     "text": "SQRP"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "“Covered” leads to “with them” (P), “representing” to “subjects” (S), “designs” to “on the stone” (Q), and “because” to R.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 95,
+   "topic": "Active and passive voice",
+   "questionText": "A sentence in the Passive Voice is given below. From the four alternatives, choose the one that best expresses the same sentence in the Active Voice.\nIt was recommended by the schoolmaster that Tom be forced by Aunt Polly to memorise two thousand Bible verses before the Sunday School assembly.",
+   "options": [
+    {
+     "key": "A",
+     "text": "The schoolmaster recommended that Aunt Polly will force Tom to memorise two thousand Bible verses before the Sunday School assembly."
+    },
+    {
+     "key": "B",
+     "text": "The schoolmaster recommended that Aunt Polly forced Tom to memorise two thousand Bible verses before the Sunday School assembly."
+    },
+    {
+     "key": "C",
+     "text": "It was the recommendation of the schoolmaster that Aunt Polly forces Tom to memorise two thousand Bible verses before the Sunday School assembly."
+    },
+    {
+     "key": "D",
+     "text": "The schoolmaster recommended that Aunt Polly force Tom to memorise two thousand Bible verses before the Sunday School assembly."
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "After “recommended that”, the verb stays in its base form: force.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 96,
+   "topic": "Cloze test",
+   "questionText": "Which adverb most appropriately fills blank (A)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "frequently"
+    },
+    {
+     "key": "B",
+     "text": "accidentally"
+    },
+    {
+     "key": "C",
+     "text": "mechanically"
+    },
+    {
+     "key": "D",
+     "text": "silently"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Reliability is often doubted when the data is poor, so “frequently” fits.",
+   "passageTitle": "Passage for questions 96 to 100",
+   "passage": "**Complete the following passage by filling in the blanks with the most appropriate words from the options given below.**\nModern organisations increasingly rely on algorithmic systems to analyse large volumes of data and improve decision-making. Although these systems can identify patterns more quickly than human analysts, their reliability is (A)________ questioned when the data used to train them are incomplete or inaccurate. Therefore, organisations must evaluate automated recommendations carefully rather than accept them without verification.\nThe implementation of algorithmic systems usually evolves through repeated feedback, during which technical adjustments and human supervision become (B)________ intertwined. A change in the system may affect employee decisions, while human responses may require further modification of the technology. This process demonstrates that automation cannot function effectively without appropriate human oversight.\nThe credibility of such systems is often contingent (C)________ transparent evaluation procedures. Regular audits can identify errors, reveal hidden biases, and improve confidence in automated decisions. Organisations must also clearly explain how important conclusions are reached.\n(D)________, employees should receive proper training before using algorithmic tools. Without sufficient knowledge, they may misunderstand the results or rely on recommendations that are unsuitable for a particular situation.\nUltimately, the successful use of algorithmic systems will depend on whether organisations can (E)________ technological efficiency with responsible human supervision. Such a balance can help ensure that automation supports sound judgement instead of replacing it entirely.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 97,
+   "topic": "Cloze test",
+   "questionText": "Which adverb best fills blank (B)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "independently"
+    },
+    {
+     "key": "B",
+     "text": "temporarily"
+    },
+    {
+     "key": "C",
+     "text": "superficially"
+    },
+    {
+     "key": "D",
+     "text": "inextricably"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "“Inextricably intertwined” means linked so closely that they cannot be separated.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 98,
+   "topic": "Cloze test",
+   "questionText": "Which preposition correctly fills blank (C)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "across"
+    },
+    {
+     "key": "B",
+     "text": "among"
+    },
+    {
+     "key": "C",
+     "text": "beside"
+    },
+    {
+     "key": "D",
+     "text": "upon"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Contingent is followed by “on” or “upon”.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 99,
+   "topic": "Cloze test",
+   "questionText": "Which connector most appropriately fills blank (D)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Consequently"
+    },
+    {
+     "key": "B",
+     "text": "Conversely"
+    },
+    {
+     "key": "C",
+     "text": "Moreover"
+    },
+    {
+     "key": "D",
+     "text": "Otherwise"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The sentence adds another requirement, so “Moreover” fits.",
+   "sectionName": "Part D: English Comprehension"
+  },
+  {
+   "questionNumber": 100,
+   "topic": "Cloze test",
+   "questionText": "Which verb most appropriately fills blank (E)?",
+   "options": [
+    {
+     "key": "A",
+     "text": "postpone"
+    },
+    {
+     "key": "B",
+     "text": "isolate"
+    },
+    {
+     "key": "C",
+     "text": "discard"
+    },
+    {
+     "key": "D",
+     "text": "reconcile"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The next sentence speaks of “such a balance”. To reconcile two things is to bring them into balance.",
+   "sectionName": "Part D: English Comprehension"
   }
  ]
 }

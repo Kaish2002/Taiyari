@@ -14,6 +14,11 @@ export type BrandedDesign = 'hall' | 'solved';
 export interface BrandedQuestion extends PdfQuestionItem {
   /** First row is the header. */
   table?: string[][];
+  /** Printed height of imageUrl; 18 mm if omitted. */
+  imageHeightMm?: number;
+  /** Shared text printed above this question, for a group of questions. */
+  passageTitle?: string;
+  passage?: string;
   /** Overrides the automatic option grid, e.g. 2 for wide option images. */
   optionColumns?: 1 | 2 | 4;
 }
@@ -30,8 +35,27 @@ const dataUri = (file: string, mime: string) =>
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/** Escaped text, with **bold** and line breaks. */
-const rich = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const FRAC = /\\frac\{([^{}]*)\}\{([^{}]*)\}/g;
+const SQRT = /\\sqrt\{([^{}]*)\}/g;
+/** Escaped text, with **bold**, [u]underline[/u], \frac{a}{b}, \sqrt{x} (nestable) and line breaks. */
+function rich(s: string): string {
+  let out = esc(s);
+  for (let prev = ''; prev !== out; ) {
+    prev = out;
+    out = out
+      .replace(FRAC, '<span class="fr"><span>$1</span><span>$2</span></span>')
+      .replace(
+        SQRT,
+        '<span class="rt"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M.5 12.500 3 11l3 8L9.800.6"/></svg><span>$1</span></span>'
+      );
+  }
+  return out
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\[u\](.+?)\[\/u\]/g, '<u>$1</u>')
+    .replace(/\n/g, '<br>');
+}
+/** Approximate printed length, ignoring markup. */
+const printedLength = (s: string) => s.replace(FRAC, '$1').replace(SQRT, '√$1').replace(/\\frac|[{}]/g, '').length;
 
 const qrSvg = (url: string, dark: string) =>
   QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark, light: '#ffffff' } });
@@ -39,9 +63,9 @@ const qrSvg = (url: string, dark: string) =>
 const WA_ICON =
   '<svg class="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15l-1.4 5 5.2-1.4A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3-.4-4.300-1.200l-.3-.2-3 .8.8-3-.2-.3A8.200 8.200 0 1 1 12 20.200zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.7-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3A2.900 2.900 0 0 0 6.800 10c0 1.300.9 2.500 1 2.700s1.800 2.800 4.400 3.900c1.600.7 2.300.8 3.100.6.500-.1 1.500-.6 1.700-1.200s.2-1.100.1-1.200-.300-.200-.600-.700z"/></svg>';
 
-function questionHtml(q: BrandedQuestion, design: BrandedDesign): string {
+function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boolean): string {
   const pictures = q.options.some((o) => o.imageUrl);
-  const longest = Math.max(...q.options.map((o) => o.text.length));
+  const longest = Math.max(...q.options.map((o) => printedLength(o.text)));
   const wide = design === 'solved';
   const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 13 : 5) ? 4 : longest <= (wide ? 44 : 17) ? 2 : 1;
   const options = q.options
@@ -57,16 +81,19 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign): string {
         .map((r, i) => `<tr>${r.map((c) => (i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`)
         .join('')}</table>`
     : '';
-  return `<article class="q">
+  const lead =
+    (newSection ? `<h2 class="sec">${esc(q.sectionName!)}</h2>` : '') +
+    (q.passage ? `<div class="pas"><h3>${esc(q.passageTitle || 'Passage')}</h3>${rich(q.passage)}</div>` : '');
+  return `<div class="item">${lead}<article class="q">
     <div class="num">${q.questionNumber}</div>
     <div class="body">
       ${wide && q.topic ? `<div class="topic">${esc(q.topic)}</div>` : ''}
       <div class="stem">${rich(q.questionText)}</div>
-      ${q.imageUrl ? `<img class="fig" src="${q.imageUrl}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
+      ${q.imageUrl ? `<img class="fig" style="max-height:${q.imageHeightMm ?? 18}mm" src="${q.imageUrl}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
       <div class="opts c${cols}">${options}</div>
       ${wide ? `<div class="sol"><b>Answer ${esc(q.correctOption)}.</b> ${rich(q.explanation)}</div>` : ''}
     </div>
-  </article>`;
+  </article></div>`;
 }
 
 export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDesign): Promise<string> {
@@ -152,6 +179,7 @@ a{color:inherit;text-decoration:none}
 .page{position:relative;width:210mm;height:297mm;overflow:hidden;display:flex;flex-direction:column;break-after:page;background:#fff}
 .page:last-child{break-after:auto}
 .page>*{position:relative}
+#qs{position:absolute;left:0;top:0;width:90mm;visibility:hidden}
 .mark{position:absolute!important;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.075}
 .mark img{width:112mm}.mark span{font:800 24pt Jakarta;color:var(--a)}
 .edge{position:absolute!important;left:2.6mm;top:50%;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);font-size:6pt;color:#7b8a97;letter-spacing:.04em}
@@ -163,13 +191,21 @@ h1,h2{font-family:Jakarta;letter-spacing:-.01em;word-spacing:.08em}
 main{flex:1;min-height:0;display:flex}
 .col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .q{display:flex;break-inside:avoid;flex:none}
+.item{flex:none}
+.sec{font-size:11.500pt;line-height:1.250;padding-bottom:1.300mm;margin-bottom:2.600mm;border-bottom:.5mm solid var(--a);color:var(--d)}
+.pas{background:var(--t);padding:2.500mm 3mm;margin-bottom:3mm;font-size:8.800pt}.pas h3{font:700 9pt Jakarta;margin-bottom:1mm;color:var(--a)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.250;margin:0 .15em}
+.fr>span{padding:0 .2em;white-space:nowrap}.fr>span:first-child{border-bottom:.22mm solid currentColor}
+.rt{display:inline-flex;align-items:stretch;vertical-align:middle;line-height:1.200}
+.rt svg{width:.62em;flex:none}.rt path{fill:none;stroke:currentColor;stroke-width:1.300;vector-effect:non-scaling-stroke}.rt>span{border-top:.24mm solid currentColor;padding:0 .12em}
+u{text-underline-offset:.15em;font-weight:650}
 .body{flex:1;min-width:0}
 .num{font-family:Jakarta;font-weight:800;color:var(--a);font-variant-numeric:tabular-nums}
 .opts{display:grid;gap:1.100mm 3mm;margin-top:1.600mm}
 .c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}.c4{grid-template-columns:repeat(4,1fr)}
-.opt{display:flex;gap:1.600mm;align-items:center}
+.opt{display:flex;gap:1.600mm;align-items:flex-start}.key{margin-top:.15mm}.opt:has(img,.fr){align-items:center}
 .key{flex:none;width:4.300mm;height:4.300mm;border:.25mm solid #7b8a97;border-radius:50%;font:700 6.600pt/3.800mm InterTB;text-align:center;color:#33414e}
-.opt img{height:7.500mm;max-width:100%;display:block}.fig{display:block;height:18mm;margin-top:1.600mm}
+.opt img{height:7.500mm;max-width:100%;display:block}.fig{display:block;max-width:100%;margin-top:1.600mm}
 .c2 .opt img{height:5.4mm}.c2 .opt:has(img){padding:.6mm 0}
 .opt img,.fig{mix-blend-mode:multiply}
 table{border-collapse:collapse;margin-top:1.600mm;font-size:8pt;font-variant-numeric:tabular-nums}
@@ -205,9 +241,9 @@ footer span{flex:1}footer a{font-weight:700;color:var(--a);font-size:7.500pt}foo
 .solved .facts{display:flex;justify-content:space-between;background:var(--t);padding:2mm 11mm}
 .solved .run{background:var(--d);color:#d3e2ec;padding:3.500mm 11mm}.solved .run .lockup{color:#fff}.solved .run .lockup i{color:#A5B4FC}.solved .run>a:last-child{color:#fff}.solved .run .wa{color:#4ade80}
 .solved main{padding:0 0 0 11mm;gap:6mm}
-.solved .col{padding:4mm 0 3mm;justify-content:space-between}.solved .col.short{justify-content:flex-start;gap:4mm}
-.solved .q+.q{border-top:.2mm solid var(--line);padding-top:2.600mm}
-.solved .num{width:10mm;font-size:15pt;line-height:1.050}
+.solved .col{padding:4mm 0 3mm;justify-content:space-between;gap:2mm}.solved .col.short{justify-content:flex-start;gap:4mm}
+.solved .item+.item{border-top:.2mm solid var(--line);padding-top:2.600mm}
+.solved .num{width:10.5mm;font-size:14.500pt;letter-spacing:-.04em;line-height:1.050}
 .topic{font-size:7.300pt;color:var(--mute);font-weight:600;line-height:1.300}
 .solved .stem{font-weight:500}
 .solved .opt{padding:.7mm 1.400mm;border-radius:1mm}.solved .ok{background:#DDF4E6;font-weight:700}
@@ -230,7 +266,7 @@ window.layoutPages=async()=>{
   const add=n=>{book.append(T(n).cloneNode(true));page=book.lastElementChild;cols=[...page.querySelectorAll('.col')]};
   const over=c=>c.scrollHeight>c.clientHeight+1;
   add('p1');let i=0;const bad=[];
-  for(const q of [...T('qs').children]){
+  for(const q of [...document.getElementById('qs').children]){
     cols[i].append(q);
     if(over(cols[i])&&cols[i].children.length>1){q.remove();if(++i>=cols.length){add('pn');i=0}cols[i].append(q)}
     if(over(cols[i]))bad.push(q.querySelector('.num').textContent);
@@ -245,13 +281,17 @@ window.layoutPages=async()=>{
   const pages=[...book.children];
   pages.forEach((p,n)=>{p.querySelector('.pg').textContent=(n+1)+' / '+pages.length});
   document.querySelectorAll('.col').forEach(c=>{const used=[...c.children].reduce((s,e)=>s+e.offsetHeight,0);if(c.children.length<2||used<c.clientHeight*.8)c.classList.add('short')});
-  return {pages:pages.length,oversized:bad};
+  document.getElementById('qs').remove();
+  document.querySelectorAll('.col').forEach(c=>{if(over(c))bad.push(...[...c.querySelectorAll('.num')].slice(-1).map(e=>e.textContent))});
+  return {pages:pages.length,oversized:[...new Set(bad)]};
 };`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(
     [title, meta.examDate, meta.shift, 'TaiyariBook'].filter(Boolean).join(' | ')
   )}</title><meta name="author" content="TaiyariBook"><style>${css}</style></head><body>
 <template id="p1">${shell(design === 'hall' ? mastHall : mastSolved)}</template><template id="pn">${shell(running)}</template>
-<template id="qs">${questions.map((q) => questionHtml(q, design)).join('')}</template><template id="tail">${tail}</template>
+<div id="qs" class="${design}">${questions
+    .map((q, i) => questionHtml(q, design, Boolean(q.sectionName) && q.sectionName !== questions[i - 1]?.sectionName))
+    .join('')}</div><template id="tail">${tail}</template>
 <div id="book"></div><script>${paginate}</script></body></html>`;
 }
