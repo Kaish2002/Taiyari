@@ -19,5 +19,6 @@ Optional arguments after the file: output folder, `hall` or `solved`, and a ques
 - On Linux, set `PUPPETEER_EXECUTABLE_PATH` if Chrome is not found.
 - **Question text:** supports `**bold**`, `[u]underline[/u]`, `\frac{a}{b}` and `\sqrt{x}`. In JSON, write each backslash twice.
 - **Diagnosis:** built from `sectionName`, `topic` and `difficulty` on each question.
+- **Hindi and English together, or no answer key:** see [DESIGN-FORMAT.md](DESIGN-FORMAT.md#two-languages-and-no-answer-key).
 - **Optional question fields:** `passage`, `table`, `imageUrl`, `imageHeightMm`, `optionColumns`.
 - The generator stops with an error if a question would be cut off.

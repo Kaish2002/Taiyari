@@ -12,7 +12,14 @@ import type { PdfExamMeta, PdfQuestionItem } from '../types.ts';
 import { BRAND, EXAM_BRANDS, trackedUrl, type ExamKey } from './brand.ts';
 
 export type BrandedDesign = 'hall' | 'solved';
-export interface BrandedQuestion extends PdfQuestionItem {
+export interface BrandedQuestion extends Omit<PdfQuestionItem, 'options'> {
+  /** textHi is printed only where it differs from text. */
+  options: (PdfQuestionItem['options'][number] & { textHi?: string })[];
+  sectionNameHi?: string;
+  questionTextHi?: string;
+  explanationHi?: string;
+  /** Part of the Hindi was missing in the source and is our translation; prints a small note. */
+  hindiByUs?: boolean;
   /** First row is the header. */
   table?: string[][];
   /** Printed height of imageUrl; 18 mm if omitted. */
@@ -27,6 +34,8 @@ export interface BrandedPaper {
   exam: ExamKey;
   meta: PdfExamMeta;
   sectionLabel: string;
+  /** false leaves the answer key out of the question paper (`hall`). */
+  answerKey?: boolean;
   questions: BrandedQuestion[];
 }
 
@@ -56,7 +65,7 @@ function rich(s: string): string {
     .replace(/\n/g, '<br>');
 }
 /** Approximate printed length, ignoring markup. */
-const printedLength = (s: string) => s.replace(FRAC, '$1').replace(SQRT, '√$1').replace(/\\frac|[{}]/g, '').length;
+const printedLength = (s: string) => s.replace(FRAC, '$1').replace(SQRT, '√$1').replace(/\\frac|[{}]|\p{M}/gu, '').length;
 
 const qrSvg = (url: string, dark: string) =>
   QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark, light: '#ffffff' } });
@@ -66,14 +75,19 @@ const WA_ICON =
 
 function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boolean): string {
   const pictures = q.options.some((o) => o.imageUrl);
-  const longest = Math.max(...q.options.map((o) => printedLength(o.text)));
   const wide = design === 'solved';
+  // Two languages share a line ("Yes / हाँ") when short, otherwise Hindi goes underneath.
+  const both = (o: BrandedQuestion['options'][number]) => `${o.text} / ${o.textHi}`;
+  const oneLine = q.options.every((o) => !o.textHi || printedLength(both(o)) <= (wide ? 58 : 38));
+  const longest = Math.max(
+    ...q.options.map((o) => (o.textHi && oneLine ? printedLength(both(o)) : Math.max(printedLength(o.text), printedLength(o.textHi ?? ''))))
+  );
   const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 20 : 5) ? 4 : longest <= (wide ? 58 : 17) ? 2 : 1;
   const options = q.options
     .map((o) => {
       const ok = wide && o.key === q.correctOption;
       return `<div class="opt${ok ? ' ok' : ''}"><span class="key">${esc(o.key)}</span><span class="val">${
-        o.imageUrl ? `<img src="${o.imageUrl}" alt="Option ${esc(o.key)}">` : rich(o.text)
+        o.imageUrl ? `<img src="${o.imageUrl}" alt="Option ${esc(o.key)}">` : o.textHi ? (oneLine ? rich(both(o)) : `${rich(o.text)}<br>${rich(o.textHi)}`) : rich(o.text)
       }</span></div>`;
     })
     .join('');
@@ -83,16 +97,19 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
         .join('')}</table>`
     : '';
   const lead =
-    (newSection ? `<h2 class="sec">${esc(q.sectionName!)}</h2>` : '') +
+    (newSection ? `<h2 class="sec">${esc(q.sectionName!)}${q.sectionNameHi ? ` / ${esc(q.sectionNameHi)}` : ''}</h2>` : '') +
     (q.passage ? `<div class="pas"><h3>${esc(q.passageTitle || 'Passage')}</h3>${rich(q.passage)}</div>` : '');
   return `<div class="item">${lead}<article class="q">
     <div class="num">${q.questionNumber}</div>
     <div class="body">
       ${wide && q.topic ? `<div class="topic">${esc(q.topic)}</div>` : ''}
-      <div class="stem">${rich(q.questionText)}</div>
+      <div class="stem">${rich(q.questionText)}</div>${
+        q.questionTextHi ? `<div class="stem hi" lang="hi">${rich(q.questionTextHi)}</div>` : ''
+      }
       ${q.imageUrl ? `<img class="fig" style="max-height:${q.imageHeightMm ?? 18}mm" src="${q.imageUrl}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
       <div class="opts c${cols}">${options}</div>
-      ${wide ? `<div class="sol"><b>Answer ${esc(q.correctOption)}.</b> ${rich(q.explanation)}</div>` : ''}
+      ${wide ? `<div class="sol"><b>Answer ${esc(q.correctOption)}.</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
+      ${q.hindiByUs ? '<div class="tr">* हिन्दी अनुवाद (पूरा या आंशिक): TaiyariBook</div>' : ''}
     </div>
   </article></div>`;
 }
@@ -111,11 +128,14 @@ function groupBy<K>(qs: BrandedQuestion[], key: (q: BrandedQuestion) => K): [K, 
   return [...m];
 }
 const bySection = (qs: BrandedQuestion[]) => groupBy(qs, (q) => q.sectionName ?? 'All questions');
+/** Adds Hindi after the English when the paper has Hindi questions. */
+const withHindi = (qs: BrandedQuestion[]) => (en: string, hi: string) => (qs.some((q) => q.questionTextHi) ? `${en} <span lang="hi">${hi}</span>` : en);
 const shortSection = (s: string) => s.replace(/^Part \w+:\s*/, '');
 
 /** Diagnosis, page 1: difficulty by section and what it means. All figures come from the questions. */
 function diagnosisHtml({ meta, questions }: BrandedPaper, practiceLink: string): string {
   const sections = bySection(questions);
+  const t = withHindi(questions);
   const at = (qs: BrandedQuestion[], l: (typeof LEVELS)[number]) => qs.filter((q) => levelOf(q) === l);
   const longest = Math.max(...sections.map(([, qs]) => qs.length));
   const marks = (n: number) => +(n * meta.marksPerQuestion).toFixed(2);
@@ -143,31 +163,31 @@ function diagnosisHtml({ meta, questions }: BrandedPaper, practiceLink: string):
     .join('');
   const lists = (['easy', 'hard'] as const)
     .map(
-      (l) => `<div><h3>${l === 'easy' ? 'Easy: do not lose these' : 'Hard: revise these solutions'}</h3>${sections
+      (l) => `<div><h3>${l === 'easy' ? t('Easy: do not lose these', '/ आसान प्रश्न') : t('Hard: revise these solutions', '/ कठिन प्रश्न')}</h3>${sections
         .map(([s, qs]) => `<p><b>${esc(shortSection(s))}</b><span>${at(qs, l).map(chip).join('') || 'None'}</span></p>`)
         .join('')}</div>`
     )
     .join('');
-  return `<div class="tail own diag"><h2 class="big">Paper diagnosis</h2>
+  return `<div class="tail own diag"><h2 class="big">${t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
     <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.</p>
     <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${marks(questions.length)} marks</small></div>${tiles}</div>
-    <h3>Difficulty by subject <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
+    <h3>${t('Difficulty by subject', '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
     <div class="two">${lists}</div>
-    <div class="two"><div><h3>Most asked topics</h3><table class="top"><tr><th>Topic</th><th>Subject</th><th>Questions</th></tr>${biggest
+    <div class="two"><div><h3>${t('Most asked topics', '/ सबसे ज़्यादा पूछे गए')}</h3><table class="top"><tr><th>Topic</th><th>Subject</th><th>Questions</th></tr>${biggest
       .map(([k, qs]) => `<tr><td>${esc(k.split('|')[0])}</td><td>${esc(shortSection(k.split('|')[1]))}</td><td>${qs.length}</td></tr>`)
       .join('')}</table></div>
-    <div><h3>What this means for you</h3><ul>
-      <li>Easy questions alone carry <b>${marks(at(questions, 'easy').length)} marks</b>. Secure them first.</li>
+    <div><h3>${t('What this means for you', '/ आपके लिए सुझाव')}</h3><ul>
+      <li>Easy questions alone carry <b>${marks(at(questions, 'easy').length)} marks</b>. Secure them first.${t('', 'पहले आसान प्रश्न हल करें।')}</li>
       <li>${easiest.names} had the most easy questions (${easiest.top}${easiest.each}).</li>
       <li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>
       <li>The ${biggest.length} most asked topics made up ${plural(biggest.reduce((n, [, q]) => n + q.length, 0), 'question')}.</li>
-      ${meta.negativeMarks ? `<li>Each wrong answer costs ${meta.negativeMarks} marks, so leave a hard question you cannot narrow down.</li>` : ''}
+      ${meta.negativeMarks ? `<li>Each wrong answer costs ${meta.negativeMarks} marks, so leave a hard question you cannot narrow down.${t('', 'पक्का न हो तो कठिन प्रश्न छोड़ दें।')}</li>` : ''}
     </ul><a class="btn" href="${practiceLink}">Practise these topics</a></div></div></div>`;
 }
 
 /** Diagnosis, page 2: every topic with its question numbers. */
 const topicMapHtml = ({ questions }: BrandedPaper) =>
-  `<div class="diag"><h2 class="big">Topic map</h2><p class="lede">Every topic asked, with its question numbers. Darker means harder.</p>${legend}<div class="map">${bySection(questions)
+  `<div class="diag"><h2 class="big">${withHindi(questions)('Topic map', '/ टॉपिक सूची')}</h2><p class="lede">Every topic asked, with its question numbers. Darker means harder.</p>${legend}<div class="map">${bySection(questions)
     .map(
       ([s, qs]) =>
         `<section><h3>${esc(shortSection(s))} <small>${plural(qs.length, 'question')}</small></h3>${groupBy(qs, (q) => q.topic ?? 'Other')
@@ -191,6 +211,14 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
   const logo = dataUri('public/logo.png', 'image/jpeg');
   const owl = dataUri('lib/pdf/branded/assets/owl-line.png', 'image/png');
   const font = (f: string) => dataUri(`app/fonts/${f}-latin.woff2`, 'font/woff2');
+  // Every family gets Devanagari glyphs from Noto Sans, so Hindi works in any text style.
+  const hasHindi = /[\u0900-\u097f]/.test(JSON.stringify(paper));
+  const deva = hasHindi ? dataUri('lib/pdf/branded/assets/NotoSansDevanagari.woff2', 'font/woff2') : '';
+  const devaFaces = hasHindi
+    ? ['Jakarta', 'InterTB', 'Fraunces']
+        .map((f) => `@font-face{font-family:${f};src:url(${deva}) format('woff2');font-weight:100 900;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+25CC,U+A830-A839,U+A8E0-A8FF}`)
+        .join('\n')
+    : '';
 
   const title = [meta.examName, meta.year, meta.tier].filter(Boolean).join(' ');
   const first = questions[0].questionNumber;
@@ -235,7 +263,9 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
       <a class="qr" href="${BRAND.whatsapp}">${waQr}</a></div>`;
   const tail =
     design === 'hall'
-      ? `<div class="tail"><div class="keybox"><h2>Answer key</h2><div class="keys">${questions
+      ? paper.answerKey === false
+        ? `<div class="tail">${cta('Finished the paper?')}</div>`
+        : `<div class="tail"><div class="keybox"><h2>Answer key</h2><div class="keys">${questions
           .map((q) => `<span>${q.questionNumber}<b>${esc(q.correctOption)}</b></span>`)
           .join('')}</div></div>${cta('Checked your answers?')}</div>`
       : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
@@ -249,6 +279,7 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
 @font-face{font-family:Jakarta;src:url(${font('PlusJakartaSans')}) format('woff2');font-weight:200 800}
 @font-face{font-family:InterTB;src:url(${font('Inter')}) format('woff2');font-weight:100 900}
 @font-face{font-family:Fraunces;src:url(${font('Fraunces')}) format('woff2');font-weight:100 900}
+${devaFaces}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--a:${ex.accent};--d:${ex.dark};--t:${ex.tint};--ink:#15202b;--mute:#52616f;--line:#cfd9e1}
@@ -279,6 +310,7 @@ main{flex:1;min-height:0;display:flex}
 .fr>span{padding:0 .2em;white-space:nowrap}.fr>span:first-child{border-bottom:.22mm solid currentColor}
 .rt{display:inline-flex;align-items:stretch;vertical-align:middle;line-height:1.200}
 .rt svg{width:.62em;flex:none}.rt path{fill:none;stroke:currentColor;stroke-width:1.300;vector-effect:non-scaling-stroke}.rt>span{border-top:.24mm solid currentColor;padding:0 .12em}
+[lang=hi]{line-height:1.5}.stem.hi{margin-top:1mm}.tr{font-size:6.800pt;color:var(--mute);margin-top:.8mm}
 u{text-underline-offset:.15em;font-weight:650}
 .body{flex:1;min-width:0}
 .num{font-family:Jakarta;font-weight:800;color:var(--a);font-variant-numeric:tabular-nums}

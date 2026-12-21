@@ -83,6 +83,9 @@ Output: `pyq-designs/taiyaribook-<paper>-hall.pdf` and `-solved.pdf`. Add `hall`
 | `optionColumns` | no | `1`, `2` or `4`. Set only if the automatic grid looks wrong |
 | `table` | no | Array of rows; the first row is the header |
 | `passageTitle`, `passage` | no | Shared text. Put it on the first question of the group only |
+| `questionTextHi`, `explanationHi`, `sectionNameHi` | no | Hindi version. Prints under the English. Leave out for English-only questions |
+| `options[].textHi` | no | Hindi option. Leave out when it is the same as `text`, such as a number |
+| `hindiByUs` | no | `true` if any of the Hindi in the question is our own translation. Prints a small note |
 
 Text markup, in questions, options and explanations:
 
@@ -95,6 +98,12 @@ Text markup, in questions, options and explanations:
 | `\n` | new line |
 
 Type superscripts and symbols directly: x², ³, °, θ, π, ×, ÷, −, ₹.
+
+### Two languages and no answer key
+
+- For a bilingual paper, set `sectionLabel` to `English + हिन्दी` and fill in the Hindi fields. See `scripts/samples/ssc-cgl-2026-09-30-shift-3.json`.
+- To leave the answer key out of the `hall` PDF, set `"answerKey": false` at the top level, next to `exam`. The QR panel stays.
+- Keep the topic list short (about 50 or fewer), or the topic map will not fit on the last page.
 
 ### Difficulty scale
 
@@ -132,7 +141,7 @@ The generator applies these. Use them if you rebuild the design in another tool.
 - Footer: © line, website link, page number
 - A question never splits across columns or pages
 
-**`hall`, the question paper:** two columns with a divider. No answers beside the questions. The last block is the answer key, then a 14 mm gap, then the QR panel.
+**`hall`, the question paper:** two columns with a divider. No answers beside the questions. The last block is the answer key (unless `answerKey` is `false`), then a 14 mm gap, then the QR panel.
 
 **`solved`, the solution paper:** one full-width column. Topic above each question, correct option in green, solution below. No side rail and no QR beside questions. It ends with:
 

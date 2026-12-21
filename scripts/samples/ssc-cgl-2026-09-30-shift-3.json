@@ -1,0 +1,3196 @@
+{
+ "exam": "ssc-cgl",
+ "meta": {
+  "examName": "SSC CGL",
+  "tier": "Tier 1",
+  "year": 2026,
+  "examDate": "30 Sep 2026",
+  "shift": "Shift 3, 5:00 PM",
+  "totalQuestions": 100,
+  "durationMinutes": 60,
+  "totalMarks": 200,
+  "marksPerQuestion": 2,
+  "negativeMarks": 0.5
+ },
+ "sectionLabel": "English + हिन्दी",
+ "answerKey": false,
+ "questions": [
+  {
+   "questionNumber": 1,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Address matching",
+   "difficulty": "easy",
+   "questionText": "**Address A:** Plot No. 89, Industrial Area, Phase II, Chandigarh – 160002.\n**Address B:** Plot No. 98, Industrial Area, Phase II, Chandigarh – 160002.\nAre these addresses likely to be the same?",
+   "questionTextHi": "**पता A:** Plot No. 89, Industrial Area, Phase II, Chandigarh – 160002.\n**पता B:** Plot No. 98, Industrial Area, Phase II, Chandigarh – 160002.\nक्या ये दोनों पते संभवतः एक ही हैं?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Yes",
+     "textHi": "हाँ"
+    },
+    {
+     "key": "B",
+     "text": "No, plot differs",
+     "textHi": "नहीं, प्लॉट संख्या अलग है"
+    },
+    {
+     "key": "C",
+     "text": "No, phase differs",
+     "textHi": "नहीं, फेज़ अलग है"
+    },
+    {
+     "key": "D",
+     "text": "No, pin code differs",
+     "textHi": "नहीं, पिन कोड अलग है"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The plot numbers are 89 and 98. Everything else is the same.",
+   "explanationHi": "प्लॉट संख्या 89 और 98 अलग हैं। बाकी सब कुछ समान है।"
+  },
+  {
+   "questionNumber": 2,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Coding-decoding",
+   "difficulty": "easy",
+   "questionText": "In a certain code language, \"PEACE\" is written as \"ODZBD.\" How will \"SMILE\" be written in the same code language?",
+   "questionTextHi": "एक निश्चित कूट भाषा में, “PEACE” को “ODZBD” लिखा जाता है। उसी कूट भाषा में “SMILE” को कैसे लिखा जाएगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "RLHKD"
+    },
+    {
+     "key": "B",
+     "text": "RHLKD"
+    },
+    {
+     "key": "C",
+     "text": "RHMDK"
+    },
+    {
+     "key": "D",
+     "text": "RHKDC"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Each letter moves 1 place back: S to R, M to L, I to H, L to K, E to D.",
+   "explanationHi": "हर अक्षर एक स्थान पीछे जाता है: S से R, M से L, I से H, L से K, E से D।"
+  },
+  {
+   "questionNumber": 3,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Coding-decoding",
+   "difficulty": "medium",
+   "questionText": "In a certain code language, \"DEVELOPMENT\" is written as \"EEWEMOQMFNU\". How will \"MANAGEMENT\" be written?",
+   "questionTextHi": "एक खास कोड भाषा में, \"DEVELOPMENT\" को \"EEWEMOQMFNU\" लिखा जाता है। तो \"MANAGEMENT\" को कैसे लिखा जाएगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "NBOAHENFOT"
+    },
+    {
+     "key": "B",
+     "text": "NAOAHENEOT"
+    },
+    {
+     "key": "C",
+     "text": "NAPAHFNEOT"
+    },
+    {
+     "key": "D",
+     "text": "NAOBHFNEOT"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Letters in odd positions move 1 place forward and the rest stay the same: M to N, A, N to O, A, G to H, E, M to N, E, N to O, T.",
+   "explanationHi": "विषम स्थानों के अक्षर एक स्थान आगे बढ़ते हैं और बाकी वही रहते हैं: M से N, A, N से O, A, G से H, E, M से N, E, N से O, T।"
+  },
+  {
+   "questionNumber": 4,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Counting figures",
+   "difficulty": "medium",
+   "questionText": "How many triangles are there in the given figure?",
+   "questionTextHi": "दी गई आकृति में कितने त्रिभुज हैं?",
+   "options": [
+    {
+     "key": "A",
+     "text": "23"
+    },
+    {
+     "key": "B",
+     "text": "25"
+    },
+    {
+     "key": "C",
+     "text": "27"
+    },
+    {
+     "key": "D",
+     "text": "29"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Triangles pointing up: 10 + 6 + 3 + 1 = 20. Triangles pointing down: 6 + 1 = 7. The total is 27.",
+   "explanationHi": "ऊपर की ओर वाले त्रिभुज: 10 + 6 + 3 + 1 = 20। नीचे की ओर वाले त्रिभुज: 6 + 1 = 7। कुल 27।",
+   "imageUrl": "figures/2026-09-30-s3/q4.png",
+   "imageHeightMm": 22
+  },
+  {
+   "questionNumber": 5,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Pattern and embedded figures",
+   "difficulty": "medium",
+   "questionText": "Complete the pattern in fig. (X) by selecting one of the figures from the four alternatives:\nFigure (X):",
+   "questionTextHi": "आकृति (X) में दिए गए पैटर्न को पूर्ण कीजिए। इसके लिए चार विकल्पों में से एक आकृति का चयन कीजिए:\nआकृति (X):",
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q5-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q5-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q5-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q5-4.png"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Figure C matches the other three quarters. A, B and D each have an extra line or curve.",
+   "explanationHi": "आकृति C बाकी तीन भागों से मेल खाती है। A, B और D में एक अतिरिक्त रेखा या वक्र है।",
+   "imageUrl": "figures/2026-09-30-s3/q5.png",
+   "imageHeightMm": 22
+  },
+  {
+   "questionNumber": 6,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Ordering",
+   "difficulty": "easy",
+   "questionText": "Among W, X, Y, Z and V, X is taller than W but shorter than Y. W is taller than only V. Z is taller than Y. Who will be in the middle if they stand from shortest to tallest?",
+   "questionTextHi": "W, X, Y, Z और V में से, X, W से लंबा है लेकिन Y से छोटा है। W, केवल V से लंबा है। Z, Y से लंबा है। यदि वे सबसे छोटे से सबसे लंबे के क्रम में खड़े हों, तो बीच में कौन होगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Y"
+    },
+    {
+     "key": "B",
+     "text": "Z"
+    },
+    {
+     "key": "C",
+     "text": "X"
+    },
+    {
+     "key": "D",
+     "text": "W"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The order is V < W < X < Y < Z. X is in the middle.",
+   "explanationHi": "क्रम है V < W < X < Y < Z। बीच में X है।"
+  },
+  {
+   "questionNumber": 7,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Judgement and EQ",
+   "difficulty": "easy",
+   "questionText": "You are an administrative officer in a district where a planned vaccination drive is being actively resisted by a community due to widespread misinformation. What is the most effective approach?",
+   "questionTextHi": "आप एक ज़िले में प्रशासनिक अधिकारी हैं, जहाँ व्यापक गलत सूचना के कारण एक समुदाय नियोजित टीकाकरण अभियान का सक्रिय विरोध कर रहा है। सबसे प्रभावी तरीका क्या है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Mandate that local police authorities forcefully compel all district residents to participate in the vaccination drive to ensure full compliance with official health directives.",
+     "textHi": "स्थानीय पुलिस अधिकारियों को निर्देश देना कि वे आधिकारिक स्वास्थ्य निर्देशों का पूर्ण अनुपालन सुनिश्चित करने हेतु जिले के सभी निवासियों को बलपूर्वक टीकाकरण अभियान में भाग लेने के लिए बाध्य करें।"
+    },
+    {
+     "key": "B",
+     "text": "Organize collaborative community meetings with trusted local influencers to share accurate, evidence-based health information and address specific community-level concerns directly.",
+     "textHi": "विश्वसनीय स्थानीय प्रभावशाली व्यक्तियों के साथ सामुदायिक बैठकें आयोजित करना, ताकि सही और साक्ष्य-आधारित स्वास्थ्य जानकारी साझा की जा सके और समुदाय की विशिष्ट चिंताओं का सीधे समाधान हो सके।"
+    },
+    {
+     "key": "C",
+     "text": "Systematically post informative educational flyers throughout the entire residential area and passively assume that the residents will eventually choose to get vaccinated independently.",
+     "textHi": "पूरे आवासीय क्षेत्र में व्यवस्थित रूप से जानकारीपूर्ण शैक्षिक पर्चे वितरित करना तथा निष्क्रिय रूप से यह मान लेना कि निवासी अंततः स्वयं स्वतंत्र रूप से टीकाकरण कराने का निर्णय ले लेंगे।"
+    },
+    {
+     "key": "D",
+     "text": "Suspend the planned vaccination drive temporarily to proactively avoid potential social conflict and wait for the central government to provide additional supportive resources.",
+     "textHi": "संभावित सामाजिक संघर्ष से सक्रिय रूप से बचने के लिए नियोजित टीकाकरण अभियान को अस्थायी रूप से स्थगित कर देना तथा अतिरिक्त सहयोगी संसाधन उपलब्ध कराने के लिए केंद्र सरकार की प्रतीक्षा करना।"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The cause is misinformation, so the answer is correct information from people the community trusts.",
+   "explanationHi": "समस्या की जड़ गलत सूचना है। इसलिए समाधान है सही जानकारी, और वह भी उन लोगों से जिन पर समुदाय भरोसा करता है।"
+  },
+  {
+   "questionNumber": 8,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Judgement and EQ",
+   "difficulty": "easy",
+   "questionText": "You are leading a high-profile public infrastructure project. During a live, televised press conference, a journalist presents a leaked, out-of-context document and aggressively accuses your team of financial corruption. You feel a sudden surge of intense anger and your heart rate spikes. Which of the following actions demonstrates the highest level of Emotional Intelligence?",
+   "questionTextHi": "आप एक हाई-प्रोफाइल पब्लिक इंफ्रास्ट्रक्चर प्रोजेक्ट को लीड कर रहे हैं। टीवी पर लाइव प्रेस कॉन्फ्रेंस के दौरान, एक पत्रकार लीक हुआ और संदर्भ से हटकर पेश किया गया एक डॉक्यूमेंट दिखाता है और आपकी टीम पर पैसों की हेराफेरी का कड़ा आरोप लगाता है। आपको अचानक बहुत तेज़ गुस्सा आता है और आपकी धड़कनें बढ़ जाती हैं। नीचे दिए गए कामों में से कौन-सा काम सबसे ज़्यादा 'इमोशनल इंटेलिजेंस' दिखाता है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Immediately counter-attack the journalist's credibility to protect your department's reputation before the audience shifts.",
+     "textHi": "इससे पहले कि दर्शकों का ध्यान कहीं और जाए, अपने विभाग की साख बचाने के लिए तुरंत पत्रकार की विश्वसनीयता पर पलटवार करें।"
+    },
+    {
+     "key": "B",
+     "text": "Maintain absolute silence, refuse to answer any further questions, and abruptly terminate the press conference to avoid saying something incriminating.",
+     "textHi": "पूरी तरह से चुप रहें, आगे किसी भी सवाल का जवाब देने से मना कर दें और कोई ऐसी बात कहने से बचने के लिए प्रेस कॉन्फ्रेंस को तुरंत खत्म कर दें जो आपके खिलाफ जा सकती हो।"
+    },
+    {
+     "key": "C",
+     "text": "Take a deep breath, acknowledge the document calmly, and state that you will provide a verified, point-by-point clarification by evening.",
+     "textHi": "गहरी साँस लें, शांति से दस्तावेज़ को स्वीकार करें और कहें कि आप शाम तक एक वेरिफ़ाइड, पॉइंट-बाय-पॉइंट स्पष्टीकरण देंगे।"
+    },
+    {
+     "key": "D",
+     "text": "Smile broadly and laugh off the accusation as a humorous misunderstanding to show the audience that you are completely unbothered.",
+     "textHi": "खुलकर मुस्कुराएँ और उस आरोप को मज़ाकिया गलतफहमी बताकर हँसकर टाल दें, ताकि दर्शकों को पता चले कि आप पर इसका कोई असर नहीं पड़ा है।"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "It controls the anger first, then promises a factual reply with a clear time.",
+   "explanationHi": "इसमें पहले गुस्से पर काबू पाया जाता है, फिर तय समय में तथ्यों के साथ जवाब देने का वादा किया जाता है।"
+  },
+  {
+   "questionNumber": 9,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Judgement and EQ",
+   "difficulty": "easy",
+   "questionText": "Two of your senior team members, both exceptional performers, have developed a deep professional animosity. Their constant bickering during project design sessions is beginning to force junior employees to take sides, splintering the department's unity. What is the most emotionally intelligent course of action for you to take?",
+   "questionTextHi": "आपकी टीम के दो सीनियर सदस्य, जो दोनों ही बहुत अच्छा काम करते हैं, उनके बीच गहरी प्रोफेशनल दुश्मनी हो गई है। प्रोजेक्ट डिज़ाइन सेशन के दौरान उनकी लगातार नोक-झोंक की वजह से जूनियर कर्मचारियों को किसी एक का पक्ष लेने के लिए मजबूर होना पड़ रहा है, जिससे डिपार्टमेंट की एकता टूट रही है। आपके लिए सबसे समझदारी भरा और इमोशनली इंटेलिजेंट कदम क्या होगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Issue a formal warning letter to both individuals, stating that their annual performance appraisal scores will be slashed by 20% if another argument occurs.",
+     "textHi": "दोनों व्यक्तियों को एक औपचारिक चेतावनी पत्र जारी करें, जिसमें यह बताया जाए कि यदि दोबारा कोई बहस होती है, तो उनके वार्षिक प्रदर्शन मूल्यांकन (annual performance appraisal) के अंकों में 20% की कटौती की जाएगी।"
+    },
+    {
+     "key": "B",
+     "text": "Call both individuals into a private meeting, explain the impact on junior staff, and have them co-create a professional boundary framework.",
+     "textHi": "दोनों लोगों को एक प्राइवेट मीटिंग में बुलाएँ, उन्हें जूनियर स्टाफ़ पर पड़ने वाले असर के बारे में समझाएँ और उनसे मिलकर एक प्रोफ़ेशनल बाउंड्री फ़्रेमवर्क तैयार करवाएँ।"
+    },
+    {
+     "key": "C",
+     "text": "Transfer the less experienced member of the two to a different department to completely eliminate the physical point of friction.",
+     "textHi": "टकराव की वजह को पूरी तरह खत्म करने के लिए, दोनों में से कम अनुभवी सदस्य का दूसरे डिपार्टमेंट में ट्रांसफर कर दें।"
+    },
+    {
+     "key": "D",
+     "text": "Step back and let them naturally resolve their differences, assuming that two mature adults will eventually self-correct to save their careers.",
+     "textHi": "थोड़ा पीछे हटें और उन्हें अपने मतभेद स्वाभाविक रूप से सुलझाने दें, यह मानकर कि दो समझदार वयस्क आखिरकार अपने करियर को बचाने के लिए खुद को सुधार लेंगे।"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "It deals with the conflict in private, explains the harm and lets both people agree on the solution.",
+   "explanationHi": "इसमें विवाद को निजी तौर पर सुलझाया जाता है, उसका असर समझाया जाता है और दोनों मिलकर हल तय करते हैं।"
+  },
+  {
+   "questionNumber": 10,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Number and symbol puzzles",
+   "difficulty": "medium",
+   "questionText": "If 4 + 5 = 7, 16 + 3 = 7, and 64 + 2 = 10, then what is the value of 121 + 4?",
+   "questionTextHi": "यदि 4 + 5 = 7, 16 + 3 = 7, और 64 + 2 = 10 है, तो 121 + 4 का मान क्या होगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "7"
+    },
+    {
+     "key": "B",
+     "text": "4"
+    },
+    {
+     "key": "C",
+     "text": "15"
+    },
+    {
+     "key": "D",
+     "text": "11"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Take the square root of the first number, then add: \\sqrt{4} + 5 = 7. So \\sqrt{121} + 4 = 11 + 4 = 15.",
+   "explanationHi": "पहली संख्या का वर्गमूल लेकर जोड़ें: \\sqrt{4} + 5 = 7। इसलिए \\sqrt{121} + 4 = 11 + 4 = 15।"
+  },
+  {
+   "questionNumber": 11,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Number and symbol puzzles",
+   "difficulty": "medium",
+   "questionText": "**Choose the correct sequence of mathematical operators to replace the asterisks (*) in order to make the following expression a valid equation.**\n14 * 6 * 40 * 5 * 18 = 44",
+   "questionTextHi": "**निम्नलिखित व्यंजक को सही समीकरण बनाने के लिए तारक चिह्नों (*) के स्थान पर गणितीय संक्रियाओं का कौन-सा सही क्रम रखा जाएगा?**\n14 * 6 * 40 * 5 * 18 = 44",
+   "options": [
+    {
+     "key": "A",
+     "text": "÷, +, ×, −"
+    },
+    {
+     "key": "B",
+     "text": "+, ×, ÷, −"
+    },
+    {
+     "key": "C",
+     "text": "−, +, ×, ÷"
+    },
+    {
+     "key": "D",
+     "text": "×, ÷, +, −"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "14 + 6 × 40 ÷ 5 − 18 = 14 + 48 − 18 = 44.",
+   "explanationHi": "14 + 6 × 40 ÷ 5 − 18 = 14 + 48 − 18 = 44।"
+  },
+  {
+   "questionNumber": 12,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Statement logic",
+   "difficulty": "medium",
+   "questionText": "In the following question, one statement is given, followed by certain inferences. Consider the statement to be true even if it seems to contradict commonly known facts. Read the inferences carefully and decide which of them logically follow from the given statement.\n**Statement:** The government has introduced a new tax policy that raises taxes on luxury items.\n**Inferences:**\nI. The government wants to discourage people from buying luxury goods.\nII. The government aims to increase revenue through taxation.\nIII. The government aims to reduce income inequality by imposing higher taxes on luxury goods.",
+   "questionTextHi": "निम्नलिखित प्रश्न में एक कथन दिया गया है, जिसके बाद कुछ निष्कर्ष दिए गए हैं। कथन को सत्य मानिए, भले ही वह सामान्यतः ज्ञात तथ्यों का विरोध करता हुआ प्रतीत हो। निष्कर्षों को ध्यानपूर्वक पढ़िए और निर्धारित कीजिए कि उनमें से कौन-सा/कौन-से दिए गए कथन से तार्किक रूप से अनुसरण करते हैं।\n**कथन:** सरकार ने एक नई कर नीति लागू की है, जिसके अंतर्गत विलासिता (Luxury) की वस्तुओं पर कर बढ़ा दिया गया है।\n**निष्कर्ष:**\nI. सरकार लोगों को विलासिता की वस्तुएँ खरीदने से हतोत्साहित करना चाहती है।\nII. सरकार कराधान के माध्यम से राजस्व बढ़ाने का लक्ष्य रखती है।\nIII. सरकार विलासिता की वस्तुओं पर अधिक कर लगाकर आय असमानता को कम करना चाहती है।",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Only Inference I follows.",
+     "textHi": "केवल निष्कर्ष I अनुसरण करता है।"
+    },
+    {
+     "key": "B",
+     "text": "Only Inference II follows.",
+     "textHi": "केवल निष्कर्ष II अनुसरण करता है।"
+    },
+    {
+     "key": "C",
+     "text": "Only Inferences I and II follow.",
+     "textHi": "केवल निष्कर्ष I और II अनुसरण करते हैं।"
+    },
+    {
+     "key": "D",
+     "text": "Only Inferences I and III follow.",
+     "textHi": "केवल निष्कर्ष I और III अनुसरण करते हैं।"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Raising a tax raises revenue, so II follows. I and III guess at motives the statement does not give.",
+   "explanationHi": "कर बढ़ाने से राजस्व बढ़ता है, इसलिए II अनुसरण करता है। I और III ऐसे इरादे मान लेते हैं जो कथन में नहीं हैं।"
+  },
+  {
+   "questionNumber": 13,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Mirror image",
+   "difficulty": "medium",
+   "questionText": "If a mirror is placed on the line PQ, which figure will be the mirror image of the question figure?",
+   "questionTextHi": "यदि दर्पण को रेखा PQ पर रखा जाए, तो कौन-सी आकृति प्रश्न आकृति का दर्पण प्रतिबिंब होगी?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q13-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q13-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q13-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q13-4.png"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "A mirror on the right reverses the order and flips every character sideways. Only B does this for all of them.",
+   "explanationHi": "दाईं ओर रखा दर्पण क्रम को उलट देता है और हर अक्षर को बाएँ-दाएँ पलट देता है। केवल B में सभी अक्षर सही पलटे हैं।",
+   "imageUrl": "figures/2026-09-30-s3/q13.png",
+   "imageHeightMm": 22,
+   "optionColumns": 2
+  },
+  {
+   "questionNumber": 14,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Judgement and EQ",
+   "difficulty": "easy",
+   "questionText": "During a school field trip, you're a chaperone and notice that one student seems to be deliberately excluded from group activities by their peers, though no one says anything overtly unkind. What should you do?",
+   "questionTextHi": "विद्यालय की शैक्षिक यात्रा (Field Trip) के दौरान आप एक पर्यवेक्षक हैं और आप देखते हैं कि एक छात्र को उसके सहपाठियों द्वारा समूह गतिविधियों में जानबूझकर शामिल नहीं किया जा रहा है, यद्यपि कोई भी उसके प्रति प्रत्यक्ष रूप से कोई अपमानजनक या कठोर बात नहीं कह रहा है। आपको क्या करना चाहिए?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Wait to see if the situation resolves on its own, since no rules are technically being broken.",
+     "textHi": "यह देखने के लिए प्रतीक्षा करें कि क्या स्थिति स्वयं ही सुधर जाती है, क्योंकि तकनीकी रूप से कोई नियम नहीं तोड़ा जा रहा है।"
+    },
+    {
+     "key": "B",
+     "text": "Check in privately, offer help joining a group, and encourage inclusion.",
+     "textHi": "छात्र से निजी रूप से बात करें, उसे किसी समूह में शामिल होने में सहायता प्रदान करें तथा समावेशिता को प्रोत्साहित करें।"
+    },
+    {
+     "key": "C",
+     "text": "Immediately separate the group of students who are excluding the other student as a punishment.",
+     "textHi": "दंडस्वरूप उस छात्र को अलग रखने वाले विद्यार्थियों के समूह को तुरंत अलग कर दें।"
+    },
+    {
+     "key": "D",
+     "text": "Report the entire group to the school administration for bullying.",
+     "textHi": "पूरे समूह की विद्यालय प्रशासन से उत्पीड़न (Bullying) की शिकायत कर दें।"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "It supports the student early and quietly, without ignoring the problem or overreacting.",
+   "explanationHi": "इससे छात्र को समय पर और शांति से सहायता मिलती है। न समस्या की अनदेखी होती है, न ज़रूरत से ज़्यादा प्रतिक्रिया।"
+  },
+  {
+   "questionNumber": 15,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Figure analogy",
+   "difficulty": "medium",
+   "questionText": "**In the following question, there is a specific relationship between the first two figures. Establish a similar relationship between the third and fourth figures by selecting a suitable figure from the given Answer Figures to replace the question mark (?).**\n**Question Figures:**",
+   "questionTextHi": "**निम्नलिखित प्रश्न में, पहली दो आकृतियों के बीच एक विशिष्ट संबंध दिया गया है। उसी संबंध के आधार पर तीसरी और चौथी आकृतियों के बीच संबंध स्थापित कीजिए तथा प्रश्नवाचक चिह्न (?) के स्थान पर आने वाली उपयुक्त आकृति का चयन दिए गए उत्तर विकल्पों में से कीजिए।**\n**प्रश्न आकृतियाँ** और नीचे **उत्तर आकृतियाँ:**",
+   "options": [
+    {
+     "key": "A",
+     "text": "2"
+    },
+    {
+     "key": "B",
+     "text": "1"
+    },
+    {
+     "key": "C",
+     "text": "3"
+    },
+    {
+     "key": "D",
+     "text": "4"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The left and right halves of the middle shape swap places. The circle becomes two arcs that meet in the centre, as in figure 2.",
+   "explanationHi": "बीच की आकृति के बाएँ और दाएँ भाग आपस में जगह बदलते हैं। वृत्त दो चापों में बदल जाता है जो बीच में मिलते हैं, जैसा आकृति 2 में है।",
+   "imageUrl": "figures/2026-09-30-s3/q15.png",
+   "imageHeightMm": 30
+  },
+  {
+   "questionNumber": 16,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Figure analogy",
+   "difficulty": "medium",
+   "questionText": "**In the following question, there is a specific relationship between the first two figures. Establish a similar relationship between the third and fourth figures by selecting a suitable figure from the given Answer Figures to replace the question mark (?).**\n**Question Figures:**",
+   "questionTextHi": "**निम्नलिखित प्रश्न में, पहली दो आकृतियों के बीच एक विशिष्ट संबंध दिया गया है। उसी संबंध के आधार पर तीसरी और चौथी आकृतियों के बीच संबंध स्थापित कीजिए तथा प्रश्नवाचक चिह्न (?) के स्थान पर आने वाली उपयुक्त आकृति का चयन दिए गए उत्तर विकल्पों में से कीजिए।**\n**प्रश्न आकृतियाँ** और नीचे **उत्तर आकृतियाँ:**",
+   "options": [
+    {
+     "key": "A",
+     "text": "1"
+    },
+    {
+     "key": "B",
+     "text": "2"
+    },
+    {
+     "key": "C",
+     "text": "4"
+    },
+    {
+     "key": "D",
+     "text": "3"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The second figure is the first one turned upside down. Turning the fourth figure upside down gives figure 1.",
+   "explanationHi": "दूसरी आकृति, पहली आकृति को उल्टा करने पर मिलती है। चौथी आकृति को उल्टा करने पर आकृति 1 मिलती है।",
+   "imageUrl": "figures/2026-09-30-s3/q16.png",
+   "imageHeightMm": 30
+  },
+  {
+   "questionNumber": 17,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Venn diagram",
+   "difficulty": "easy",
+   "questionText": "Identify the Venn diagram that represents the relationship between \"Taxpayers, Females, and Billionaires\".",
+   "questionTextHi": "\"करदाताओं (Taxpayers), महिलाओं (Females), और अरबपतियों (Billionaires)\" के बीच संबंध को दर्शाने वाले वेन आरेख की पहचान कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q17-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q17-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q17-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q17-4.png"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "A person can belong to any one, two or all three groups, so all three circles overlap.",
+   "explanationHi": "कोई व्यक्ति इनमें से एक, दो या तीनों समूहों में हो सकता है। इसलिए तीनों वृत्त एक-दूसरे को काटते हैं।"
+  },
+  {
+   "questionNumber": 18,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Statement logic",
+   "difficulty": "medium",
+   "questionText": "Read the given statement carefully and the following assumptions based on it. Decide which of the assumptions are implicit in the statement.\n**Statement:** To reduce the backlog of pending legal cases, the high court has decided to implement an automated digital filing system.\n**Assumptions:**\nI. The entire backlog is caused solely by the manual filing of paper documents.\nII. All lawyers and judges in the court are already experts in using digital filing systems.",
+   "questionTextHi": "दिए गए कथन को ध्यानपूर्वक पढ़िए तथा उसके आधार पर दी गई निम्नलिखित मान्यताओं पर विचार कीजिए। निर्धारित कीजिए कि कथन में कौन-सी मान्यता/मान्यताएँ निहित हैं।\n**कथन:** लंबित कानूनी मामलों के बैकलॉग को कम करने के लिए उच्च न्यायालय ने एक स्वचालित डिजिटल फाइलिंग प्रणाली लागू करने का निर्णय लिया है।\n**मान्यताएँ:**\nI. लंबित मामलों का पूरा बैकलॉग केवल कागजी दस्तावेजों की मैनुअल फाइलिंग के कारण है।\nII. न्यायालय के सभी वकील और न्यायाधीश पहले से ही डिजिटल फाइलिंग प्रणालियों के उपयोग में विशेषज्ञ हैं।",
+   "options": [
+    {
+     "key": "A",
+     "text": "Only Assumption II is implicit",
+     "textHi": "केवल मान्यता II निहित है।"
+    },
+    {
+     "key": "B",
+     "text": "Both Assumptions I and II are implicit",
+     "textHi": "मान्यता I और II दोनों निहित हैं।"
+    },
+    {
+     "key": "C",
+     "text": "Only Assumption I is implicit",
+     "textHi": "केवल मान्यता I निहित है।"
+    },
+    {
+     "key": "D",
+     "text": "Neither Assumption I nor II is implicit",
+     "textHi": "न तो मान्यता I न ही II निहित है।"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "“Solely” and “already experts” go too far. The decision only assumes that digital filing will help.",
+   "explanationHi": "“केवल” और “पहले से ही विशेषज्ञ” बहुत आगे की बातें हैं। निर्णय केवल यह मानता है कि डिजिटल फाइलिंग से मदद मिलेगी।"
+  },
+  {
+   "questionNumber": 19,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Dice",
+   "difficulty": "medium",
+   "questionText": "Four different positions of the same dice are shown. Select the number that will be on the face opposite to the one showing ‘4’.",
+   "questionTextHi": "एक ही पासे की चार अलग-अलग स्थितियाँ दिखाई गई हैं। ‘4’ अंक वाले भाग के विपरीत आने वाली संख्या का चयन कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "5"
+    },
+    {
+     "key": "B",
+     "text": "6"
+    },
+    {
+     "key": "C",
+     "text": "1"
+    },
+    {
+     "key": "D",
+     "text": "3"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "3 is seen next to 1, 2, 4 and 5, so 6 is opposite 3. 4 is seen next to 1, 2 and 3, so 5 is opposite 4.",
+   "explanationHi": "3 के साथ 1, 2, 4 और 5 दिखते हैं, इसलिए 3 के विपरीत 6 है। 4 के साथ 1, 2 और 3 दिखते हैं, इसलिए 4 के विपरीत 5 है।",
+   "imageUrl": "figures/2026-09-30-s3/q19.png",
+   "imageHeightMm": 17
+  },
+  {
+   "questionNumber": 20,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Odd figure out",
+   "difficulty": "medium",
+   "questionText": "In the following question, out of the five figures marked (a), (b), (c), (d), and (e), four are similar in a certain manner. However, one figure is not like the other four. Choose the figure which is different from the rest.",
+   "questionTextHi": "निम्नलिखित प्रश्न में, (a), (b), (c), (d) तथा (e) से चिह्नित पाँच आकृतियों में से चार एक निश्चित प्रकार से समान हैं। जबकि एक आकृति अन्य चार से भिन्न है। शेष से भिन्न आकृति का चयन कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "a"
+    },
+    {
+     "key": "B",
+     "text": "c"
+    },
+    {
+     "key": "C",
+     "text": "d"
+    },
+    {
+     "key": "D",
+     "text": "e"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "In a, b, d and e the dot is directly opposite the shaded triangle. In c it is not.",
+   "explanationHi": "a, b, d और e में बिंदु, छायांकित त्रिभुज के ठीक विपरीत है। c में ऐसा नहीं है।",
+   "imageUrl": "figures/2026-09-30-s3/q20.png",
+   "imageHeightMm": 17
+  },
+  {
+   "questionNumber": 21,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Odd figure out",
+   "difficulty": "hard",
+   "questionText": "In the following question, out of the five figures marked (a), (b), (c), (d), and (e), four are similar in a certain manner. However, one figure is not like the other four. Choose the figure which is different from the rest.",
+   "questionTextHi": "निम्नलिखित प्रश्न में, (a), (b), (c), (d) तथा (e) से चिह्नित पाँच आकृतियों में से चार एक निश्चित प्रकार से समान हैं। जबकि एक आकृति अन्य चार से भिन्न है। शेष से भिन्न आकृति का चयन कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "c"
+    },
+    {
+     "key": "B",
+     "text": "a"
+    },
+    {
+     "key": "C",
+     "text": "b"
+    },
+    {
+     "key": "D",
+     "text": "e"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Start from the pointer and go clockwise. The hook is one side ahead and the double line is one side behind in every figure except c, where the double line is on the same side as the pointer.",
+   "explanationHi": "सुई से घड़ी की दिशा में देखें। हर आकृति में हुक एक भुजा आगे और दोहरी रेखा एक भुजा पीछे है। केवल c में दोहरी रेखा सुई वाली भुजा पर ही है।",
+   "imageUrl": "figures/2026-09-30-s3/q21.png",
+   "imageHeightMm": 17
+  },
+  {
+   "questionNumber": 22,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Number and symbol puzzles",
+   "difficulty": "medium",
+   "questionText": "Which of the following rows/columns are connected/related with each other in some way?",
+   "questionTextHi": "निम्नलिखित में से कौन-सी पंक्तियाँ/स्तंभ किसी न किसी प्रकार से आपस में संबंधित हैं?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Columns I, II and III",
+     "textHi": "स्तंभ I, II और III"
+    },
+    {
+     "key": "B",
+     "text": "Columns I, II and IV",
+     "textHi": "स्तंभ I, II और IV"
+    },
+    {
+     "key": "C",
+     "text": "Columns II, IV and V",
+     "textHi": "स्तंभ II, IV और V"
+    },
+    {
+     "key": "D",
+     "text": "Columns I, III and IV",
+     "textHi": "स्तंभ I, III और IV"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Columns I, III and IV are the powers of 2, 3 and 4. For example, 3, 9, 27, 81, 243.",
+   "explanationHi": "स्तंभ I, III और IV क्रमशः 2, 3 और 4 की घातें हैं। जैसे 3, 9, 27, 81, 243।",
+   "table": [
+    [
+     "Row / पंक्ति",
+     "I",
+     "II",
+     "III",
+     "IV",
+     "V"
+    ],
+    [
+     "I",
+     "2",
+     "5",
+     "3",
+     "4",
+     "6"
+    ],
+    [
+     "II",
+     "4",
+     "16",
+     "9",
+     "16",
+     "14"
+    ],
+    [
+     "III",
+     "8",
+     "56",
+     "27",
+     "64",
+     "132"
+    ],
+    [
+     "IV",
+     "16",
+     "115",
+     "81",
+     "256",
+     "180"
+    ],
+    [
+     "V",
+     "32",
+     "120",
+     "243",
+     "1024",
+     "508"
+    ]
+   ]
+  },
+  {
+   "questionNumber": 23,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Pattern and embedded figures",
+   "difficulty": "easy",
+   "questionText": "Carefully observe Figure (X) and identify the option figure in which Figure (X) is embedded exactly as shown.\nFigure X:",
+   "questionTextHi": "आकृति (X) का ध्यानपूर्वक अवलोकन कीजिए और उस विकल्प आकृति की पहचान कीजिए जिसमें आकृति (X) ठीक उसी रूप में अंतर्निहित है जैसा कि दर्शाया गया है।\nआकृति (X):",
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q23-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q23-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q23-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/2026-09-30-s3/q23-4.png"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Figure X is a long slanting line with a short one joining its middle. Only B has both lines.",
+   "explanationHi": "आकृति X में एक लंबी तिरछी रेखा है, जिसके मध्य से एक छोटी रेखा जुड़ती है। दोनों रेखाएँ केवल B में हैं।",
+   "imageUrl": "figures/2026-09-30-s3/q23.png",
+   "imageHeightMm": 17
+  },
+  {
+   "questionNumber": 24,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Letter and figure series",
+   "difficulty": "medium",
+   "questionText": "Fill in the blanks (_) using one of the following four options such that the series follows a specific pattern in the given order.\np _ rt _ srtps _ tp _ rt",
+   "questionTextHi": "निम्नलिखित चार विकल्पों में से किसी एक का उपयोग करके रिक्त स्थानों (_) को इस प्रकार भरिए कि श्रृंखला दिए गए क्रम में एक विशिष्ट पैटर्न का अनुसरण करे।\np _ rt _ srtps _ tp _ rt",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "prps"
+    },
+    {
+     "key": "B",
+     "text": "sprs"
+    },
+    {
+     "key": "C",
+     "text": "srtp"
+    },
+    {
+     "key": "D",
+     "text": "prst"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The block “psrt” repeats: p[u]s[/u]rt, [u]p[/u]srt, ps[u]r[/u]t, p[u]s[/u]rt.",
+   "explanationHi": "“psrt” बार-बार आता है: p[u]s[/u]rt, [u]p[/u]srt, ps[u]r[/u]t, p[u]s[/u]rt।"
+  },
+  {
+   "questionNumber": 25,
+   "sectionName": "Part A: General Intelligence and Reasoning",
+   "sectionNameHi": "सामान्य बुद्धि एवं तर्क",
+   "topic": "Letter and figure series",
+   "difficulty": "hard",
+   "questionText": "Select a figure from amongst the Answer Figures which will continue the same series as established by the Problem Figures.\nProblem Figures:",
+   "questionTextHi": "उत्तर आकृतियों में से उस आकृति का चयन कीजिए जो प्रश्न आकृतियों द्वारा स्थापित श्रृंखला को आगे बढ़ाती हो।\nप्रश्न आकृतियाँ और नीचे उत्तर आकृतियाँ:",
+   "options": [
+    {
+     "key": "A",
+     "text": "A"
+    },
+    {
+     "key": "B",
+     "text": "B"
+    },
+    {
+     "key": "C",
+     "text": "C"
+    },
+    {
+     "key": "D",
+     "text": "D"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The fifth figure repeats the first, so the cycle has four figures. The next one repeats the second figure, which is B.",
+   "explanationHi": "पाँचवीं आकृति पहली जैसी है, यानी चक्र चार आकृतियों का है। अगली आकृति दूसरी जैसी होगी, जो B है।",
+   "imageUrl": "figures/2026-09-30-s3/q25.png",
+   "imageHeightMm": 30
+  },
+  {
+   "questionNumber": 26,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Polity and law",
+   "difficulty": "easy",
+   "questionText": "The Father of the Indian Constitution, Dr. B.R. Ambedkar, termed which right as the \"Heart and Soul\" of the Constitution?",
+   "questionTextHi": "भारतीय संविधान के जनक, डॉ. बी.आर. अंबेडकर ने किस अधिकार को संविधान का \"हृदय और आत्मा\" कहा था?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Right to economic and social equality",
+     "textHi": "आर्थिक और सामाजिक समानता का अधिकार"
+    },
+    {
+     "key": "B",
+     "text": "Right to freedom",
+     "textHi": "स्वतंत्रता का अधिकार"
+    },
+    {
+     "key": "C",
+     "text": "Right to constitutional remedies",
+     "textHi": "संवैधानिक उपचारों का अधिकार"
+    },
+    {
+     "key": "D",
+     "text": "Right to religious freedom",
+     "textHi": "धार्मिक स्वतंत्रता का अधिकार"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "This is Article 32. It lets citizens go to the Supreme Court to enforce their Fundamental Rights.",
+   "explanationHi": "यह अनुच्छेद 32 है। इसके तहत नागरिक मौलिक अधिकारों को लागू कराने के लिए सर्वोच्च न्यायालय जा सकते हैं।"
+  },
+  {
+   "questionNumber": 27,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Polity and law",
+   "difficulty": "medium",
+   "questionText": "The Inter-State Council is established under which Article of the Constitution?",
+   "questionTextHi": "अंतर-राज्यीय परिषद की स्थापना संविधान के किस अनुच्छेद के अंतर्गत की गई है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Article 262 of the Indian Constitution",
+     "textHi": "भारतीय संविधान का अनुच्छेद 262"
+    },
+    {
+     "key": "B",
+     "text": "Article 263 of the Indian Constitution",
+     "textHi": "भारतीय संविधान का अनुच्छेद 263"
+    },
+    {
+     "key": "C",
+     "text": "Article 280 of the Indian Constitution",
+     "textHi": "भारतीय संविधान का अनुच्छेद 280"
+    },
+    {
+     "key": "D",
+     "text": "Article 243 of the Indian Constitution",
+     "textHi": "भारतीय संविधान का अनुच्छेद 243"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Article 263 lets the President set up an Inter-State Council. Article 262 is on river disputes and 280 on the Finance Commission.",
+   "explanationHi": "अनुच्छेद 263 राष्ट्रपति को अंतर-राज्यीय परिषद स्थापित करने की शक्ति देता है। अनुच्छेद 262 नदी जल विवाद और 280 वित्त आयोग से संबंधित है।"
+  },
+  {
+   "questionNumber": 28,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Geography and agriculture",
+   "difficulty": "medium",
+   "questionText": "When it is midnight at the IST meridian, a place observes 6 a.m. Calculate meridian of that place.",
+   "questionTextHi": "जब IST मध्याह्न रेखा पर आधी रात होती है, तो किसी स्थान पर सुबह के 6 a.m. होते हैं। उस स्थान की मध्याह्न रेखा की गणना कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "277°31′ E"
+    },
+    {
+     "key": "B",
+     "text": "172°30′ E"
+    },
+    {
+     "key": "C",
+     "text": "37°30′ E"
+    },
+    {
+     "key": "D",
+     "text": "127°30′ W"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The place is 6 hours ahead, which is 6 × 15° = 90° east. 82°30′ E + 90° = 172°30′ E.",
+   "explanationHi": "वह स्थान 6 घंटे आगे है, यानी 6 × 15° = 90° पूर्व। 82°30′ E + 90° = 172°30′ E।"
+  },
+  {
+   "questionNumber": 29,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Polity and law",
+   "difficulty": "medium",
+   "questionText": "Which article of the Indian Constitution empowers Parliament to determine the salaries and allowances of its members?",
+   "questionTextHi": "भारतीय संविधान का कौन-सा अनुच्छेद संसद को अपने सदस्यों के वेतन और भत्ते निर्धारित करने की शक्ति देता है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Article 102",
+     "textHi": "अनुच्छेद 102"
+    },
+    {
+     "key": "B",
+     "text": "Article 104",
+     "textHi": "अनुच्छेद 104"
+    },
+    {
+     "key": "C",
+     "text": "Article 106",
+     "textHi": "अनुच्छेद 106"
+    },
+    {
+     "key": "D",
+     "text": "Article 108",
+     "textHi": "अनुच्छेद 108"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Article 106 covers salaries and allowances of members. Article 102 is on disqualification and 108 on joint sittings.",
+   "explanationHi": "अनुच्छेद 106 सदस्यों के वेतन और भत्तों से संबंधित है। अनुच्छेद 102 अयोग्यता और 108 संयुक्त बैठक से संबंधित है।"
+  },
+  {
+   "questionNumber": 30,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Polity and law",
+   "difficulty": "easy",
+   "questionText": "Financial Emergency in India comes under which Article of the Constitution?",
+   "questionTextHi": "भारत में वित्तीय आपातकाल संविधान के किस अनुच्छेद के अंतर्गत आता है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Article 352",
+     "textHi": "अनुच्छेद 352"
+    },
+    {
+     "key": "B",
+     "text": "Article 356",
+     "textHi": "अनुच्छेद 356"
+    },
+    {
+     "key": "C",
+     "text": "Article 360",
+     "textHi": "अनुच्छेद 360"
+    },
+    {
+     "key": "D",
+     "text": "Article 368",
+     "textHi": "अनुच्छेद 368"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Article 352 is National Emergency, 356 is President’s Rule, 360 is Financial Emergency and 368 is constitutional amendment.",
+   "explanationHi": "अनुच्छेद 352 राष्ट्रीय आपातकाल, 356 राष्ट्रपति शासन, 360 वित्तीय आपातकाल और 368 संविधान संशोधन से संबंधित है।"
+  },
+  {
+   "questionNumber": 31,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Science and technology",
+   "difficulty": "easy",
+   "questionText": "Which of the following is the SI unit of magnetic flux?",
+   "questionTextHi": "निम्नलिखित में से चुंबकीय फ्लक्स की SI इकाई कौन-सी है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Farad",
+     "textHi": "फैरड"
+    },
+    {
+     "key": "B",
+     "text": "Henry",
+     "textHi": "हेनरी"
+    },
+    {
+     "key": "C",
+     "text": "Pascal",
+     "textHi": "पास्कल"
+    },
+    {
+     "key": "D",
+     "text": "Weber",
+     "textHi": "वेबर"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Farad measures capacitance, henry inductance and pascal pressure. Weber measures magnetic flux.",
+   "explanationHi": "फैरड धारिता की, हेनरी प्रेरकत्व की और पास्कल दाब की इकाई है। वेबर चुंबकीय फ्लक्स की इकाई है।"
+  },
+  {
+   "questionNumber": 32,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Geography and agriculture",
+   "difficulty": "medium",
+   "questionText": "Which ocean contains the point where the Equator intersects the Prime Meridian?",
+   "questionTextHi": "कौन-सा महासागर उस बिंदु को समाहित करता है जहाँ भूमध्य रेखा प्रधान मध्याह्न रेखा को काटती है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Pacific Ocean",
+     "textHi": "प्रशांत महासागर"
+    },
+    {
+     "key": "B",
+     "text": "Atlantic Ocean",
+     "textHi": "अटलांटिक महासागर"
+    },
+    {
+     "key": "C",
+     "text": "Indian Ocean",
+     "textHi": "हिंद महासागर"
+    },
+    {
+     "key": "D",
+     "text": "Arctic Ocean",
+     "textHi": "आर्कटिक महासागर"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The point 0°, 0° lies in the Gulf of Guinea, off the coast of West Africa.",
+   "explanationHi": "0°, 0° बिंदु पश्चिम अफ्रीका के तट के पास गिनी की खाड़ी में है।"
+  },
+  {
+   "questionNumber": 33,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Geography and agriculture",
+   "difficulty": "hard",
+   "questionText": "Cereals cover approximately what percentage of the total cropped area in India?",
+   "questionTextHi": "भारत में कुल कृषि-क्षेत्र के लगभग कितने प्रतिशत हिस्से में अनाज की खेती की जाती है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "25%"
+    },
+    {
+     "key": "B",
+     "text": "45%"
+    },
+    {
+     "key": "C",
+     "text": "54%"
+    },
+    {
+     "key": "D",
+     "text": "80%"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "54% is the usual textbook figure, from data for 2001–02. A later study put it near 51% for 2013–14, so 54% is still the closest option.",
+   "explanationHi": "54% पाठ्यपुस्तकों में दिया जाने वाला आँकड़ा है (2001–02 का डेटा)। 2013–14 के लिए एक अध्ययन इसे लगभग 51% बताता है, इसलिए 54% ही सबसे निकट विकल्प है।"
+  },
+  {
+   "questionNumber": 34,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Environment",
+   "difficulty": "easy",
+   "questionText": "Which of the following best describes the primary ecological function of a food web within a natural habitat?",
+   "questionTextHi": "निम्नलिखित में से कौन-सा प्राकृतिक आवास में खाद्य जाल (food web) के प्राथमिक पारिस्थितिक कार्य का सबसे अच्छा वर्णन करता है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "It shows a series of branching lines of interconnected food chains",
+     "textHi": "यह आपस में जुड़ी हुई खाद्य-श्रृंखलाओं की शाखाओं वाली रेखाओं की एक श्रृंखला को दर्शाता है।"
+    },
+    {
+     "key": "B",
+     "text": "It shows the seasonal migration routes of various animal species in a region",
+     "textHi": "यह किसी इलाके में अलग-अलग तरह के जानवरों की मौसमी प्रवास की राहों को दिखाता है।"
+    },
+    {
+     "key": "C",
+     "text": "It estimates the total biomass of producers present at a given trophic level",
+     "textHi": "यह किसी खास ट्रॉफिक लेवल पर मौजूद प्रोड्यूसर्स के कुल बायोमास का अनुमान लगाता है।"
+    },
+    {
+     "key": "D",
+     "text": "It identifies the dominant predators that control the population sizes of other species",
+     "textHi": "यह उन प्रमुख शिकारियों की पहचान करता है जो दूसरी प्रजातियों की आबादी के आकार को नियंत्रित करते हैं।"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A food web is many food chains linked together.",
+   "explanationHi": "खाद्य जाल आपस में जुड़ी हुई कई खाद्य श्रृंखलाओं से बनता है।"
+  },
+  {
+   "questionNumber": 35,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Science and technology",
+   "difficulty": "easy",
+   "questionText": "Excessive curvature of the eye lens causes which defect?",
+   "questionTextHi": "नेत्र लेंस की अत्यधिक वक्रता (curvature) किस दोष का कारण बनती है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Presbyopia",
+     "textHi": "प्रेसबायोपिया (Presbyopia)"
+    },
+    {
+     "key": "B",
+     "text": "Hypermetropia",
+     "textHi": "हाइपरमेट्रोपिया (Hypermetropia)"
+    },
+    {
+     "key": "C",
+     "text": "Myopia",
+     "textHi": "मायोपिया (Myopia)"
+    },
+    {
+     "key": "D",
+     "text": "Night blindness",
+     "textHi": "रतौंधी (Night blindness)"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "A lens that is too curved focuses distant objects in front of the retina. This is myopia, or near-sightedness.",
+   "explanationHi": "अधिक वक्र लेंस दूर की वस्तु का प्रतिबिंब रेटिना से पहले बनाता है। इसे मायोपिया या निकट-दृष्टि दोष कहते हैं।"
+  },
+  {
+   "questionNumber": 36,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Art and culture",
+   "difficulty": "medium",
+   "questionText": "Consider the following pairs of legendary musicians and their associated Gharanas:\n1. Ustad Ali Akbar Khan – Maihar Gharana\n2. Pandit Bhimsen Joshi – Kirana Gharana\nWhich of the pairs given above is/are **correctly** matched?",
+   "questionTextHi": "निम्नलिखित प्रसिद्ध संगीतकारों तथा उनके संबंधित घरानों के युग्मों पर विचार कीजिए:\n1. उस्ताद अली अकबर ख़ान – मईहर घराना\n2. पंडित भीमसेन जोशी – किराना घराना\nउपरोक्त में से कौन-सा/से युग्म **सही** रूप से मेल खाते हैं?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "1 only",
+     "textHi": "केवल 1"
+    },
+    {
+     "key": "B",
+     "text": "2 only",
+     "textHi": "केवल 2"
+    },
+    {
+     "key": "C",
+     "text": "Both 1 and 2",
+     "textHi": "1 और 2 दोनों"
+    },
+    {
+     "key": "D",
+     "text": "Neither 1 nor 2",
+     "textHi": "न तो 1 और न ही 2"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Ali Akbar Khan played the sarod in the Maihar gharana. Bhimsen Joshi was a vocalist of the Kirana gharana.",
+   "explanationHi": "अली अकबर ख़ान मैहर घराने के सरोद वादक थे। भीमसेन जोशी किराना घराने के गायक थे।"
+  },
+  {
+   "questionNumber": 37,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Schemes and planning",
+   "difficulty": "easy",
+   "questionText": "What is the main objective of the BHASHINI Mission under the National Language Translation Mission (NLTM)?",
+   "questionTextHi": "नेशनल लैंग्वेज ट्रांसलेशन मिशन (NLTM) के तहत भाषिणी (BHASHINI) मिशन का मुख्य उद्देश्य क्या है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Teaching Sanskrit in all schools",
+     "textHi": "सभी स्कूलों में संस्कृत पढ़ाना"
+    },
+    {
+     "key": "B",
+     "text": "Real-time AI language translation",
+     "textHi": "रियल-टाइम AI भाषा अनुवाद करना"
+    },
+    {
+     "key": "C",
+     "text": "Translating ancient manuscripts",
+     "textHi": "प्राचीन पांडुलिपियों का अनुवाद करना"
+    },
+    {
+     "key": "D",
+     "text": "Regulating social media content",
+     "textHi": "सोशल मीडिया कंटेंट को रेगुलेट करना"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "BHASHINI uses AI to translate between Indian languages, so people can use digital services in their own language.",
+   "explanationHi": "भाषिणी AI की मदद से भारतीय भाषाओं के बीच अनुवाद करती है, ताकि लोग अपनी भाषा में डिजिटल सेवाओं का उपयोग कर सकें।"
+  },
+  {
+   "questionNumber": 38,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "International relations",
+   "difficulty": "easy",
+   "questionText": "The emphasis on “South-South Cooperation” within BRICS (Brazil, Russia, India, China, and South Africa) primarily implies cooperation among:",
+   "questionTextHi": "ब्रिक्स (BRICS - ब्राज़ील, रूस, भारत, चीन और दक्षिण अफ्रीका) के अंतर्गत “दक्षिण-दक्षिण सहयोग” का मुख्य अर्थ किसके बीच सहयोग से है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Developed industrial economies",
+     "textHi": "विकसित औद्योगिक अर्थव्यवस्थाओं के बीच"
+    },
+    {
+     "key": "B",
+     "text": "Socialist states only",
+     "textHi": "केवल समाजवादी देशों के बीच"
+    },
+    {
+     "key": "C",
+     "text": "Developing and emerging economies",
+     "textHi": "विकासशील और उभरती हुई अर्थव्यवस्थाओं के बीच"
+    },
+    {
+     "key": "D",
+     "text": "Northern Hemisphere countries",
+     "textHi": "उत्तरी गोलार्ध के देशों के बीच"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "“Global South” means developing countries. South-South cooperation is cooperation between them.",
+   "explanationHi": "“ग्लोबल साउथ” का अर्थ है विकासशील देश। दक्षिण-दक्षिण सहयोग इन्हीं देशों के बीच का सहयोग है।"
+  },
+  {
+   "questionNumber": 39,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "International relations",
+   "difficulty": "medium",
+   "questionText": "BRICS (Brazil, Russia, India, China, and South Africa) summits are generally characterized by:",
+   "questionTextHi": "ब्रिक्स (BRICS - ब्राज़ील, रूस, भारत, चीन और दक्षिण अफ्रीका) शिखर सम्मेलनों की सामान्य विशेषता क्या है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Enforcement sanctions on member states",
+     "textHi": "सदस्य देशों पर प्रतिबंध लागू करने की व्यवस्था"
+    },
+    {
+     "key": "B",
+     "text": "Judicial dispute settlement mechanisms",
+     "textHi": "न्यायिक विवाद समाधान तंत्र"
+    },
+    {
+     "key": "C",
+     "text": "Consensus-based political declarations",
+     "textHi": "सहमति (Consensus) आधारित राजनीतिक घोषणाएँ"
+    },
+    {
+     "key": "D",
+     "text": "Legally binding treaty negotiations",
+     "textHi": "कानूनी रूप से बाध्यकारी संधि वार्ताएँ"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Members agree on a joint declaration by consensus. BRICS has no court and cannot punish its members.",
+   "explanationHi": "सदस्य देश सहमति से संयुक्त घोषणा करते हैं। ब्रिक्स का कोई न्यायालय नहीं है और वह सदस्यों को दंडित नहीं कर सकता।"
+  },
+  {
+   "questionNumber": 40,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Polity and law",
+   "difficulty": "hard",
+   "questionText": "A sees B attempting to kidnap C into a vehicle. A shoots B dead to prevent the kidnapping. Which of the following is the strongest legal justification under the Bharatiya Nyaya Sanhita, 2023 in India?",
+   "questionTextHi": "A, B को एक वाहन में C का अपहरण करने का प्रयास करते हुए देखता है। A अपहरण को रोकने के लिए B को गोली मारकर मार डालता है। भारत में भारतीय न्याय संहिता (BNS), 2023 के तहत निम्नलिखित में से कौन-सा सबसे ठोस कानूनी औचित्य है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "The act would be justified only if B were armed.",
+     "textHi": "यह कृत्य केवल तभी न्यायसंगत होता जब B सशस्त्र होता।"
+    },
+    {
+     "key": "B",
+     "text": "The act exceeds private defence because kidnapping is not punishable by death.",
+     "textHi": "यह कृत्य निजी प्रतिरक्षा (private defence) की सीमा से बाहर है क्योंकि अपहरण मृत्युदंड से दंडनीय नहीं है।"
+    },
+    {
+     "key": "C",
+     "text": "Private defence extends to death in kidnapping assaults.",
+     "textHi": "अपहरण के इरादे से किए गए हमलों में निजी प्रतिरक्षा का अधिकार मृत्यु कारित करने (जान से मारने) तक विस्तृत होता है।"
+    },
+    {
+     "key": "D",
+     "text": "A may only use non-lethal force unless C is actually abducted.",
+     "textHi": "A केवल गैर-घातक बल (non-lethal force) का ही प्रयोग कर सकता है जब तक कि C का वास्तव में अपहरण न हो जाए।"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Section 38 of the BNS lists an assault with the intention of kidnapping or abducting among the cases where private defence may extend to causing death.",
+   "explanationHi": "BNS की धारा 38 में अपहरण के इरादे से किया गया हमला उन मामलों में शामिल है, जिनमें निजी प्रतिरक्षा का अधिकार मृत्यु कारित करने तक जाता है।"
+  },
+  {
+   "questionNumber": 41,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Current affairs",
+   "difficulty": "medium",
+   "questionText": "Who has been appointed as the 27th Chief of the Naval Staff (CNS) of the Indian Navy in May 2026?",
+   "questionTextHi": "मई 2026 में भारतीय नौसेना के 27वें नौसेना प्रमुख (Chief of the Naval Staff - CNS) के रूप में किसे नियुक्त किया गया है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Admiral Dinesh Kumar Tripathi",
+     "textHi": "एडमिरल दिनेश कुमार त्रिपाठी"
+    },
+    {
+     "key": "B",
+     "text": "Admiral Krishna Swaminathan",
+     "textHi": "एडमिरल कृष्णा स्वामीनाथन"
+    },
+    {
+     "key": "C",
+     "text": "Admiral Radhakrishnan Hari Kumar",
+     "textHi": "एडमिरल राधाकृष्णन हरि कुमार"
+    },
+    {
+     "key": "D",
+     "text": "Vice Admiral Sanjay Vatsayan",
+     "textHi": "वाइस एडमिरल संजय वात्सायन"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Admiral Krishna Swaminathan took charge on 31 May 2026, after Admiral Dinesh Kumar Tripathi.",
+   "explanationHi": "एडमिरल कृष्णा स्वामीनाथन ने 31 मई 2026 को एडमिरल दिनेश कुमार त्रिपाठी के बाद पदभार संभाला।"
+  },
+  {
+   "questionNumber": 42,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Current affairs",
+   "difficulty": "easy",
+   "questionText": "Which Indian tennis player, at age 43, set the Open Era record by winning the Australian Open 2024 men’s doubles title?",
+   "questionTextHi": "43 वर्ष की आयु में ऑस्ट्रेलियन ओपन 2024 पुरुष युगल का खिताब जीतकर ओपन युग का रिकॉर्ड बनाने वाले भारतीय टेनिस खिलाड़ी कौन हैं?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Leander Paes",
+     "textHi": "लिएंडर पेस"
+    },
+    {
+     "key": "B",
+     "text": "Mahesh Bhupathi",
+     "textHi": "महेश भूपति"
+    },
+    {
+     "key": "C",
+     "text": "Rohan Bopanna",
+     "textHi": "रोहन बोपन्ना"
+    },
+    {
+     "key": "D",
+     "text": "Sumit Nagal",
+     "textHi": "सुमित नागल"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Rohan Bopanna won the title with Matthew Ebden. He became the oldest man to win a Grand Slam title in the Open Era.",
+   "explanationHi": "रोहन बोपन्ना ने मैथ्यू एबडेन के साथ यह खिताब जीता। वे ओपन युग में ग्रैंड स्लैम जीतने वाले सबसे अधिक उम्र के पुरुष खिलाड़ी बने।"
+  },
+  {
+   "questionNumber": 43,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Current affairs",
+   "difficulty": "hard",
+   "questionText": "In June 2026, which of the following protected areas in Assam recorded its first-ever sighting of the Yellow-throated Marten?",
+   "questionTextHi": "जून 2026 में, असम के निम्नलिखित संरक्षित क्षेत्रों में से किस क्षेत्र में पीले-गले वाले मार्टेन का पहली बार अभिलेखित दर्शन दर्ज किया गया?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Manas National Park",
+     "textHi": "मानस राष्ट्रीय उद्यान"
+    },
+    {
+     "key": "B",
+     "text": "Nameri National Park",
+     "textHi": "नामेरी राष्ट्रीय उद्यान"
+    },
+    {
+     "key": "C",
+     "text": "Kaziranga National Park",
+     "textHi": "काज़ीरंगा राष्ट्रीय उद्यान"
+    },
+    {
+     "key": "D",
+     "text": "Dibru-Saikhowa National Park",
+     "textHi": "डिब्रू-सैखोवा राष्ट्रीय उद्यान"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Camera traps at Kaziranga photographed the animal. The record was announced on 2 June 2026.",
+   "explanationHi": "काजीरंगा में लगे कैमरा ट्रैप ने इस जीव की तस्वीर ली। इसकी घोषणा 2 जून 2026 को हुई।"
+  },
+  {
+   "questionNumber": 44,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Science and technology",
+   "difficulty": "medium",
+   "questionText": "Which ISRO launch vehicle is being upgraded with the Semicryogenic Engine (SE2000)?",
+   "questionTextHi": "इसरो (ISRO) के किस प्रक्षेपण यान को अर्ध-क्रायोजेनिक इंजन (SE2000) के साथ उन्नत किया जा रहा है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Polar Satellite Launch Vehicle (PSLV)",
+     "textHi": "ध्रुवीय उपग्रह प्रक्षेपण यान (PSLV)"
+    },
+    {
+     "key": "B",
+     "text": "Geosynchronous Satellite Launch Vehicle (GSLV Mk II)",
+     "textHi": "भू-समकालिक उपग्रह प्रक्षेपण यान (GSLV Mk II)"
+    },
+    {
+     "key": "C",
+     "text": "Launch Vehicle Mark-3 (LVM3)",
+     "textHi": "प्रक्षेपण यान मार्क-3 (LVM3)"
+    },
+    {
+     "key": "D",
+     "text": "Small Satellite Launch Vehicle (SSLV)",
+     "textHi": "लघु उपग्रह प्रक्षेपण यान (SSLV)"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "A stage powered by the SE2000 engine will replace the present L110 core stage of LVM3 and raise its payload.",
+   "explanationHi": "SE2000 इंजन वाला चरण LVM3 के मौजूदा L110 कोर चरण की जगह लेगा और उसकी पेलोड क्षमता बढ़ाएगा।"
+  },
+  {
+   "questionNumber": 45,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Economy",
+   "difficulty": "medium",
+   "questionText": "Which of the following statement regarding Net Domestic Product (NDP) at market prices is **correct**? (GDP = Gross Domestic Product)",
+   "questionTextHi": "बाजार मूल्य पर शुद्ध घरेलू उत्पाद (Net Domestic Product, NDP) के संबंध में निम्नलिखित में से कौन-सा कथन **सही** है? (GDP = सकल घरेलू उत्पाद)",
+   "options": [
+    {
+     "key": "A",
+     "text": "Net Domestic Product at market prices exceeds GDP at market prices by the amount of depreciation.",
+     "textHi": "बाजार मूल्य पर शुद्ध घरेलू उत्पाद, मूल्यह्रास (Depreciation) की राशि के बराबर बाजार मूल्य पर GDP से अधिक होता है।"
+    },
+    {
+     "key": "B",
+     "text": "Net Domestic Product at market prices equals GDP at market prices after deducting depreciation.",
+     "textHi": "बाजार मूल्य पर शुद्ध घरेलू उत्पाद, मूल्यह्रास (Depreciation) घटाने के बाद बाजार मूल्य पर GDP के बराबर होता है।"
+    },
+    {
+     "key": "C",
+     "text": "Net Domestic Product at market prices equals GDP at market prices after adding indirect taxes.",
+     "textHi": "बाजार मूल्य पर शुद्ध घरेलू उत्पाद, अप्रत्यक्ष कर (Indirect Taxes) जोड़ने के बाद बाजार मूल्य पर GDP के बराबर होता है।"
+    },
+    {
+     "key": "D",
+     "text": "Net Domestic Product at market prices excludes both depreciation and net factor income abroad.",
+     "textHi": "बाजार मूल्य पर शुद्ध घरेलू उत्पाद में मूल्यह्रास (Depreciation) तथा विदेशों से शुद्ध साधन आय (Net Factor Income from Abroad) दोनों शामिल नहीं होते हैं।"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "NDP = GDP − depreciation. Option D is also true of any domestic product, but B is the standard definition and the key’s answer.",
+   "explanationHi": "NDP = GDP − मूल्यह्रास। विकल्प D भी अपने आप में सही है, पर मानक परिभाषा और उत्तर कुंजी का उत्तर B है।"
+  },
+  {
+   "questionNumber": 46,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Economy",
+   "difficulty": "medium",
+   "questionText": "During the 1991 economic crisis, India's foreign exchange reserves dropped to a level that was sufficient to finance imports for only how long?",
+   "questionTextHi": "1991 के आर्थिक संकट के दौरान, भारत का विदेशी मुद्रा भंडार किस स्तर तक गिर गया था कि वह केवल कितने समय के लिए आयात का खर्च उठाने के लिए पर्याप्त था?",
+   "options": [
+    {
+     "key": "A",
+     "text": "One month",
+     "textHi": "एक माह"
+    },
+    {
+     "key": "B",
+     "text": "Two weeks",
+     "textHi": "दो सप्ताह"
+    },
+    {
+     "key": "C",
+     "text": "One week",
+     "textHi": "एक हफ़्ता"
+    },
+    {
+     "key": "D",
+     "text": "Three months",
+     "textHi": "तीन महीने"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The government told the Lok Sabha in December 1991 that reserves had been barely enough for two weeks of imports. Some accounts say three weeks.",
+   "explanationHi": "दिसंबर 1991 में सरकार ने लोकसभा में बताया कि भंडार मुश्किल से दो सप्ताह के आयात के लिए पर्याप्त था। कुछ स्रोत तीन सप्ताह बताते हैं।"
+  },
+  {
+   "questionNumber": 47,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Schemes and planning",
+   "difficulty": "medium",
+   "questionText": "Which technology is primarily emphasized in the URDPFI (Urban and Regional Development Plans Formulation and Implementation) Guidelines for improving the speed and efficiency of urban planning and spatial analysis?",
+   "questionTextHi": "शहरी नियोजन और स्थानिक विश्लेषण की गति और दक्षता में सुधार के लिए शहरी और क्षेत्रीय विकास योजना निर्माण एवं कार्यान्वयन (यूआरडीपीएफआई) दिशा-निर्देशों में मुख्य रूप से किस तकनीक पर बल दिया गया है?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Remote Sensing and GIS (Geographic Information System)",
+     "textHi": "रिमोट सेंसिंग और जीआईएस (भौगोलिक सूचना प्रणाली)"
+    },
+    {
+     "key": "B",
+     "text": "Blockchain",
+     "textHi": "ब्लॉकचेन"
+    },
+    {
+     "key": "C",
+     "text": "Robotics",
+     "textHi": "रोबोटिक्स"
+    },
+    {
+     "key": "D",
+     "text": "IoT (Internet of Things)",
+     "textHi": "आईओटी (इंटरनेट ऑफ थिंग्स)"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Satellite images and GIS maps let planners study land use quickly over large areas.",
+   "explanationHi": "उपग्रह चित्रों और GIS मानचित्रों से बड़े क्षेत्रों के भूमि-उपयोग का तेज़ी से अध्ययन किया जा सकता है।"
+  },
+  {
+   "questionNumber": 48,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Economy",
+   "difficulty": "hard",
+   "questionText": "Which of the following policy shifts characterized the Tenth Five-Year Plan (2002–2007) in terms of target setting?",
+   "questionTextHi": "लक्ष्य निर्धारण के संदर्भ में, निम्नलिखित में से कौन-सा नीतिगत बदलाव दसवीं पंचवर्षीय योजना (2002–2007) की विशेषता थी?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Phasing out centrally sponsored schemes",
+     "textHi": "केंद्र-प्रायोजित योजनाओं को चरणबद्ध तरीके से समाप्त करना"
+    },
+    {
+     "key": "B",
+     "text": "Introducing eleven core monitorable targets",
+     "textHi": "निगरानी-योग्य ग्यारह मुख्य लक्ष्यों का परिचय"
+    },
+    {
+     "key": "C",
+     "text": "Restricting foreign direct investment",
+     "textHi": "प्रत्यक्ष विदेशी निवेश को सीमित करना"
+    },
+    {
+     "key": "D",
+     "text": "Eliminating fiscal deficit targets entirely",
+     "textHi": "राजकोषीय घाटे के लक्ष्यों को पूरी तरह खत्म करना"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The Tenth Plan was the first to set specific monitorable targets, such as for poverty, literacy and infant mortality, along with 8% growth.",
+   "explanationHi": "दसवीं योजना में पहली बार 8% वृद्धि के साथ गरीबी, साक्षरता और शिशु मृत्यु दर जैसे निगरानी-योग्य लक्ष्य तय किए गए।"
+  },
+  {
+   "questionNumber": 49,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Modern history",
+   "difficulty": "medium",
+   "questionText": "Under the Indian Independence Act, full legislative authority in each Dominion was vested in which body?",
+   "questionTextHi": "भारतीय स्वतंत्रता अधिनियम, 1947 के अंतर्गत प्रत्येक डोमिनियन में पूर्ण विधायी अधिकार किस संस्था को प्रदान किए गए थे?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "British Parliament",
+     "textHi": "ब्रिटिश संसद"
+    },
+    {
+     "key": "B",
+     "text": "Governor General",
+     "textHi": "गवर्नर जनरल"
+    },
+    {
+     "key": "C",
+     "text": "Constituent Assembly",
+     "textHi": "संविधान सभा"
+    },
+    {
+     "key": "D",
+     "text": "Secretary of State",
+     "textHi": "भारत सचिव (Secretary of State)"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Each Dominion’s Constituent Assembly also worked as its legislature until the new constitution was ready.",
+   "explanationHi": "नया संविधान बनने तक प्रत्येक डोमिनियन की संविधान सभा ने ही विधायिका का काम भी किया।"
+  },
+  {
+   "questionNumber": 50,
+   "sectionName": "Part B: General Awareness",
+   "sectionNameHi": "सामान्य जागरूकता",
+   "topic": "Modern history",
+   "difficulty": "easy",
+   "questionText": "Which Governor-General of India abolished the practice of sati through Regulation XVII?",
+   "questionTextHi": "निम्नलिखित में से किस गवर्नर-जनरल ने विनियमन XVII के माध्यम से सती प्रथा को समाप्त किया था?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "Lord Ripon",
+     "textHi": "लॉर्ड रिपन"
+    },
+    {
+     "key": "B",
+     "text": "Lord William Bentinck",
+     "textHi": "लॉर्ड विलियम बेंटिंक"
+    },
+    {
+     "key": "C",
+     "text": "Lord Dalhousie",
+     "textHi": "लॉर्ड डलहौज़ी"
+    },
+    {
+     "key": "D",
+     "text": "Lord Cornwallis",
+     "textHi": "लॉर्ड कॉर्नवालिस"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Bentinck banned sati in December 1829. Raja Ram Mohan Roy had campaigned against it.",
+   "explanationHi": "बेंटिंक ने दिसंबर 1829 में सती प्रथा पर रोक लगाई। राजा राममोहन राय ने इसके विरुद्ध अभियान चलाया था।"
+  },
+  {
+   "questionNumber": 51,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Simplification and surds",
+   "difficulty": "easy",
+   "questionText": "**Simplify:** [(1.25 × 1.25 × 1.25 − 1) ÷ (1.25 × 1.25 + 1.25 + 1)] + 0.75.",
+   "questionTextHi": "**सरल कीजिए:** [(1.25 × 1.25 × 1.25 − 1) ÷ (1.25 × 1.25 + 1.25 + 1)] + 0.75",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "1"
+    },
+    {
+     "key": "B",
+     "text": "0"
+    },
+    {
+     "key": "C",
+     "text": "3"
+    },
+    {
+     "key": "D",
+     "text": "5"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "a³ − 1 = (a − 1)(a² + a + 1). The bracket is 1.25 − 1 = 0.25, and 0.25 + 0.75 = 1.",
+   "explanationHi": "a³ − 1 = (a − 1)(a² + a + 1)। कोष्ठक का मान 1.25 − 1 = 0.25 है, और 0.25 + 0.75 = 1।"
+  },
+  {
+   "questionNumber": 52,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Simplification and surds",
+   "difficulty": "easy",
+   "questionText": "If \\sqrt{1 + \\frac{x}{49}} = \\frac{8}{7}, find the value of x.",
+   "questionTextHi": "यदि \\sqrt{1 + \\frac{x}{49}} = \\frac{8}{7} है, तो x का मान ज्ञात कीजिए।",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "10"
+    },
+    {
+     "key": "B",
+     "text": "13"
+    },
+    {
+     "key": "C",
+     "text": "15"
+    },
+    {
+     "key": "D",
+     "text": "18"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Squaring gives 1 + \\frac{x}{49} = \\frac{64}{49}. So x = 64 − 49 = 15.",
+   "explanationHi": "वर्ग करने पर 1 + \\frac{x}{49} = \\frac{64}{49}। इसलिए x = 64 − 49 = 15।"
+  },
+  {
+   "questionNumber": 53,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Pipes and cisterns",
+   "difficulty": "easy",
+   "questionText": "Working alone, Pipe P can fill 15% of a tank in 4 hours, and Pipe Q can fill 18% of the same tank in 4 hours. If both pipes are opened together, what percentage of the tank will be filled in 4 hours?",
+   "questionTextHi": "अकेले काम करते हुए, पाइप P एक टैंक का 15% हिस्सा 4 घंटे में भर सकता है, और पाइप Q उसी टैंक का 18% हिस्सा 4 घंटे में भर सकता है। यदि दोनों पाइपों को एक साथ खोला जाए, तो 4 घंटे में टैंक का कितना प्रतिशत हिस्सा भर जाएगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "25%"
+    },
+    {
+     "key": "B",
+     "text": "33%"
+    },
+    {
+     "key": "C",
+     "text": "42%"
+    },
+    {
+     "key": "D",
+     "text": "56%"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The time is the same, so add the parts: 15% + 18% = 33%.",
+   "explanationHi": "समय समान है, इसलिए दोनों भाग जोड़ें: 15% + 18% = 33%।"
+  },
+  {
+   "questionNumber": 54,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Ratio and mixtures",
+   "difficulty": "medium",
+   "questionText": "When x is subtracted from each of 20, 28, 25, and 35, the numbers so obtained are in proportion. Find the mean proportional between (x + 2) and (3x + 1).",
+   "questionTextHi": "जब 20, 28, 25 और 35 में से प्रत्येक में से x घटाया जाता है, तो प्राप्त संख्याएँ समानुपात में होती हैं। (x + 2) और (3x + 1) के बीच मध्यानुपाती ज्ञात कीजिए।",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "\\sqrt{3}"
+    },
+    {
+     "key": "B",
+     "text": "3\\sqrt{2}"
+    },
+    {
+     "key": "C",
+     "text": "2\\sqrt{3}"
+    },
+    {
+     "key": "D",
+     "text": "\\sqrt{2}"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "(20 − x)(35 − x) = (28 − x)(25 − x) gives x = 0. The mean proportional of 2 and 1 is \\sqrt{2 × 1} = \\sqrt{2}.",
+   "explanationHi": "(20 − x)(35 − x) = (28 − x)(25 − x) से x = 0 मिलता है। 2 और 1 का मध्यानुपाती \\sqrt{2 × 1} = \\sqrt{2} है।"
+  },
+  {
+   "questionNumber": 55,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Interest",
+   "difficulty": "easy",
+   "questionText": "A man invests ₹4,000 for 3 years at a certain rate of simple interest. If the principal is increased by ₹2,000 and the rate is kept the same, the interest increases by ₹360. What was the original rate of interest?",
+   "questionTextHi": "एक व्यक्ति ₹4,000 को 3 वर्षों के लिए साधारण ब्याज की एक निश्चित दर पर निवेश करता है। यदि मूलधन में ₹2,000 की वृद्धि की जाती है और दर समान रखी जाती है, तो ब्याज में ₹360 की वृद्धि हो जाती है। ब्याज की मूल दर क्या थी?",
+   "options": [
+    {
+     "key": "A",
+     "text": "5%"
+    },
+    {
+     "key": "B",
+     "text": "8%"
+    },
+    {
+     "key": "C",
+     "text": "6%"
+    },
+    {
+     "key": "D",
+     "text": "10%"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The extra ₹2,000 earns ₹360 in 3 years, or ₹120 a year. The rate is 120 ÷ 2000 = 6%.",
+   "explanationHi": "अतिरिक्त ₹2,000 पर 3 वर्ष में ₹360, यानी ₹120 प्रति वर्ष ब्याज मिलता है। दर = 120 ÷ 2000 = 6%।"
+  },
+  {
+   "questionNumber": 56,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Algebra",
+   "difficulty": "medium",
+   "questionText": "If x(7 − \\frac{3}{x}) = \\frac{7}{x}, then find the value of x² + \\frac{1}{x²}.",
+   "questionTextHi": "यदि x(7 − \\frac{3}{x}) = \\frac{7}{x}, तो x² + \\frac{1}{x²} का मान ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\frac{107}{49}"
+    },
+    {
+     "key": "B",
+     "text": "\\frac{53}{49}"
+    },
+    {
+     "key": "C",
+     "text": "\\frac{125}{49}"
+    },
+    {
+     "key": "D",
+     "text": "\\frac{47}{49}"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "7x − 3 = \\frac{7}{x} gives x − \\frac{1}{x} = \\frac{3}{7}. Squaring and adding 2: \\frac{9}{49} + 2 = \\frac{107}{49}.",
+   "explanationHi": "7x − 3 = \\frac{7}{x} से x − \\frac{1}{x} = \\frac{3}{7}। वर्ग करके 2 जोड़ने पर \\frac{9}{49} + 2 = \\frac{107}{49}।"
+  },
+  {
+   "questionNumber": 57,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Coordinate geometry",
+   "difficulty": "easy",
+   "questionText": "Which type of line has a slope equal to zero?",
+   "questionTextHi": "किस प्रकार की रेखा की ढालान शून्य होती है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Vertical line",
+     "textHi": "ऊर्ध्वाधर रेखा"
+    },
+    {
+     "key": "B",
+     "text": "Line making 45° with x-axis",
+     "textHi": "x-अक्ष के साथ 45° का कोण बनाने वाली रेखा"
+    },
+    {
+     "key": "C",
+     "text": "Horizontal line",
+     "textHi": "क्षैतिज रेखा"
+    },
+    {
+     "key": "D",
+     "text": "Oblique line",
+     "textHi": "तिरछी रेखा"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Slope is tan θ. A horizontal line has θ = 0°, and tan 0° = 0.",
+   "explanationHi": "ढाल = tan θ। क्षैतिज रेखा के लिए θ = 0° और tan 0° = 0।"
+  },
+  {
+   "questionNumber": 58,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Interest",
+   "difficulty": "medium",
+   "questionText": "₹2,50,000 is invested at 8% compound interest. After 1 year, ₹40,000 is withdrawn. Find the amount after 2 years.",
+   "questionTextHi": "₹2,50,000 को 8% चक्रवृद्धि ब्याज पर निवेश किया गया है। 1 वर्ष बाद ₹40,000 निकाल लिया जाता है। 2 वर्षों के बाद की राशि ज्ञात करें।",
+   "options": [
+    {
+     "key": "A",
+     "text": "₹2,98,400"
+    },
+    {
+     "key": "B",
+     "text": "₹2,78,400"
+    },
+    {
+     "key": "C",
+     "text": "₹2,48,400"
+    },
+    {
+     "key": "D",
+     "text": "₹2,08,400"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "After 1 year: 2,50,000 × 1.08 = 2,70,000. After the withdrawal: 2,30,000. After year 2: 2,30,000 × 1.08 = ₹2,48,400.",
+   "explanationHi": "1 वर्ष बाद: 2,50,000 × 1.08 = 2,70,000। निकासी के बाद: 2,30,000। दूसरे वर्ष के बाद: 2,30,000 × 1.08 = ₹2,48,400।"
+  },
+  {
+   "questionNumber": 59,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Mensuration",
+   "difficulty": "easy",
+   "questionText": "A rectangular box has dimensions 150 cm × 60 cm × 30 cm. Small cubes of side 5 cm are packed inside without leaving space. How many cubes can be packed?",
+   "questionTextHi": "एक आयताकार बॉक्स की विमाएँ 150 cm × 60 cm × 30 cm हैं। इसमें 5 cm भुजा वाले छोटे घन बिना खाली जगह छोड़े रखे जाते हैं। कितने घन रखे जा सकते हैं?",
+   "hindiByUs": true,
+   "options": [
+    {
+     "key": "A",
+     "text": "2160"
+    },
+    {
+     "key": "B",
+     "text": "2250"
+    },
+    {
+     "key": "C",
+     "text": "1730"
+    },
+    {
+     "key": "D",
+     "text": "1400"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "(150 ÷ 5) × (60 ÷ 5) × (30 ÷ 5) = 30 × 12 × 6 = 2160.",
+   "explanationHi": "(150 ÷ 5) × (60 ÷ 5) × (30 ÷ 5) = 30 × 12 × 6 = 2160।"
+  },
+  {
+   "questionNumber": 60,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Circles and triangles",
+   "difficulty": "easy",
+   "questionText": "A chord of a circle subtends an angle of 60° at the center. If the radius of the circle is 10 cm, find the length of the chord.",
+   "questionTextHi": "एक वृत्त की एक जीवा केंद्र पर 60° का कोण बनाती है। यदि वृत्त की त्रिज्या 10 cm है, तो उस जीवा की लंबाई ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "5 cm"
+    },
+    {
+     "key": "B",
+     "text": "10 cm"
+    },
+    {
+     "key": "C",
+     "text": "15 cm"
+    },
+    {
+     "key": "D",
+     "text": "20 cm"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "The two radii and the chord make an equilateral triangle, so the chord equals the radius: 10 cm.",
+   "explanationHi": "दोनों त्रिज्याएँ और जीवा समबाहु त्रिभुज बनाती हैं, इसलिए जीवा = त्रिज्या = 10 cm।"
+  },
+  {
+   "questionNumber": 61,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Mensuration",
+   "difficulty": "easy",
+   "questionText": "In a quadrilateral ABCD, the diagonal AC is 20 cm. The perpendiculars from vertices B and D to AC are 9 cm and 11 cm respectively. Find the area of ABCD.",
+   "questionTextHi": "चतुर्भुज ABCD में, विकर्ण AC = 20 cm है। बिंदु B और D से AC पर खींचे गए लम्ब क्रमशः 9 cm और 11 cm हैं। ABCD का क्षेत्रफल ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "180 cm²"
+    },
+    {
+     "key": "B",
+     "text": "200 cm²"
+    },
+    {
+     "key": "C",
+     "text": "220 cm²"
+    },
+    {
+     "key": "D",
+     "text": "240 cm²"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Area = \\frac{1}{2} × 20 × (9 + 11) = 200 cm².",
+   "explanationHi": "क्षेत्रफल = \\frac{1}{2} × 20 × (9 + 11) = 200 cm²।"
+  },
+  {
+   "questionNumber": 62,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Trigonometry",
+   "difficulty": "medium",
+   "questionText": "Evaluate the following expression:\n(\\frac{sin θ}{1 + cos θ} + \\frac{1 + cos θ}{sin θ})(\\frac{1}{tan θ + cot θ}).",
+   "questionTextHi": "निम्नलिखित व्यंजक का मूल्यांकन कीजिए:\n(\\frac{sin θ}{1 + cos θ} + \\frac{1 + cos θ}{sin θ})(\\frac{1}{tan θ + cot θ})",
+   "options": [
+    {
+     "key": "A",
+     "text": "2 sin θ"
+    },
+    {
+     "key": "B",
+     "text": "2 tan θ"
+    },
+    {
+     "key": "C",
+     "text": "tan θ"
+    },
+    {
+     "key": "D",
+     "text": "2 cos θ"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The first bracket is \\frac{2}{sin θ}. The second is sin θ cos θ. The product is 2 cos θ.",
+   "explanationHi": "पहला कोष्ठक \\frac{2}{sin θ} है और दूसरा sin θ cos θ। गुणनफल 2 cos θ है।"
+  },
+  {
+   "questionNumber": 63,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Mensuration",
+   "difficulty": "medium",
+   "questionText": "The base of a prism is a right-angled isosceles triangle whose hypotenuse is 5\\sqrt{2} cm. If the height of the prism is 10 cm, find the volume of the prism.",
+   "questionTextHi": "एक प्रिज्म का आधार एक समद्विबाहु समकोण त्रिभुज है, जिसकी कर्ण की लंबाई 5\\sqrt{2} cm है। यदि प्रिज्म की ऊँचाई 10 cm है, तो प्रिज्म का आयतन ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "110 cm³"
+    },
+    {
+     "key": "B",
+     "text": "125 cm³"
+    },
+    {
+     "key": "C",
+     "text": "150 cm³"
+    },
+    {
+     "key": "D",
+     "text": "135 cm³"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Each equal side is 5 cm. Base area = 12.5 cm². Volume = 12.5 × 10 = 125 cm³.",
+   "explanationHi": "प्रत्येक समान भुजा 5 cm है। आधार का क्षेत्रफल = 12.5 cm²। आयतन = 12.5 × 10 = 125 cm³।"
+  },
+  {
+   "questionNumber": 64,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Simplification and surds",
+   "difficulty": "medium",
+   "questionText": "**Solve:** \\frac{1}{\\sqrt{9} − \\sqrt{8}} − \\frac{1}{\\sqrt{8} − \\sqrt{7}} + \\frac{1}{\\sqrt{7} − \\sqrt{6}}",
+   "questionTextHi": "**हल करें:** \\frac{1}{\\sqrt{9} − \\sqrt{8}} − \\frac{1}{\\sqrt{8} − \\sqrt{7}} + \\frac{1}{\\sqrt{7} − \\sqrt{6}}",
+   "options": [
+    {
+     "key": "A",
+     "text": "3 + \\sqrt{6}"
+    },
+    {
+     "key": "B",
+     "text": "3 − \\sqrt{6}"
+    },
+    {
+     "key": "C",
+     "text": "3 + \\sqrt{5}"
+    },
+    {
+     "key": "D",
+     "text": "3"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Rationalise each term: (3 + \\sqrt{8}) − (\\sqrt{8} + \\sqrt{7}) + (\\sqrt{7} + \\sqrt{6}) = 3 + \\sqrt{6}.",
+   "explanationHi": "हर पद का परिमेयकरण करें: (3 + \\sqrt{8}) − (\\sqrt{8} + \\sqrt{7}) + (\\sqrt{7} + \\sqrt{6}) = 3 + \\sqrt{6}।"
+  },
+  {
+   "questionNumber": 65,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Circles and triangles",
+   "difficulty": "hard",
+   "questionText": "In triangle ABC, points D and E lie on side BC such that AD = AE and ∠BAD = ∠EAC. If AB = (3x + 1) cm, BD = 9 cm, AC = 34 cm, and EC = (y + 1) cm, then find the value of (x + y).",
+   "questionTextHi": "त्रिभुज ABC में, भुजा BC पर बिंदु D और E इस प्रकार स्थित हैं कि AD = AE और ∠BAD = ∠EAC है। यदि AB = (3x + 1) cm, BD = 9 cm, AC = 34 cm, और EC = (y + 1) cm है, तो (x + y) का मान ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "11"
+    },
+    {
+     "key": "B",
+     "text": "12"
+    },
+    {
+     "key": "C",
+     "text": "16"
+    },
+    {
+     "key": "D",
+     "text": "19"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Triangles ABD and ACE are congruent. So 3x + 1 = 34 gives x = 11, and y + 1 = 9 gives y = 8. x + y = 19.",
+   "explanationHi": "त्रिभुज ABD और ACE सर्वांगसम हैं। 3x + 1 = 34 से x = 11 और y + 1 = 9 से y = 8। x + y = 19।"
+  },
+  {
+   "questionNumber": 66,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Data interpretation",
+   "difficulty": "medium",
+   "questionText": "Read the following frequency polygon which represents class interval (Living Area (Square Meters)) on the x-axis and frequency (Number of Units Sold) on the y-axis, and answer the following question:\nIf the median apartment size is defined as the interval containing the middle unit, which interval is the median class?",
+   "questionTextHi": "निम्नलिखित आवृत्ति बहुभुज का अध्ययन कीजिए, जो x-अक्ष पर वर्गांतराल (रहने की जगह (वर्ग मीटर)) तथा y-अक्ष पर आवृत्ति (बेची गई इकाइयों की संख्या) को दर्शाता है, और नीचे दिए गए प्रश्न का उत्तर दीजिए:\nयदि माध्यिका अपार्टमेंट आकार को उस वर्गांतराल के रूप में परिभाषित किया जाता है जिसमें मध्य इकाई आती है, तो माध्यिका वर्ग कौन-सा होगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "60–80 sq m"
+    },
+    {
+     "key": "B",
+     "text": "100–120 sq m"
+    },
+    {
+     "key": "C",
+     "text": "80–100 sq m"
+    },
+    {
+     "key": "D",
+     "text": "120–140 sq m"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "There are 189 units, so the middle one is the 95th. The running totals are 22, 64, 124, so it falls in 80–100.",
+   "explanationHi": "कुल 189 इकाइयाँ हैं, इसलिए मध्य इकाई 95वीं है। संचयी योग 22, 64, 124 हैं, इसलिए वह 80–100 में आती है।",
+   "imageUrl": "figures/2026-09-30-s3/q66.png",
+   "imageHeightMm": 42
+  },
+  {
+   "questionNumber": 67,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Circles and triangles",
+   "difficulty": "medium",
+   "questionText": "Two circles of radii 25 cm and 17 cm intersect such that the length of their common chord is 30 cm. Find the distance between the centers of the two circles, given that the centers lie on opposite sides of the chord.",
+   "questionTextHi": "दो वृत्त जिनकी त्रिज्याएँ 25 cm और 17 cm हैं, इस प्रकार प्रतिच्छेद करते हैं कि उनकी समान जीवा की लंबाई 30 cm है। दोनों वृत्तों के केंद्रों के बीच की दूरी ज्ञात कीजिए, यह मानते हुए कि केंद्र इस जीवा के विपरीत पक्षों पर स्थित हैं।",
+   "options": [
+    {
+     "key": "A",
+     "text": "12 cm"
+    },
+    {
+     "key": "B",
+     "text": "21 cm"
+    },
+    {
+     "key": "C",
+     "text": "24 cm"
+    },
+    {
+     "key": "D",
+     "text": "28 cm"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Half the chord is 15 cm. \\sqrt{25² − 15²} = 20 and \\sqrt{17² − 15²} = 8. The distance is 20 + 8 = 28 cm.",
+   "explanationHi": "आधी जीवा 15 cm है। \\sqrt{25² − 15²} = 20 और \\sqrt{17² − 15²} = 8। दूरी = 20 + 8 = 28 cm।"
+  },
+  {
+   "questionNumber": 68,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Data interpretation",
+   "difficulty": "medium",
+   "questionText": "Study the given histogram that shows the height (in cm) of 100 students in an athletic team and answer the question that follows:\nIf 10 students from the 170–180 group shift to 150–160, which becomes the new modal class?",
+   "questionTextHi": "दिए गए हिस्टोग्राम का ध्यानपूर्वक अध्ययन कीजिए, जो एक एथलेटिक टीम के 100 छात्रों की ऊँचाई (सेमी में) दर्शाता है, और निम्नलिखित प्रश्न का उत्तर दीजिए:\nयदि 170–180 वर्ग के 10 छात्र 150–160 वर्ग में स्थानांतरित हो जाते हैं, तो नया बहुलक वर्ग (modal class) कौन-सा होगा?",
+   "options": [
+    {
+     "key": "A",
+     "text": "150-160"
+    },
+    {
+     "key": "B",
+     "text": "160-170"
+    },
+    {
+     "key": "C",
+     "text": "170-180"
+    },
+    {
+     "key": "D",
+     "text": "180-190"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "170–180 falls to 20 and 150–160 rises to 18. The highest is now 180–190 with 22.",
+   "explanationHi": "170–180 घटकर 20 और 150–160 बढ़कर 18 हो जाता है। अब सबसे अधिक 180–190 में 22 हैं।",
+   "imageUrl": "figures/2026-09-30-s3/q68.png",
+   "imageHeightMm": 42
+  },
+  {
+   "questionNumber": 69,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Ratio and mixtures",
+   "difficulty": "hard",
+   "questionText": "A can contains a mixture of two liquids P and Q in the ratio 8:7. If 5 liters of the mixture is taken out and the remaining part of the can is filled with Q, then the ratio of P and Q becomes 2:3. Find how many liters of liquid P was there in the can initially?",
+   "questionTextHi": "एक कैन में दो द्रवों P और Q का मिश्रण 8:7 के अनुपात में है। यदि मिश्रण का 5 लीटर निकाल लिया जाता है और कैन के शेष भाग को Q से भर दिया जाता है, तो P और Q का अनुपात 2:3 हो जाता है। ज्ञात कीजिए कि कैन में प्रारंभिक रूप से कितने लीटर द्रव P था?",
+   "options": [
+    {
+     "key": "A",
+     "text": "\\frac{17}{3} liters",
+     "textHi": "\\frac{17}{3} लीटर"
+    },
+    {
+     "key": "B",
+     "text": "\\frac{22}{3} liters",
+     "textHi": "\\frac{22}{3} लीटर"
+    },
+    {
+     "key": "C",
+     "text": "\\frac{28}{3} liters",
+     "textHi": "\\frac{28}{3} लीटर"
+    },
+    {
+     "key": "D",
+     "text": "\\frac{32}{3} liters",
+     "textHi": "\\frac{32}{3} लीटर"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "\\frac{8}{15}(V − 5) = \\frac{2}{5}V gives V = 20 litres. P = \\frac{8}{15} × 20 = \\frac{32}{3} litres.",
+   "explanationHi": "\\frac{8}{15}(V − 5) = \\frac{2}{5}V से V = 20 लीटर। P = \\frac{8}{15} × 20 = \\frac{32}{3} लीटर।"
+  },
+  {
+   "questionNumber": 70,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Mensuration",
+   "difficulty": "easy",
+   "questionText": "If the radius of a right circular cylinder is tripled and the height is one-third, then find the ratio between the new volume and the previous volume of the cylinder?",
+   "questionTextHi": "यदि एक लंब वृत्तीय बेलन की त्रिज्या को तीन गुना कर दिया जाए और ऊँचाई को एक-तिहाई कर दिया जाए, तो बेलन के नए आयतन और पूर्व आयतन के बीच का अनुपात ज्ञात कीजिए?",
+   "options": [
+    {
+     "key": "A",
+     "text": "1 : 3"
+    },
+    {
+     "key": "B",
+     "text": "9 : 1"
+    },
+    {
+     "key": "C",
+     "text": "3 : 1"
+    },
+    {
+     "key": "D",
+     "text": "1 : 9"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Volume depends on r²h. The new value is 3² × \\frac{1}{3} = 3 times the old one.",
+   "explanationHi": "आयतन r²h पर निर्भर है। नया आयतन पुराने का 3² × \\frac{1}{3} = 3 गुना है।"
+  },
+  {
+   "questionNumber": 71,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Profit and discount",
+   "difficulty": "easy",
+   "questionText": "A shopkeeper marks the price of an article 25% above its cost price. He gives a discount of 10% on the marked price. Find his profit percentage.",
+   "questionTextHi": "एक दुकानदार किसी वस्तु का अंकित मूल्य उसकी लागत मूल्य से 25% अधिक रखता है। वह अंकित मूल्य पर 10% की छूट देता है। उसका लाभ प्रतिशत ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "10.5%"
+    },
+    {
+     "key": "B",
+     "text": "15%"
+    },
+    {
+     "key": "C",
+     "text": "12.5%"
+    },
+    {
+     "key": "D",
+     "text": "17%"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Take cost as 100. The marked price is 125 and the selling price is 125 × 0.9 = 112.5. The profit is 12.5%.",
+   "explanationHi": "लागत मूल्य 100 मानें। अंकित मूल्य 125 और विक्रय मूल्य 125 × 0.9 = 112.5 है। लाभ 12.5% है।"
+  },
+  {
+   "questionNumber": 72,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Data interpretation",
+   "difficulty": "easy",
+   "questionText": "The following pie-chart presents the percentage distribution of different forest types within a specific geographical area. Analyze the data provided and answer the following question based on the chart.\nWhat is the total combined central angle (in degrees) formed at the center for the Tropical Evergreen and Alpine sectors?",
+   "questionTextHi": "निम्नलिखित वृत्त आरेख किसी विशिष्ट भौगोलिक क्षेत्र के भीतर विभिन्न प्रकार के वनों के प्रतिशत वितरण को प्रस्तुत करता है। दिए गए आँकड़ों का विश्लेषण कीजिए और आरेख के आधार पर निम्नलिखित प्रश्न का उत्तर दीजिए:\nउष्णकटिबंधीय सदाबहार (Tropical Evergreen) तथा अल्पाइन (Alpine) खंडों के लिए केंद्र पर निर्मित कुल केंद्रीय कोण (डिग्री में) कितना है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "162°"
+    },
+    {
+     "key": "B",
+     "text": "174°"
+    },
+    {
+     "key": "C",
+     "text": "150°"
+    },
+    {
+     "key": "D",
+     "text": "148°"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "30% + 15% = 45%, and 45% of 360° is 162°.",
+   "explanationHi": "30% + 15% = 45%, और 360° का 45% = 162°।",
+   "imageUrl": "figures/2026-09-30-s3/q72.png",
+   "imageHeightMm": 42
+  },
+  {
+   "questionNumber": 73,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Trigonometry",
+   "difficulty": "medium",
+   "questionText": "From a point on the ground, the angle of elevation of the top of a tower is 30°. After walking 40 m towards the tower, the angle of elevation becomes 60°. Find the height of the tower.",
+   "questionTextHi": "भूमि पर स्थित एक बिंदु से किसी मीनार के शीर्ष का उन्नयन कोण 30° है। मीनार की ओर 40 m चलने के बाद, उन्नयन कोण 60° हो जाता है। मीनार की ऊँचाई ज्ञात कीजिए।",
+   "options": [
+    {
+     "key": "A",
+     "text": "20\\sqrt{3} m"
+    },
+    {
+     "key": "B",
+     "text": "10\\sqrt{3} m"
+    },
+    {
+     "key": "C",
+     "text": "30\\sqrt{3} m"
+    },
+    {
+     "key": "D",
+     "text": "40\\sqrt{3} m"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The distances from the tower are h\\sqrt{3} and \\frac{h}{\\sqrt{3}}. Their difference, \\frac{2h}{\\sqrt{3}}, is 40, so h = 20\\sqrt{3} m.",
+   "explanationHi": "मीनार से दूरियाँ h\\sqrt{3} और \\frac{h}{\\sqrt{3}} हैं। इनका अंतर \\frac{2h}{\\sqrt{3}} = 40 है, इसलिए h = 20\\sqrt{3} m।"
+  },
+  {
+   "questionNumber": 74,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Averages",
+   "difficulty": "easy",
+   "questionText": "What is the average of the first 20 positive multiples of 7?",
+   "questionTextHi": "7 के पहले 20 धनात्मक गुणजों का औसत क्या है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "70.5"
+    },
+    {
+     "key": "B",
+     "text": "71.5"
+    },
+    {
+     "key": "C",
+     "text": "73.5"
+    },
+    {
+     "key": "D",
+     "text": "77"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The first is 7 and the last is 140. The average is (7 + 140) ÷ 2 = 73.5.",
+   "explanationHi": "पहला गुणज 7 और अंतिम 140 है। औसत = (7 + 140) ÷ 2 = 73.5।"
+  },
+  {
+   "questionNumber": 75,
+   "sectionName": "Part C: Quantitative Aptitude",
+   "sectionNameHi": "मात्रात्मक योग्यता",
+   "topic": "Data interpretation",
+   "difficulty": "medium",
+   "questionText": "An automobile manufacturer tracks the production of Electric Vehicles (EVs) and Internal Combustion Engine (ICE) vehicles over three consecutive years. The relevant data is illustrated in the bar graph given below:\nIn which year did the production of EVs make up more than 35% of the total vehicle production (EV + ICE vehicles), and what is the percentage value rounded to two decimal places?",
+   "questionTextHi": "एक ऑटोमोबाइल निर्माता लगातार तीन वर्षों के दौरान इलेक्ट्रिक वाहनों (EVs) और आंतरिक दहन इंजन वाले वाहनों (ICE) के उत्पादन पर नज़र रखता है। संबंधित डेटा नीचे दिए गए बार ग्राफ में दर्शाया गया है (उत्पादन हजार में):\nकिस वर्ष में इलेक्ट्रिक वाहनों (EVs) का उत्पादन कुल वाहन उत्पादन (EV + ICE वाहन) के 35 प्रतिशत से अधिक था, और दशमलव के दो स्थानों तक पूर्णांकित प्रतिशत मान क्या है?",
+   "options": [
+    {
+     "key": "A",
+     "text": "2024, 33.33%"
+    },
+    {
+     "key": "B",
+     "text": "2025, 46.32%"
+    },
+    {
+     "key": "C",
+     "text": "2025, 48.28%"
+    },
+    {
+     "key": "D",
+     "text": "2023, 36.25%"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "2023: 40 of 200 = 20%. 2024: 70 of 210 = 33.33%. 2025: 112 of 232 = 48.28%.",
+   "explanationHi": "2023: 200 में 40 = 20%। 2024: 210 में 70 = 33.33%। 2025: 232 में 112 = 48.28%।",
+   "imageUrl": "figures/2026-09-30-s3/q75.png",
+   "imageHeightMm": 42
+  },
+  {
+   "questionNumber": 76,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Spelling",
+   "difficulty": "easy",
+   "questionText": "**Select the wrongly spelt word out of the four alternatives.**",
+   "options": [
+    {
+     "key": "A",
+     "text": "Prejudise"
+    },
+    {
+     "key": "B",
+     "text": "Ignorant"
+    },
+    {
+     "key": "C",
+     "text": "Repulsive"
+    },
+    {
+     "key": "D",
+     "text": "Ancestor"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The correct spelling is prejudice."
+  },
+  {
+   "questionNumber": 77,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Spelling",
+   "difficulty": "easy",
+   "questionText": "**Select the wrongly spelt word out of the four alternatives.**",
+   "options": [
+    {
+     "key": "A",
+     "text": "Anesthetic"
+    },
+    {
+     "key": "B",
+     "text": "Intricate"
+    },
+    {
+     "key": "C",
+     "text": "Unexpectid"
+    },
+    {
+     "key": "D",
+     "text": "Creeping"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The correct spelling is unexpected."
+  },
+  {
+   "questionNumber": 78,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Antonym",
+   "difficulty": "medium",
+   "questionText": "**Choose the most appropriate antonym of the underlined word.**\nThe professor was known for his [u]abstruse[/u] lecturing style.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Complex"
+    },
+    {
+     "key": "B",
+     "text": "Simple"
+    },
+    {
+     "key": "C",
+     "text": "Recondite"
+    },
+    {
+     "key": "D",
+     "text": "Obscure"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Abstruse means hard to understand. Its opposite is simple."
+  },
+  {
+   "questionNumber": 79,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Antonym",
+   "difficulty": "medium",
+   "questionText": "**Choose the most appropriate antonym of the underlined word.**\nHis speech was marred by a certain [u]infelicity[/u] of expression that confused the audience.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Unhappiness"
+    },
+    {
+     "key": "B",
+     "text": "Appropriateness"
+    },
+    {
+     "key": "C",
+     "text": "Misfortune"
+    },
+    {
+     "key": "D",
+     "text": "Awkwardness"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Here infelicity means a poor or unsuitable choice of words. Its opposite is appropriateness."
+  },
+  {
+   "questionNumber": 80,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Spelling",
+   "difficulty": "easy",
+   "questionText": "**Select the correctly spelt word to replace the highlighted word in the given sentence.**\nThe gardens are [u]perenially[/u] beautiful and lush.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Perennially"
+    },
+    {
+     "key": "B",
+     "text": "Perenially"
+    },
+    {
+     "key": "C",
+     "text": "Perenialy"
+    },
+    {
+     "key": "D",
+     "text": "Perennialy"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Perennial has a double n, and the adverb adds -ly: perennially."
+  },
+  {
+   "questionNumber": 81,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Spelling",
+   "difficulty": "medium",
+   "questionText": "**Select the correctly spelt word to replace the highlighted word in the given sentence.**\nThe climate there is very [u]salubrius.[/u]",
+   "options": [
+    {
+     "key": "A",
+     "text": "Salubrious"
+    },
+    {
+     "key": "B",
+     "text": "Salubrius"
+    },
+    {
+     "key": "C",
+     "text": "Salubreeous"
+    },
+    {
+     "key": "D",
+     "text": "Salubreous"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "The correct spelling is salubrious, meaning good for health."
+  },
+  {
+   "questionNumber": 82,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Para jumbles",
+   "difficulty": "medium",
+   "questionText": "**In the following question, the first and last parts of the sentence (1 and 6) are given. The rest of the sentence is split into four parts and named P, Q, R, and S. These four parts are not given in their proper order. Read the sentence and find out which of the four combinations is correct.**\n**1. Lack of sleep**\nP. and negatively affects\nQ. not only impairs\nR. but also weakens\nS. cognitive functions\n**6. the immune system.**",
+   "options": [
+    {
+     "key": "A",
+     "text": "PQRS"
+    },
+    {
+     "key": "B",
+     "text": "RQSP"
+    },
+    {
+     "key": "C",
+     "text": "QSRP"
+    },
+    {
+     "key": "D",
+     "text": "SQRP"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "“Not only impairs” (Q) takes “cognitive functions” (S), then “but also weakens” (R) “and negatively affects” (P) the immune system."
+  },
+  {
+   "questionNumber": 83,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Para jumbles",
+   "difficulty": "medium",
+   "questionText": "**In the following question, the first and last parts of the sentence (1 and 6) are given. The rest of the sentence is split into four parts and named P, Q, R, and S. These four parts are not given in their proper order. Read the sentence and find out which of the four combinations is correct.**\n**1. If we do not**\nP. of our natural resources\nQ. take immediate steps\nR. then future generations\nS. for the conservation\n**6. will have to face severe crises.**",
+   "options": [
+    {
+     "key": "A",
+     "text": "QSPR"
+    },
+    {
+     "key": "B",
+     "text": "PSQR"
+    },
+    {
+     "key": "C",
+     "text": "QRPS"
+    },
+    {
+     "key": "D",
+     "text": "RSQP"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "“Do not” leads to “take immediate steps” (Q), “for the conservation” (S) “of our natural resources” (P), “then future generations” (R)."
+  },
+  {
+   "questionNumber": 84,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Fill in the blanks",
+   "difficulty": "easy",
+   "questionText": "**Choose the most appropriate option to fill the blank in the given sentence.**\nWhen the lights went out, we spent a _______ evening talking by the _______ light of a few candles.",
+   "options": [
+    {
+     "key": "A",
+     "text": "noiseless, waving"
+    },
+    {
+     "key": "B",
+     "text": "silent, blinking"
+    },
+    {
+     "key": "C",
+     "text": "quiet, flickering"
+    },
+    {
+     "key": "D",
+     "text": "still, shaking"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Candlelight flickers. The evening was quiet, not silent, because people were talking."
+  },
+  {
+   "questionNumber": 85,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Fill in the blanks",
+   "difficulty": "easy",
+   "questionText": "**Choose the most appropriate option to fill the blank in the given sentence.**\nThis year’s costumes are _______ than last year’s, but they were also _______ to prepare.",
+   "options": [
+    {
+     "key": "A",
+     "text": "elaborater, difficulter"
+    },
+    {
+     "key": "B",
+     "text": "most elaborate, most difficult"
+    },
+    {
+     "key": "C",
+     "text": "elaborate, difficult"
+    },
+    {
+     "key": "D",
+     "text": "more elaborate, more difficult"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "“Than” needs the comparative form. Long adjectives take “more”."
+  },
+  {
+   "questionNumber": 86,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Homonyms",
+   "difficulty": "medium",
+   "questionText": "From the given options, select the homonym that corresponds to both Definition (P) and Definition (Q).\n(P) A company's legal financial debts or monetary obligations owed to outside parties\n(Q) A person or thing whose presence or behaviour creates a disadvantageous burden",
+   "options": [
+    {
+     "key": "A",
+     "text": "Liability"
+    },
+    {
+     "key": "B",
+     "text": "Arrears"
+    },
+    {
+     "key": "C",
+     "text": "Onus"
+    },
+    {
+     "key": "D",
+     "text": "Impediment"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A liability is a debt in accounting, and also a person or thing that causes trouble."
+  },
+  {
+   "questionNumber": 87,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Idioms",
+   "difficulty": "medium",
+   "questionText": "Which of the following options most accurately expresses the meaning of the idiom “to hit a purple patch”?",
+   "options": [
+    {
+     "key": "A",
+     "text": "To experience a highly volatile period of civil unrest and institutional friction triggered by sudden austerity measures."
+    },
+    {
+     "key": "B",
+     "text": "To enjoy an extended, highly successful period of outstanding performance, immense creativity, or exceptional good fortune."
+    },
+    {
+     "key": "C",
+     "text": "To navigate an ideological gridlock within a legislative body where opposing parties refuse to reach an equitable policy compromise."
+    },
+    {
+     "key": "D",
+     "text": "To have been luckily allotted a highly fertile piece of agricultural land that consistently yields an exceptionally bountiful crop."
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "A purple patch is a period of great success, for example a batter scoring in every match."
+  },
+  {
+   "questionNumber": 88,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Error spotting",
+   "difficulty": "medium",
+   "questionText": "Read the sentences below carefully and identify which one contains a grammatical or structural error.\n(P) Professor Ali’s latest historical monograph is more comprehensive than concise, offering exhaustive archival data at the expense of brevity.\n(Q) The lead prosecutor remarked that the defendant's sudden courtroom confession was ready than calculated, catching the entire defence team off guard.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Only P"
+    },
+    {
+     "key": "B",
+     "text": "Only Q"
+    },
+    {
+     "key": "C",
+     "text": "Both P and Q"
+    },
+    {
+     "key": "D",
+     "text": "Neither P nor Q"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Q needs “more” before “ready”: more ready than calculated. P is correct."
+  },
+  {
+   "questionNumber": 89,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Error spotting",
+   "difficulty": "hard",
+   "questionText": "Read the following sentences carefully and identify which one contains a grammatical or structural error.\n(P) The department seeks an administrative director more capable of managing international logistics than of drafting internal fiscal policies.\n(Q) A legal framework less adaptive to technological disruption than intent on preserving historical precedents will inevitably stifle industrial innovation.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Only P"
+    },
+    {
+     "key": "B",
+     "text": "Only Q"
+    },
+    {
+     "key": "C",
+     "text": "Both P and Q"
+    },
+    {
+     "key": "D",
+     "text": "Neither P nor Q"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "Both comparisons are balanced: “more capable of managing … than of drafting” and “less adaptive to … than intent on”."
+  },
+  {
+   "questionNumber": 90,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Active and passive voice",
+   "difficulty": "medium",
+   "questionText": "Convert the following passive sentence into active voice. Select the option that correctly identifies the true actor and uses the appropriate active transitive verb.\nA fierce exchange of mutual misunderstanding is generated by alternative ways of thinking and different systems of value, while the individual is left entirely trapped within a rigid, unforgiving worldview.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Alternative ways of thinking and different systems of value generate a fierce exchange of mutual misunderstanding, while a rigid, unforgiving worldview leaves the individual entirely trapped."
+    },
+    {
+     "key": "B",
+     "text": "Alternative ways of thought and different systems of value generate a fierce exchange of mutual misunderstanding, while a rigid, unforgiving worldview leaves the individual entirely trapped."
+    },
+    {
+     "key": "C",
+     "text": "Alternative ways of thought and different systems of value generate a fiery exchanged of mutual misunderstanding, while a rigid, unforgiving worldview leaves the individual entirely trapped."
+    },
+    {
+     "key": "D",
+     "text": "Alternative ways of thinking and different systems of value generate a fierce exchange of mutual misunderstanding, while a rigid, unforgiving worldview leaving the individual entirely trapping."
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "“Is generated by” becomes “generate”. A keeps the original words; B and C change “thinking” to “thought”, and D has the wrong verb forms."
+  },
+  {
+   "questionNumber": 91,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Direct and indirect speech",
+   "difficulty": "hard",
+   "questionText": "Choose the statement that represents the indirect narration of the given direct narration.\nRitam said to Asha, “The local groups shouted at me, ‘You had better move away because we are not going to tolerate your relative's community activism regarding cultural heritage and migration!’”",
+   "options": [
+    {
+     "key": "A",
+     "text": "Ritam told Asha that the local groups shouted at him that he had better move away because they were not going to tolerate his relative's community activism regarding cultural heritage and migration."
+    },
+    {
+     "key": "B",
+     "text": "Ritam told Asha that the local groups shouted at him that he had better moved away because they were not going to tolerate his relative's community activism regarding cultural heritage and migration."
+    },
+    {
+     "key": "C",
+     "text": "Ritam told Asha that the local groups had shouted at him that he had better been moving away because they were not going to tolerate his relative's community activism regarding cultural heritage and migration."
+    },
+    {
+     "key": "D",
+     "text": "Ritam told Asha that the local groups had shouted at him that he had better move away because they were not going to tolerate his relative's community activism regarding cultural heritage and migration."
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "“Shouted” becomes “had shouted”. “Had better move” does not change."
+  },
+  {
+   "questionNumber": 92,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Sentence improvement",
+   "difficulty": "hard",
+   "questionText": "Read the sentence below carefully. Choose the option (A/B/C) that best improves the sentence. If the sentence is already correct, select Option D (No improvement required).\nThe planetary geologist hypothesised that ancient Martian liquid water could have fostered microbial life; consequently, early organic matter might still survive within deep subsurface caves today.",
+   "options": [
+    {
+     "key": "A",
+     "text": "A hypothesis was made by the planetary geologist that if liquid water flowed on the ancient Martian surface, microbial life will have emerged, indicating that early organic matter will survive within deep subsurface caves today."
+    },
+    {
+     "key": "B",
+     "text": "The planetary geologist hypothesised that if liquid water had flown on the ancient Martian surface, microbial life should have emerged – a possibility indicating that early organic matter might have survive within deep subsurface caves today."
+    },
+    {
+     "key": "C",
+     "text": "According to the planetary geologist’s hypothesis, had ancient Martian liquid water fostered microbial life, consequently, early organic matter shall still be surviving within deep subsurface caves today."
+    },
+    {
+     "key": "D",
+     "text": "No improvement required"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The sentence is already correct. A mixes tenses, B has “had flown” and “might have survive”, and C uses “shall” wrongly."
+  },
+  {
+   "questionNumber": 93,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Sentence improvement",
+   "difficulty": "medium",
+   "questionText": "Read the sentence below carefully. Choose the option (A/B/C) that best improves the sentence. If the sentence is already correct, select Option D (No improvement required).\nThe core reason why the global tech conglomerate decided to withdraw its investment from the region is because a massive supply chain disruption was suffered by its manufacturing division during the previous fiscal quarter.",
+   "options": [
+    {
+     "key": "A",
+     "text": "The global tech conglomerate decided to withdraw its investment from the region because its manufacturing division suffered a massive supply chain disruption during the previous fiscal quarter."
+    },
+    {
+     "key": "B",
+     "text": "The reason why the global tech conglomerate decided to withdraw its investment from the region was owing to its manufacturing division suffering a massive supply chain disruption during the previous fiscal quarter."
+    },
+    {
+     "key": "C",
+     "text": "The global tech conglomerate decided on withdrawing its investment from the region on account of a massive supply chain disruption being suffered by its manufacturing division during the previous fiscal quarter."
+    },
+    {
+     "key": "D",
+     "text": "No improvement required"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "“The reason why … is because” says the same thing twice. A uses “because” once and the active voice."
+  },
+  {
+   "questionNumber": 94,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Active and passive voice",
+   "difficulty": "easy",
+   "questionText": "**Select the correct passive form of the given sentence.**\nThe board had already selected the new candidate before the announcement.",
+   "options": [
+    {
+     "key": "A",
+     "text": "The new candidate was already selected by the board before the announcement."
+    },
+    {
+     "key": "B",
+     "text": "The new candidate has already been selected by the board before the announcement."
+    },
+    {
+     "key": "C",
+     "text": "The new candidate had already been selected by the board before the announcement."
+    },
+    {
+     "key": "D",
+     "text": "The new candidate was being selected by the board before the announcement."
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The past perfect “had selected” becomes “had been selected”."
+  },
+  {
+   "questionNumber": 95,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Direct and indirect speech",
+   "difficulty": "medium",
+   "questionText": "The following sentence is given in Indirect Speech. Select the option that correctly expresses it in Direct Speech.\nMr. Casaubon bluntly asked Dorothea whether she would faithfully continue compiling his sprawling, unfinished mythological notes after his death.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Mr. Casaubon bluntly asked Dorothea, “whether she would faithfully continue compiling his sprawling, unfinished mythological notes after his death.”"
+    },
+    {
+     "key": "B",
+     "text": "Mr. Casaubon bluntly said to Dorothea, “Will you faithfully continue compiling my sprawling, unfinished mythological notes after my death?”"
+    },
+    {
+     "key": "C",
+     "text": "Mr. Casaubon bluntly told Dorothea, “Would you faithfully continue compiling my sprawling, unfinished mythological notes after my death!”"
+    },
+    {
+     "key": "D",
+     "text": "Mr. Casaubon bluntly questioned Dorothea, “You will faithfully continue compiling my sprawling, unfinished mythological notes after my death?”"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "“Asked whether she would” becomes a direct question: “Will you …?” “His” becomes “my”."
+  },
+  {
+   "questionNumber": 96,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Cloze test",
+   "difficulty": "medium",
+   "questionText": "Fill in the blank (A) with the most appropriate word.",
+   "options": [
+    {
+     "key": "A",
+     "text": "weigh"
+    },
+    {
+     "key": "B",
+     "text": "estimate"
+    },
+    {
+     "key": "C",
+     "text": "measure"
+    },
+    {
+     "key": "D",
+     "text": "fathom"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "You weigh one thing against another. The word “against” is the clue.",
+   "passageTitle": "Passage for questions 96 to 100",
+   "passage": "**Complete the following passage by filling in the blanks with the most appropriate words or phrases from the options given below.**\nThe global transition toward renewable energy has become both an environmental and economic necessity. Nations investing in solar, wind, and green hydrogen technologies can reduce carbon emissions and strengthen energy security. However, the pace of transition varies because governments must balance environmental goals with financial realities. Policymakers are often required to (A) ______ substantial public investment against immediate fiscal constraints, a task that demands both political resolve and economic foresight.\nTechnological innovation has improved the efficiency of renewable systems; (B) ______, the intermittent nature of sunlight and wind continues to pose operational challenges for power grids. Energy storage solutions are promising, but their large-scale deployment depends on sustained research and affordable manufacturing. Experts also argue that renewable projects should not be evaluated solely on short-term costs but on the broader economic benefits they (C) ______ over several decades.\nPublic enthusiasm alone cannot guarantee success. Effective implementation requires governments, industries, researchers, and citizens to (D) ______ their efforts rather than pursuing isolated initiatives. Without such cooperation, even well-designed policies may fail to achieve their intended objectives. Ultimately, the renewable energy revolution will succeed only if societies remain committed to innovation while refusing to (E) ______ complacency in the face of evolving environmental challenges."
+  },
+  {
+   "questionNumber": 97,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Cloze test",
+   "difficulty": "easy",
+   "questionText": "Fill in the blank (B) with the most appropriate word.",
+   "options": [
+    {
+     "key": "A",
+     "text": "therefore"
+    },
+    {
+     "key": "B",
+     "text": "moreover"
+    },
+    {
+     "key": "C",
+     "text": "nevertheless"
+    },
+    {
+     "key": "D",
+     "text": "consequently"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The second part contrasts with the first, so “nevertheless” fits."
+  },
+  {
+   "questionNumber": 98,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Cloze test",
+   "difficulty": "medium",
+   "questionText": "Fill in the blank (C) with the most appropriate word.",
+   "options": [
+    {
+     "key": "A",
+     "text": "incur"
+    },
+    {
+     "key": "B",
+     "text": "yield"
+    },
+    {
+     "key": "C",
+     "text": "derive"
+    },
+    {
+     "key": "D",
+     "text": "consume"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Projects yield, or produce, benefits. “Incur” goes with costs."
+  },
+  {
+   "questionNumber": 99,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Cloze test",
+   "difficulty": "easy",
+   "questionText": "Fill in the blank (D) with the most appropriate word.",
+   "options": [
+    {
+     "key": "A",
+     "text": "pool"
+    },
+    {
+     "key": "B",
+     "text": "scatter"
+    },
+    {
+     "key": "C",
+     "text": "divide"
+    },
+    {
+     "key": "D",
+     "text": "withdraw"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "To pool efforts is to combine them. The clue is “rather than pursuing isolated initiatives”."
+  },
+  {
+   "questionNumber": 100,
+   "sectionName": "Part D: English Comprehension",
+   "topic": "Cloze test",
+   "difficulty": "easy",
+   "questionText": "Fill in the blank (E) with the most appropriate phrase.",
+   "options": [
+    {
+     "key": "A",
+     "text": "succumb to"
+    },
+    {
+     "key": "B",
+     "text": "aspire to"
+    },
+    {
+     "key": "C",
+     "text": "adhere to"
+    },
+    {
+     "key": "D",
+     "text": "resort to"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "To succumb to complacency is to give in to it."
+  }
+ ]
+}
