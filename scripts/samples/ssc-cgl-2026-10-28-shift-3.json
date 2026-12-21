@@ -1,0 +1,534 @@
+{
+ "exam": "ssc-cgl",
+ "meta": {
+  "examName": "SSC CGL",
+  "tier": "Tier 1",
+  "year": 2026,
+  "examDate": "28 Oct 2026",
+  "shift": "Shift 3, 5:00 PM",
+  "totalQuestions": 100,
+  "durationMinutes": 60,
+  "totalMarks": 200,
+  "marksPerQuestion": 2,
+  "negativeMarks": 0.5
+ },
+ "sectionLabel": "General Intelligence and Reasoning",
+ "questions": [
+  {
+   "questionNumber": 1,
+   "topic": "Coding-decoding",
+   "questionText": "In a certain code language, \"PEACE\" is written as \"MBXZB.\" How will \"SMILE\" be written in the same code language?",
+   "options": [
+    {
+     "key": "A",
+     "text": "PJFIB"
+    },
+    {
+     "key": "B",
+     "text": "PIFJB"
+    },
+    {
+     "key": "C",
+     "text": "PIJFB"
+    },
+    {
+     "key": "D",
+     "text": "PJIBF"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Each letter moves 3 places back: S to P, M to J, I to F, L to I, E to B."
+  },
+  {
+   "questionNumber": 2,
+   "topic": "Coding-decoding",
+   "questionText": "In a certain code language, if '678' means 'HOT IS AFRICA', '823' means 'VERY HOT PLACE', and '295' means 'PLACE AND NIGHT', then which numeral stands for 'VERY'?",
+   "options": [
+    {
+     "key": "A",
+     "text": "3"
+    },
+    {
+     "key": "B",
+     "text": "6"
+    },
+    {
+     "key": "C",
+     "text": "7"
+    },
+    {
+     "key": "D",
+     "text": "5"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "HOT is common to the first two codes, so HOT = 8. PLACE is common to the last two, so PLACE = 2. In 823, VERY = 3."
+  },
+  {
+   "questionNumber": 3,
+   "topic": "Ages",
+   "questionText": "The ratio of present ages of A and B is 13 : 17. Eight years ago, the ratio was 9 : 13.\nWhat is A's present age?",
+   "options": [
+    {
+     "key": "A",
+     "text": "25 years"
+    },
+    {
+     "key": "B",
+     "text": "36 years"
+    },
+    {
+     "key": "C",
+     "text": "26 years"
+    },
+    {
+     "key": "D",
+     "text": "37 years"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "(13x − 8) / (17x − 8) = 9 / 13 gives 16x = 32, so x = 2. A is 13 × 2 = 26 years old."
+  },
+  {
+   "questionNumber": 4,
+   "topic": "Profit and discount",
+   "questionText": "A trader marks an article 120% above cost price and allows successive discounts of 20% and 25%.\nWhat is his profit percentage?",
+   "options": [
+    {
+     "key": "A",
+     "text": "24%"
+    },
+    {
+     "key": "B",
+     "text": "28%"
+    },
+    {
+     "key": "C",
+     "text": "32%"
+    },
+    {
+     "key": "D",
+     "text": "36%"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Take cost as 100, so the marked price is 220. Then 220 × 0.80 × 0.75 = 132, a profit of 32%."
+  },
+  {
+   "questionNumber": 5,
+   "topic": "Odd one out",
+   "questionText": "Four options are given below, out of which three are similar in a certain way while one is different. Identify the option that is different from the others.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Bull : Cow"
+    },
+    {
+     "key": "B",
+     "text": "Stag : Doe"
+    },
+    {
+     "key": "C",
+     "text": "Gander : Goose"
+    },
+    {
+     "key": "D",
+     "text": "Hen : Rooster"
+    }
+   ],
+   "correctOption": "D",
+   "explanation": "The other three pairs are male : female. Hen : Rooster is female : male."
+  },
+  {
+   "questionNumber": 6,
+   "topic": "Number series",
+   "questionText": "Complete the following series.\n10, 7, 60, 12, 420, 19, 3360, 28, ?",
+   "options": [
+    {
+     "key": "A",
+     "text": "36890"
+    },
+    {
+     "key": "B",
+     "text": "34028"
+    },
+    {
+     "key": "C",
+     "text": "30240"
+    },
+    {
+     "key": "D",
+     "text": "35680"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Alternate terms 10, 60, 420, 3360 are multiplied by 6, 7, 8 and then 9. So 3360 × 9 = 30240."
+  },
+  {
+   "questionNumber": 7,
+   "topic": "Number series",
+   "questionText": "Complete the following series.\n8, 14, 56, 21, 504, 30, 5544, 41, ?",
+   "options": [
+    {
+     "key": "A",
+     "text": "78902"
+    },
+    {
+     "key": "B",
+     "text": "72072"
+    },
+    {
+     "key": "C",
+     "text": "68920"
+    },
+    {
+     "key": "D",
+     "text": "78930"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Alternate terms 8, 56, 504, 5544 are multiplied by 7, 9, 11 and then 13. So 5544 × 13 = 72072."
+  },
+  {
+   "questionNumber": 8,
+   "topic": "Ranking",
+   "questionText": "A total of 55 people are standing in a line. If Pooja is 20th from the top, find her rank from the bottom.",
+   "options": [
+    {
+     "key": "A",
+     "text": "33rd"
+    },
+    {
+     "key": "B",
+     "text": "34th"
+    },
+    {
+     "key": "C",
+     "text": "36th"
+    },
+    {
+     "key": "D",
+     "text": "37th"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Rank from the bottom = 55 − 20 + 1 = 36."
+  },
+  {
+   "questionNumber": 9,
+   "topic": "Seating arrangement",
+   "questionText": "Five people, A, B, C, D, and E, sit in a row facing North. A is not at either end. B sits to the immediate left of C. D is not adjacent to A. E sits at one end.\nWhich is a completely valid arrangement?",
+   "options": [
+    {
+     "key": "A",
+     "text": "E B C A D"
+    },
+    {
+     "key": "B",
+     "text": "D A B C E"
+    },
+    {
+     "key": "C",
+     "text": "E A B C D"
+    },
+    {
+     "key": "D",
+     "text": "B C A D E"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "D sits next to A in options A, B and D. Only E A B C D meets every condition."
+  },
+  {
+   "questionNumber": 10,
+   "topic": "Symbol operations",
+   "questionText": "**If A stands for addition, B for subtraction, C for multiplication, and D for division, evaluate the value of the given expression.**\n60 D 12 A 15 C 2 B 10",
+   "options": [
+    {
+     "key": "A",
+     "text": "30"
+    },
+    {
+     "key": "B",
+     "text": "25"
+    },
+    {
+     "key": "C",
+     "text": "35"
+    },
+    {
+     "key": "D",
+     "text": "40"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "60 ÷ 12 + 15 × 2 − 10 = 5 + 30 − 10 = 25."
+  },
+  {
+   "questionNumber": 11,
+   "topic": "Pattern completion",
+   "questionText": "Complete the pattern in fig. (X) by selecting one of the figures from the four alternatives:\nFigure (X):",
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/q11-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/q11-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/q11-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/q11-4.png"
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "Figure C continues the pattern into the missing part.",
+   "imageUrl": "figures/q11.png"
+  },
+  {
+   "questionNumber": 12,
+   "topic": "Symbol operations",
+   "questionText": "**Which two signs should be interchanged to correct the following equation?**\n15 × 3 + 6 − 12 ÷ 4 = 42",
+   "options": [
+    {
+     "key": "A",
+     "text": "× and +"
+    },
+    {
+     "key": "B",
+     "text": "− and +"
+    },
+    {
+     "key": "C",
+     "text": "× and ÷"
+    },
+    {
+     "key": "D",
+     "text": "+ and ÷"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "Swapping − and + gives 15 × 3 − 6 + 12 ÷ 4 = 45 − 6 + 3 = 42."
+  },
+  {
+   "questionNumber": 13,
+   "topic": "Statement and conclusion",
+   "questionText": "Read the statement carefully and assume it to be true. Then examine the two conclusions given below it and decide which conclusion(s), if any, logically follow from the statement.\n**Statement:** The government has launched a campaign to promote digital payments in rural areas.\n**Conclusions:**\nI. Rural people may gradually shift towards digital transactions.\nII. Cash transactions will be completely banned in rural areas.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Only Conclusion I follows"
+    },
+    {
+     "key": "B",
+     "text": "Neither conclusion I nor II follows"
+    },
+    {
+     "key": "C",
+     "text": "Only Conclusion II follows"
+    },
+    {
+     "key": "D",
+     "text": "Both Conclusions I and II follow"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A campaign makes a gradual shift possible, so I follows. Nothing in the statement suggests a ban on cash."
+  },
+  {
+   "questionNumber": 14,
+   "topic": "Statement and inference",
+   "questionText": "In the following question, one statement is given, followed by certain inferences. Consider the statement to be true even if it seems to contradict commonly known facts. Read the inferences carefully and decide which of them logically follow from the given statement.\n**Statement:** In a recent consumer survey, 75% of respondents said they prefer buying organic vegetables despite the higher prices because they believe organic farming is better for long-term health.\n**Inferences:**\nI. Non-organic vegetables are definitely harmful to human health.\nII. For the majority of consumers surveyed, health benefits outweigh the factor of higher cost when purchasing vegetables.",
+   "options": [
+    {
+     "key": "A",
+     "text": "Only Inference I follows."
+    },
+    {
+     "key": "B",
+     "text": "Only Inference II follows."
+    },
+    {
+     "key": "C",
+     "text": "Both Inferences I and II follow."
+    },
+    {
+     "key": "D",
+     "text": "Neither Inference I nor Inference II follows."
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "75% accept a higher price for health, so II follows. \"Definitely harmful\" goes beyond the statement."
+  },
+  {
+   "questionNumber": 15,
+   "topic": "Matrix relation",
+   "questionText": "Which of the following rows/columns are connected/related with each other in some way?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Columns I, III and V"
+    },
+    {
+     "key": "B",
+     "text": "Columns I, II and V"
+    },
+    {
+     "key": "C",
+     "text": "Columns II, IV and V"
+    },
+    {
+     "key": "D",
+     "text": "Columns III, IV and V"
+    }
+   ],
+   "correctOption": "B",
+   "explanation": "In every row, column II − column I = column V. For example, 12 − 4 = 8.",
+   "table": [
+    [
+     "Row",
+     "I",
+     "II",
+     "III",
+     "IV",
+     "V"
+    ],
+    [
+     "1",
+     "4",
+     "12",
+     "7",
+     "19",
+     "8"
+    ],
+    [
+     "2",
+     "6",
+     "18",
+     "11",
+     "23",
+     "12"
+    ],
+    [
+     "3",
+     "5",
+     "15",
+     "9",
+     "17",
+     "10"
+    ],
+    [
+     "4",
+     "7",
+     "21",
+     "13",
+     "29",
+     "14"
+    ],
+    [
+     "5",
+     "3",
+     "9",
+     "5",
+     "21",
+     "6"
+    ]
+   ]
+  },
+  {
+   "questionNumber": 16,
+   "topic": "Embedded figures",
+   "questionText": "Carefully observe Figure (X) and identify the option figure in which Figure (X) is embedded exactly as shown.\nFigure X:",
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/q16-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/q16-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/q16-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/q16-4.png"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "Figure X appears unchanged inside figure A.",
+   "imageUrl": "figures/q16.png"
+  },
+  {
+   "questionNumber": 17,
+   "topic": "Mirror image",
+   "questionText": "Choose the alternative which most closely resembles the mirror image of the given combination when mirror PQ is placed at the right side of the image.",
+   "imageUrl": "figures/q17.png",
+   "optionColumns": 2,
+   "options": [
+    {
+     "key": "A",
+     "text": "",
+     "imageUrl": "figures/q17-1.png"
+    },
+    {
+     "key": "B",
+     "text": "",
+     "imageUrl": "figures/q17-2.png"
+    },
+    {
+     "key": "C",
+     "text": "",
+     "imageUrl": "figures/q17-3.png"
+    },
+    {
+     "key": "D",
+     "text": "",
+     "imageUrl": "figures/q17-4.png"
+    }
+   ],
+   "correctOption": "A",
+   "explanation": "A mirror on the right reverses the order and flips every character. Only A flips all of them."
+  },
+  {
+   "questionNumber": 18,
+   "topic": "Passage inference",
+   "questionText": "Passage: \"Social intelligence is calculated by comparing two equal components: expressive confidence (holding attention) and receptive attunement (analyzing messages). An individual's final score is determined by the exact numerical value of whichever component they demonstrate more strongly on a universal 1-100 scale. In a conversation, Person A exclusively demonstrated expressive confidence, while Person B exclusively demonstrated receptive attunement.\"\nQuestion: Based only on the passage, which conclusion can be logically drawn?",
+   "options": [
+    {
+     "key": "A",
+     "text": "Person B scored higher because active analysis represents the superior conversational ability."
+    },
+    {
+     "key": "B",
+     "text": "Person A scored higher because dominating the floor successfully proves expressive confidence."
+    },
+    {
+     "key": "C",
+     "text": "Their scores cannot be compared because the text lacks specific numerical values."
+    },
+    {
+     "key": "D",
+     "text": "Neither scored well because effective interactions strictly require equal speaking time intervals."
+    }
+   ],
+   "correctOption": "C",
+   "explanation": "The score depends on a number, and the passage gives none."
+  }
+ ]
+}
