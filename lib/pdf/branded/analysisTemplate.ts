@@ -1,6 +1,6 @@
 /**
  * TaiyariBook: analysis pages to append after an original question booklet, which stays untouched.
- * Page 1 is the overview, page 2 every topic by subject and difficulty, page 3 the advice and QR links.
+ * An answer key page comes first if the paper has one. Then page 1 is the overview, page 2 every topic by subject and difficulty, page 3 the advice and QR links.
  */
 import * as fs from 'fs';
 import QRCode from 'qrcode';
@@ -25,6 +25,14 @@ export async function buildAnalysisHtml(paper: ScanPaper): Promise<string> {
   const [practiceQr, waQr] = await Promise.all([qr(trackedUrl(ex.practicePath, 'qr')), qr(BRAND.whatsapp)]);
   const font = (f: string) => dataUri(`app/fonts/${f}-latin.woff2`, 'font/woff2');
 
+  const dropped = paper.answerKey?.dropped ?? [];
+  const droppedIn = (list: ScanQuestion[]) => list.filter((q) => dropped.includes(q.n)).length;
+  const droppedText = dropped.map((n) => `Q${n}`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const worth = (list: ScanQuestion[]) => (dropped.length ? `${list.length - droppedIn(list)} counted` : `${list.length * paper.marks} marks`);
+  const ringed = (n: number) => (a.stretch ? n >= a.stretch[0] && n <= a.stretch[1] : dropped.includes(n));
+  const ringText = a.stretchText ?? (dropped.length ? `Dropped in the answer key: ${droppedText}` : '');
+  const logo = paper.showLogo ? `<a class="logo" href="${link('/')}"><img src="${dataUri('public/logo.png', 'image/jpeg')}" alt="">TaiyariBook</a>` : '';
+
   const at = (list: ScanQuestion[], l: Level) => list.filter((q) => q.level === l);
   const subjects = [...new Set(qs.map((q) => q.subject))]
     .map((s) => [s, qs.filter((q) => q.subject === s)] as const)
@@ -37,17 +45,17 @@ export async function buildAnalysisHtml(paper: ScanPaper): Promise<string> {
   const legend = `<p class="legend">${LEVELS.map((l) => `<span><i class="${l}"></i>${LABEL[l]}</span>`).join('')}</p>`;
   const name = `${paper.examName} ${paper.year}, ${paper.paper}`;
 
-  const overview = `<div class="hero"><p>${esc(name)}, Set ${paper.set}</p><h1>${esc(a.headline)}</h1><p class="sum">${esc(a.summary)}</p>
+  const overview = `<div class="hero">${logo}<p>${esc(name)}, Set ${paper.set}</p><h1>${esc(a.headline)}</h1><p class="sum">${esc(a.summary)}</p>
       <div class="total">${LEVELS.map((l) => {
         const n = at(qs, l).length;
-        return `<div style="flex:${n}"><b>${n}</b><span>${LABEL[l]}</span><i class="${l}"></i><small>${n * paper.marks} marks</small></div>`;
+        return `<div style="flex:${n}"><b>${n}</b><span>${LABEL[l]}</span><i class="${l}"></i><small>${worth(at(qs, l))}</small></div>`;
       }).join('')}</div></div>
     <div class="cols"><section><h2>Questions by subject</h2>${legend}<div class="bars">${subjects
       .map(([s, list]) => `<div><p><span>${esc(s)}</span><b>${list.length}</b></p><div class="bar" style="width:${(100 * list.length) / longest}%">${segments(list)}</div></div>`)
       .join('')}</div></section>
     <section><h2>The paper, question by question</h2><div class="map">${qs
-      .map((q) => `<i class="${q.level}${q.n >= a.stretch[0] && q.n <= a.stretch[1] ? ' on' : ''}">${q.n}</i>`)
-      .join('')}</div><p class="note"><i class="ring"></i>${esc(a.stretchText)}</p></section></div>
+      .map((q) => `<i class="${q.level}${ringed(q.n) ? ' on' : ''}">${q.n}</i>`)
+      .join('')}</div>${ringText && `<p class="note"><i class="ring"></i>${esc(ringText)}</p>`}</section></div>
     <section class="formats"><h2>${esc(a.formatTitle)}</h2><div>${a.formats
       .map(([label, n, note]) => `<div style="flex:${n}"><b>${n}</b><strong>${esc(label)}</strong><span>${esc(note)}</span></div>`)
       .join('')}</div></section>`;
@@ -62,23 +70,23 @@ export async function buildAnalysisHtml(paper: ScanPaper): Promise<string> {
     }
     return rows.map((t) => `<p><b>${t.n.join(', ')}</b> ${esc(t.topic)}</p>`).join('') || '<p class="none">None</p>';
   };
-  const matrix = `<h1 class="h">What was asked, subject by subject</h1>
+  const matrix = `${logo}<h1 class="h">What was asked, subject by subject</h1>
     <div class="mx head"><span>Question, topic</span>${LEVELS.map((l) => `<b><i class="${l}"></i>${LABEL[l]}</b>`).join('')}</div>
     ${subjects
       .map(
-        ([s, list]) => `<div class="mx"><h3>${esc(s)}<small>${list.length} questions, ${list.length * paper.marks} marks</small></h3>${LEVELS.map(
+        ([s, list]) => `<div class="mx"><h3>${esc(s)}<small>${list.length} questions${dropped.length ? (droppedIn(list) ? `, ${droppedIn(list)} dropped` : '') : `, ${worth(list)}`}</small></h3>${LEVELS.map(
           (l) => `<div>${topics(at(list, l))}</div>`
         ).join('')}</div>`
       )
       .join('')}`;
 
-  const next = `<h1 class="h">What this paper tells you</h1><div class="tips">${a.takeaways
+  const next = `${logo}<h1 class="h">What this paper tells you</h1><div class="tips">${a.takeaways
     .map(([h, t]) => `<div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`)
     .join('')}</div>
-    <section class="score"><h2>Score yourself</h2><p>Check your answers against an answer key, then fill this in. Score = right × ${paper.marks} − wrong × ${(paper.marks / 3).toFixed(2)}.</p>
+    <section class="score"><h2>Score yourself</h2><p>Check your answers against ${paper.answerKey ? 'the answer key' : 'an answer key'}, then fill this in. Score = right × ${paper.marks} − wrong × ${(paper.marks / 3).toFixed(2)}.${dropped.length ? ` ${droppedText} are left out because the key drops them.` : ''}</p>
       <table><tr><th>Subject</th><th>Questions</th><th>Right</th><th>Wrong</th><th>Left blank</th><th>Score</th></tr>${subjects
-        .map(([s, list]) => `<tr><td>${esc(s)}</td><td>${list.length}</td><td></td><td></td><td></td><td></td></tr>`)
-        .join('')}<tr class="sum"><td>Total</td><td>${qs.length}</td><td></td><td></td><td></td><td></td></tr></table></section>
+        .map(([s, list]) => `<tr><td>${esc(s)}</td><td>${list.length - droppedIn(list)}</td><td></td><td></td><td></td><td></td></tr>`)
+        .join('')}<tr class="sum"><td>Total</td><td>${qs.length - dropped.length}</td><td></td><td></td><td></td><td></td></tr></table></section>
     <div class="cta"><h1>Now put it into practice</h1>
       <div class="qrs"><a class="qr" href="${link(ex.practicePath)}">${practiceQr}</a><div><h3>UPSC practice questions</h3><p>Scan, or tap the button, to practise on ${BRAND.siteLabel}.</p><a class="btn" href="${link(ex.practicePath)}">Practise UPSC</a></div>
       <a class="qr" href="${BRAND.whatsapp}">${waQr}</a><div><h3>WhatsApp channel</h3><p>New papers and exam updates, as they come out.</p><a class="btn" href="${BRAND.whatsapp}">Join WhatsApp channel</a></div></div>
@@ -86,7 +94,12 @@ export async function buildAnalysisHtml(paper: ScanPaper): Promise<string> {
     <p class="legal">Analysis by TaiyariBook. Subjects and difficulty are our own estimate, not UPSC data. The question paper belongs to ${ex.bodyShort}; TaiyariBook is not affiliated with ${ex.bodyShort}.</p>`;
 
   const bodies = [overview, matrix, next];
-  const pages = bodies
+  const keyPage = paper.answerKey
+    ? `<section class="page key"><main>${logo}<h1 class="h">Answer key, Set ${paper.set}</h1><img src="${dataUri(paper.answerKey.image, 'image/png')}" alt="">${
+        dropped.length ? `<p>X marks a dropped question: ${droppedText}.</p>` : ''
+      }</main><footer><span></span><a href="${link('/')}">${BRAND.siteLabel}</a><span>Answer key</span></footer></section>`
+    : '';
+  const pages = keyPage + bodies
     .map(
       (b, i) => `<section class="page p${i + 1}"><main>${b}</main><footer><span>Difficulty is TaiyariBook’s estimate</span><a href="${link('/')}">${BRAND.siteLabel}</a><span>Analysis ${i + 1} of ${bodies.length}</span></footer></section>`
     )
@@ -102,7 +115,7 @@ html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font:400 8.800pt/1.42 InterTB,sans-serif;color:var(--ink)}
 i{font-style:normal}a{color:inherit}
 h1,h2,h3{font-family:Jakarta;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
-.page{width:${W}mm;height:${H}mm;padding:0 12mm 7mm;display:flex;flex-direction:column;overflow:hidden;break-after:page}
+.page{width:${W}mm;height:${H}mm;padding:0 12mm 7mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;position:relative}
 .page:last-child{break-after:auto}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 footer{flex:none;display:grid;grid-template-columns:1fr auto 1fr;font-size:7pt;color:var(--mute);padding-top:3mm}footer :last-child{text-align:right}footer a{font-weight:700;color:var(--ink)}
@@ -133,6 +146,8 @@ h2{font-size:12.500pt}
 .btn{display:inline-block;background:#fff;color:var(--d);font-weight:700;font-size:8.500pt;text-decoration:none;padding:1.700mm 3mm;border-radius:1mm;white-space:nowrap}
 .more{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:5mm}.more a{text-decoration:none;border-top:.25mm solid #9B6A6E;padding-top:2.400mm}.more b{display:block;font-size:10pt;text-decoration:underline;text-underline-offset:.18em}.more span{font-size:8.500pt;color:#EBD3D3}
 .legal{font-size:7.300pt;color:var(--mute);margin-top:4mm}
+.logo{position:absolute;right:12mm;top:10mm;display:flex;align-items:center;gap:2mm;font:750 11pt/1 Jakarta;text-decoration:none}.logo img{width:9mm;height:9mm;border-radius:50%}
+.key{padding-top:11mm}.key main>img{width:100%;margin-top:8mm}.key main>p{margin-top:4mm;font-size:9.500pt}
 .p3 footer span:first-child{visibility:hidden}
 </style></head><body>${pages}<script>
 window.layoutPages=async()=>{await document.fonts.ready;const p=[...document.querySelectorAll('.page')];

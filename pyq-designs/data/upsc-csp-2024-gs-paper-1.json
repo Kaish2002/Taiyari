@@ -1,0 +1,173 @@
+{
+  "exam": "upsc",
+  "examName": "UPSC Civil Services Prelims",
+  "year": 2024,
+  "set": "A",
+  "time": "2 hours",
+  "totalMarks": 200,
+  "paper": "General Studies Paper I",
+  "totalQuestions": 100,
+  "marks": 2,
+  "negative": "one-third",
+  "prefix": "",
+  "pageMm": [
+    200.6,
+    267.6
+  ],
+  "answerKey": {
+    "image": "pyq-designs/data/keys/upsc-csp-2024-gs-paper-1.png",
+    "dropped": [
+      20,
+      52,
+      57
+    ]
+  },
+  "showLogo": true,
+  "analysis": {
+    "headline": "A steady paper with few easy marks",
+    "summary": "63 of 100 questions were medium, and only 19 were easy. Geography was the largest subject. The answer key drops three questions, so 97 count.",
+    "formatTitle": "How the questions were framed",
+    "formats": [
+      [
+        "Judge the statements",
+        43,
+        "Pick the right combination of statements"
+      ],
+      [
+        "Direct question",
+        27,
+        "Pick one answer from four"
+      ],
+      [
+        "How many are correct",
+        17,
+        "Counting leaves no options to eliminate"
+      ],
+      [
+        "Statement-I and II",
+        13,
+        "Does one explain the other?"
+      ]
+    ],
+    "takeaways": [
+      [
+        "Know facts, not just options",
+        "17 questions asked how many items were correct. You need to be sure of every item, because the options give no clues."
+      ],
+      [
+        "Start with Geography",
+        "It had 18 questions, and 11 were medium. Physical geography, such as winds, climate and the atmosphere, came up again and again."
+      ],
+      [
+        "Collect the quick marks",
+        "Environment and Science had 9 of the 19 easy questions. Many tested one fact, such as a term or a technology in the news."
+      ],
+      [
+        "Read both statements, then the link",
+        "13 questions paired two or more statements. Decide if each is true first, and only then ask whether one explains the other."
+      ]
+    ]
+  },
+  "questions": [
+    { "n": 1, "subject": "Geography", "topic": "Heating of the atmosphere", "level": "easy" },
+    { "n": 2, "subject": "Geography", "topic": "Thickness of the troposphere", "level": "medium" },
+    { "n": 3, "subject": "Geography", "topic": "Products of volcanic eruptions", "level": "medium" },
+    { "n": 4, "subject": "Geography", "topic": "Isothermal maps", "level": "medium" },
+    { "n": 5, "subject": "Geography", "topic": "Largest cocoa producers", "level": "easy" },
+    { "n": 6, "subject": "Geography", "topic": "Himalayan rivers joining the Ganga", "level": "hard" },
+    { "n": 7, "subject": "Geography", "topic": "Weathering of rocks", "level": "medium" },
+    { "n": 8, "subject": "Geography", "topic": "Countries on the North Sea", "level": "medium" },
+    { "n": 9, "subject": "Geography", "topic": "Waterfalls and their rivers", "level": "hard" },
+    { "n": 10, "subject": "Geography", "topic": "Mountain ranges and types", "level": "hard" },
+    { "n": 11, "subject": "Economy & Infrastructure", "topic": "Greenfield airports", "level": "medium" },
+    { "n": 12, "subject": "Geography", "topic": "Water vapour", "level": "medium" },
+    { "n": 13, "subject": "Geography", "topic": "Climate types", "level": "medium" },
+    { "n": 14, "subject": "Geography", "topic": "Coriolis force", "level": "medium" },
+    { "n": 15, "subject": "Geography", "topic": "Day length on June 21", "level": "medium" },
+    { "n": 16, "subject": "Geography", "topic": "Largest tropical peatland", "level": "medium" },
+    { "n": 17, "subject": "Environment & Ecology", "topic": "PFAS chemicals", "level": "easy" },
+    { "n": 18, "subject": "Environment & Ecology", "topic": "Parasitoid species", "level": "hard" },
+    { "n": 19, "subject": "Environment & Ecology", "topic": "Plants of the pea family", "level": "medium" },
+    { "n": 20, "subject": "Environment & Ecology", "topic": "Indian Flying Fox", "level": "medium" },
+    { "n": 21, "subject": "Environment & Ecology", "topic": "Cicada, Froghopper, Pond skater", "level": "easy" },
+    { "n": 22, "subject": "Environment & Ecology", "topic": "Plastic in chewing gum", "level": "easy" },
+    { "n": 23, "subject": "Environment & Ecology", "topic": "Animals and their habitats", "level": "hard" },
+    { "n": 24, "subject": "International Affairs & Defence", "topic": "World Toilet Organization", "level": "medium" },
+    { "n": 25, "subject": "Environment & Ecology", "topic": "Lions, leopards, cheetahs", "level": "hard" },
+    { "n": 26, "subject": "Environment & Ecology", "topic": "100 Million Farmers", "level": "medium" },
+    { "n": 27, "subject": "Science & Technology", "topic": "Distributed energy resources", "level": "medium" },
+    { "n": 28, "subject": "Environment & Ecology", "topic": "Tree and its pollinator", "level": "easy" },
+    { "n": 29, "subject": "Environment & Ecology", "topic": "Poisonous species", "level": "hard" },
+    { "n": 30, "subject": "Environment & Ecology", "topic": "Trees native to India", "level": "medium" },
+    { "n": 31, "subject": "Science & Technology", "topic": "Radioisotope generators", "level": "medium" },
+    { "n": 32, "subject": "Science & Technology", "topic": "Giant and dwarf stars", "level": "medium" },
+    { "n": 33, "subject": "Science & Technology", "topic": "Gas that widens blood vessels", "level": "easy" },
+    { "n": 34, "subject": "Science & Technology", "topic": "Uses of radar", "level": "medium" },
+    { "n": 35, "subject": "Science & Technology", "topic": "Fighter aircraft generations", "level": "hard" },
+    { "n": 36, "subject": "Science & Technology", "topic": "Hydrogels", "level": "medium" },
+    { "n": 37, "subject": "Science & Technology", "topic": "Fuel cell vehicles", "level": "easy" },
+    { "n": 38, "subject": "Science & Technology", "topic": "Pumped-storage hydropower", "level": "easy" },
+    { "n": 39, "subject": "Science & Technology", "topic": "Membrane bioreactors", "level": "easy" },
+    { "n": 40, "subject": "Economy & Infrastructure", "topic": "Money market instruments", "level": "medium" },
+    { "n": 41, "subject": "Economy & Infrastructure", "topic": "Total fertility rate", "level": "medium" },
+    { "n": 42, "subject": "Economy & Infrastructure", "topic": "NBFCs, FIIs and exchanges", "level": "medium" },
+    { "n": 43, "subject": "Economy & Infrastructure", "topic": "Trading in bonds", "level": "medium" },
+    { "n": 44, "subject": "Economy & Infrastructure", "topic": "Financial instruments", "level": "medium" },
+    { "n": 45, "subject": "Economy & Infrastructure", "topic": "Sectors of the economy", "level": "medium" },
+    { "n": 46, "subject": "Science & Technology", "topic": "Sustainable Aviation Fuel", "level": "medium" },
+    { "n": 47, "subject": "Economy & Infrastructure", "topic": "Physical capital", "level": "medium" },
+    { "n": 48, "subject": "Science & Technology", "topic": "Virtual 3D worlds", "level": "easy" },
+    { "n": 49, "subject": "Economy & Infrastructure", "topic": "Rules for foreign banks", "level": "hard" },
+    { "n": 50, "subject": "Economy & Infrastructure", "topic": "CSR rules", "level": "medium" },
+    { "n": 51, "subject": "Economy & Infrastructure", "topic": "US debt and Treasury Bonds", "level": "medium" },
+    { "n": 52, "subject": "Economy & Infrastructure", "topic": "Syndicated lending", "level": "medium" },
+    { "n": 53, "subject": "Economy & Infrastructure", "topic": "Digital rupee", "level": "medium" },
+    { "n": 54, "subject": "History, Art & Culture", "topic": "Epithets of the Buddha", "level": "easy" },
+    { "n": 55, "subject": "History, Art & Culture", "topic": "Archaeological sites", "level": "hard" },
+    { "n": 56, "subject": "History, Art & Culture", "topic": "Portuguese fort at Bhatkal", "level": "hard" },
+    { "n": 57, "subject": "History, Art & Culture", "topic": "Cornwallis and revenue", "level": "medium" },
+    { "n": 58, "subject": "History, Art & Culture", "topic": "Upanishads", "level": "medium" },
+    { "n": 59, "subject": "International Affairs & Defence", "topic": "International Grains Council", "level": "medium" },
+    { "n": 60, "subject": "History, Art & Culture", "topic": "Intangible heritage list", "level": "easy" },
+    { "n": 61, "subject": "History, Art & Culture", "topic": "Constituent Assembly", "level": "medium" },
+    { "n": 62, "subject": "History, Art & Culture", "topic": "Government of India Act, 1935", "level": "medium" },
+    { "n": 63, "subject": "History, Art & Culture", "topic": "Works of Bhasa", "level": "medium" },
+    { "n": 64, "subject": "History, Art & Culture", "topic": "Sanghabhuti's commentary", "level": "hard" },
+    { "n": 65, "subject": "History, Art & Culture", "topic": "World Heritage Sites, 2023", "level": "medium" },
+    { "n": 66, "subject": "Polity & Governance", "topic": "Amendments under Article 368", "level": "medium" },
+    { "n": 67, "subject": "Geography", "topic": "Ageing populations", "level": "easy" },
+    { "n": 68, "subject": "Polity & Governance", "topic": "Money Bill", "level": "medium" },
+    { "n": 69, "subject": "International Affairs & Defence", "topic": "Equivalent defence ranks", "level": "hard" },
+    { "n": 70, "subject": "Polity & Governance", "topic": "North Eastern Council", "level": "hard" },
+    { "n": 71, "subject": "Polity & Governance", "topic": "Delimitation Commissions", "level": "medium" },
+    { "n": 72, "subject": "Polity & Governance", "topic": "Eighth Schedule languages", "level": "medium" },
+    { "n": 73, "subject": "Polity & Governance", "topic": "Parties and their leaders", "level": "medium" },
+    { "n": 74, "subject": "Polity & Governance", "topic": "Parts of the Constitution", "level": "medium" },
+    { "n": 75, "subject": "Polity & Governance", "topic": "Union and State subjects", "level": "medium" },
+    { "n": 76, "subject": "Polity & Governance", "topic": "Right to Privacy", "level": "easy" },
+    { "n": 77, "subject": "International Affairs & Defence", "topic": "Duties of the CDS", "level": "hard" },
+    { "n": 78, "subject": "International Affairs & Defence", "topic": "Army welfare operations", "level": "medium" },
+    { "n": 79, "subject": "Geography", "topic": "World's longest border", "level": "easy" },
+    { "n": 80, "subject": "Polity & Governance", "topic": "Ethics Committee", "level": "hard" },
+    { "n": 81, "subject": "Polity & Governance", "topic": "Nari Shakti Vandan Adhiniyam", "level": "medium" },
+    { "n": 82, "subject": "International Affairs & Defence", "topic": "Exercise Mitra Shakti", "level": "hard" },
+    { "n": 83, "subject": "Polity & Governance", "topic": "Writ of Prohibition", "level": "easy" },
+    { "n": 84, "subject": "Polity & Governance", "topic": "Scheduled Tribe status", "level": "medium" },
+    { "n": 85, "subject": "Economy & Infrastructure", "topic": "Union Budget", "level": "easy" },
+    { "n": 86, "subject": "International Affairs & Defence", "topic": "Books on foreign policy", "level": "easy" },
+    { "n": 87, "subject": "International Affairs & Defence", "topic": "Countries in the news", "level": "medium" },
+    { "n": 88, "subject": "International Affairs & Defence", "topic": "Sumed pipeline", "level": "medium" },
+    { "n": 89, "subject": "Geography", "topic": "Red Sea", "level": "medium" },
+    { "n": 90, "subject": "Environment & Ecology", "topic": "Sources of sulphur dioxide", "level": "medium" },
+    { "n": 91, "subject": "International Affairs & Defence", "topic": "Sahel region", "level": "medium" },
+    { "n": 92, "subject": "International Affairs & Defence", "topic": "Apple imports and GM food", "level": "hard" },
+    { "n": 93, "subject": "Polity & Governance", "topic": "Removal of the Speaker", "level": "medium" },
+    { "n": 94, "subject": "Polity & Governance", "topic": "Lapse of Bills", "level": "medium" },
+    { "n": 95, "subject": "Polity & Governance", "topic": "Prorogation and dissolution", "level": "medium" },
+    { "n": 96, "subject": "Environment & Ecology", "topic": "Net-Zero Industry Act", "level": "medium" },
+    { "n": 97, "subject": "International Affairs & Defence", "topic": "Venezuela", "level": "medium" },
+    { "n": 98, "subject": "Government Schemes", "topic": "Digital India Land Records", "level": "medium" },
+    { "n": 99, "subject": "Government Schemes", "topic": "PM Surakshit Matritva Abhiyan", "level": "medium" },
+    { "n": 100, "subject": "Government Schemes", "topic": "PM Shram Yogi Maan-dhan", "level": "medium" }
+  ]
+}

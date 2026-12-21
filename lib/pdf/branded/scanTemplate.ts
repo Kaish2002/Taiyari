@@ -37,6 +37,9 @@ export interface ScanPaper {
   /** Page size of the original booklet, for pages appended to it (see analysisTemplate.ts). */
   pageMm?: [number, number];
   analysis?: PaperAnalysis;
+  /** Picture of the answer key, printed as it is before the analysis, and the questions it drops. */
+  answerKey?: { image: string; dropped: number[] };
+  showLogo?: boolean;
 }
 export interface PaperAnalysis {
   headline: string;
@@ -44,9 +47,9 @@ export interface PaperAnalysis {
   formatTitle: string;
   /** [label, number of questions, note]; the counts must add up to the paper. */
   formats: [string, number, string][];
-  /** First and last question of the hardest run. */
-  stretch: [number, number];
-  stretchText: string;
+  /** First and last question of the hardest run, if the paper has one. */
+  stretch?: [number, number];
+  stretchText?: string;
   takeaways: [string, string][];
 }
 

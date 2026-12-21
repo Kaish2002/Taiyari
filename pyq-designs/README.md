@@ -46,3 +46,5 @@ python3 scripts/append-pages.py <original.pdf> pyq-designs/analysis/upsc-csp-202
 
 - `pageMm` in the JSON is the page size of the original. `analysis` holds the headline, findings and advice, which are written by hand for each paper.
 - The combined PDFs are about 30 MB each, so only the analysis pages are stored here.
+- `answerKey` adds a picture of the answer key, as it is, before the analysis. Questions listed in `dropped` are ringed on the map and left out of the score sheet. `showLogo` puts the logo on the added pages.
+- `append-pages.py --watermark` lays a faint logo over every page and prints the web address at the foot. `STRENGTH` in the script sets how faint. `--back-cover-first` moves the English cover to the front.
