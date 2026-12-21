@@ -147,7 +147,7 @@ h2{font-size:12.500pt}
 .more{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:5mm}.more a{text-decoration:none;border-top:.25mm solid #9B6A6E;padding-top:2.400mm}.more b{display:block;font-size:10pt;text-decoration:underline;text-underline-offset:.18em}.more span{font-size:8.500pt;color:#EBD3D3}
 .legal{font-size:7.300pt;color:var(--mute);margin-top:4mm}
 .logo{position:absolute;right:12mm;top:10mm;display:flex;align-items:center;gap:2mm;font:750 11pt/1 Jakarta;text-decoration:none}.logo img{width:9mm;height:9mm;border-radius:50%}
-.key{padding-top:11mm}.key main>img{width:100%;margin-top:8mm}.key main>p{margin-top:4mm;font-size:9.500pt}
+.key{padding-top:11mm}.key main>img{width:100%;max-height:212mm;object-fit:contain;margin-top:8mm}.key main>p{margin-top:4mm;font-size:9.500pt}
 .p3 footer span:first-child{visibility:hidden}
 </style></head><body>${pages}<script>
 window.layoutPages=async()=>{await document.fonts.ready;const p=[...document.querySelectorAll('.page')];

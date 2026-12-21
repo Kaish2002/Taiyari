@@ -1,0 +1,154 @@
+{
+  "exam": "upsc",
+  "examName": "UPSC Civil Services Prelims",
+  "year": 2024,
+  "set": "A",
+  "time": "2 hours",
+  "totalMarks": 200,
+  "paper": "General Studies Paper II (CSAT)",
+  "totalQuestions": 80,
+  "marks": 2.5,
+  "negative": "one-third",
+  "prefix": "",
+  "pageMm": [
+    206,
+    268.6
+  ],
+  "answerKey": {
+    "image": "pyq-designs/data/keys/upsc-csp-2024-gs-paper-2-csat.png",
+    "dropped": []
+  },
+  "showLogo": true,
+  "analysis": {
+    "headline": "Reading alone could take you past 66",
+    "summary": "27 reading questions carry 67.5 marks, and qualifying needs 66. Maths was the largest subject by one question, and the last stretch was the hardest.",
+    "formatTitle": "Where the marks were",
+    "formats": [
+      [
+        "Maths questions",
+        28,
+        "70 marks, 9 of them easy"
+      ],
+      [
+        "On reading passages",
+        27,
+        "67.5 marks across 18 passages"
+      ],
+      [
+        "Logical reasoning",
+        15,
+        "37.5 marks, 4 of them easy"
+      ],
+      [
+        "Data sufficiency",
+        10,
+        "25 marks, only 1 of them easy"
+      ]
+    ],
+    "stretch": [
+      67,
+      76
+    ],
+    "stretchText": "Hardest stretch: Q67 to Q76, with 5 hard questions out of 10.",
+    "takeaways": [
+      [
+        "Make reading your base",
+        "18 short passages gave 27 questions, and only 3 were hard. Practise telling what a passage says from what you already believe."
+      ],
+      [
+        "Look for the easy run",
+        "Q40 to Q49 had 6 easy questions. If the early pages slow you down, move ahead and come back to them later."
+      ],
+      [
+        "Learn data sufficiency as a skill",
+        "It had 10 questions, and only 1 was easy. Stop once you know whether the statements are enough. You need not solve further."
+      ],
+      [
+        "Guess only after you eliminate",
+        "A blind guess among four options averages zero marks. Rule out one wrong option and the average becomes +0.28 per question."
+      ]
+    ]
+  },
+  "questions": [
+    { "n": 1, "subject": "Reading Comprehension", "topic": "Passage: food loss and waste", "level": "medium" },
+    { "n": 2, "subject": "Reading Comprehension", "topic": "Passage: food loss and waste", "level": "easy" },
+    { "n": 3, "subject": "Reading Comprehension", "topic": "Passage: inflation and fiscal policy", "level": "medium" },
+    { "n": 4, "subject": "Reading Comprehension", "topic": "Passage: inflation and fiscal policy", "level": "medium" },
+    { "n": 5, "subject": "Quantitative Aptitude", "topic": "Cutting a cube", "level": "medium" },
+    { "n": 6, "subject": "Quantitative Aptitude", "topic": "Smallest value of an expression", "level": "hard" },
+    { "n": 7, "subject": "Quantitative Aptitude", "topic": "Men and days", "level": "easy" },
+    { "n": 8, "subject": "Quantitative Aptitude", "topic": "Three people sharing work", "level": "medium" },
+    { "n": 9, "subject": "Quantitative Aptitude", "topic": "Zeros at the end of a product", "level": "hard" },
+    { "n": 10, "subject": "Quantitative Aptitude", "topic": "Daily savings", "level": "medium" },
+    { "n": 11, "subject": "Reading Comprehension", "topic": "Passage: urban planning", "level": "medium" },
+    { "n": 12, "subject": "Reading Comprehension", "topic": "Passage: urban planning", "level": "medium" },
+    { "n": 13, "subject": "Reading Comprehension", "topic": "Passage: politics on social media", "level": "medium" },
+    { "n": 14, "subject": "Reading Comprehension", "topic": "Passage: politics on social media", "level": "easy" },
+    { "n": 15, "subject": "Quantitative Aptitude", "topic": "Divisibility of large powers", "level": "hard" },
+    { "n": 16, "subject": "Quantitative Aptitude", "topic": "Honey and water mixture", "level": "easy" },
+    { "n": 17, "subject": "Quantitative Aptitude", "topic": "Last non-zero digit", "level": "medium" },
+    { "n": 18, "subject": "Quantitative Aptitude", "topic": "Common divisors", "level": "medium" },
+    { "n": 19, "subject": "Quantitative Aptitude", "topic": "Equal bottles", "level": "medium" },
+    { "n": 20, "subject": "Quantitative Aptitude", "topic": "Sum of prime numbers", "level": "medium" },
+    { "n": 21, "subject": "Reading Comprehension", "topic": "Passage: schooling after class 8", "level": "medium" },
+    { "n": 22, "subject": "Reading Comprehension", "topic": "Passage: schooling after class 8", "level": "medium" },
+    { "n": 23, "subject": "Reading Comprehension", "topic": "Passage: science and society", "level": "medium" },
+    { "n": 24, "subject": "Logical Reasoning", "topic": "Letter sequence", "level": "easy" },
+    { "n": 25, "subject": "Quantitative Aptitude", "topic": "Partnership", "level": "medium" },
+    { "n": 26, "subject": "Quantitative Aptitude", "topic": "Salary percentages", "level": "easy" },
+    { "n": 27, "subject": "Quantitative Aptitude", "topic": "Percentage change", "level": "easy" },
+    { "n": 28, "subject": "Quantitative Aptitude", "topic": "Students who failed", "level": "easy" },
+    { "n": 29, "subject": "Quantitative Aptitude", "topic": "Ages of father and son", "level": "medium" },
+    { "n": 30, "subject": "Quantitative Aptitude", "topic": "Units of measurement", "level": "easy" },
+    { "n": 31, "subject": "Reading Comprehension", "topic": "Passage: science and mankind", "level": "hard" },
+    { "n": 32, "subject": "Reading Comprehension", "topic": "Passage: science and mankind", "level": "medium" },
+    { "n": 33, "subject": "Reading Comprehension", "topic": "Passage: travel and values", "level": "medium" },
+    { "n": 34, "subject": "Reading Comprehension", "topic": "Passage: travel and values", "level": "medium" },
+    { "n": 35, "subject": "Quantitative Aptitude", "topic": "Reversed two-digit numbers", "level": "medium" },
+    { "n": 36, "subject": "Quantitative Aptitude", "topic": "Average weights", "level": "easy" },
+    { "n": 37, "subject": "Logical Reasoning", "topic": "Clock hands meeting", "level": "medium" },
+    { "n": 38, "subject": "Logical Reasoning", "topic": "Matching calendars", "level": "medium" },
+    { "n": 39, "subject": "Quantitative Aptitude", "topic": "Odd and even numbers", "level": "medium" },
+    { "n": 40, "subject": "Logical Reasoning", "topic": "Clock angle", "level": "easy" },
+    { "n": 41, "subject": "Reading Comprehension", "topic": "Passage: conventional classrooms", "level": "easy" },
+    { "n": 42, "subject": "Reading Comprehension", "topic": "Passage: conventional classrooms", "level": "easy" },
+    { "n": 43, "subject": "Reading Comprehension", "topic": "Passage: parents and adolescents", "level": "easy" },
+    { "n": 44, "subject": "Reading Comprehension", "topic": "Passage: parents and adolescents", "level": "medium" },
+    { "n": 45, "subject": "Quantitative Aptitude", "topic": "Digits in page numbers", "level": "easy" },
+    { "n": 46, "subject": "Quantitative Aptitude", "topic": "Sum of a sequence", "level": "medium" },
+    { "n": 47, "subject": "Quantitative Aptitude", "topic": "Prices of three articles", "level": "easy" },
+    { "n": 48, "subject": "Logical Reasoning", "topic": "Letters for digits", "level": "hard" },
+    { "n": 49, "subject": "Quantitative Aptitude", "topic": "Number triplets", "level": "hard" },
+    { "n": 50, "subject": "Quantitative Aptitude", "topic": "Cost of fruits", "level": "medium" },
+    { "n": 51, "subject": "Reading Comprehension", "topic": "Passage: carbon turned to stone", "level": "easy" },
+    { "n": 52, "subject": "Reading Comprehension", "topic": "Passage: giant icebergs", "level": "medium" },
+    { "n": 53, "subject": "Reading Comprehension", "topic": "Passage: caterpillars and corn", "level": "hard" },
+    { "n": 54, "subject": "Quantitative Aptitude", "topic": "Divisibility of powers", "level": "medium" },
+    { "n": 55, "subject": "Quantitative Aptitude", "topic": "Pairs with a given sum", "level": "medium" },
+    { "n": 56, "subject": "Logical Reasoning", "topic": "Direction of first walk", "level": "hard" },
+    { "n": 57, "subject": "Logical Reasoning", "topic": "Turns and direction", "level": "easy" },
+    { "n": 58, "subject": "Logical Reasoning", "topic": "Statement and conclusions", "level": "easy" },
+    { "n": 59, "subject": "Data Sufficiency", "topic": "Two natural numbers", "level": "hard" },
+    { "n": 60, "subject": "Data Sufficiency", "topic": "Download time", "level": "easy" },
+    { "n": 61, "subject": "Reading Comprehension", "topic": "Passage: responsible media", "level": "easy" },
+    { "n": 62, "subject": "Reading Comprehension", "topic": "Passage: connected home devices", "level": "easy" },
+    { "n": 63, "subject": "Reading Comprehension", "topic": "Passage: green growth", "level": "medium" },
+    { "n": 64, "subject": "Data Sufficiency", "topic": "Two distinct numbers", "level": "medium" },
+    { "n": 65, "subject": "Data Sufficiency", "topic": "Smallest share", "level": "medium" },
+    { "n": 66, "subject": "Data Sufficiency", "topic": "Class average", "level": "medium" },
+    { "n": 67, "subject": "Data Sufficiency", "topic": "Three prime numbers", "level": "hard" },
+    { "n": 68, "subject": "Data Sufficiency", "topic": "Is the sum an integer?", "level": "hard" },
+    { "n": 69, "subject": "Data Sufficiency", "topic": "Price of an article", "level": "medium" },
+    { "n": 70, "subject": "Data Sufficiency", "topic": "Comparing marks", "level": "medium" },
+    { "n": 71, "subject": "Reading Comprehension", "topic": "Passage: poetry and truth", "level": "hard" },
+    { "n": 72, "subject": "Reading Comprehension", "topic": "Passage: flowers and beauty", "level": "medium" },
+    { "n": 73, "subject": "Data Sufficiency", "topic": "Ages with swapped digits", "level": "hard" },
+    { "n": 74, "subject": "Logical Reasoning", "topic": "Linked statements", "level": "hard" },
+    { "n": 75, "subject": "Logical Reasoning", "topic": "Swapped operations", "level": "medium" },
+    { "n": 76, "subject": "Logical Reasoning", "topic": "Symbols for comparisons", "level": "medium" },
+    { "n": 77, "subject": "Logical Reasoning", "topic": "Letter to number code", "level": "medium" },
+    { "n": 78, "subject": "Logical Reasoning", "topic": "Word code", "level": "medium" },
+    { "n": 79, "subject": "Logical Reasoning", "topic": "Number series", "level": "medium" },
+    { "n": 80, "subject": "Logical Reasoning", "topic": "Letters for numbers", "level": "hard" }
+  ]
+}
