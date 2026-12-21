@@ -1,0 +1,615 @@
+{
+ "exam": "upsc",
+ "examName": "UPSC Civil Services Prelims",
+ "year": 2026,
+ "set": "A",
+ "time": "2 hours",
+ "totalMarks": 200,
+ "paper": "General Studies Paper I",
+ "totalQuestions": 100,
+ "marks": 2,
+ "negative": "one-third",
+ "prefix": "a",
+ "questions": [
+  {
+   "n": 1,
+   "subject": "History, Art & Culture",
+   "topic": "Hindustani and Carnatic ragas",
+   "level": "hard"
+  },
+  {
+   "n": 2,
+   "subject": "History, Art & Culture",
+   "topic": "Hilton-Young Commission and the rupee",
+   "level": "medium"
+  },
+  {
+   "n": 3,
+   "subject": "History, Art & Culture",
+   "topic": "Early coins in Pali texts",
+   "level": "medium"
+  },
+  {
+   "n": 4,
+   "subject": "History, Art & Culture",
+   "topic": "Nagara-style temples",
+   "level": "medium"
+  },
+  {
+   "n": 5,
+   "subject": "History, Art & Culture",
+   "topic": "Forms of life in Jainism",
+   "level": "medium"
+  },
+  {
+   "n": 6,
+   "subject": "History, Art & Culture",
+   "topic": "Bagh cave paintings",
+   "level": "medium"
+  },
+  {
+   "n": 7,
+   "subject": "History, Art & Culture",
+   "topic": "Place-value system in inscriptions",
+   "level": "hard"
+  },
+  {
+   "n": 8,
+   "subject": "History, Art & Culture",
+   "topic": "Harappan finds",
+   "level": "medium"
+  },
+  {
+   "n": 9,
+   "subject": "History, Art & Culture",
+   "topic": "Eka Movement and Bardoli Satyagraha",
+   "level": "medium"
+  },
+  {
+   "n": 10,
+   "subject": "History, Art & Culture",
+   "topic": "Rigvedic farming and irrigation",
+   "level": "hard"
+  },
+  {
+   "n": 11,
+   "subject": "History, Art & Culture",
+   "topic": "River shifts in the Pleistocene",
+   "level": "hard"
+  },
+  {
+   "n": 12,
+   "subject": "History, Art & Culture",
+   "topic": "Early Buddhist symbols",
+   "level": "easy"
+  },
+  {
+   "n": 13,
+   "subject": "History, Art & Culture",
+   "topic": "Ancient and modern river names",
+   "level": "medium"
+  },
+  {
+   "n": 14,
+   "subject": "History, Art & Culture",
+   "topic": "Amaravati Stupa",
+   "level": "medium"
+  },
+  {
+   "n": 15,
+   "subject": "History, Art & Culture",
+   "topic": "Kings of early Tamilakam",
+   "level": "medium"
+  },
+  {
+   "n": 16,
+   "subject": "History, Art & Culture",
+   "topic": "Formation of the Forward Bloc",
+   "level": "medium"
+  },
+  {
+   "n": 17,
+   "subject": "History, Art & Culture",
+   "topic": "Awadh after annexation",
+   "level": "hard"
+  },
+  {
+   "n": 18,
+   "subject": "History, Art & Culture",
+   "topic": "Montague-Chelmsford Reforms",
+   "level": "medium"
+  },
+  {
+   "n": 19,
+   "subject": "History, Art & Culture",
+   "topic": "Mallikarjun Mansur and gharanas",
+   "level": "hard"
+  },
+  {
+   "n": 20,
+   "subject": "History, Art & Culture",
+   "topic": "Origin of the term kshetra-patni",
+   "level": "hard"
+  },
+  {
+   "n": 21,
+   "subject": "Environment & Ecology",
+   "topic": "LT-LEDS and BUR-4",
+   "level": "medium"
+  },
+  {
+   "n": 22,
+   "subject": "Environment & Ecology",
+   "topic": "Western Hoolock Gibbon",
+   "level": "medium"
+  },
+  {
+   "n": 23,
+   "subject": "Environment & Ecology",
+   "topic": "Mangroves and climate resilience",
+   "level": "medium"
+  },
+  {
+   "n": 24,
+   "subject": "Geography",
+   "topic": "Vizhinjam seaport",
+   "level": "easy"
+  },
+  {
+   "n": 25,
+   "subject": "Geography",
+   "topic": "Identifying a river",
+   "level": "medium"
+  },
+  {
+   "n": 26,
+   "subject": "Geography",
+   "topic": "State boundaries",
+   "level": "medium"
+  },
+  {
+   "n": 27,
+   "subject": "Environment & Ecology",
+   "topic": "Amur Falcons at Doyang",
+   "level": "easy"
+  },
+  {
+   "n": 28,
+   "subject": "Economy & Agriculture",
+   "topic": "Rainfed Area Development",
+   "level": "easy"
+  },
+  {
+   "n": 29,
+   "subject": "Economy & Agriculture",
+   "topic": "Oeko-Tex and Eri silk",
+   "level": "easy"
+  },
+  {
+   "n": 30,
+   "subject": "Geography",
+   "topic": "Strait of Hormuz",
+   "level": "easy"
+  },
+  {
+   "n": 31,
+   "subject": "Geography",
+   "topic": "Tungurahua Volcano",
+   "level": "medium"
+  },
+  {
+   "n": 32,
+   "subject": "Environment & Ecology",
+   "topic": "Madhav National Park",
+   "level": "medium"
+  },
+  {
+   "n": 33,
+   "subject": "Geography",
+   "topic": "Climate of Andaman and Nicobar",
+   "level": "medium"
+  },
+  {
+   "n": 34,
+   "subject": "Geography",
+   "topic": "Peninsular Block",
+   "level": "medium"
+  },
+  {
+   "n": 35,
+   "subject": "Geography",
+   "topic": "Sagarmala Programme",
+   "level": "medium"
+  },
+  {
+   "n": 36,
+   "subject": "Environment & Ecology",
+   "topic": "Foxtail orchid",
+   "level": "medium"
+  },
+  {
+   "n": 37,
+   "subject": "History, Art & Culture",
+   "topic": "Moidams of the Ahoms",
+   "level": "easy"
+  },
+  {
+   "n": 38,
+   "subject": "International Relations",
+   "topic": "FAO at the UN Ocean Conference",
+   "level": "medium"
+  },
+  {
+   "n": 39,
+   "subject": "Geography",
+   "topic": "Lake Turkana",
+   "level": "medium"
+  },
+  {
+   "n": 40,
+   "subject": "Environment & Ecology",
+   "topic": "Plan Vivo REDD+ projects",
+   "level": "hard"
+  },
+  {
+   "n": 41,
+   "subject": "Science & Technology",
+   "topic": "Genetic medicine",
+   "level": "medium"
+  },
+  {
+   "n": 42,
+   "subject": "Science & Technology",
+   "topic": "Large Language Models",
+   "level": "medium"
+  },
+  {
+   "n": 43,
+   "subject": "Science & Technology",
+   "topic": "Stealth technology",
+   "level": "medium"
+  },
+  {
+   "n": 44,
+   "subject": "Science & Technology",
+   "topic": "Aircraft black boxes",
+   "level": "medium"
+  },
+  {
+   "n": 45,
+   "subject": "Science & Technology",
+   "topic": "Green Hydrogen",
+   "level": "medium"
+  },
+  {
+   "n": 46,
+   "subject": "Science & Technology",
+   "topic": "Private players in space",
+   "level": "medium"
+  },
+  {
+   "n": 47,
+   "subject": "Science & Technology",
+   "topic": "Drone swarms",
+   "level": "hard"
+  },
+  {
+   "n": 48,
+   "subject": "Science & Technology",
+   "topic": "GenomeIndia Project",
+   "level": "easy"
+  },
+  {
+   "n": 49,
+   "subject": "Science & Technology",
+   "topic": "National Quantum Mission",
+   "level": "medium"
+  },
+  {
+   "n": 50,
+   "subject": "Science & Technology",
+   "topic": "Deep Ocean Mission",
+   "level": "easy"
+  },
+  {
+   "n": 51,
+   "subject": "Polity & Governance",
+   "topic": "Case: principles in public service",
+   "level": "easy"
+  },
+  {
+   "n": 52,
+   "subject": "Polity & Governance",
+   "topic": "Case: land and tribal protest",
+   "level": "medium"
+  },
+  {
+   "n": 53,
+   "subject": "Polity & Governance",
+   "topic": "Case: conflict of interest",
+   "level": "easy"
+  },
+  {
+   "n": 54,
+   "subject": "Polity & Governance",
+   "topic": "Meaning of law in Article 13",
+   "level": "medium"
+  },
+  {
+   "n": 55,
+   "subject": "Polity & Governance",
+   "topic": "Name and repeal Articles",
+   "level": "hard"
+  },
+  {
+   "n": 56,
+   "subject": "Polity & Governance",
+   "topic": "Rights of persons with disabilities",
+   "level": "medium"
+  },
+  {
+   "n": 57,
+   "subject": "Polity & Governance",
+   "topic": "SC and ST provisions",
+   "level": "medium"
+  },
+  {
+   "n": 58,
+   "subject": "Polity & Governance",
+   "topic": "Questions in Parliament",
+   "level": "easy"
+  },
+  {
+   "n": 59,
+   "subject": "Polity & Governance",
+   "topic": "Committee on SC and ST welfare",
+   "level": "hard"
+  },
+  {
+   "n": 60,
+   "subject": "Defence & Security",
+   "topic": "Mission Sudarshan Chakra",
+   "level": "medium"
+  },
+  {
+   "n": 61,
+   "subject": "Geography",
+   "topic": "River bridges with neighbours",
+   "level": "medium"
+  },
+  {
+   "n": 62,
+   "subject": "Polity & Governance",
+   "topic": "Zero FIR under BNSS",
+   "level": "medium"
+  },
+  {
+   "n": 63,
+   "subject": "Polity & Governance",
+   "topic": "CEIB, SFIO and other agencies",
+   "level": "hard"
+  },
+  {
+   "n": 64,
+   "subject": "International Relations",
+   "topic": "Conventions not ratified by India",
+   "level": "hard"
+  },
+  {
+   "n": 65,
+   "subject": "International Relations",
+   "topic": "AI Impact Summit 2026",
+   "level": "medium"
+  },
+  {
+   "n": 66,
+   "subject": "International Relations",
+   "topic": "India-ASEAN connectivity",
+   "level": "easy"
+  },
+  {
+   "n": 67,
+   "subject": "International Relations",
+   "topic": "India-supported projects abroad",
+   "level": "medium"
+  },
+  {
+   "n": 68,
+   "subject": "Defence & Security",
+   "topic": "Defence hardware made in India",
+   "level": "medium"
+  },
+  {
+   "n": 69,
+   "subject": "International Relations",
+   "topic": "Migration dialogue platforms",
+   "level": "hard"
+  },
+  {
+   "n": 70,
+   "subject": "International Relations",
+   "topic": "UN bodies and the Nobel Prize",
+   "level": "hard"
+  },
+  {
+   "n": 71,
+   "subject": "International Relations",
+   "topic": "UN peacekeeping operations",
+   "level": "hard"
+  },
+  {
+   "n": 72,
+   "subject": "International Relations",
+   "topic": "BIMSTEC centres",
+   "level": "hard"
+  },
+  {
+   "n": 73,
+   "subject": "Defence & Security",
+   "topic": "Army Corps headquarters",
+   "level": "hard"
+  },
+  {
+   "n": 74,
+   "subject": "Polity & Governance",
+   "topic": "Revamped RGSA",
+   "level": "medium"
+  },
+  {
+   "n": 75,
+   "subject": "International Relations",
+   "topic": "Members of the European Union",
+   "level": "easy"
+  },
+  {
+   "n": 76,
+   "subject": "International Relations",
+   "topic": "INTERPOL notices",
+   "level": "medium"
+  },
+  {
+   "n": 77,
+   "subject": "Environment & Ecology",
+   "topic": "NIRANTAR platform",
+   "level": "hard"
+  },
+  {
+   "n": 78,
+   "subject": "International Relations",
+   "topic": "German Chancellor's visit",
+   "level": "hard"
+  },
+  {
+   "n": 79,
+   "subject": "Science & Technology",
+   "topic": "DHRUV64 processor",
+   "level": "hard"
+  },
+  {
+   "n": 80,
+   "subject": "Defence & Security",
+   "topic": "Bomb disposal standard",
+   "level": "medium"
+  },
+  {
+   "n": 81,
+   "subject": "Awards & Sports",
+   "topic": "Nobel Prize 2025",
+   "level": "medium"
+  },
+  {
+   "n": 82,
+   "subject": "Awards & Sports",
+   "topic": "Grand Slam tennis",
+   "level": "medium"
+  },
+  {
+   "n": 83,
+   "subject": "Economy & Agriculture",
+   "topic": "Semiconductor plants",
+   "level": "medium"
+  },
+  {
+   "n": 84,
+   "subject": "Science & Technology",
+   "topic": "Bharat Forecast System",
+   "level": "medium"
+  },
+  {
+   "n": 85,
+   "subject": "Awards & Sports",
+   "topic": "The film Boong",
+   "level": "medium"
+  },
+  {
+   "n": 86,
+   "subject": "Science & Technology",
+   "topic": "Blockchain features",
+   "level": "easy"
+  },
+  {
+   "n": 87,
+   "subject": "Economy & Agriculture",
+   "topic": "E-commerce revenue models",
+   "level": "easy"
+  },
+  {
+   "n": 88,
+   "subject": "Economy & Agriculture",
+   "topic": "RBI Financial Inclusion Index",
+   "level": "medium"
+  },
+  {
+   "n": 89,
+   "subject": "Economy & Agriculture",
+   "topic": "ONDC",
+   "level": "easy"
+  },
+  {
+   "n": 90,
+   "subject": "Economy & Agriculture",
+   "topic": "UPI and Digital Rupee",
+   "level": "medium"
+  },
+  {
+   "n": 91,
+   "subject": "Economy & Agriculture",
+   "topic": "Asset tokenization",
+   "level": "medium"
+  },
+  {
+   "n": 92,
+   "subject": "Economy & Agriculture",
+   "topic": "Types of bonds",
+   "level": "easy"
+  },
+  {
+   "n": 93,
+   "subject": "Economy & Agriculture",
+   "topic": "M1xchange and MSME finance",
+   "level": "medium"
+  },
+  {
+   "n": 94,
+   "subject": "Economy & Agriculture",
+   "topic": "Crowding out effect",
+   "level": "easy"
+  },
+  {
+   "n": 95,
+   "subject": "Economy & Agriculture",
+   "topic": "Rare earths and critical minerals",
+   "level": "medium"
+  },
+  {
+   "n": 96,
+   "subject": "Economy & Agriculture",
+   "topic": "Aviation insurance",
+   "level": "hard"
+  },
+  {
+   "n": 97,
+   "subject": "Economy & Agriculture",
+   "topic": "Crowdfunding",
+   "level": "medium"
+  },
+  {
+   "n": 98,
+   "subject": "Economy & Agriculture",
+   "topic": "Reform committees",
+   "level": "hard"
+  },
+  {
+   "n": 99,
+   "subject": "Economy & Agriculture",
+   "topic": "NBFCs",
+   "level": "medium"
+  },
+  {
+   "n": 100,
+   "subject": "Economy & Agriculture",
+   "topic": "Multidimensional Poverty Index",
+   "level": "medium"
+  }
+ ]
+}

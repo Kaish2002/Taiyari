@@ -22,3 +22,14 @@ Optional arguments after the file: output folder, `hall` or `solved`, and a ques
 - **Hindi and English together, or no answer key:** see [DESIGN-FORMAT.md](DESIGN-FORMAT.md#two-languages-and-no-answer-key).
 - **Optional question fields:** `passage`, `table`, `imageUrl`, `imageHeightMm`, `optionColumns`.
 - The generator stops with an error if a question would be cut off.
+
+## Scanned papers (UPSC)
+
+For a paper that exists only as a scan, `scripts/generate-scan-pyq.ts` prints cleaned crops of each question, English left and Hindi right. It shows only the web name (no logo or watermark), has no answers, and ends with the subject-wise analysis and then the QR codes.
+
+```bash
+npx tsx scripts/generate-scan-pyq.ts pyq-designs/data/upsc-csp-2026-gs-paper-1.json <folder of crops>
+```
+
+- The JSON holds the paper details and each question's subject, topic and level.
+- Crops are 300 dpi PNGs named `aen-1.png` and `ahi-1.png` (`a` is the JSON `prefix`). A passage printed before question 6 is `ben-D6.png` and `bhi-D6.png`. The crops are not stored in the repository.

@@ -1,0 +1,495 @@
+{
+ "exam": "upsc",
+ "examName": "UPSC Civil Services Prelims",
+ "year": 2026,
+ "set": "A",
+ "time": "2 hours",
+ "totalMarks": 200,
+ "paper": "General Studies Paper II (CSAT)",
+ "totalQuestions": 80,
+ "marks": 2.5,
+ "negative": "one-third",
+ "prefix": "b",
+ "questions": [
+  {
+   "n": 1,
+   "subject": "Data Sufficiency",
+   "topic": "Coins of different values",
+   "level": "medium"
+  },
+  {
+   "n": 2,
+   "subject": "Data Sufficiency",
+   "topic": "Comparing two numbers",
+   "level": "medium"
+  },
+  {
+   "n": 3,
+   "subject": "Data Sufficiency",
+   "topic": "Odd and even",
+   "level": "medium"
+  },
+  {
+   "n": 4,
+   "subject": "Data Sufficiency",
+   "topic": "Odd and even sets",
+   "level": "medium"
+  },
+  {
+   "n": 5,
+   "subject": "Data Sufficiency",
+   "topic": "Prime numbers",
+   "level": "medium"
+  },
+  {
+   "n": 6,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Kalagram",
+   "level": "easy"
+  },
+  {
+   "n": 7,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Kalagram",
+   "level": "easy"
+  },
+  {
+   "n": 8,
+   "subject": "Quantitative Aptitude",
+   "topic": "Equations with weights",
+   "level": "medium"
+  },
+  {
+   "n": 9,
+   "subject": "Quantitative Aptitude",
+   "topic": "Arranging letters",
+   "level": "medium"
+  },
+  {
+   "n": 10,
+   "subject": "Quantitative Aptitude",
+   "topic": "Common multiples",
+   "level": "hard"
+  },
+  {
+   "n": 11,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: sport and society",
+   "level": "medium"
+  },
+  {
+   "n": 12,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: sport and society",
+   "level": "medium"
+  },
+  {
+   "n": 13,
+   "subject": "Quantitative Aptitude",
+   "topic": "Forward and backward jumps",
+   "level": "medium"
+  },
+  {
+   "n": 14,
+   "subject": "Logical Reasoning",
+   "topic": "Round-table seating",
+   "level": "hard"
+  },
+  {
+   "n": 15,
+   "subject": "Quantitative Aptitude",
+   "topic": "Area",
+   "level": "medium"
+  },
+  {
+   "n": 16,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: real value and deflators",
+   "level": "hard"
+  },
+  {
+   "n": 17,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: real value and deflators",
+   "level": "hard"
+  },
+  {
+   "n": 18,
+   "subject": "Logical Reasoning",
+   "topic": "Repeating letter pattern",
+   "level": "medium"
+  },
+  {
+   "n": 19,
+   "subject": "Quantitative Aptitude",
+   "topic": "Powers of 10",
+   "level": "medium"
+  },
+  {
+   "n": 20,
+   "subject": "Quantitative Aptitude",
+   "topic": "Trains and relative speed",
+   "level": "medium"
+  },
+  {
+   "n": 21,
+   "subject": "Quantitative Aptitude",
+   "topic": "Inequalities",
+   "level": "hard"
+  },
+  {
+   "n": 22,
+   "subject": "Quantitative Aptitude",
+   "topic": "Measuring with cylinders",
+   "level": "easy"
+  },
+  {
+   "n": 23,
+   "subject": "Quantitative Aptitude",
+   "topic": "Counting combinations",
+   "level": "hard"
+  },
+  {
+   "n": 24,
+   "subject": "Logical Reasoning",
+   "topic": "Cutting a solid",
+   "level": "hard"
+  },
+  {
+   "n": 25,
+   "subject": "Quantitative Aptitude",
+   "topic": "Averages",
+   "level": "medium"
+  },
+  {
+   "n": 26,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: HMPV and SARS-CoV-2",
+   "level": "medium"
+  },
+  {
+   "n": 27,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: HMPV and SARS-CoV-2",
+   "level": "medium"
+  },
+  {
+   "n": 28,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: HMPV and SARS-CoV-2",
+   "level": "medium"
+  },
+  {
+   "n": 29,
+   "subject": "Quantitative Aptitude",
+   "topic": "Largest and smallest value",
+   "level": "easy"
+  },
+  {
+   "n": 30,
+   "subject": "Quantitative Aptitude",
+   "topic": "Direct and inverse proportion",
+   "level": "medium"
+  },
+  {
+   "n": 31,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: AI in farming",
+   "level": "medium"
+  },
+  {
+   "n": 32,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: AI in farming",
+   "level": "medium"
+  },
+  {
+   "n": 33,
+   "subject": "Logical Reasoning",
+   "topic": "Ranking",
+   "level": "medium"
+  },
+  {
+   "n": 34,
+   "subject": "Logical Reasoning",
+   "topic": "Matching painted rods",
+   "level": "hard"
+  },
+  {
+   "n": 35,
+   "subject": "Logical Reasoning",
+   "topic": "Grouping in cars",
+   "level": "medium"
+  },
+  {
+   "n": 36,
+   "subject": "Logical Reasoning",
+   "topic": "Linked statements",
+   "level": "hard"
+  },
+  {
+   "n": 37,
+   "subject": "Quantitative Aptitude",
+   "topic": "Circular track",
+   "level": "hard"
+  },
+  {
+   "n": 38,
+   "subject": "Quantitative Aptitude",
+   "topic": "Marks and negative marking",
+   "level": "easy"
+  },
+  {
+   "n": 39,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Juvenile Justice Act",
+   "level": "medium"
+  },
+  {
+   "n": 40,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Juvenile Justice Act",
+   "level": "hard"
+  },
+  {
+   "n": 41,
+   "subject": "Quantitative Aptitude",
+   "topic": "Speed of sound",
+   "level": "hard"
+  },
+  {
+   "n": 42,
+   "subject": "Quantitative Aptitude",
+   "topic": "Unit digit",
+   "level": "easy"
+  },
+  {
+   "n": 43,
+   "subject": "Quantitative Aptitude",
+   "topic": "Percentage and savings",
+   "level": "easy"
+  },
+  {
+   "n": 44,
+   "subject": "Logical Reasoning",
+   "topic": "Blood relations",
+   "level": "easy"
+  },
+  {
+   "n": 45,
+   "subject": "Quantitative Aptitude",
+   "topic": "Powers of 2",
+   "level": "easy"
+  },
+  {
+   "n": 46,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: clean fuel in Delhi",
+   "level": "medium"
+  },
+  {
+   "n": 47,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: clean fuel in Delhi",
+   "level": "medium"
+  },
+  {
+   "n": 48,
+   "subject": "Logical Reasoning",
+   "topic": "Chain of statements",
+   "level": "easy"
+  },
+  {
+   "n": 49,
+   "subject": "Quantitative Aptitude",
+   "topic": "Counting digits",
+   "level": "easy"
+  },
+  {
+   "n": 50,
+   "subject": "Quantitative Aptitude",
+   "topic": "Average speed",
+   "level": "easy"
+  },
+  {
+   "n": 51,
+   "subject": "Logical Reasoning",
+   "topic": "Weighing cubes",
+   "level": "easy"
+  },
+  {
+   "n": 52,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: AI in customer service",
+   "level": "medium"
+  },
+  {
+   "n": 53,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: AI in customer service",
+   "level": "medium"
+  },
+  {
+   "n": 54,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Hori and Rai Sahib",
+   "level": "medium"
+  },
+  {
+   "n": 55,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: Hori and Rai Sahib",
+   "level": "easy"
+  },
+  {
+   "n": 56,
+   "subject": "Logical Reasoning",
+   "topic": "Directions",
+   "level": "easy"
+  },
+  {
+   "n": 57,
+   "subject": "Logical Reasoning",
+   "topic": "Number sequence",
+   "level": "easy"
+  },
+  {
+   "n": 58,
+   "subject": "Quantitative Aptitude",
+   "topic": "Ratio",
+   "level": "easy"
+  },
+  {
+   "n": 59,
+   "subject": "Quantitative Aptitude",
+   "topic": "HCF and LCM",
+   "level": "hard"
+  },
+  {
+   "n": 60,
+   "subject": "Quantitative Aptitude",
+   "topic": "Divisibility by 11",
+   "level": "medium"
+  },
+  {
+   "n": 61,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: a nap at Wimbledon",
+   "level": "medium"
+  },
+  {
+   "n": 62,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: a nap at Wimbledon",
+   "level": "medium"
+  },
+  {
+   "n": 63,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: convergence theory",
+   "level": "medium"
+  },
+  {
+   "n": 64,
+   "subject": "Reading Comprehension",
+   "topic": "Passage: convergence theory",
+   "level": "hard"
+  },
+  {
+   "n": 65,
+   "subject": "Quantitative Aptitude",
+   "topic": "Alloys and mixtures",
+   "level": "easy"
+  },
+  {
+   "n": 66,
+   "subject": "Quantitative Aptitude",
+   "topic": "Reversed digits",
+   "level": "medium"
+  },
+  {
+   "n": 67,
+   "subject": "Logical Reasoning",
+   "topic": "Coding",
+   "level": "easy"
+  },
+  {
+   "n": 68,
+   "subject": "Quantitative Aptitude",
+   "topic": "Tiling a rectangle",
+   "level": "medium"
+  },
+  {
+   "n": 69,
+   "subject": "Quantitative Aptitude",
+   "topic": "Train with changing speed",
+   "level": "hard"
+  },
+  {
+   "n": 70,
+   "subject": "Quantitative Aptitude",
+   "topic": "Weighted scores table",
+   "level": "medium"
+  },
+  {
+   "n": 71,
+   "subject": "Logical Reasoning",
+   "topic": "Relation between statements",
+   "level": "medium"
+  },
+  {
+   "n": 72,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Types of communication",
+   "level": "medium"
+  },
+  {
+   "n": 73,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Tools of communication",
+   "level": "easy"
+  },
+  {
+   "n": 74,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Resolving conflict at work",
+   "level": "easy"
+  },
+  {
+   "n": 75,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Barriers to communication",
+   "level": "medium"
+  },
+  {
+   "n": 76,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Designing a questionnaire",
+   "level": "easy"
+  },
+  {
+   "n": 77,
+   "subject": "Communication & Interpersonal Skills",
+   "topic": "Circular letters",
+   "level": "easy"
+  },
+  {
+   "n": 78,
+   "subject": "Quantitative Aptitude",
+   "topic": "Partnership",
+   "level": "easy"
+  },
+  {
+   "n": 79,
+   "subject": "Quantitative Aptitude",
+   "topic": "Repeated replacement",
+   "level": "medium"
+  },
+  {
+   "n": 80,
+   "subject": "Quantitative Aptitude",
+   "topic": "Earnings and deliveries",
+   "level": "medium"
+  }
+ ]
+}
