@@ -305,7 +305,7 @@ export function GlobalCommandPalette() {
                       category: 'Admin Control Center' as const,
                       title: `PYQ Paper [${item.admin_code}]: ${item.title || ''}`,
                       subtitle: `${item.year || ''} ${item.shift || ''}`.trim() || 'Open in Admin PYQ Manager',
-                      url: `/admin/pyqs`,
+                      url: `/admin/pyqs?search=${encodeURIComponent(item.admin_code)}`,
                       badge: 'Paper',
                       icon: ShieldCheck,
                     }))

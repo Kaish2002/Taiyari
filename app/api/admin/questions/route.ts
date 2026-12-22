@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseQuestionCode } from '@/lib/questions/questionCode';
+import { applyQuestionCheck, isQuestionCheck } from '@/lib/admin/questionChecks';
 import { ilikeAny } from '@/lib/questions/searchFilter';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const unclassified = searchParams.get('unclassified') === 'true';
+    const check = searchParams.get('check');
+    const paperId = searchParams.get('paperId');
     const examId = searchParams.get('examId') || searchParams.get('exam');
     const stageId = searchParams.get('stageId');
     const sectionId = searchParams.get('sectionId');
@@ -73,10 +75,10 @@ export async function GET(req: NextRequest) {
         topic:topics(id, name, slug)
       `, { count: 'exact' });
 
-    // 2. Unclassified backlog vs Exam-scoped vs Search
-    if (unclassified) {
-      query = query.or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
-    } else if (examId) {
+    // 2. What needs an admin, one paper, one exam
+    if (isQuestionCheck(check)) query = applyQuestionCheck(query, check);
+    if (paperId) query = query.eq('pyq_paper_id', paperId);
+    if (examId) {
       let resolvedExamId = examId;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(examId)) {
         const { data: ex } = await supabase.from('exams').select('id').or(`slug.eq.${examId},short_code.eq.${examId}`).limit(1).maybeSingle();
@@ -165,6 +167,8 @@ export async function GET(req: NextRequest) {
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
+    // A paper is read in its own order
+    if (paperId) query = query.order('question_number', { ascending: true, nullsFirst: false });
     query = query
       .order('created_at', { ascending: false })
       // Questions uploaded together share a timestamp: without this, pages repeat or miss some

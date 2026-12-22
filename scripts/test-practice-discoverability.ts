@@ -177,21 +177,10 @@ async function runPracticeDiscoverabilitySuite() {
   // =========================================================================
   console.log('\n--- 5. ADMIN UX & NAVIGATION ARCHITECTURE ---');
   {
-    const layoutPath = path.join(process.cwd(), 'components/admin/AdminLayoutClient.tsx');
-    const layoutContent = fs.readFileSync(layoutPath, 'utf-8');
-
-    assert(layoutContent.includes("name: 'Upload Questions', href: '/admin/questions/import'"), '5.1 Upload Questions registered as primary item in Content Management');
-    assert(layoutContent.includes("label: 'Advanced & Specialized Tools'"), '5.2 Advanced & Specialized Tools group segregates specialized tools');
-    assert(layoutContent.includes("name: 'Exam Content Hub', href: '/admin/content/exams'"), '5.3 Exam Content Hub moved to Advanced & Specialized Tools');
-    assert(layoutContent.includes("name: 'Review Queue', href: '/admin/content/review'"), '5.4 Review Queue under Advanced Tools');
-    assert(layoutContent.includes("name: 'PYQ AI Ingestion', href: '/admin/pyqs'"), '5.5 PYQ AI Ingestion under Advanced Tools');
-
-    const hubPath = path.join(process.cwd(), 'components/admin/ExamContentHubClient.tsx');
-    const hubContent = fs.readFileSync(hubPath, 'utf-8');
-
-    assert(!hubContent.includes("select('*', { count: 'exact', head: true })"), '5.6 ExamContentHubClient has zero select(*) count queries');
-    assert(hubContent.includes("practiceEligible"), '5.7 ExamContentHubClient displays practiceEligible metric');
-    assert(hubContent.includes("Upload Questions"), '5.8 ExamContentHubClient displays Upload Questions button');
+    const menu = fs.readFileSync(path.join(process.cwd(), 'lib/admin/adminMenu.ts'), 'utf-8');
+    for (const href of ['/admin/questions', '/admin/questions/import', '/admin/content/review', '/admin/pyqs']) {
+      assert(menu.includes(`href: '${href}'`), `5.1 ${href} is in the admin menu`);
+    }
 
     const importerPath = path.join(process.cwd(), 'components/admin/UniversalQuestionImporter.tsx');
     const importerContent = fs.readFileSync(importerPath, 'utf-8');

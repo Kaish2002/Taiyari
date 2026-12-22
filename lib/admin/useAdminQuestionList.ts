@@ -8,7 +8,10 @@ export interface AdminQuestionFilters {
   difficulty?: string;
   source?: string;
   search?: string;
-  unclassified?: string;
+  /** One of QUESTION_CHECKS. */
+  check?: string;
+  status?: string;
+  paperId?: string;
 }
 
 /**

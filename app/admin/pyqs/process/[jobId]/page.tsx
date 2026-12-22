@@ -123,7 +123,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
 
       if (error || !data) {
         alert('Job not found.');
-        router.push('/admin/pyqs');
+        router.push('/admin/pyqs/manage');
         return;
       }
 
@@ -369,7 +369,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       setIsDeleteModalOpen(false);
       alert(data.message || 'Source file successfully removed. Questions preserved.');
       router.refresh();
-      router.push('/admin/pyqs');
+      router.push('/admin/pyqs/manage');
     } catch (err: any) {
       alert(`Deletion Error: ${err.message}`);
     } finally {
@@ -409,7 +409,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <Link
-            href="/admin/pyqs"
+            href="/admin/pyqs/manage"
             className="inline-flex items-center space-x-1 text-xs font-bold text-slate-500 hover:text-brand-600 mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />

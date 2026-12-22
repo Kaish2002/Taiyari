@@ -49,7 +49,7 @@ export default function AdminSupportClient() {
 
       <QuestionReportsList />
 
-      <h2 className="text-lg font-extrabold text-slate-900">Support inquiries</h2>
+      <h2 id="messages" className="scroll-mt-20 text-lg font-extrabold text-slate-900">Support inquiries</h2>
 
       {/* List */}
       {loading ? (
