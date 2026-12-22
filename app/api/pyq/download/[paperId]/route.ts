@@ -14,7 +14,9 @@ interface RouteContext {
  * Public endpoint for the PDFs of a published PYQ paper.
  * ?type=paper (questions only) or solved (with solutions); without it, the solved one if there is one.
  * ?view=1&format=json gives the link the paper page draws from. It is not a download, so it is
- * not counted and also works when downloads are switched off for the paper.
+ * not counted and also works when downloads are switched off for the paper. ?view=1 on its own
+ * is an ordinary download. (Anyone who can read a file can still save it; the switch hides the
+ * download, it does not protect the file.)
  * Securely generates a temporary signed URL for the private 'documents' bucket
  * and redirects (or returns JSON) while incrementing the download count.
  *
@@ -69,14 +71,14 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
       );
     }
 
-    const isView = req.nextUrl.searchParams.get('view') === '1';
-    if (!isView && !paper.allow_download) {
-      return NextResponse.json({ error: 'This paper can be read on the site but not downloaded.' }, { status: 403 });
-    }
-
     const wantsJson =
       req.nextUrl.searchParams.get('format') === 'json' ||
       req.headers.get('Accept')?.includes('application/json');
+
+    const isView = Boolean(wantsJson) && req.nextUrl.searchParams.get('view') === '1';
+    if (!isView && !paper.allow_download) {
+      return NextResponse.json({ error: 'This paper can be read on the site but not downloaded.' }, { status: 403 });
+    }
 
     // 5. A temporary link. While reading, pages are fetched from it as the student scrolls.
     const bucket = paper.storage_bucket || 'documents';
@@ -110,6 +112,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
         title: paper.title,
         downloadUrl: signedUrl,
         expiresInSeconds,
+        allowDownload: Boolean(paper.allow_download),
       });
     }
 
