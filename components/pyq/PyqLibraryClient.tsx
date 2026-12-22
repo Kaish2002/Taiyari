@@ -1,15 +1,23 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   BookOpenCheck,
+  ChevronRight,
+  Compass,
+  Download,
   FileText,
+  GraduationCap,
+  KeyRound,
   Layers,
+  ListChecks,
   Search,
   Sparkles,
   Target,
+  Timer,
+  Trophy,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -17,6 +25,7 @@ import { LAUNCHED_HUBS, launchedHubFor } from '@/lib/exams/launchedExams';
 import {
   buildLibrarySections,
   searchPapers,
+  showsYearHeadings,
   type LibraryExam,
   type LibraryPaper,
   type LibrarySection,
@@ -24,6 +33,7 @@ import {
 import { EXAM_THEMES } from '@/lib/pyq/examTheme';
 import { ExamMotif } from './ExamCover';
 import { PaperCard } from './PaperCard';
+import { PyqLibraryHero } from './PyqLibraryHero';
 
 type HubFilter = 'all' | (typeof LAUNCHED_HUBS)[number]['key'];
 
@@ -58,150 +68,117 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
     [filtered, isSearching, exams, targetExamIds.join('|')]
   );
 
-  const years = useMemo(() => new Set(papers.map((p) => p.year)), [papers]);
-  const keyCount = useMemo(() => papers.filter((p) => p.has_answer_key || p.question_count > 0).length, [papers]);
+  const pickedHub = LAUNCHED_HUBS.find((h) => h.key === hub);
+
+  const papersRef = useRef<HTMLElement>(null);
+  // Focus goes along, so a phone's keyboard closes and the Tab key carries on from the papers
+  const showPapers = () => {
+    papersRef.current?.scrollIntoView();
+    papersRef.current?.focus({ preventScroll: true });
+  };
+  const clearFilters = () => {
+    setQuery('');
+    setHub('all');
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-navy-950 text-white">
-        <div aria-hidden className="tb-plus-grid absolute inset-0 opacity-[0.07]" />
-        <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl tb-drift" />
-        <div aria-hidden className="absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-saffron-500/20 blur-3xl tb-drift" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-          <nav className="mb-6 text-xs font-semibold text-white/60">
-            <Link href="/" className="hover:text-white">Home</Link>
-            <span className="mx-2">/</span>
-            <span className="text-white/90">Previous year papers</span>
-          </nav>
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-saffron-200 ring-1 ring-white/15">
-            <BookOpenCheck className="h-3.5 w-3.5" /> PYQ library
-          </p>
-          <h1 className="mt-4 max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-5xl">
-            Previous year papers, <span className="text-saffron-300">year by year</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-            View a paper online, download the PDF, check the answer key or attempt it live against the clock.
-          </p>
+      <PyqLibraryHero
+        papers={papers}
+        query={query}
+        onQueryChange={setQuery}
+        matchCount={isSearching ? filtered.length : null}
+        onShowPapers={showPapers}
+      />
 
-          <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
-            {[
-              { label: 'Papers', value: papers.length },
-              { label: 'Years', value: years.size },
-              { label: 'Answer keys', value: keyCount },
-            ].map((s) => (
-              <div key={s.label} className="rounded-2xl bg-white/[0.06] px-4 py-3 ring-1 ring-white/10">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-white/55">{s.label}</dt>
-                <dd className="mt-1 font-display text-2xl font-extrabold">{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        <section
+          ref={papersRef}
+          tabIndex={-1}
+          aria-label="Papers"
+          className="scroll-mt-20 space-y-8 outline-none sm:scroll-mt-24 lg:scroll-mt-28"
+        >
+          {papers.length > 0 && (
+            // On phones the row runs to the screen's edge, so a button that does not fit is not cut off short of it
+            <div role="group" aria-label="Filter by exam" className="-mx-4 -my-1 flex gap-1.5 overflow-x-auto px-4 py-1 sm:-mx-1 sm:gap-2 sm:px-1">
+              {([{ key: 'all', name: 'All exams' }, ...LAUNCHED_HUBS] as { key: HubFilter; name: string }[]).map((h) => {
+                const active = hub === h.key;
+                return (
+                  <button
+                    key={h.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setHub(h.key)}
+                    className={`min-h-11 shrink-0 rounded-full px-3 text-[13px] font-bold transition sm:px-5 ${
+                      active
+                        ? `${EXAM_THEMES[h.key === 'all' ? 'other' : h.key].tab} shadow-sm`
+                        : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {h.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-      {/* Search */}
-      <div className="relative z-10 mx-auto -mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-white p-4 shadow-xl shadow-navy-950/10 ring-1 ring-slate-200 sm:p-5">
-          <label htmlFor="pyq-search" className="sr-only">Search papers by exam or conducting body</label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-            <input
-              id="pyq-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by exam, commission or university — e.g. CGL 2024, UPSC, NTA"
-              className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-12 text-sm font-medium text-slate-900 outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100 sm:text-base"
-            />
-            {query && (
+          {pickedHub && <HubBanner hub={pickedHub} />}
+
+          {papers.length === 0 ? (
+            <EmptyLibrary />
+          ) : sections.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+              <Search className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-3 break-words font-display text-lg font-bold text-slate-900">
+                {query.trim() ? `No papers match “${query.trim()}”` : `No ${pickedHub?.name} papers yet`}
+              </p>
+              <p className="mt-1 text-sm text-slate-500">
+                {query.trim()
+                  ? 'Try the exam name (CGL, CHSL, Prelims), the commission, or a year.'
+                  : 'We’re adding them. New papers show up here as soon as they are ready.'}
+              </p>
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                onClick={clearFilters}
+                className="mt-5 min-h-11 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white hover:bg-slate-800"
               >
-                <X className="h-4 w-4" />
+                Show all papers
               </button>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pb-1">
-            <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Filter by exam">
-            {([{ key: 'all', name: 'All exams' }, ...LAUNCHED_HUBS] as { key: HubFilter; name: string }[]).map((h) => {
-              const active = hub === h.key;
-              const theme = EXAM_THEMES[h.key === 'all' ? 'other' : h.key];
-              return (
-                <button
-                  key={h.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setHub(h.key)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
-                    active ? theme.tab + ' shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {h.name}
-                </button>
-              );
-            })}
             </div>
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <Link href="/practice-sets" className="rounded-xl bg-emerald-50 px-3 py-1.5 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100">
-                Practice Sets →
-              </Link>
-              <Link href="/pyqs/practice" className="rounded-xl bg-brand-50 px-3 py-1.5 text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100">
-                Topic Drills →
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+          ) : (
+            sections.map((s, i) => (
+              <LibrarySectionBlock
+                key={`${s.kind}-${s.exam?.id ?? i}`}
+                section={s}
+                isSearching={isSearching}
+                resultCount={filtered.length}
+                query={query.trim()}
+                onClear={clearFilters}
+              />
+            ))
+          )}
+        </section>
 
-      {/* Sections */}
-      <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        {hub !== 'all' && papers.length > 0 && <HubBanner hub={LAUNCHED_HUBS.find((h) => h.key === hub)!} />}
-        {papers.length === 0 ? (
-          <EmptyLibrary />
-        ) : sections.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-            <Search className="mx-auto h-8 w-8 text-slate-300" />
-            <p className="mt-3 font-display text-lg font-bold text-slate-900">No papers match “{query || 'this filter'}”</p>
-            <p className="mt-1 text-sm text-slate-500">Try the exam name (CGL, CHSL, Prelims), the commission, or a year.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setHub('all');
-              }}
-              className="mt-5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
-            >
-              Clear search
-            </button>
-          </div>
-        ) : (
-          sections.map((s, i) => (
-            <LibrarySectionBlock
-              key={`${s.kind}-${s.exam?.id ?? i}`}
-              section={s}
-              isSearching={isSearching}
-              resultCount={filtered.length}
-            />
-          ))
-        )}
+        {papers.length > 0 && <WhatYouGet />}
+        <NextSteps />
       </div>
     </div>
   );
 }
 
-function sectionHeading(section: LibrarySection, isSearching: boolean, resultCount: number) {
+/** "NEET UG", not "NEET UG 2026": the papers are from many years. */
+const examLabel = (exam: LibraryExam | undefined) => exam?.short_code || exam?.name;
+
+function sectionHeading(section: LibrarySection, isSearching: boolean, resultCount: number, query: string) {
   if (isSearching) {
-    return { icon: Search, eyebrow: 'Search results', title: `${resultCount} paper${resultCount === 1 ? '' : 's'} found` };
+    const searchedFor = query ? ` for “${query}”` : '';
+    return { icon: Search, eyebrow: 'Search results', title: `${resultCount} paper${resultCount === 1 ? '' : 's'} found${searchedFor}` };
   }
   switch (section.kind) {
     case 'target':
-      return { icon: Target, eyebrow: 'Your exam', title: `${section.exam?.name ?? 'Your exam'} — year-wise papers` };
+      return { icon: Target, eyebrow: 'Your exam', title: `${examLabel(section.exam) ?? 'Your exam'} papers, year by year` };
     case 'related':
-      return { icon: Layers, eyebrow: 'Related exams', title: `Papers from exams like ${section.exam?.name ?? 'yours'}` };
+      return { icon: Layers, eyebrow: 'Related exams', title: `Papers from exams like ${examLabel(section.exam) ?? 'yours'}` };
     case 'latest':
       return { icon: Sparkles, eyebrow: 'Just added', title: 'Latest papers' };
     default:
@@ -209,38 +186,69 @@ function sectionHeading(section: LibrarySection, isSearching: boolean, resultCou
   }
 }
 
+function SectionHead({
+  icon: Icon,
+  eyebrow,
+  title,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  eyebrow: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <header className="mb-5 flex items-end justify-between gap-4">
+      <div>
+        <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
+          <Icon className="h-3.5 w-3.5" /> {eyebrow}
+        </p>
+        <h2 className="mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">{title}</h2>
+      </div>
+      {children}
+    </header>
+  );
+}
+
 function LibrarySectionBlock({
   section,
   isSearching,
   resultCount,
+  query,
+  onClear,
 }: {
   section: LibrarySection;
   isSearching: boolean;
   resultCount: number;
+  query: string;
+  onClear: () => void;
 }) {
-  const { icon: Icon, eyebrow, title } = sectionHeading(section, isSearching, resultCount);
-  const yearWise = section.kind === 'target' && !isSearching;
+  const { icon, eyebrow, title } = sectionHeading(section, isSearching, resultCount, query);
+  const yearWise = !isSearching && showsYearHeadings(section);
 
   return (
     <section aria-label={title}>
-      <header className="mb-5 flex items-end justify-between gap-4">
-        <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
-            <Icon className="h-3.5 w-3.5" /> {eyebrow}
-          </p>
-          <h2 className="mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">{title}</h2>
-        </div>
-        {section.papers.length > 0 && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-            {section.papers.length} paper{section.papers.length === 1 ? '' : 's'}
-          </span>
+      <SectionHead icon={icon} eyebrow={eyebrow} title={title}>
+        {isSearching ? (
+          <button
+            type="button"
+            onClick={onClear}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-slate-700 hover:bg-slate-200"
+          >
+            <X className="h-4 w-4" /> Clear
+          </button>
+        ) : (
+          section.papers.length > 0 && (
+            <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
+              {section.papers.length} paper{section.papers.length === 1 ? '' : 's'}
+            </span>
+          )
         )}
-      </header>
+      </SectionHead>
 
       {section.kind === 'target' && section.papers.length === 0 ? (
         <div className="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
-          Papers for <strong>{section.exam?.name}</strong> aren’t in the library yet. We’re adding them — meanwhile, practise with
-          related exams below.
+          Papers for <strong>{examLabel(section.exam)}</strong> aren’t in the library yet. We’re adding them.
         </div>
       ) : yearWise ? (
         <div className="space-y-8">
@@ -268,6 +276,76 @@ function PaperGrid({ papers }: { papers: LibraryPaper[] }) {
         <PaperCard key={p.id} paper={p} />
       ))}
     </div>
+  );
+}
+
+const PAPER_FEATURES = [
+  {
+    icon: KeyRound,
+    title: 'Question paper and solutions',
+    text: 'Try the question paper first, then open the version with solutions to check yourself.',
+  },
+  {
+    icon: Download,
+    title: 'Read online or download',
+    text: 'Open a paper on your phone or laptop, or save the PDF to revise offline.',
+  },
+  {
+    icon: Timer,
+    title: 'Practise at exam pace',
+    text: 'Each card shows the time limit and the marking scheme, so you can time yourself.',
+  },
+];
+
+function WhatYouGet() {
+  return (
+    <section>
+      <SectionHead icon={ListChecks} eyebrow="What you get" title="Built for real exam practice" />
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        {PAPER_FEATURES.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200/80">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+              <Icon className="h-5 w-5" />
+            </span>
+            <h3 className="mt-3 text-sm font-bold text-slate-900">{title}</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-500">{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const NEXT_STEPS = [
+  { href: '/exams', label: 'Exam hubs', note: 'Syllabus, pattern and cut-offs', icon: GraduationCap, tile: 'from-brand-500 to-indigo-600' },
+  { href: '/results', label: 'Results & cut-offs', note: 'Latest declared results', icon: Trophy, tile: 'from-amber-500 to-orange-600' },
+  { href: '/pyqs/practice', label: 'Topic drills', note: 'Practise one topic at a time', icon: Target, tile: 'from-sky-500 to-blue-600' },
+  { href: '/practice-sets', label: 'Practice sets', note: 'Short sets by subject and topic', icon: Layers, tile: 'from-emerald-500 to-teal-600' },
+];
+
+function NextSteps() {
+  return (
+    <section>
+      <SectionHead icon={Compass} eyebrow="Next step" title="Keep preparing" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {NEXT_STEPS.map(({ href, label, note, icon: Icon, tile }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group rounded-2xl bg-white p-4 ring-1 ring-slate-200/80 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5 hover:ring-brand-200"
+          >
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tile}`}>
+              <Icon className="h-5 w-5" />
+            </span>
+            <span className="mt-3 flex items-center gap-1 text-sm font-bold text-slate-900">
+              {label}
+              <ChevronRight className="h-4 w-4 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-600" />
+            </span>
+            <span className="mt-0.5 block text-xs text-slate-500">{note}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -122,7 +122,9 @@ export const Header: React.FC = () => {
 
   // Active status helpers
   const isExamsActive = pathname.startsWith('/exams');
-  const isPracticeActive = pathname.startsWith('/pyqs') || pathname.startsWith('/practice-sets') || pathname.startsWith('/mock-tests');
+  const isTopicPractice = pathname === '/pyqs/practice';
+  const isPracticeActive = isTopicPractice || pathname.startsWith('/practice-sets') || pathname.startsWith('/mock-tests');
+  const isPyqsActive = pathname.startsWith('/pyqs') && !isTopicPractice;
   const isLiveFormsActive = pathname.startsWith('/live-forms');
   const isCurrentAffairsActive = pathname.startsWith('/current-affairs');
   const isMoreActive = pathname.startsWith('/study-material') || pathname.startsWith('/support') || pathname.startsWith('/about') || pathname.startsWith('/age-calculator') || pathname.startsWith('/cgpa-calculator');
@@ -363,7 +365,19 @@ export const Header: React.FC = () => {
                 </span>
               </Link>
 
-              {/* --- Item 4: Current Affairs (Direct Visible) --- */}
+              {/* --- Item 4: PYQs (Direct Visible) --- */}
+              <Link
+                href="/pyqs"
+                className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 whitespace-nowrap select-none ${
+                  isPyqsActive
+                    ? 'text-brand-600 font-semibold bg-brand-50/80 border border-brand-200/60'
+                    : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
+                }`}
+              >
+                <span>PYQs</span>
+              </Link>
+
+              {/* --- Item 5: Current Affairs (Direct Visible) --- */}
               <Link
                 href="/current-affairs"
                 className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 whitespace-nowrap select-none ${
@@ -375,7 +389,7 @@ export const Header: React.FC = () => {
                 <span>Current Affairs</span>
               </Link>
 
-              {/* --- Dropdown 5: More Resources ▾ --- */}
+              {/* --- Dropdown 6: More Resources ▾ --- */}
               <div 
                 className="relative"
                 onMouseEnter={() => handleMouseEnter('more')}
@@ -383,7 +397,7 @@ export const Header: React.FC = () => {
               >
                 <button
                   onClick={() => setActiveDropdown(activeDropdown === 'more' ? null : 'more')}
-                  className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 select-none ${
+                  className={`px-2 xl:px-3 py-1.5 xl:py-2 rounded-xl text-xs xl:text-sm font-medium transition-all duration-150 inline-flex items-center gap-1 xl:gap-1.5 whitespace-nowrap select-none ${
                     isMoreActive || activeDropdown === 'more'
                       ? 'text-brand-600 font-semibold bg-brand-50/80'
                       : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/70'
@@ -658,6 +672,16 @@ export const Header: React.FC = () => {
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                   <span>LIVE</span>
                 </span>
+              </Link>
+
+              {/* PYQs */}
+              <Link
+                href="/pyqs"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center space-x-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+              >
+                <FileText className="w-4 h-4 text-emerald-600" />
+                <span>PYQs</span>
               </Link>
 
               {/* Current Affairs */}

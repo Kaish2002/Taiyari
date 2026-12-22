@@ -151,6 +151,14 @@ export function buildLibrarySections(
   return sections;
 }
 
+/**
+ * Whether the student's own exam is listed under year headings. The year is on every card,
+ * so headings only help once there are several papers a year; before that each row holds one card.
+ */
+export function showsYearHeadings(section: LibrarySection): boolean {
+  return section.kind === 'target' && section.papers.length >= section.years.length * 2;
+}
+
 /** Text a paper can be found by: title, exam, short code, category, conducting body, year. */
 export function paperSearchText(paper: LibraryPaper): string {
   const hub = launchedHubFor(paper.exam);
