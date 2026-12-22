@@ -3,6 +3,7 @@ import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/py
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseZipArchive } from '@/lib/pyq/zipUtils';
 import { importQuestionChunk } from '@/lib/questions/importQuestionChunk';
+import { readUploadedFile } from '@/lib/uploads/readUploadedFile';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData();
       const action = (formData.get('action') as string) || 'validate-zip';
-      const file = formData.get('file') as File | null;
+      const file = await readUploadedFile(formData, 'question-zip');
       const examSlug = (formData.get('exam_slug') as string) || 'general';
 
       if (!file) {

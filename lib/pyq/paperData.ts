@@ -20,6 +20,8 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
       tier,
       exam_date,
       pdf_storage_path,
+      question_pdf_path,
+      allow_download,
       total_questions,
       total_marks,
       duration_minutes,

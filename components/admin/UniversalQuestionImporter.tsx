@@ -41,6 +41,7 @@ import { resolveMarkingScheme } from '@/lib/pyq/marking';
 import { matchTaxonomy } from '@/lib/questions/matchTaxonomy';
 import { summarizeCodes } from '@/lib/questions/questionCode';
 import { readPdfQuestions, suggestTopics } from '@/lib/questions/aiClient';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 
 interface UniversalQuestionImporterProps {
   isOpen: boolean;
@@ -53,6 +54,8 @@ interface UniversalQuestionImporterProps {
   targetPracticeSetId?: string;
   targetPracticeSetTitle?: string;
   targetMockTestId?: string;
+  /** A PYQ paper that is already there. */
+  targetPaper?: { id: string; title: string; year: number | null; shift: string | null };
   targetMockTestTitle?: string;
   defaultExamId?: string;
   defaultSubjectId?: string;
@@ -77,6 +80,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   targetPracticeSetTitle,
   targetMockTestId,
   targetMockTestTitle,
+  targetPaper,
   defaultExamId,
   defaultSubjectId,
   defaultTopicId,
@@ -99,7 +103,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   // Destination
   const [targetType, setTargetType] = useState<ImportTarget>(defaultTarget);
   const [containerName, setContainerName] = useState('');
-  const [paper, setPaper] = useState<PaperDetails>({ title: '', year: '', shift: '', tier: '' });
+  const [paper, setPaper] = useState<PaperDetails>({ title: targetPaper?.title || '', year: targetPaper?.year ? String(targetPaper.year) : '', shift: targetPaper?.shift || '', tier: '' });
 
   // Exam, and the subject and topic when the whole upload belongs to one
   const [selectedExam, setSelectedExam] = useState<Exam | null>(
@@ -222,9 +226,9 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     form.append('file', file);
     form.append('action', 'validate-zip');
     form.append('exam_slug', selectedExam!.slug);
-    const res = await fetch('/api/admin/questions/import', { method: 'POST', body: form });
+    const res = await postFileForm('/api/admin/questions/import', form, 'question-zip');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.rawText) throw new Error(data.error || 'The ZIP could not be read. It may be larger than 4.5 MB.');
+    if (!res.ok || !data.rawText) throw new Error(data.error || 'The ZIP could not be read.');
     setFileType(data.fileType === 'json' ? 'json' : 'csv');
     setRawText(data.rawText);
     await initiateParse(data.rawText, data.fileType === 'json');
@@ -578,7 +582,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     let skippedCount = 0;
     let replacedCount = 0;
     let resolvedTargetId =
-      targetType === 'practice_set' ? targetPracticeSetId : targetType === 'mock_test' ? targetMockTestId : undefined;
+      targetType === 'practice_set' ? targetPracticeSetId : targetType === 'mock_test' ? targetMockTestId : targetType === 'pyq' ? targetPaper?.id : undefined;
     const targetIsNew = !resolvedTargetId;
     let sentCount = 0;
     const detailedErrorList: ImportErrorDetail[] = [];
@@ -787,7 +791,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               exams={exams}
               examId={selectedExam?.id || ''}
               onExamChange={handleExamChange}
-              examLocked={Boolean(contextExam || targetPracticeSetId || targetMockTestId)}
+              examLocked={Boolean(contextExam || targetPracticeSetId || targetMockTestId || targetPaper)}
               stages={nodes?.stages || []}
               sections={sections}
               topics={nodes?.topics || []}
@@ -809,7 +813,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               target={targetType}
               onTargetChange={handleTargetChange}
               existingTargetTitle={
-                targetPracticeSetId ? targetPracticeSetTitle || 'practice set' : targetMockTestId ? targetMockTestTitle || 'mock test' : undefined
+                targetPracticeSetId ? targetPracticeSetTitle || 'practice set' : targetMockTestId ? targetMockTestTitle || 'mock test' : targetPaper?.title
               }
               containerName={containerName}
               onContainerNameChange={setContainerName}

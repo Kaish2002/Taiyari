@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Plus, Search } from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
-import { attachAdminCodes } from '@/lib/admin/browserColumns';
+import { PyqPaperForm, paperApi } from '@/components/admin/PyqPaperForm';
+import { PAPER_PDFS, paperPdfKinds } from '@/lib/pyq/paperPdfs';
 
 interface Paper {
   id: string;
@@ -17,8 +17,11 @@ interface Paper {
   tier: string | null;
   status: string;
   pdf_storage_path: string | null;
+  question_pdf_path: string | null;
+  allow_download: boolean;
   exam: { id: string; name: string; slug: string } | null;
   questions: Array<{ count: number }>;
+  drafts: Array<{ count: number }>;
 }
 
 const field = 'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900';
@@ -32,22 +35,16 @@ export function AdminPyqPapersClient() {
   const [exam, setExam] = useState(searchParams.get('exam') || searchParams.get('examId') || '');
   const [status, setStatus] = useState(searchParams.get('status') || '');
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  /** null: closed, 'new': adding */
+  const [editing, setEditing] = useState<Paper | 'new' | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('pyq_papers')
-      .select('id, title, slug, year, shift, tier, status, pdf_storage_path, exam:exams(id, name, slug), questions(count)')
-      .neq('questions.status', 'archived')
-      .or('is_archived.is.null,is_archived.eq.false')
-      .order('year', { ascending: false })
-      .order('title');
-    if (error) {
-      console.error('Could not load PYQ papers:', error);
-      setMessage({ text: 'The papers could not be loaded. Reload the page to try again.', isError: true });
-    }
-    setPapers(await attachAdminCodes('pyq_papers', (data || []) as unknown as Paper[]));
+    const res = await fetch('/api/admin/pyq/papers').catch(() => null);
+    const data = await res?.json().catch(() => null);
+    if (data?.success) setPapers(data.papers);
+    else setMessage({ text: data?.error || 'The papers could not be loaded. Check your internet and reload the page.', isError: true });
   }, []);
   useEffect(() => {
     load();
@@ -93,8 +90,7 @@ export function AdminPyqPapersClient() {
   const remove = (paper: Paper) => {
     if (!window.confirm(`Delete "${paper.title}"? Its questions stay in the question bank.`)) return;
     run(paper, async () => {
-      const { error } = await supabase.from('pyq_papers').delete().eq('id', paper.id);
-      if (error) throw new Error(error.message);
+      await paperApi({ action: 'delete', id: paper.id });
       return `${paper.title} was deleted. Its questions are still in the question bank.`;
     });
   };
@@ -103,9 +99,9 @@ export function AdminPyqPapersClient() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-slate-900">PYQ papers</h1>
-        <Link href="/admin/questions/import?type=pyq" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700">
-          <Plus className="h-4 w-4" aria-hidden="true" /> Upload a paper
-        </Link>
+        <button type="button" onClick={() => setEditing('new')} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add a paper
+        </button>
       </div>
 
       {message && (
@@ -131,16 +127,18 @@ export function AdminPyqPapersClient() {
       </div>
 
       {!papers ? (
-        <p role="status" className="py-10 text-sm text-slate-600">Loading PYQ papers...</p>
+        !message?.isError && <p role="status" className="py-10 text-sm text-slate-600">Loading PYQ papers...</p>
       ) : shown.length === 0 ? (
         <p className="rounded-2xl bg-slate-50 p-8 text-center text-sm text-slate-700">
-          {papers.length === 0 ? 'No papers yet. Upload the first one.' : 'No papers match. Change the filters or the search.'}
+          {papers.length === 0 ? 'No papers yet. Add the first one.' : 'No papers match. Change the filters or the search.'}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200">
           {shown.map((p) => {
             const count = p.questions?.[0]?.count ?? 0;
             const isLive = p.status === 'published';
+            const drafts = isLive ? p.drafts?.[0]?.count ?? 0 : 0;
+            const kinds = paperPdfKinds(p);
             const isBusy = busyId === p.id;
             return (
               <li key={p.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:px-5">
@@ -148,13 +146,20 @@ export function AdminPyqPapersClient() {
                   <p className="font-semibold text-slate-900">{p.title}</p>
                   <p className="text-sm text-slate-600">
                     <span className={`mr-2 rounded-md px-2 py-0.5 text-xs font-bold ${isLive ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{isLive ? 'Live' : 'Draft'}</span>
-                    {[p.admin_code, p.exam?.name, p.year, p.shift, `${count} ${count === 1 ? 'question' : 'questions'}`].filter(Boolean).join(', ')}
+                    {[p.admin_code, p.exam?.name, p.year, p.shift, `${count} ${count === 1 ? 'question' : 'questions'}`, !p.allow_download && 'read online only'].filter(Boolean).join(', ')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/admin/questions?paper=${p.id}`} className={button}>Questions</Link>
-                  {p.pdf_storage_path && <a href={`/api/admin/pdf/download?paperId=${p.id}`} target="_blank" rel="noopener noreferrer" className={button}>PDF</a>}
+                  <button type="button" disabled={isBusy} onClick={() => setEditing(p)} className={button}>Change</button>
+                  {kinds.map((k) => (
+                    <a key={k} href={`/api/admin/pdf/download?paperId=${p.id}&type=${k}`} target="_blank" rel="noopener noreferrer" className={button}>{PAPER_PDFS[k].label}</a>
+                  ))}
+                  {count > 0 && <Link href={`/admin/questions?paper=${p.id}`} className={button}>Questions</Link>}
+                  <Link href={`/admin/questions/import?type=pyq&examId=${p.exam?.id || ''}&paper=${p.id}`} className={button}>Add questions</Link>
                   {isLive && <a href={`/pyqs/${p.slug}`} target="_blank" rel="noopener noreferrer" className={button}>See it live</a>}
+                  {drafts > 0 && (
+                    <button type="button" disabled={isBusy} onClick={() => setLive(p, true)} className={button}>Publish {drafts} new {drafts === 1 ? 'question' : 'questions'}</button>
+                  )}
                   <button type="button" disabled={isBusy} onClick={() => setLive(p, !isLive)} className={isLive ? button : 'inline-flex min-h-10 items-center rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50'}>
                     {isBusy ? 'Working...' : isLive ? 'Take offline' : 'Publish'}
                   </button>
@@ -164,6 +169,21 @@ export function AdminPyqPapersClient() {
             );
           })}
         </ul>
+      )}
+
+      {editing && (
+        <PyqPaperForm
+          paper={editing === 'new' ? null : editing}
+          onClose={() => {
+            setEditing(null);
+            load();
+          }}
+          onSaved={(text) => {
+            setEditing(null);
+            setMessage({ text, isError: false });
+            load();
+          }}
+        />
       )}
 
       <p className="text-sm text-slate-600">

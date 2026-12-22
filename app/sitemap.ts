@@ -13,90 +13,88 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 1. Static Core Landing Pages
   // Coming-soon hubs (/pyqs, /mock-tests, /current-affairs, /current-affairs/quiz, /study-material)
   // are noindex until they have real content, so they are left out of the sitemap on purpose.
+  // /pyqs is added below once it lists a paper. No lastModified here: a date that always says "now"
+  // teaches Google to ignore the sitemap's dates.
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/exams`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/exams/neet`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
       url: `${SITE_URL}/exams/upsc`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
       url: `${SITE_URL}/exams/ssc`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.95,
     },
     {
       url: `${SITE_URL}/practice-sets`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/pyqs/practice`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.85,
     },
     {
       url: `${SITE_URL}/live-forms`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/results`,
-      lastModified: currentDate,
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/about`,
-      lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/support`,
-      lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/privacy-policy`,
-      lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${SITE_URL}/terms`,
-      lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.5,
     },
     {
       url: `${SITE_URL}/disclaimer`,
-      lastModified: currentDate,
       changeFrequency: 'monthly',
       priority: 0.5,
+    },
+    {
+      url: `${SITE_URL}/age-calculator`,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/cgpa-calculator`,
+      changeFrequency: 'monthly',
+      priority: 0.7,
     },
   ];
 
@@ -122,7 +120,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from('live_forms').select('slug, updated_at').not('status', 'in', '("draft","archived")').not('publication_status', 'eq', 'draft'),
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
-      supabase.from('pyq_papers').select('id, exam_id, year, updated_at').limit(150),
+      supabase.from('pyq_papers').select('id, exam_id, year, slug, updated_at').eq('status', 'published').eq('is_archived', false).limit(500),
       supabase.from('questions').select('exam_id, year').eq('is_pyq', true).limit(5000),
       supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
       supabase.from('topics').select('id, subject_id, slug, name'),
@@ -269,6 +267,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     });
 
+    // 4b. PYQ papers, for launched exams only (same rule as the /pyqs library)
+    const launchedExamIds = new Set(exams.filter((exam: any) => isLaunchedExam(exam)).map((exam: any) => exam.id));
+    const publicPapers = pyqPapers.filter((p: any) => p.slug && launchedExamIds.has(p.exam_id));
+    if (publicPapers.length > 0) {
+      dynamicRoutes.push({ url: `${SITE_URL}/pyqs`, changeFrequency: 'weekly', priority: 0.9 });
+      publicPapers.forEach((p: any) => {
+        dynamicRoutes.push({
+          url: `${SITE_URL}/pyqs/${p.slug}`,
+          lastModified: p.updated_at || currentDate,
+          changeFrequency: 'monthly',
+          priority: 0.8,
+        });
+      });
+    }
+
     // 5. Live Forms
     liveForms.forEach((form: any) => {
       dynamicRoutes.push({
@@ -313,7 +326,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // 8. Declared Examination Results
     const declaredResults = getLatestDeclaredResults();
-    declaredResults.forEach((result) => {
+    declaredResults.filter((result) => result.verified).forEach((result) => {
       dynamicRoutes.push({
         url: `${SITE_URL}/results/${result.slug}`,
         lastModified: result.declaredDate ? `${result.declaredDate}T00:00:00.000Z` : currentDate,
@@ -325,25 +338,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 9. Exam Intelligence Guides
     const examGuides = examGuidesRes?.data || [];
     examGuides.forEach((guide: any) => {
+      // The current version is served at the exam's short URL, which is its canonical
       dynamicRoutes.push({
-        url: `${SITE_URL}/exam-guides/${guide.slug}`,
+        url: `${SITE_URL}/exam-guides/${guide.is_current_published ? guide.exam_slug : guide.slug}`,
         lastModified: guide.updated_at || currentDate,
         changeFrequency: 'weekly',
         priority: 0.85,
       });
-      if (guide.is_current_published) {
-        dynamicRoutes.push({
-          url: `${SITE_URL}/exam-guides/${guide.exam_slug}`,
-          lastModified: guide.updated_at || currentDate,
-          changeFrequency: 'weekly',
-          priority: 0.85,
-        });
-      }
     });
 
   } catch (error) {
     console.error('Error generating dynamic sitemap:', error);
   }
 
-  return [...staticRoutes, ...dynamicRoutes];
+  // Two exam sections can share a slug, which would list one URL twice
+  const byUrl = new Map([...staticRoutes, ...dynamicRoutes].map((entry) => [entry.url, entry]));
+  return [...byUrl.values()];
 }

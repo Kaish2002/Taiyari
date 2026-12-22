@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPyqPaperBySlug, resolvePyqImageUrls } from '@/lib/pyq/paperData';
 import { applyImageUrls, attemptImagePaths, toAttemptQuestions } from '@/lib/pyq/attempt';
-import { resolveMarkingScheme } from '@/lib/pyq/marking';
+import { paperDurationMinutes, resolveMarkingScheme } from '@/lib/pyq/marking';
 import { PyqLiveAttempt } from '@/components/pyq/PyqLiveAttempt';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata } from '@/lib/seo';
@@ -50,7 +50,7 @@ export default async function PyqAttemptPage({ params }: PageProps) {
       examSlug={exam?.slug ?? null}
       examName={exam?.name ?? 'Previous year paper'}
       paperSlug={paper.slug}
-      durationMinutes={paper.duration_minutes || scheme?.durationMinutes || null}
+      durationMinutes={paperDurationMinutes(paper.duration_minutes, { examSlug: exam?.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year })}
       schemeLabel={scheme?.label ?? null}
       questions={questions}
     />

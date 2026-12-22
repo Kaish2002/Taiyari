@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { getAdminStorageClient } from '@/lib/supabase/adminStorageClient';
-import { generateSignedPdfUrl } from '@/lib/pdf/storage/pdfStorageService';
+import { PAPER_PDFS, isPaperPdfKind, paperPdfKinds } from '@/lib/pyq/paperPdfs';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,12 @@ interface RouteContext {
 
 /**
  * GET /api/pyq/download/[paperId]
- * Public download endpoint for published PYQ Solved PDFs.
+ * Public endpoint for the PDFs of a published PYQ paper.
+ * ?type=paper (questions only) or solved (with solutions); without it, the solved one if there is one.
+ * ?view=1&format=json gives the link the paper page draws from. It is not a download, so it is
+ * not counted and also works when downloads are switched off for the paper. ?view=1 on its own
+ * is an ordinary download. (Anyone who can read a file can still save it; the switch hides the
+ * download, it does not protect the file.)
  * Securely generates a temporary signed URL for the private 'documents' bucket
  * and redirects (or returns JSON) while incrementing the download count.
  *
@@ -39,7 +44,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
     // 1. Fetch paper strictly from pyq_papers table with status = 'published'
     let query = supabase
       .from('pyq_papers')
-      .select('id, title, slug, pdf_storage_path, storage_bucket, download_count, status')
+      .select('id, title, slug, question_pdf_path, pdf_storage_path, allow_download, storage_bucket, download_count, status')
       .eq('status', 'published');
 
     if (isUuid) {
@@ -56,19 +61,40 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
     }
 
     // 4. Verify that a solved PDF is actually attached
-    if (!paper.pdf_storage_path) {
+    const kinds = paperPdfKinds(paper);
+    const asked = req.nextUrl.searchParams.get('type');
+    const kind = isPaperPdfKind(asked) ? asked : kinds.includes('solved') ? 'solved' : 'paper';
+    if (!kinds.includes(kind)) {
       return NextResponse.json(
-        { error: 'No solved PDF document is currently attached to this paper.' },
+        { error: 'This PDF is not available for this paper.' },
         { status: 404 }
       );
     }
 
-    // 5. Generate secure temporary signed URL (valid for 30 minutes)
+    const wantsJson =
+      req.nextUrl.searchParams.get('format') === 'json' ||
+      req.headers.get('Accept')?.includes('application/json');
+
+    const isView = Boolean(wantsJson) && req.nextUrl.searchParams.get('view') === '1';
+    if (!isView && !paper.allow_download) {
+      return NextResponse.json({ error: 'This paper can be read on the site but not downloaded.' }, { status: 403 });
+    }
+
+    // 5. A temporary link. While reading, pages are fetched from it as the student scrolls.
     const bucket = paper.storage_bucket || 'documents';
-    const signedUrl = await generateSignedPdfUrl(paper.pdf_storage_path, 1800, bucket);
+    const expiresInSeconds = isView ? 4 * 60 * 60 : 1800;
+    const { data: link, error: linkErr } = await supabase.storage
+      .from(bucket)
+      .createSignedUrl(
+        paper[PAPER_PDFS[kind].column] as string,
+        expiresInSeconds,
+        wantsJson ? undefined : { download: `${paper.slug}${PAPER_PDFS[kind].fileSuffix}.pdf` }
+      );
+    if (linkErr || !link?.signedUrl) throw linkErr || new Error('No signed link');
+    const signedUrl = link.signedUrl;
 
     // 6. Increment download count only after signed URL generation succeeds
-    try {
+    if (!isView) try {
       const adminClient = await getAdminStorageClient();
       await adminClient
         .from('pyq_papers')
@@ -78,18 +104,15 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
       console.warn('[PYQ Download] Could not increment download count:', countErr);
     }
 
-    // 7. Handle JSON request vs Browser Redirect
-    const wantsJson =
-      req.nextUrl.searchParams.get('format') === 'json' ||
-      req.headers.get('Accept')?.includes('application/json');
-
+    // 7. JSON for the page, redirect for a download
     if (wantsJson) {
       return NextResponse.json({
         success: true,
         paperId: paper.id,
         title: paper.title,
         downloadUrl: signedUrl,
-        expiresInSeconds: 1800,
+        expiresInSeconds,
+        allowDownload: Boolean(paper.allow_download),
       });
     }
 

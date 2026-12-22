@@ -76,6 +76,7 @@ import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { normalizePublicationStatus } from '@/lib/live-forms/liveFormsService';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 
 const CATEGORIES: LiveFormCategory[] = [
   'SSC',
@@ -471,10 +472,7 @@ export default function AdminLiveFormsClient() {
       formData.append('file', file);
       formData.append('slug', formSlug || formTitle || 'recruitment');
 
-      const res = await fetch('/api/admin/live-forms/documents/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await postFileForm('/api/admin/live-forms/documents/upload', formData, 'live-form-document');
 
       const data = await res.json();
       if (!res.ok || !data.success) {

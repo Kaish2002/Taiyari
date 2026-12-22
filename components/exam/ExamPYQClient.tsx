@@ -19,7 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Exam, PYQPaper, Question, Subject } from '@/lib/types';
-import { PDFViewerModal } from '@/components/ui/PDFViewerModal';
+import { paperDurationMinutes } from '@/lib/pyq/marking';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
@@ -41,8 +41,6 @@ interface Props {
 export function ExamPYQClient({ exam, papers, questions = [], years, subjects = [], currentYear }: Props) {
   const [selectedYear] = useState<string>(currentYear ? currentYear.toString() : 'all');
   const [selectedSection, setSelectedSection] = useState<string>('all');
-  const [previewPaper, setPreviewPaper] = useState<PYQPaper | null>(null);
-  const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
 
@@ -60,17 +58,14 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
     return true;
   });
 
-  const handleOpenPreview = (paper: PYQPaper) => {
-    setPreviewPaper(paper);
-    setIsViewerOpen(true);
-  };
-
   const handleOptionSelect = (qId: string, optKey: string) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optKey }));
     setRevealedSolutions((prev) => ({ ...prev, [qId]: true }));
   };
 
   const totalContentItems = filteredPapers.length + filteredQuestions.length;
+  // Some exam names already carry a year ("NEET UG 2026"), which would print twice
+  const headingName = currentYear ? exam.name.replace(/\s*\b20\d{2}\b/, '') : exam.name;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -98,10 +93,10 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                 <span>Verified Shift Archive</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                {exam.name} {currentYear ? `${currentYear} ` : ''}Previous Year Questions & Papers
+                {headingName} {currentYear ? `${currentYear} ` : ''}Previous Year Questions & Papers
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Practice verified official shift questions from {exam.name} {currentYear ? `(${currentYear})` : ''} with official answer keys, step-by-step verified explanations, and chapter-wise breakdowns.
+                Practice verified official shift questions from {headingName} {currentYear ? `(${currentYear})` : ''} with official answer keys, step-by-step verified explanations, and chapter-wise breakdowns.
               </p>
             </div>
 
@@ -201,7 +196,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
         {papers.length === 0 && questions.length === 0 ? (
           <SectionComingSoon
             isEmbedded={true}
-            title={`${exam.name} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
+            title={`${headingName} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
             subtitle={`Comprehensive solved previous year question papers and shift-wise drills for ${exam.name} are currently being cataloged and verified by our academic team.`}
             backUrl={`/exams/${exam.slug}`}
             backText={`Back to ${exam.name} Hub`}
@@ -217,13 +212,13 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                     Official Solved Question Papers ({filteredPapers.length})
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Solve complete shift papers online or preview attached official PDFs.
+                    Read a paper online, with or without solutions, or take it as a timed test.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredPapers.map((paper) => {
-                    const hasPdf = Boolean(paper.pdf_storage_path);
+                    const minutes = paperDurationMinutes(paper.duration_minutes, { examSlug: exam.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year });
                     return (
                       <div
                         key={paper.id}
@@ -258,7 +253,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                               </div>
                             )}
                             <div className="text-[11px] text-slate-400">
-                              {paper.total_questions ? `${paper.total_questions} Questions` : 'Official Length'} • {paper.duration_minutes ? `${paper.duration_minutes} Mins` : '60 Mins'}
+                              {paper.total_questions ? `${paper.total_questions} Questions` : 'Official Length'}{minutes ? ` • ${minutes} Mins` : ''}
                             </div>
                           </div>
                         </div>
@@ -269,28 +264,9 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                             className="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 shadow-xs transition-all"
                           >
                             <Zap className="w-3.5 h-3.5" />
-                            <span>Solve Online</span>
+                            <span>Open paper</span>
                           </Link>
 
-                          {hasPdf && (
-                            <>
-                              <button
-                                onClick={() => handleOpenPreview(paper)}
-                                className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                                title="Preview PDF"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                              </button>
-
-                              <a
-                                href={`/api/pyq/download/${paper.id}`}
-                                className="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1 transition-colors"
-                                title="Download Official PDF"
-                              >
-                                <Download className="w-3.5 h-3.5" />
-                              </a>
-                            </>
-                          )}
                         </div>
                       </div>
                     );
@@ -440,12 +416,6 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
         )}
 
       </main>
-
-      <PDFViewerModal
-        paper={previewPaper}
-        isOpen={isViewerOpen}
-        onClose={() => setIsViewerOpen(false)}
-      />
 
     </div>
   );

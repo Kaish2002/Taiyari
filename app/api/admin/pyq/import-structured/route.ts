@@ -13,6 +13,7 @@ import {
 } from '@/lib/pyq/structuredImportValidator';
 import { loadExamTaxonomyNodes, resolveQuestionTaxonomyFromNodes, resolveStageIdFromText } from '@/lib/pyq/taxonomyResolver';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
+import { readUploadedFile } from '@/lib/uploads/readUploadedFile';
 
 export const dynamic = 'force-dynamic';
 
@@ -153,7 +154,7 @@ export async function POST(req: NextRequest) {
     // 2. Parse Incoming Request (Multipart or JSON)
     if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData();
-      const file = formData.get('file') as File | null;
+      const file = await readUploadedFile(formData, 'structured-import');
       examId = (formData.get('exam_id') as string) || '';
       year = parseInt((formData.get('year') as string) || '2024', 10);
       tier = (formData.get('tier') as string) || 'Tier 1';

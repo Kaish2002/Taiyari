@@ -25,6 +25,7 @@ const PYQ_PAPER_WITH_QUESTIONS_SELECT = `
   tier,
   exam_date,
   pdf_storage_path,
+  allow_download,
   total_questions,
   total_marks,
   duration_minutes,
@@ -292,7 +293,7 @@ export default async function PublishedPyqPage({ params }: PageProps) {
         shift={formattedShift}
         questions={questions}
         paperId={pyqPaper.id}
-        hasPdf={Boolean(pyqPaper.pdf_storage_path)}
+        hasPdf={Boolean(pyqPaper.pdf_storage_path) && pyqPaper.allow_download !== false}
         downloadCount={pyqPaper.download_count || 0}
       />
     </>

@@ -22,6 +22,7 @@ import { StudyMaterial, Exam, Subject, Topic } from '@/lib/types';
 import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
 import { getTaxonomyLineage } from '@/lib/taxonomy';
 import { launchedExamsOnly } from '@/lib/exams/launchedExams';
+import { isBrokenStorageLink, isStudyFilePath, studyMaterialFileUrl } from '@/lib/study-materials/fileLink';
 
 export default function AdminStudyMaterialClient() {
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
@@ -175,8 +176,9 @@ export default function AdminStudyMaterialClient() {
       const generatedSlug = slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now();
       
       let finalFileUrl = fileUrl;
-      let finalStoragePath = editingMaterial?.file_storage_path || `study-materials/${generatedSlug}.pdf`;
-      let fileSize = editingMaterial?.file_size_bytes || 2500000;
+      let finalStoragePath: string | null = editingMaterial?.file_storage_path || null;
+      let fileSize: number | null = editingMaterial?.file_size_bytes ?? null;
+      let uploadedPath: string | null = null;
 
       // Direct Upload to Supabase Storage if new file selected
       if (selectedFile) {
@@ -189,23 +191,16 @@ export default function AdminStudyMaterialClient() {
           .upload(finalStoragePath, selectedFile, {
             upsert: true,
           });
+        if (uploadError) throw new Error(`The file could not be uploaded: ${uploadError.message}`);
 
-        if (uploadError) {
-          console.warn('Storage upload note:', uploadError);
-        }
-
-        const { data: publicUrlData } = supabase.storage
-          .from('documents')
-          .getPublicUrl(finalStoragePath);
-
-        if (publicUrlData?.publicUrl) {
-          finalFileUrl = publicUrlData.publicUrl;
-        }
+        uploadedPath = finalStoragePath;
+        finalFileUrl = studyMaterialFileUrl(generatedSlug);
+      } else if (isStudyFilePath(finalStoragePath) && (isBrokenStorageLink(finalFileUrl) || finalFileUrl.startsWith('/api/study-materials/'))) {
+        // Repairs a link the earlier form saved, and follows a changed slug
+        finalFileUrl = studyMaterialFileUrl(generatedSlug);
       }
 
-      if (!finalFileUrl) {
-        finalFileUrl = 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf';
-      }
+      if (!finalFileUrl) throw new Error('Choose a file to upload.');
 
       const payload: any = {
         title,
@@ -228,14 +223,20 @@ export default function AdminStudyMaterialClient() {
 
       if (editingMaterial) {
         const { error } = await supabase.from('study_materials').update(payload).eq('id', editingMaterial.id);
-        if (error) throw error;
+        if (error) {
+          if (uploadedPath) await supabase.storage.from('documents').remove([uploadedPath]);
+          throw error;
+        }
         showNotification(`Resource "${title}" updated successfully!`);
       } else {
         const { error } = await supabase.from('study_materials').insert({
           ...payload,
           download_count: 0,
         });
-        if (error) throw error;
+        if (error) {
+          if (uploadedPath) await supabase.storage.from('documents').remove([uploadedPath]);
+          throw error;
+        }
         showNotification(`New study material resource published!`);
       }
 
@@ -273,30 +274,27 @@ export default function AdminStudyMaterialClient() {
 
       if (uploadError) throw uploadError;
 
-      // 2. Get new public URL
-      const { data: publicUrlData } = supabase.storage
-        .from('documents')
-        .getPublicUrl(newStoragePath);
-
-      const newUrl = publicUrlData?.publicUrl || replacingMaterial.file_url;
-
-      // 3. Remove old storage file if existed
-      if (replacingMaterial.file_storage_path) {
-        await supabase.storage.from('documents').remove([replacingMaterial.file_storage_path]);
-      }
-
-      // 4. Update Database record
+      // 2. Point the record at the new file
       const { error: updateError } = await supabase
         .from('study_materials')
         .update({
-          file_url: newUrl,
+          file_url: studyMaterialFileUrl(replacingMaterial.slug),
           file_storage_path: newStoragePath,
+          storage_bucket: 'documents',
           file_size_bytes: replacementFile.size,
           updated_at: new Date().toISOString(),
         })
         .eq('id', replacingMaterial.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        await supabase.storage.from('documents').remove([newStoragePath]);
+        throw updateError;
+      }
+
+      // 3. Only now is the old file unused
+      if (replacingMaterial.file_storage_path) {
+        await supabase.storage.from('documents').remove([replacingMaterial.file_storage_path]);
+      }
 
       showNotification(`File replaced successfully for "${replacingMaterial.title}"!`);
       setIsReplaceModalOpen(false);

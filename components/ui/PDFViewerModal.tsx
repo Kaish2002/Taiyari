@@ -18,7 +18,6 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { PYQPaper } from '@/lib/types';
-import { supabase } from '@/lib/supabase/client';
 
 interface PDFViewerModalProps {
   paper: PYQPaper | null;
@@ -35,6 +34,7 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
   const [showSearch, setShowSearch] = useState<boolean>(false);
   const [resolvedPdfUrl, setResolvedPdfUrl] = useState<string | null>(null);
   const [loadingPdf, setLoadingPdf] = useState<boolean>(true);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -57,24 +57,19 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
       let isMounted = true;
       const resolveUrl = async () => {
         setLoadingPdf(true);
+        setDownloadUrl(null);
         try {
-          if (paper.pdf_storage_path) {
-            const { data } = await supabase.storage
-              .from(paper.storage_bucket || 'documents')
-              .createSignedUrl(paper.pdf_storage_path, 3600);
-            if (data?.signedUrl && isMounted) {
-              setResolvedPdfUrl(data.signedUrl);
-              return;
-            }
-          }
-          // Fallback: If direct client signed URL fails (e.g. unauthenticated visitor), fetch via published PYQ download API
+          // The server signs reading links; storage itself is closed to students
           if (paper.id) {
             try {
-              const res = await fetch(`/api/pyq/download/${encodeURIComponent(paper.id)}?format=json`);
+              const file = `/api/pyq/download/${encodeURIComponent(paper.id)}`;
+              const res = await fetch(`${file}?format=json&view=1`);
               if (res.ok) {
                 const apiData = await res.json();
                 if (apiData.downloadUrl && isMounted) {
                   setResolvedPdfUrl(apiData.downloadUrl);
+                  // Saving goes through the server too, which counts it and honours the paper's switch
+                  setDownloadUrl(apiData.allowDownload ? file : null);
                   return;
                 }
               }
@@ -83,7 +78,10 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
             }
           }
           if (paper.pdf_url && paper.pdf_url.startsWith('http')) {
-            if (isMounted) setResolvedPdfUrl(paper.pdf_url);
+            if (isMounted) {
+              setResolvedPdfUrl(paper.pdf_url);
+              setDownloadUrl(paper.pdf_url);
+            }
             return;
           }
           if (isMounted) setResolvedPdfUrl(null);
@@ -173,15 +171,17 @@ export const PDFViewerModal: React.FC<PDFViewerModalProps> = ({ paper, isOpen, o
                   <span className="hidden sm:inline">New Tab</span>
                 </a>
 
-                <a
-                  href={pdfSrc}
-                  download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
-                  className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
-                  title="Download PDF"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </a>
+                {downloadUrl && (
+                  <a
+                    href={downloadUrl}
+                    download={paper.slug ? `${paper.slug}.pdf` : 'question-paper.pdf'}
+                    className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+                    title="Download PDF"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
               </>
             )}
 

@@ -15,6 +15,8 @@ export interface ExamResultItem {
   meritListUrl?: string;
   pdfUrl?: string;
   isFeatured?: boolean;
+  /** Set only after checking the result against the official notice. Unverified pages are noindex. */
+  verified?: boolean;
 }
 
 /**

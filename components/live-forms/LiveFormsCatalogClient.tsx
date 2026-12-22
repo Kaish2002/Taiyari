@@ -946,7 +946,22 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
 
 export function LiveFormsCatalogClient({ initialForms }: { initialForms?: LiveForm[] } = {}) {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">Loading Live Government Applications...</div>}>
+    // The fallback is what the server sends (the filters read the URL), so it carries the heading and links
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-12">
+          <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">Live government exam application forms</h1>
+          <p className="mt-2 text-sm text-slate-600">Last dates, fees, eligibility, vacancies and official apply links.</p>
+          <ul className="mt-6 space-y-2">
+            {initialForms?.map((form) => (
+              <li key={form.slug}>
+                <a href={`/live-forms/${form.slug}`} className="text-sm font-semibold text-brand-700 hover:underline">{form.title}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      }
+    >
       <LiveFormsContent initialForms={initialForms} />
     </Suspense>
   );

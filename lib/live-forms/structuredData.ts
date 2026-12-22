@@ -50,14 +50,21 @@ function educationCategory(text: string): string | undefined {
   return undefined;
 }
 
+/** True once the last date has passed (the day runs to midnight in India). */
+export function isApplicationClosed(lastDate?: string | null): boolean {
+  const iso = toIsoDate(lastDate);
+  return !!iso && new Date(`${iso}T23:59:59+05:30`).getTime() < Date.now();
+}
+
 /**
  * schema.org JobPosting for a government recruitment form.
  * Lets the page appear in Google's job search experience and gives AI answer engines clean facts.
- * Returns null when the form is missing the fields Google requires.
+ * Returns null when the form is missing the fields Google requires, or has closed:
+ * Google penalises job markup left on expired openings.
  */
 export function buildJobPostingJsonLd(form: FormRow, slug: string) {
   const datePosted = toIsoDate(form.notification_date) || toIsoDate(form.application_start_date) || toIsoDate(form.created_at);
-  if (!form.title || !form.organization || !datePosted) return null;
+  if (!form.title || !form.organization || !datePosted || isApplicationClosed(form.application_last_date)) return null;
 
   const validThrough = toIsoDate(form.application_last_date);
   const qualification: string = form.qualification || form.educational_qualification || form.eligibility || '';
