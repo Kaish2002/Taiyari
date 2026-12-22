@@ -36,7 +36,7 @@ import {
   ColumnMappingConfig 
 } from '@/lib/utils/bulkImporter';
 import { getNextQuestionOrder, linkQuestions } from '@/lib/questions/questionContainers';
-import { QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+import { attachAnswers, QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
 
 // Typed as '*' so the (untyped) Supabase client returns rows as any.
 const QUESTION_WITH_RELATIONS_SELECT = `${QUESTION_BROWSER_COLUMNS}, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)` as '*';
@@ -322,7 +322,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
               .single();
 
             if (existingQ) {
-              questionRecord = existingQ;
+              [questionRecord] = await attachAnswers([existingQ]);
             }
           } else if (row.is_duplicate && row.duplicate_existing_id && duplicateStrategy === 'replace') {
             // Update existing question. Options go first: the answer key refers to their order.
@@ -346,7 +346,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
               .single();
 
             if (uErr) throw uErr;
-            questionRecord = updatedQ;
+            [questionRecord] = await attachAnswers([updatedQ]);
           }
 
           // 2. If not reused/replaced, Insert New Question into Question Bank
@@ -399,6 +399,8 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
 
             questionRecord = {
               ...newQ,
+              correct_option: row.correct_option,
+              explanation: row.explanation || '',
               options: insertedOptions || [],
             };
           }

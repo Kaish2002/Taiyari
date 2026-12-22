@@ -25,7 +25,8 @@ import { supabase } from '@/lib/supabase/client';
 import { MockTest, Question, QuestionOption, QuestionStatus, UserTestAnswer } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { formatSecondsToTime } from '@/lib/utils/formatters';
-import { evaluateTestSubmission } from '@/lib/utils/analytics';
+import { getAttemptQuestions, startAttempt, submitAttempt } from '@/lib/mock-tests/attemptApi';
+import { isGuest } from '@/lib/guest/guestClient';
 import { useAuth } from '@/lib/context/AuthContext';
 import { randomizeQuestionsOptions, DisplayOption } from '@/lib/utils/randomizeOptions';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
@@ -44,6 +45,8 @@ function MockTestAttemptInner() {
   const router = useRouter();
   const testId = params?.testId as string;
   const { profile, user, loading: authLoading, incrementStreak } = useAuth();
+
+  const asGuest = !authLoading && !profile?.id && !user?.id && isGuest();
 
   const [test, setTest] = useState<MockTest | null>(null);
   const [questions, setQuestions] = useState<ExamQuestionItem[]>([]);
@@ -64,6 +67,7 @@ function MockTestAttemptInner() {
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
   const [isPaletteDrawerOpen, setIsPaletteDrawerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -83,8 +87,9 @@ function MockTestAttemptInner() {
   // 1. Fetch Test and Questions securely via RPC
   useEffect(() => {
     if (authLoading) return;
-    if (!profile?.id && !user?.id) {
-      setLoading(false);
+    if (!profile?.id && !asGuest) {
+      // A signed-in student's profile may still be loading
+      if (!user?.id) setLoading(false);
       return;
     }
 
@@ -115,30 +120,17 @@ function MockTestAttemptInner() {
         let serverDeadline: string | null = null;
 
         // Call server-authoritative attempt initialization
-        const { data: startData, error: startErr } = await supabase.rpc('start_test_attempt', {
-          p_test_id: testData.id,
-        });
-
-        if (startErr || !startData?.attempt_id) {
-          console.error('start_test_attempt error:', startErr);
-          setIsComingSoon(true);
-          setLoading(false);
-          return;
-        }
+        const startData = await startAttempt(testData.id, asGuest);
+        if (!startData?.attempt_id) throw new Error('The test could not be started.');
 
         activeAttemptId = startData.attempt_id;
         setAttemptId(activeAttemptId);
         serverDeadline = startData.deadline_at;
 
         // Fetch sanitized questions strictly through security-definer RPC (No answers in payload)
-        const { data: qData, error: qErr } = await supabase.rpc('get_attempt_questions', {
-          p_attempt_id: activeAttemptId,
-        });
-
-        if (qErr || !qData?.questions || qData.questions.length === 0) {
-          console.error('get_attempt_questions error:', qErr);
+        const qData = await getAttemptQuestions(startData.attempt_id, asGuest);
+        if (!qData?.questions?.length) {
           setIsComingSoon(true);
-          setLoading(false);
           return;
         }
 
@@ -177,7 +169,7 @@ function MockTestAttemptInner() {
         }
 
         // Check local storage for test resumption
-        const savedState = localStorage.getItem(`taiyari_test_attempt_${testId}`);
+        const savedState = localStorage.getItem(`taiyari_test_attempt_${activeAttemptId}`);
         if (savedState) {
           try {
             const parsed = JSON.parse(savedState);
@@ -199,13 +191,16 @@ function MockTestAttemptInner() {
           setAnswers(initialAnswers);
           setRemainingSeconds(initialSeconds);
         }
+      } catch (err: any) {
+        console.error('Could not start the test:', err);
+        setFetchError(err?.message || 'The test could not be started. Please try again.');
       } finally {
         setLoading(false);
       }
     };
 
     fetchExamData();
-  }, [testId, profile?.id]);
+  }, [testId, profile?.id, authLoading, asGuest]);
 
   // 2. Countdown Timer
   useEffect(() => {
@@ -245,15 +240,18 @@ function MockTestAttemptInner() {
 
   // 4. Periodic LocalStorage Auto-save
   useEffect(() => {
-    if (loading || Object.keys(answers).length === 0) return;
+    if (loading || !attemptId || Object.keys(answers).length === 0) return;
     localStorage.setItem(
-      `taiyari_test_attempt_${testId}`,
+      `taiyari_test_attempt_${attemptId}`,
       JSON.stringify({ answers, remainingSeconds })
     );
-  }, [answers, remainingSeconds, testId, loading]);
+  }, [answers, remainingSeconds, attemptId, loading]);
 
   const currentQ = questions[currentIndex];
   const currentAnswer = currentQ ? answers[currentQ.id] : null;
+  // Seconds on the open question that are not in `answers` yet
+  const openQuestionRef = useRef({ id: '', seconds: 0 });
+  openQuestionRef.current = { id: currentQ?.id || '', seconds: timeSpentOnCurrentQ };
 
   // Filter questions for active section
   const sectionQuestions = questions.filter((q) => q.section_name === activeSection);
@@ -389,32 +387,29 @@ function MockTestAttemptInner() {
   const handleFinalSubmit = async (isAutoTimeout = false) => {
     if (!test || isSubmitting) return;
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
-      const currentAnswers = answersRef.current;
+      const open = openQuestionRef.current;
+      const openAnswer = answersRef.current[open.id];
+      const currentAnswers = openAnswer
+        ? { ...answersRef.current, [open.id]: { ...openAnswer, timeSpentSeconds: (openAnswer.timeSpentSeconds || 0) + open.seconds } }
+        : answersRef.current;
       const currentRemaining = isAutoTimeout ? 0 : remainingSecondsRef.current;
       const timeTaken = (test.duration_minutes * 60) - currentRemaining;
 
       let finalAttemptId = attemptIdRef.current || attemptId;
 
-      if (profile?.id && finalAttemptId) {
-        // Submit answers to Server-Authoritative Grading RPC
-        const { data: submitResult, error: submitError } = await supabase.rpc('submit_test_attempt', {
-          p_attempt_id: finalAttemptId,
-          p_answers: currentAnswers,
-        });
-
-        if (submitError) {
-          console.error('Server submission error:', submitError);
-          throw submitError;
-        }
+      if ((profile?.id || asGuest) && finalAttemptId) {
+        // Graded on the server
+        const submitResult = await submitAttempt(finalAttemptId, currentAnswers, asGuest);
 
         if (submitResult?.attempt_id) {
           finalAttemptId = submitResult.attempt_id;
         }
       }
 
-      localStorage.removeItem(`taiyari_test_attempt_${testId}`);
+      if (attemptIdRef.current) localStorage.removeItem(`taiyari_test_attempt_${attemptIdRef.current}`);
       if (profile?.id) {
         incrementStreak();
       }
@@ -426,52 +421,25 @@ function MockTestAttemptInner() {
         router.push(`/mock-tests/${test.id}`);
       }
     } catch (err) {
+      // The answers stay on this device, so the student can press Submit again
       console.error('Submission error:', err);
-      if (attemptIdRef.current) {
-        router.push(`/mock-tests/${test.id}/result/${attemptIdRef.current}`);
-      } else {
-        router.push(`/mock-tests/${test.id}`);
-      }
+      setSubmitError('Your test was not submitted. Check your internet and press Submit again. Your answers are safe on this device.');
+      setIsSubmitModalOpen(true);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // 1. Unauthenticated Security Gate
-  if (!authLoading && !profile?.id && !user?.id) {
+  // 1. No account and no name yet: the test page asks for it
+  if (!authLoading && !profile?.id && !user?.id && !asGuest) {
     return (
-      <div className="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-50">
-        <div className="clay-card max-w-md w-full p-8 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-6 shadow-2xl text-white">
-          <div className="w-16 h-16 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-inner">
-            <Shield className="w-8 h-8" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-xl font-black text-white">Authentication Required</h2>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              You must be logged in to attempt official CBT mock tests, calculate accurate percentile scores, and track your performance diagnostics.
-            </p>
-          </div>
-          <div className="space-y-3 pt-2">
-            <Link
-              href={`/auth/login?redirect=${encodeURIComponent(`/mock-tests/${testId}`)}`}
-              className="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-md shadow-brand-600/30"
-            >
-              <span>Sign In to Attempt Test</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              href={`/auth/signup?redirect=${encodeURIComponent(`/mock-tests/${testId}`)}`}
-              className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs flex items-center justify-center space-x-2 transition-all border border-slate-700"
-            >
-              <span>Create Free Account</span>
-            </Link>
-            <Link
-              href={`/mock-tests/${testId}`}
-              className="inline-block text-xs font-semibold text-slate-500 hover:text-slate-300 pt-1 transition-colors"
-            >
-              Back to Test Overview
-            </Link>
-          </div>
+      <div className="flex min-h-[60vh] items-center justify-center p-4">
+        <div className="max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <h1 className="font-display text-xl font-bold text-slate-900">Start from the test page</h1>
+          <p className="text-sm text-slate-600">Read the instructions and enter your name there. You do not need an account.</p>
+          <Link href={`/mock-tests/${testId}`} className="inline-flex w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white hover:bg-brand-700">
+            Go to the test page
+          </Link>
         </div>
       </div>
     );
@@ -878,7 +846,9 @@ function MockTestAttemptInner() {
       {isSubmitModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 animate-in fade-in zoom-in-95 duration-150">
-            
+            {submitError && (
+              <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm font-semibold text-rose-800">{submitError}</p>
+            )}
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                 <AlertCircle className="w-6 h-6" />

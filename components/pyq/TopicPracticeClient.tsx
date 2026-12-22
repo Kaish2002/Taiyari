@@ -35,6 +35,9 @@ import confetti from 'canvas-confetti';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, ExamStage, ExamSection, ExamTopic, Question, QuestionOption } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { GuestStartDialog } from '@/components/guest/GuestStartDialog';
+import { isGuest } from '@/lib/guest/guestClient';
+import { fetchSolutions, withSolutions } from '@/lib/practice/solutions';
 import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { formatTimeFriendly } from '@/lib/utils/formatters';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -145,6 +148,9 @@ function TopicPracticeContent() {
   }>>([]);
   const [loadingTaxonomies, setLoadingTaxonomies] = useState<boolean>(true);
   const [loadingQuestions, setLoadingQuestions] = useState<boolean>(false);
+  const [isChecking, setIsChecking] = useState(false);
+  // Set while a visitor without an account is asked for a name; holds the drill they wanted
+  const [guestStart, setGuestStart] = useState<{ selection?: DrillSelection } | null>(null);
 
   // 1. Initial Load: Fetch active exams & user bookmarks
   useEffect(() => {
@@ -381,11 +387,8 @@ function TopicPracticeContent() {
     const orNull = (id: string) => (id && id !== 'all' ? id : null);
     const topicId = orNull(chosen.topicId);
 
-    if (!profile && !user) {
-      openAuthModal({
-        title: 'Sign In to Start Practice Drill',
-        subtitle: 'Save question attempts, track chapter accuracy, and build your daily study streak.',
-      });
+    if (!profile && !user && !isGuest()) {
+      setGuestStart({ selection });
       return;
     }
     if (!chosen.examId) return;
@@ -470,8 +473,8 @@ function TopicPracticeContent() {
         const { data: targetQ, error } = await supabase
           .from('questions')
           .select(`
-            id, question_text, question_text_hi, question_image, explanation, explanation_hi, explanation_image_path,
-            correct_option, difficulty, question_type, subject_id, topic_id, exam_id,
+            id, question_text, question_text_hi, question_image,
+            difficulty, question_type, subject_id, topic_id, exam_id,
             section_id, exam_topic_id, year, shift, marks, negative_marks, language,
             source, is_pyq, status, created_at,
             exam:exams(id, name, slug),
@@ -587,14 +590,18 @@ function TopicPracticeContent() {
   };
 
   const handleCheckAnswer = async () => {
-    if (!profile && !user && !paramQid) {
-      openAuthModal({
-        title: 'Sign In to Attempt MCQs',
-        subtitle: 'Sign in to record your answers, view detailed explanations, and track your streak.',
-      });
+    if (!currentAnswer.selectedOption || !currentQuestion || isChecking) return;
+    setIsChecking(true);
+    setErrorMessage(null);
+    try {
+      const solutions = await fetchSolutions([currentQuestion.id]);
+      setQuestions((prev) => withSolutions(prev, solutions));
+    } catch (err: any) {
+      setErrorMessage(err.message);
       return;
+    } finally {
+      setIsChecking(false);
     }
-    if (!currentAnswer.selectedOption || !currentQuestion) return;
     setUserAnswers(prev => ({
       ...prev,
       [currentIndex]: {
@@ -603,7 +610,7 @@ function TopicPracticeContent() {
       },
     }));
 
-    if (profile?.id) {
+    if (profile?.id || asGuest()) {
       const result = await recordPracticeAttempts([
         {
           questionId: currentQuestion.id,
@@ -611,10 +618,12 @@ function TopicPracticeContent() {
           timeSpentSeconds: currentAnswer.timeSpentSeconds || 1,
           source: currentQuestion.is_pyq ? 'pyq' : 'practice',
         },
-      ]);
+      ], asGuest());
       if (result && result.saved > 0) incrementStreak();
     }
   };
+
+  const asGuest = () => !profile?.id && isGuest();
 
   const toggleQuestionBookmark = async (q: Question) => {
     if (!q) return;
@@ -653,8 +662,21 @@ function TopicPracticeContent() {
     if (isSubmitting) return;
     setIsSubmitting(true);
 
+    let solved = questions;
     try {
-      if (profile?.id) {
+      solved = withSolutions(questions, await fetchSolutions(questions.map((q) => q.id)));
+      setQuestions(solved);
+    } catch (err: any) {
+      // Nothing is lost: the drill stays open and can be submitted again
+      setErrorMessage(err.message);
+      setIsSubmitModalOpen(false);
+      setIsSubmitting(false);
+      return;
+    }
+    setErrorMessage(null);
+
+    try {
+      if (profile?.id || asGuest()) {
         const attemptsToSave: PracticeAttemptInput[] = [];
         questions.forEach((q, idx) => {
           const ans = userAnswers[idx];
@@ -669,7 +691,7 @@ function TopicPracticeContent() {
         });
 
         if (attemptsToSave.length > 0) {
-          const result = await recordPracticeAttempts(attemptsToSave);
+          const result = await recordPracticeAttempts(attemptsToSave, asGuest());
           if (result && result.saved > 0) {
             try {
               await incrementStreak();
@@ -694,7 +716,7 @@ function TopicPracticeContent() {
       });
 
       // Calculate correct answers for celebration
-      const correctAnswersCount = questions.filter(
+      const correctAnswersCount = solved.filter(
         (q, idx) => userAnswers[idx]?.selectedOption === q.correct_option
       ).length;
 
@@ -808,7 +830,21 @@ function TopicPracticeContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
-      
+      <GuestStartDialog
+        open={guestStart !== null}
+        title="Start practice"
+        onClose={() => setGuestStart(null)}
+        onStart={() => {
+          const selection = guestStart?.selection;
+          setGuestStart(null);
+          handleStartDrill(selection);
+        }}
+        onSignIn={() => {
+          setGuestStart(null);
+          openAuthModal({ title: 'Sign in to practise', subtitle: 'Your answers, accuracy and streak are saved to your account.' });
+        }}
+      />
+
       {/* 1. TOP HEADER HERO */}
       <section className="bg-white border-b border-slate-200/90 pt-8 pb-10 sm:pt-10 sm:pb-12 shadow-2xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -1606,6 +1642,10 @@ function TopicPracticeContent() {
                 </button>
               </div>
             </div>
+
+            {errorMessage && (
+              <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">{errorMessage}</p>
+            )}
 
             {currentQuestion && (
               <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">

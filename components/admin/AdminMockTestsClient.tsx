@@ -30,6 +30,7 @@ import {
   MoveDown,
   CheckSquare
 } from 'lucide-react';
+import { attachAnswers } from '@/lib/admin/browserColumns';
 import { supabase } from '@/lib/supabase/client';
 import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion, ExamSection } from '@/lib/types';
@@ -154,12 +155,12 @@ export default function AdminMockTestsClient() {
       const [tRes, eRes, qRes, sRes, topRes, attRes] = await Promise.all([
         supabase
           .from('mock_tests')
-          .select('*, exam:exams(*), test_questions:mock_test_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, marks, negative_marks, difficulty, question_type))')
+          .select('*, exam:exams(*), test_questions:mock_test_questions(*, question:questions(id, question_text, question_text_hi, marks, negative_marks, difficulty, question_type))')
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
         supabase
           .from('questions')
-          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, question_type, section_id, exam_topic_id, subject_id, topic_id, exam_id, is_pyq, origin_type, status, year, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*)')
+          .select('id, question_text, question_text_hi, difficulty, marks, negative_marks, question_type, section_id, exam_topic_id, subject_id, topic_id, exam_id, is_pyq, origin_type, status, year, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*)')
           .neq('status', 'archived')
           .order('created_at', { ascending: false }),
         supabase.from('subjects').select('*').order('name', { ascending: true }),
@@ -167,12 +168,14 @@ export default function AdminMockTestsClient() {
         supabase.from('test_attempts').select('id', { count: 'exact' }),
       ]);
 
+      await attachAnswers([...(tRes.data || []).flatMap((t: any) => (t.test_questions || []).map((l: any) => l.question)), ...((qRes.data as any[]) || [])]);
+
       if (tRes.data) setMockTests(tRes.data);
       if (eRes.data) {
         setExams(eRes.data);
         if (!formExamId && eRes.data.length > 0) setFormExamId(eRes.data[0].id);
       }
-      if (qRes.data) setAllQuestions(qRes.data as Question[]);
+      if (qRes.data) setAllQuestions(qRes.data as unknown as Question[]);
       if (sRes.data) setSubjects(sRes.data);
       if (topRes.data) setTopics(topRes.data);
       if (attRes.count !== null) setAttemptsCount(attRes.count || 0);

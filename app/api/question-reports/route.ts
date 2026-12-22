@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { checkRateLimitDurable, recordFailedAttemptDurable } from '@/lib/security/durableRateLimit';
 import { validateMutationOrigin } from '@/lib/security/originProtection';
+import { clientIp } from '@/lib/security/clientIp';
 import { isValidUuid } from '@/lib/utils/bulkImporter';
 import { REPORT_REASONS } from '@/lib/questions/reportReasons';
 
@@ -29,8 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = getPyqServerSupabase();
-    const ip = (req.headers.get('x-forwarded-for')?.split(',')[0] || req.headers.get('x-real-ip') || 'unknown').trim();
-    const key = `question-report:ip:${ip}`;
+    const key = `question-report:ip:${clientIp(req)}`;
     if (!(await checkRateLimitDurable(key, MAX_PER_HOUR, HOUR_MS, supabase)).allowed) {
       return NextResponse.json({ success: false, error: 'Too many reports. Please try again in an hour.' }, { status: 429 });
     }

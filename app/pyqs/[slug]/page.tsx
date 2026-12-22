@@ -128,7 +128,7 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
       options: optsObj,
       options_hi: Object.keys(optsHiObj).length > 0 ? optsHiObj : null,
       option_images: Object.keys(optsImgObj).length > 0 ? optsImgObj : undefined,
-      correct_option: q.correct_option || 'A',
+      correct_option: q.correct_option || '',
       explanation: q.explanation || '',
       explanation_hi: q.explanation_hi || null,
       topic: topicName,

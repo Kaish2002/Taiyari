@@ -28,6 +28,7 @@ import {
   Tooltip, 
   CartesianGrid 
 } from 'recharts';
+import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { formatDate } from '@/lib/utils/formatters';
@@ -204,9 +205,6 @@ export default function StudentDashboardPage() {
               question_text,
               question_text_hi,
               question_image,
-              explanation,
-              explanation_hi,
-              correct_option,
               difficulty,
               subject:subjects(id, name, slug),
               topic:topics(id, name, slug),
@@ -246,7 +244,9 @@ export default function StudentDashboardPage() {
       const masteryList = masteryRes.data || [];
       const allQaRows = allQaRes.data || [];
       setQuestionAttempts(allQaRows);
-      const wrongAnswers = mistakesRes.data || [];
+      const mistakes: any[] = mistakesRes.data || [];
+      const solved = new Map((await addSolutions(mistakes.map((m) => m.question).filter(Boolean))).map((q: any) => [q.id, q]));
+      const wrongAnswers = mistakes.map((m) => ({ ...m, question: solved.get(m.question?.id) || m.question }));
       const bmsList = bmsRes.data || [];
 
       setIncorrectAnswers(wrongAnswers);

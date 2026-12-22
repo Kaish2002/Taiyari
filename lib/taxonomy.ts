@@ -342,9 +342,13 @@ export interface PracticeQuestionFilter {
   userId?: string | null;
 }
 
+/** Questions uploaded for a mock test stay out of practice, so nobody meets them before the test. */
+export const NOT_FOR_A_MOCK = 'origin_type.is.null,origin_type.neq.mock';
+
+// Without the answers: the browser asks for them once the student has answered (lib/practice/solutions)
 const QUESTION_SELECT_FIELDS = `
-  id, question_text, question_text_hi, question_image, explanation, explanation_hi, explanation_image_path,
-  correct_option, difficulty, question_type, subject_id, topic_id, exam_id, 
+  id, question_text, question_text_hi, question_image,
+  difficulty, question_type, subject_id, topic_id, exam_id, 
   section_id, exam_topic_id, year, shift, marks, negative_marks, language, 
   source, is_pyq, status, created_at,
   options:question_options(id, option_key, option_text, option_text_hi, option_image),
@@ -415,7 +419,7 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
     let pool: string[] = [];
     for (const scope of scopes) {
       pool = await fetchAllPages<{ id: string }>((from, to) => {
-        let q = scope(supabase.from('questions').select('id').eq('exam_id', examId).eq('status', 'published'));
+        let q = scope(supabase.from('questions').select('id').eq('exam_id', examId).eq('status', 'published')).or(NOT_FOR_A_MOCK);
         if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
         return q.order('id', { ascending: true }).range(from, to);
       }).then((rows) => rows.map((r) => r.id));
@@ -504,6 +508,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .eq('exam_topic_id', subtopicId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -521,6 +526,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .in('exam_topic_id', targetTopicIds);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -535,6 +541,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .eq('section_id', sectionId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -552,6 +559,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
           .select('id', { count: 'exact', head: true })
           .eq('exam_id', examId)
           .eq('status', 'published')
+          .or(NOT_FOR_A_MOCK)
           .in('section_id', stageSecIds);
 
         if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
@@ -565,7 +573,8 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
       .from('questions')
       .select('id', { count: 'exact', head: true })
       .eq('exam_id', examId)
-      .eq('status', 'published');
+      .eq('status', 'published')
+      .or(NOT_FOR_A_MOCK);
 
     if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
     const { count } = await eq;

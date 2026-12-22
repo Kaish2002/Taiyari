@@ -21,7 +21,10 @@ export async function GET() {
         });
 
         // Use personalized results only when the RPC succeeds and returns questions.
-        const live = !error && Array.isArray(feed) ? await keepPublished(supabase, feed) : [];
+        const live = (!error && Array.isArray(feed) ? await keepPublished(supabase, feed) : []).map(
+          // Answers never leave with the question
+          ({ correct_option: _c, explanation: _e, explanation_hi: _h, explanation_image_path: _i, ...question }) => question
+        );
         if (live.length > 0) {
           return NextResponse.json({ personalized: true, questions: live });
         }
@@ -41,10 +44,6 @@ export async function GET() {
       question_text,
       question_text_hi,
       question_image,
-      explanation,
-      explanation_hi,
-      explanation_image_path,
-      correct_option,
       difficulty,
       is_pyq,
       year,

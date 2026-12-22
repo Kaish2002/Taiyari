@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { ExamTopicClient } from '@/components/exam/ExamTopicClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
-import { resolveExamSectionBySlug, resolveExamTopicBySlug } from '@/lib/taxonomy';
+import { NOT_FOR_A_MOCK, resolveExamSectionBySlug, resolveExamTopicBySlug } from '@/lib/taxonomy';
 
 interface Props {
   params: Promise<{ slug: string; subject: string; topic: string }>;
@@ -52,10 +52,6 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             question_type,
             subject_id,
@@ -76,6 +72,7 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
           `)
           .eq('exam_id', exam.id)
           .eq('exam_topic_id', topic.id)
+          .or(NOT_FOR_A_MOCK)
           .order('created_at', { ascending: false }),
         supabase
           .from('topics')
@@ -96,10 +93,6 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             question_type,
             subject_id,
@@ -121,6 +114,7 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
           .eq('exam_id', exam.id)
           .eq('topic_id', legacyTopicRes.data.id)
           .is('exam_topic_id', null)
+          .or(NOT_FOR_A_MOCK)
           .order('created_at', { ascending: false });
 
         if (legacyQuestions && legacyQuestions.length > 0) {
@@ -201,10 +195,6 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
         question_text,
         question_text_hi,
         question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
         difficulty,
         question_type,
         subject_id,
@@ -226,6 +216,7 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
       .eq('exam_id', exam.id)
       .eq('subject_id', subject.id)
       .eq('topic_id', topic.id)
+      .or(NOT_FOR_A_MOCK)
       .order('created_at', { ascending: false }),
   ]);
 

@@ -29,7 +29,7 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { CurrentAffairsItem, CurrentAffairsDay } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
-import { QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+import { attachAnswers, QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
 
 // Typed as '*' so the (untyped) Supabase client returns rows as any.
 const QUIZ_WITH_QUESTIONS_SELECT = `*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(${QUESTION_BROWSER_COLUMNS}, options:question_options(*)))` as '*';
@@ -356,6 +356,7 @@ export default function AdminCurrentAffairsPage() {
         .maybeSingle();
 
       if (quizData && quizData.quiz_questions && quizData.quiz_questions.length > 0) {
+        await attachAnswers(quizData.quiz_questions.map((l: any) => l.question));
         const sorted = [...quizData.quiz_questions].sort((a, b) => (a.question_order || 0) - (b.question_order || 0));
         const mapped: QuizQuestionItem[] = sorted.map((qq: any) => {
           const q = qq.question;

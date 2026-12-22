@@ -39,7 +39,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { logAdminActivity } from '@/lib/admin/rbac';
 import { ContentStatus, ContentReview } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
-import { attachAdminCodes } from '@/lib/admin/browserColumns';
+import { attachAdminCodes, attachAnswers } from '@/lib/admin/browserColumns';
 
 export interface ReviewQueueItem {
   id: string;
@@ -174,7 +174,7 @@ export function AdminReviewQueueClient() {
         const { data: rawData, error } = await q.order('updated_at', { ascending: false }).limit(200);
         if (error) console.error(`Review queue: could not load ${tableName}:`, error);
         const data = !error && rawData && tableName === 'questions'
-          ? await attachAdminCodes('questions', rawData as any[])
+          ? await attachAdminCodes('questions', await attachAnswers(rawData as any[]))
           : rawData;
         if (!error && data) {
           data.forEach((row: any) => {
@@ -204,7 +204,7 @@ export function AdminReviewQueueClient() {
         promises.push(queryTable('current_affairs', 'current_affairs', 'title', ', category, content, youtube_url'));
       }
       if (typeFilter === 'all' || typeFilter === 'questions') {
-        promises.push(queryTable('questions', 'questions', 'question_text', ', explanation, correct_option, difficulty, pyq_paper_id, question_number, job_id'));
+        promises.push(queryTable('questions', 'questions', 'question_text', ', difficulty, pyq_paper_id, question_number, job_id'));
       }
       if (typeFilter === 'all' || typeFilter === 'study_materials') {
         promises.push(queryTable('study_materials', 'study_materials', 'title', ', description, resource_type, file_url'));

@@ -17,6 +17,7 @@ import {
   FileText
 } from 'lucide-react';
 import { Exam, Subject, Topic, Question } from '@/lib/types';
+import { fetchSolutions, withSolutions, type QuestionSolution } from '@/lib/practice/solutions';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
@@ -41,13 +42,25 @@ export function ExamTopicClient({
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
 
-  const displayQuestions = React.useMemo(() => {
-    return randomizeQuestionsOptions(questions, `topic_${topic.id}`);
-  }, [questions, topic.id]);
+  const [solutions, setSolutions] = useState<Record<string, QuestionSolution>>({});
+  const [failedId, setFailedId] = useState<string | null>(null);
 
-  const handleOptionSelect = (qId: string, optKey: string) => {
+  const displayQuestions = React.useMemo(() => {
+    return withSolutions(randomizeQuestionsOptions(questions, `topic_${topic.id}`), solutions);
+  }, [questions, topic.id, solutions]);
+
+  const handleOptionSelect = async (qId: string, optKey: string) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optKey }));
-    setRevealedSolutions((prev) => ({ ...prev, [qId]: true }));
+    setFailedId(null);
+    try {
+      if (!solutions[qId]) {
+        const loaded = await fetchSolutions([qId]);
+        setSolutions((prev) => ({ ...prev, ...loaded }));
+      }
+      setRevealedSolutions((prev) => ({ ...prev, [qId]: true }));
+    } catch {
+      setFailedId(qId);
+    }
   };
 
   const pyqCount = questions.filter((q) => q.is_pyq).length;
@@ -253,6 +266,10 @@ export function ExamTopicClient({
                       );
                     })}
                   </div>
+
+                  {failedId === q.id && (
+                    <p role="alert" className="text-sm font-semibold text-rose-700">The answer could not be loaded. Check your internet and tap an option again.</p>
+                  )}
 
                   {isSolutionRevealed && (
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 animate-in fade-in duration-150">

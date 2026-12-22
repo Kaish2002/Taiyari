@@ -16,6 +16,8 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { NOT_FOR_A_MOCK } from '@/lib/taxonomy';
+import { addSolutions, fetchSolutions, withSolutions, type QuestionSolution } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -63,10 +65,6 @@ function CurrentAffairsQuizContent() {
                 question_text,
                 question_text_hi,
                 question_image,
-                explanation,
-                explanation_hi,
-                explanation_image_path,
-                correct_option,
                 difficulty,
                 marks,
                 negative_marks,
@@ -105,13 +103,11 @@ function CurrentAffairsQuizContent() {
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             options:question_options(id, option_key, option_text, option_text_hi, option_image)
           `)
+          .eq('status', 'published')
+          .or(NOT_FOR_A_MOCK)
           .limit(10);
 
         if (error) throw error;
@@ -148,14 +144,25 @@ function CurrentAffairsQuizContent() {
     return () => clearInterval(timer);
   }, [isQuizCompleted, loading, questions.length]);
 
+  const [loadError, setLoadError] = useState(false);
   const currentQ = questions[currentIndex];
 
   const handleCheck = async () => {
     if (!selectedOption || !currentQ) return;
+    let solution: QuestionSolution | undefined;
+    try {
+      const solutions = await fetchSolutions([currentQ.id]);
+      solution = solutions[currentQ.id];
+      setQuestions((prev) => withSolutions(prev, solutions));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+      return;
+    }
     setIsAnswerChecked(true);
     setUserAnswers((prev) => ({ ...prev, [currentIndex]: selectedOption }));
 
-    const isCorrect = selectedOption === currentQ.correct_option;
+    const isCorrect = selectedOption === solution?.correct_option;
     if (isCorrect) {
       setScore((prev) => prev + 1);
     }
@@ -179,6 +186,8 @@ function CurrentAffairsQuizContent() {
   };
 
   const handleFinishQuiz = () => {
+    // For the review, which also shows questions that were not answered
+    addSolutions(questions).then(setQuestions);
     setIsQuizCompleted(true);
     incrementStreak();
     confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
@@ -475,6 +484,9 @@ function CurrentAffairsQuizContent() {
           })}
         </div>
 
+        {loadError && (
+          <p role="alert" className="text-sm font-semibold text-rose-700">The answer could not be loaded. Check your internet and try again.</p>
+        )}
         <div className="pt-4 border-t border-slate-100 flex justify-end">
           {!isAnswerChecked ? (
             <button

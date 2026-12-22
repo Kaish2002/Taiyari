@@ -5,6 +5,10 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { supabase } from '@/lib/supabase/client';
+import { useAuth } from '@/lib/context/AuthContext';
+import { claimGuest, isGuest } from '@/lib/guest/guestClient';
+import { getAttemptResult } from '@/lib/mock-tests/attemptApi';
+import { SaveGuestResult } from '@/components/guest/SaveGuestResult';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 import {
   analyseAttempt,
@@ -44,6 +48,9 @@ export default function MockTestResultPage() {
   const testId = params?.testId as string;
   const attemptId = params?.attemptId as string;
 
+  const { profile, loading: authLoading, openAuthModal } = useAuth();
+  const profileId = profile?.id;
+  const [guestShareKey, setGuestShareKey] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [filter, setFilter] = useState<ReviewFilter>('wrong');
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
@@ -51,32 +58,36 @@ export default function MockTestResultPage() {
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
     try {
-      const [testRes, attemptRes, insightsRes] = await Promise.all([
+      const shareKey = new URLSearchParams(window.location.search).get('key');
+      // Just signed in: the result has to reach the account before it can be opened there
+      if (profileId && isGuest()) await claimGuest().catch(() => false);
+      const guest = !profileId && isGuest();
+      const [testRes, result] = await Promise.all([
         supabase.from('mock_tests').select('id, title, duration_minutes, sections_config, exam:exams(name, slug)').eq('id', testId).single(),
-        supabase.from('test_attempts').select('id, score, status, time_taken_seconds, submitted_at').eq('id', attemptId).single(),
-        supabase.rpc('get_attempt_result_insights', { p_attempt_id: attemptId }),
+        getAttemptResult(attemptId, { shareKey, guest }).catch((err: Error) => err),
       ]);
 
-      if (insightsRes.error || !insightsRes.data) {
-        const msg = insightsRes.error?.message || '';
+      if (result instanceof Error || !result?.insights) {
+        const msg = result instanceof Error ? result.message : '';
         setState({
           kind: 'error',
           message: /not been submitted/i.test(msg)
             ? 'This attempt has not been submitted yet. Finish the test to see your result.'
-            : /denied|not found/i.test(msg)
-              ? 'We could not find this result on your account.'
+            : /denied|not found|no_guest|authentication/i.test(msg)
+              ? 'We could not find this result here. Open it with your private link, or sign in to the account it was saved to.'
               : 'Your result could not be loaded. Check your connection and try again.',
         });
         return;
       }
 
-      const insights = insightsRes.data as {
+      const insights = result.insights as {
         cohort: CohortInput | null;
         previous_attempt: { score: number | string | null } | null;
         questions: ResultQuestionInput[];
       };
       const test = testRes.data as any;
-      const attempt = attemptRes.data as any;
+      const attempt = result.attempt;
+      setGuestShareKey(guest && !shareKey ? attempt?.share_key || null : null);
       const exam = Array.isArray(test?.exam) ? test.exam[0] : test?.exam;
       const sectionOrder: string[] = Array.isArray(test?.sections_config)
         ? test.sections_config.map((s: any) => s?.name).filter(Boolean)
@@ -139,11 +150,11 @@ export default function MockTestResultPage() {
       console.error('Result load failed:', err);
       setState({ kind: 'error', message: 'Your result could not be loaded. Check your connection and try again.' });
     }
-  }, [attemptId, testId]);
+  }, [attemptId, testId, profileId]);
 
   useEffect(() => {
-    if (testId && attemptId) load();
-  }, [attemptId, testId, load]);
+    if (testId && attemptId && !authLoading) load();
+  }, [attemptId, testId, load, authLoading]);
 
   const data = state.kind === 'ready' ? state.data : null;
   const time = useMemo(
@@ -220,6 +231,19 @@ export default function MockTestResultPage() {
         </div>
 
         <ResultHero analysis={analysis} meta={meta} />
+
+        {guestShareKey && (
+          <SaveGuestResult
+            url={`/mock-tests/${meta.testId}/result/${attemptId}?key=${guestShareKey}`}
+            onSignUp={() =>
+              openAuthModal({
+                title: 'Save your result',
+                subtitle: 'Everything you did as a guest moves to your account.',
+                redirectUrl: `/mock-tests/${meta.testId}/result/${attemptId}`,
+              })
+            }
+          />
+        )}
 
         {hasQuestions && (
           <>

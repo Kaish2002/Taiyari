@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { addPublicAnswers } from '@/lib/questions/publicAnswers';
 import { createClient } from '@/lib/supabase/server';
 
 /** Published-or-not paper with its exam and questions, by slug (cached per request). */
@@ -32,10 +33,6 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
         question_text,
         question_text_hi,
         question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
         difficulty,
         marks,
         negative_marks,
@@ -59,7 +56,7 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
     return null;
   }
 
-  return pyqPaper;
+  return { ...pyqPaper, questions: await addPublicAnswers(pyqPaper.questions) };
 });
 
 /**

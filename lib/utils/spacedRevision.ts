@@ -44,8 +44,6 @@ export interface RevisionDueItem {
   question: {
     id: string;
     question_text: string;
-    explanation: string;
-    correct_option: string;
     difficulty?: string;
     subject?: { id: string; name: string };
     topic?: { id: string; name: string };
@@ -148,8 +146,6 @@ export async function fetchDueRevisionQuestions(
       question:questions (
         id,
         question_text,
-        explanation,
-        correct_option,
         difficulty,
         subject:subjects(id, name),
         topic:topics(id, name),
@@ -182,8 +178,6 @@ export async function fetchDueRevisionQuestions(
       question: {
         id: item.question.id,
         question_text: item.question.question_text,
-        explanation: item.question.explanation,
-        correct_option: item.question.correct_option,
         difficulty: item.question.difficulty,
         subject: item.question.subject,
         topic: item.question.topic,
