@@ -53,6 +53,8 @@ interface UniversalQuestionImporterProps {
   targetPracticeSetId?: string;
   targetPracticeSetTitle?: string;
   targetMockTestId?: string;
+  /** A PYQ paper that is already there. */
+  targetPaper?: { id: string; title: string; year: number | null; shift: string | null };
   targetMockTestTitle?: string;
   defaultExamId?: string;
   defaultSubjectId?: string;
@@ -77,6 +79,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   targetPracticeSetTitle,
   targetMockTestId,
   targetMockTestTitle,
+  targetPaper,
   defaultExamId,
   defaultSubjectId,
   defaultTopicId,
@@ -99,7 +102,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   // Destination
   const [targetType, setTargetType] = useState<ImportTarget>(defaultTarget);
   const [containerName, setContainerName] = useState('');
-  const [paper, setPaper] = useState<PaperDetails>({ title: '', year: '', shift: '', tier: '' });
+  const [paper, setPaper] = useState<PaperDetails>({ title: targetPaper?.title || '', year: targetPaper?.year ? String(targetPaper.year) : '', shift: targetPaper?.shift || '', tier: '' });
 
   // Exam, and the subject and topic when the whole upload belongs to one
   const [selectedExam, setSelectedExam] = useState<Exam | null>(
@@ -578,7 +581,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     let skippedCount = 0;
     let replacedCount = 0;
     let resolvedTargetId =
-      targetType === 'practice_set' ? targetPracticeSetId : targetType === 'mock_test' ? targetMockTestId : undefined;
+      targetType === 'practice_set' ? targetPracticeSetId : targetType === 'mock_test' ? targetMockTestId : targetType === 'pyq' ? targetPaper?.id : undefined;
     const targetIsNew = !resolvedTargetId;
     let sentCount = 0;
     const detailedErrorList: ImportErrorDetail[] = [];
@@ -787,7 +790,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               exams={exams}
               examId={selectedExam?.id || ''}
               onExamChange={handleExamChange}
-              examLocked={Boolean(contextExam || targetPracticeSetId || targetMockTestId)}
+              examLocked={Boolean(contextExam || targetPracticeSetId || targetMockTestId || targetPaper)}
               stages={nodes?.stages || []}
               sections={sections}
               topics={nodes?.topics || []}
@@ -809,7 +812,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               target={targetType}
               onTargetChange={handleTargetChange}
               existingTargetTitle={
-                targetPracticeSetId ? targetPracticeSetTitle || 'practice set' : targetMockTestId ? targetMockTestTitle || 'mock test' : undefined
+                targetPracticeSetId ? targetPracticeSetTitle || 'practice set' : targetMockTestId ? targetMockTestTitle || 'mock test' : targetPaper?.title
               }
               containerName={containerName}
               onContainerNameChange={setContainerName}

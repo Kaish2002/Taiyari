@@ -1,25 +1,29 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import { createClient } from '@/lib/supabase/server';
+import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
 import type { LibraryExam, LibraryPaper } from '@/lib/pyq/library';
+import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
 import { resolveMarkingScheme } from '@/lib/pyq/marking';
 import { PyqLibraryClient } from '@/components/pyq/PyqLibraryClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
 const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: LibraryExam[] }> => {
-  const supabase = await createClient();
+  // The server's own rights: visitors may read single columns of `questions`, which is not
+  // enough to count its rows, so the filters below decide what is public.
+  const supabase = getPyqServerSupabase();
 
   const [papersRes, examsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
       .select(
         `id, title, slug, year, tier, shift, exam_date, total_questions, duration_minutes,
-         has_answer_key, pdf_storage_path, download_count, created_at, is_archived,
+         has_answer_key, pdf_storage_path, question_pdf_path, allow_download, download_count, created_at, is_archived,
          exam:exams(id, name, slug, short_code, category_id, category:exam_categories(name, slug)),
          questions(count)`
       )
       .eq('status', 'published')
+      .eq('questions.status', 'published')
       .order('year', { ascending: false })
       .limit(500),
     supabase
@@ -27,6 +31,12 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
       .select('id, name, slug, short_code, category_id, category:exam_categories(name, slug)')
       .eq('active', true),
   ]);
+
+  if (papersRes.error || examsRes.error) {
+    // An error page is honest; an empty library would look as if there were no papers
+    console.error('[pyqs] library could not be loaded:', papersRes.error || examsRes.error);
+    throw new Error('The PYQ library could not be loaded.');
+  }
 
   const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
 
@@ -54,7 +64,8 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
           resolveMarkingScheme({ examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title })?.durationMinutes ||
           null,
         has_answer_key: Boolean(p.has_answer_key),
-        has_pdf: Boolean(p.pdf_storage_path),
+        pdfs: paperPdfKinds(p),
+        allow_download: p.allow_download !== false,
         question_count: countRow?.count ?? 0,
         download_count: p.download_count ?? 0,
         created_at: p.created_at ?? null,

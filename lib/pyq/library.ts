@@ -1,4 +1,5 @@
 import { launchedHubFor } from '../exams/launchedExams.ts';
+import type { PaperPdfKind } from './paperPdfs.ts';
 
 /**
  * PYQ library: types plus the pure ordering/search rules used by /pyqs.
@@ -25,7 +26,9 @@ export interface LibraryPaper {
   total_questions: number | null;
   duration_minutes: number | null;
   has_answer_key: boolean;
-  has_pdf: boolean;
+  /** PDFs students can open: without and with solutions. */
+  pdfs: PaperPdfKind[];
+  allow_download: boolean;
   /** Published questions on the paper (0 = PDF only). */
   question_count: number;
   download_count: number;
