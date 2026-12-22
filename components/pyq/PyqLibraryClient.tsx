@@ -3,14 +3,10 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   BookOpenCheck,
-  CalendarDays,
-  Clock,
-  Eye,
   FileText,
-  KeyRound,
   Layers,
-  PlayCircle,
   Search,
   Sparkles,
   Target,
@@ -20,21 +16,16 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { LAUNCHED_HUBS, launchedHubFor } from '@/lib/exams/launchedExams';
 import {
   buildLibrarySections,
-  paperSessionLabel,
   searchPapers,
   type LibraryExam,
   type LibraryPaper,
   type LibrarySection,
 } from '@/lib/pyq/library';
+import { EXAM_THEMES } from '@/lib/pyq/examTheme';
+import { ExamMotif } from './ExamCover';
+import { PaperCard } from './PaperCard';
 
 type HubFilter = 'all' | (typeof LAUNCHED_HUBS)[number]['key'];
-
-const HUB_ACCENT: Record<string, { chip: string; dot: string; badge: string }> = {
-  ssc: { chip: 'bg-navy-900 text-white', dot: 'bg-saffron-500', badge: 'bg-saffron-50 text-saffron-800 ring-saffron-200' },
-  upsc: { chip: 'bg-maroon-800 text-white', dot: 'bg-amber-500', badge: 'bg-maroon-50 text-maroon-800 ring-maroon-200' },
-  neet: { chip: 'bg-teal-700 text-white', dot: 'bg-teal-400', badge: 'bg-teal-50 text-teal-800 ring-teal-200' },
-};
-const DEFAULT_ACCENT = { chip: 'bg-slate-900 text-white', dot: 'bg-slate-400', badge: 'bg-slate-50 text-slate-700 ring-slate-200' };
 
 interface PyqLibraryClientProps {
   papers: LibraryPaper[];
@@ -137,7 +128,7 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
             <div className="flex gap-2 overflow-x-auto" role="tablist" aria-label="Filter by exam">
             {([{ key: 'all', name: 'All exams' }, ...LAUNCHED_HUBS] as { key: HubFilter; name: string }[]).map((h) => {
               const active = hub === h.key;
-              const accent = h.key === 'all' ? DEFAULT_ACCENT : HUB_ACCENT[h.key] ?? DEFAULT_ACCENT;
+              const theme = EXAM_THEMES[h.key === 'all' ? 'other' : h.key];
               return (
                 <button
                   key={h.key}
@@ -146,7 +137,7 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
                   aria-selected={active}
                   onClick={() => setHub(h.key)}
                   className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
-                    active ? accent.chip + ' shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    active ? theme.tab + ' shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
                   {h.name}
@@ -168,6 +159,7 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
 
       {/* Sections */}
       <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        {hub !== 'all' && papers.length > 0 && <HubBanner hub={LAUNCHED_HUBS.find((h) => h.key === hub)!} />}
         {papers.length === 0 ? (
           <EmptyLibrary />
         ) : sections.length === 0 ? (
@@ -279,78 +271,23 @@ function PaperGrid({ papers }: { papers: LibraryPaper[] }) {
   );
 }
 
-function PaperCard({ paper }: { paper: LibraryPaper }) {
-  const hub = launchedHubFor(paper.exam);
-  const accent = (hub && HUB_ACCENT[hub.key]) || DEFAULT_ACCENT;
-  const session = paperSessionLabel(paper);
-  const hasQuestions = paper.question_count > 0;
-  const questionTotal = paper.total_questions || paper.question_count;
-  const page = `/pyqs/${paper.slug}`;
-  const actions = [
-    paper.pdfs.includes('paper') && { href: `${page}?view=paper`, icon: Eye, label: 'Question paper' },
-    paper.pdfs.includes('solved') && { href: `${page}?view=solved`, icon: KeyRound, label: 'With solutions' },
-    hasQuestions && { href: `${page}?view=questions`, icon: BookOpenCheck, label: 'Questions' },
-    hasQuestions && { href: `${page}/attempt`, icon: PlayCircle, label: 'Timed test', primary: true },
-  ].filter((a) => a !== false);
-
+/** Shown above the papers when one exam is picked. */
+function HubBanner({ hub }: { hub: (typeof LAUNCHED_HUBS)[number] }) {
   return (
-    <article className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5 hover:ring-slate-300">
-      <div className="flex items-start justify-between gap-3">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${accent.badge}`}>
-          <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} />
-          {paper.exam.short_code || paper.exam.name}
-        </span>
-        <span className="font-display text-lg font-extrabold text-slate-300 group-hover:text-slate-400">{paper.year}</span>
-      </div>
-
-      <h3 className="mt-3 line-clamp-2 font-display text-base font-bold leading-snug text-slate-900">{paper.title}</h3>
-
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-slate-500">
-        {session && (
-          <li className="inline-flex items-center gap-1">
-            <CalendarDays className="h-3.5 w-3.5" /> {session}
-          </li>
-        )}
-        {questionTotal > 0 && (
-          <li className="inline-flex items-center gap-1">
-            <FileText className="h-3.5 w-3.5" /> {questionTotal} Qs
-          </li>
-        )}
-        {paper.duration_minutes ? (
-          <li className="inline-flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" /> {paper.duration_minutes} min
-          </li>
-        ) : null}
-        {paper.has_answer_key && (
-          <li className="inline-flex items-center gap-1 text-emerald-700">
-            <KeyRound className="h-3.5 w-3.5" /> Official key
-          </li>
-        )}
-      </ul>
-
-      <div className="mt-auto pt-5">
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-          {actions.length > 0 ? (
-            actions.map((a) => <PaperAction key={a.label} {...a} />)
-          ) : (
-            <p className="col-span-2 py-2 text-sm text-slate-600">Being prepared</p>
-          )}
+    <div className={`relative overflow-hidden rounded-3xl px-5 py-5 text-white sm:px-7 ${EXAM_THEMES[hub.key].cover}`}>
+      {/* Left of the button, so the drawing is not hidden behind it */}
+      <ExamMotif theme={hub.key} className="hidden sm:block sm:right-56" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className={`text-xs font-bold uppercase tracking-wider ${EXAM_THEMES[hub.key].accent}`}>{hub.conductingBody}</p>
+          <p className="mt-1 font-display text-2xl font-extrabold">{hub.name} papers</p>
+          <p className="mt-1 text-sm text-white/85">{hub.exams}</p>
         </div>
+        <Link href={hub.href} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100">
+          Open {hub.name} hub <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
-    </article>
-  );
-}
-
-function PaperAction({ href, icon: Icon, label, primary = false }: {
-  href: string; icon: React.ComponentType<{ className?: string }>; label: string; primary?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold ${primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}
-    >
-      <Icon className="h-4 w-4" /> {label}
-    </Link>
+    </div>
   );
 }
 

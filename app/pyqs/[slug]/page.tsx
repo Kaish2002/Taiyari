@@ -6,6 +6,9 @@ import { PyqAnswerKey } from '@/components/pyq/PyqAnswerKey';
 import { PyqPaperPage } from '@/components/pyq/PyqPaperPage';
 import { paperPdfKinds, pickPaperView } from '@/lib/pyq/paperPdfs';
 import { toAttemptQuestions } from '@/lib/pyq/attempt';
+import { examTheme, markingLabel } from '@/lib/pyq/examTheme';
+import { paperDurationMinutes } from '@/lib/pyq/marking';
+import { paperSessionLabel } from '@/lib/pyq/library';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
@@ -148,6 +151,15 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
     };
   });
 
+  const paperInfo = { examSlug: examObj?.slug, tier: pyqPaper.tier, shift: pyqPaper.shift, title: pyqPaper.title };
+  const marking = markingLabel(paperInfo);
+  const duration = paperDurationMinutes(pyqPaper.duration_minutes, paperInfo);
+  const facts = [
+    paperSessionLabel({ tier: pyqPaper.tier, shift: pyqPaper.shift }),
+    duration ? `${duration} min` : '',
+    marking ? `${marking} marking` : '',
+  ].filter(Boolean);
+
   const canonicalPath = `/pyqs/${pyqPaper.slug}`;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
@@ -179,6 +191,9 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
         slug={pyqPaper.slug}
         title={pyqPaper.title}
         examName={examName}
+        theme={examTheme(examObj?.slug).key}
+        year={pyqPaper.year}
+        facts={facts}
         kinds={kinds}
         hasQuestions={questions.length > 0}
         allowDownload={pyqPaper.allow_download !== false}
