@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
+import { readUploadedFile } from '@/lib/uploads/readUploadedFile';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const file = formData.get('file') as File | null;
+    const file = await readUploadedFile(formData, 'live-form-document');
     const formSlug = (formData.get('slug') as string) || 'recruitment';
 
     if (!file) {

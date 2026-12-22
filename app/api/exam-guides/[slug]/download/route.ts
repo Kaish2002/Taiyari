@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminStorageClient } from '@/lib/supabase/adminStorageClient';
-import { EXAM_GUIDE_STORAGE_BUCKET } from '@/lib/exam-guides/guidePdfService';
+import { EXAM_GUIDE_STORAGE_BUCKET } from '@/lib/exam-guides/storageBucket';
 
 export const dynamic = 'force-dynamic';
 

@@ -54,6 +54,7 @@ import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { slugify } from '@/lib/live-forms/formText';
 import { checkLiveForm, EMPTY_DRAFT, type EditorDraft, type EditorSection } from '@/lib/live-forms/editorChecks';
 import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 import { DetailsPane } from './live-forms/DetailsPane';
 import { DocumentsPane, GuidePane, QuizPane, TrackerPane } from './live-forms/ExtraPanes';
 import { EditorShell } from './live-forms/EditorShell';
@@ -386,10 +387,7 @@ export default function AdminLiveFormsClient() {
       formData.append('file', file);
       formData.append('slug', formSlug || formTitle || 'recruitment');
 
-      const res = await fetch('/api/admin/live-forms/documents/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await postFileForm('/api/admin/live-forms/documents/upload', formData, 'live-form-document');
 
       const data = await res.json();
       if (!res.ok || !data.success) {

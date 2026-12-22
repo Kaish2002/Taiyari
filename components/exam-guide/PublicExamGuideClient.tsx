@@ -38,7 +38,8 @@ export function PublicExamGuideClient({ guide }: Props) {
 
   const [activeSectionTab, setActiveSectionTab] = useState<string>('snapshot');
 
-  const downloadUrl = `/api/exam-guides/${guide.slug}/download`;
+  // A guide can be published before its PDF has been made
+  const downloadUrl = guide.pdf_path ? `/api/exam-guides/${guide.slug}/download` : null;
 
   return (
     <div className="min-h-screen bg-slate-50/50 pb-20">
@@ -124,14 +125,16 @@ export function PublicExamGuideClient({ guide }: Props) {
 
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a
-              href={downloadUrl}
-              download
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition-all shadow-md hover:shadow-lg"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Official PDF Guide</span>
-            </a>
+            {downloadUrl && (
+              <a
+                href={downloadUrl}
+                download
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm transition-all shadow-md hover:shadow-lg"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Official PDF Guide</span>
+              </a>
+            )}
 
             <a
               href="#toc"
@@ -143,7 +146,7 @@ export function PublicExamGuideClient({ guide }: Props) {
           </div>
 
           <div className="flex items-center justify-center gap-4 mt-4 text-xs text-slate-500">
-            <span>• Free Instant Download</span>
+            {downloadUrl && <span>• Free Instant Download</span>}
             <span>• Official Verified Marking Scheme</span>
             <span>• Includes Topic Trends & Cutoffs</span>
           </div>
@@ -311,28 +314,30 @@ export function PublicExamGuideClient({ guide }: Props) {
         </div>
 
         {/* Download Callout Card */}
-        <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-brand-700 to-indigo-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-md">
-          <div className="space-y-1.5 max-w-xl">
-            <div className="text-xs font-extrabold uppercase tracking-widest text-brand-200">
-              Complete A4 PDF Publication
+        {downloadUrl && (
+          <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-brand-700 to-indigo-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-md">
+            <div className="space-y-1.5 max-w-xl">
+              <div className="text-xs font-extrabold uppercase tracking-widest text-brand-200">
+                Complete A4 PDF Publication
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black">
+                Get the Complete {guide.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-brand-100 leading-relaxed">
+                Includes all 22 chapters with complete topic frequency charts, formula techniques, cutoff analysis, and mock autopsy guides.
+              </p>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black">
-              Get the Complete {guide.title}
-            </h3>
-            <p className="text-xs sm:text-sm text-brand-100 leading-relaxed">
-              Includes all 22 chapters with complete topic frequency charts, formula techniques, cutoff analysis, and mock autopsy guides.
-            </p>
-          </div>
 
-          <a
-            href={downloadUrl}
-            download
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-brand-900 hover:bg-brand-50 rounded-xl font-bold text-sm transition-all shadow-sm shrink-0"
-          >
-            <Download className="w-4 h-4" />
-            <span>Download Official PDF</span>
-          </a>
-        </div>
+            <a
+              href={downloadUrl}
+              download
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-brand-900 hover:bg-brand-50 rounded-xl font-bold text-sm transition-all shadow-sm shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Official PDF</span>
+            </a>
+          </div>
+        )}
 
         {/* Continue Your Preparation Section */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">

@@ -29,6 +29,7 @@ import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { getExamStages } from '@/lib/taxonomy';
 import { SAMPLE_PYQ_PLACEHOLDER } from '@/lib/pyq/sampleSchema';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 
 function isRenderableImageSrc(val?: string | null): boolean {
   if (!val || typeof val !== 'string') return false;
@@ -495,10 +496,7 @@ export function StructuredImportModal({
         fd.append('exam_date', examDate);
         fd.append('action', 'validate');
 
-        res = await fetch('/api/admin/pyq/import-structured', {
-          method: 'POST',
-          body: fd,
-        });
+        res = await postFileForm('/api/admin/pyq/import-structured', fd, 'structured-import');
       } else {
         res = await fetch('/api/admin/pyq/import-structured', {
           method: 'POST',
@@ -591,10 +589,7 @@ export function StructuredImportModal({
         fd.append('action', 'publish');
         if (confirmReplacements) fd.append('confirmReplacements', 'true');
 
-        res = await fetch('/api/admin/pyq/import-structured', {
-          method: 'POST',
-          body: fd,
-        });
+        res = await postFileForm('/api/admin/pyq/import-structured', fd, 'structured-import');
       } else {
         res = await fetch('/api/admin/pyq/import-structured', {
           method: 'POST',
