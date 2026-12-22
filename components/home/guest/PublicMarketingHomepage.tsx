@@ -1,5 +1,6 @@
 'use client';
 
+import { HOME_FAQS } from '@/lib/config/homeFaqs';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -130,28 +131,7 @@ export const PublicMarketingHomepage: React.FC<PublicMarketingHomepageProps> = (
     },
   ];
 
-  const faqs = [
-    {
-      q: 'Is TaiyariBook free to use?',
-      a: 'Yes. Core mock tests, PYQ practice sets, live form notifications, daily current affairs and study materials are free for all registered aspirants.',
-    },
-    {
-      q: 'How realistic are the mock tests?',
-      a: 'The test engine follows the official CBT interfaces used by SSC, TCS, NTA and IBPS, with section timers, palette states, negative marking and question weightage.',
-    },
-    {
-      q: 'Are the PYQs verified with official answer keys?',
-      a: 'Every PYQ is sourced from official shift papers and cross-checked against the final official answer key, with a step-by-step solution.',
-    },
-    {
-      q: 'How does the live forms tracker help me?',
-      a: 'It lists currently open central and state government applications with eligibility, vacancy counts, fees, a deadline countdown and a verified link to the official portal.',
-    },
-    {
-      q: 'How does personalisation work?',
-      a: 'Sign in and choose your target exam. Your dashboard, drills, mock series and question feed then filter to that exam automatically.',
-    },
-  ];
+  const faqs = HOME_FAQS.map((f) => ({ q: f.question, a: f.answer }));
 
   return (
     <div className="space-y-14 sm:space-y-20 lg:space-y-24">

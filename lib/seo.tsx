@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 
 export const CANONICAL_DOMAIN = 'https://www.taiyaribook.in';
 export const SITE_URL = CANONICAL_DOMAIN;
-export const SITE_NAME = 'Taiyari Book';
+export const SITE_NAME = 'TaiyariBook';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 /**
@@ -26,6 +26,17 @@ export function sanitizeCanonicalUrl(path?: string): string {
   const noQuery = cleanPath.split('?')[0].split('#')[0];
   const normalized = noQuery.replace(/\/+$/, '');
   return `${SITE_URL}${normalized || '/'}`;
+}
+
+/** Drops a brand suffix a page typed itself, so the layout template doesn't add a second one. */
+function stripBrand(title: string): string {
+  return title.replace(/\s*[|—–-]\s*Taiyari ?Book\s*$/i, '');
+}
+
+/** Cuts at a word boundary, so search results don't chop the description mid-word. */
+function clampDescription(text: string, max = 160): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max - 1).replace(/[\s,;:.—-]+\S*$/, '')}…`;
 }
 
 export interface SEOProps {
@@ -109,8 +120,8 @@ export function constructMetadata({
   modifiedTime,
   authors,
 }: ConstructMetadataOptions = {}): Metadata {
-  const resolvedTitle = title ?? (defaultMetadata.title as { default: string })?.default ?? SITE_NAME;
-  const resolvedDescription = description ?? (defaultMetadata.description as string) ?? '';
+  const resolvedTitle = stripBrand(title ?? (defaultMetadata.title as { default: string })?.default ?? SITE_NAME);
+  const resolvedDescription = clampDescription(description ?? (defaultMetadata.description as string) ?? '');
   const targetPath = path ?? canonicalPath;
   const url = sanitizeCanonicalUrl(targetPath);
   const resolvedImage = image ?? ogImage ?? DEFAULT_OG_IMAGE;
@@ -185,15 +196,9 @@ export function getWebSiteJsonLd() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
+    alternateName: ['Taiyari Book', 'taiyaribook.in'],
     url: SITE_URL,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/exams?q={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
+    inLanguage: 'en-IN',
   };
 }
 

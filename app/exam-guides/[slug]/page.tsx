@@ -71,11 +71,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     meta?.shortDescription ||
     `Download official syllabus, exam pattern, PYQ trends, cutoff analysis and 90-day roadmap for ${guide.title} on TaiyariBook.`;
 
+  const canonicalPath = `/exam-guides/${guide.is_current_published ? guide.exam_slug : resolvedParams.slug}`;
+
   return constructMetadata({
     title: pageTitle,
     description: pageDesc,
-    path: `/exam-guides/${resolvedParams.slug}`,
-    canonicalPath: `/exam-guides/${resolvedParams.slug}`,
+    canonicalPath,
     type: 'article',
     publishedTime: guide.published_at || guide.created_at,
     modifiedTime: guide.updated_at,

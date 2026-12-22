@@ -256,14 +256,14 @@ export function HeroCarousel({
             </div>
           )}
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
             {slide.title}{' '}
             {slide.subtitle && (
               <span className="block bg-clip-text text-transparent bg-gradient-to-r from-brand-300 to-indigo-300 mt-1">
                 {slide.subtitle}
               </span>
             )}
-          </h1>
+          </h2>
 
           {slide.description && (
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">

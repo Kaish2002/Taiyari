@@ -106,7 +106,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
               className="tb-rise mt-4 text-[2.15rem] font-bold leading-[1.08] text-maroon-950 sm:text-5xl lg:text-[3.6rem]"
               style={{ '--d': '60ms' } as React.CSSProperties}
             >
-              Civil Services
+              Civil Services{' '}
               <span className="block italic text-amber-700">Examination 2026</span>
             </h1>
 

@@ -109,12 +109,12 @@ export function HeroSlideYouTube({ data }: HeroSlideYouTubeProps) {
             </span>
           </a>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
             {cleanPrefix || prefix}{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-indigo-200 to-amber-300">
               {accent}
             </span>
-          </h1>
+          </h2>
 
           <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-2xl mx-0 leading-relaxed">
             {data.description}

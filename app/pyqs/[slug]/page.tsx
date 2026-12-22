@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { getPyqPaperBySlug, resolvePyqImageUrls } from '@/lib/pyq/paperData';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
 import { PyqAnswerKey } from '@/components/pyq/PyqAnswerKey';
@@ -54,14 +55,15 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
   const { view } = await searchParams;
   const { slug } = await params;
   const pyqPaper = await getPyqPaperBySlug(slug);
+  if (!pyqPaper) notFound();
 
   // Nothing to open yet: no PDF and no published question
   const rawQuestions = (pyqPaper?.questions || []).filter((q: any) => q.status === 'published');
   const kinds = pyqPaper ? paperPdfKinds(pyqPaper) : [];
   const initialView = pickPaperView(Array.isArray(view) ? view[0] : view, kinds, rawQuestions.length > 0);
 
-  if (!pyqPaper || pyqPaper.status !== 'published' || !initialView) {
-    const paperTitle = pyqPaper?.title || `Previous Year Paper (${slug.replace(/-/g, ' ')})`;
+  if (pyqPaper.status !== 'published' || !initialView) {
+    const paperTitle = pyqPaper.title;
     const breadcrumbJsonLd = getBreadcrumbJsonLd([
       { name: 'Home', url: '/' },
       { name: 'Practice', url: '/pyqs' },

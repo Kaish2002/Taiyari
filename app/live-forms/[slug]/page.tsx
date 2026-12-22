@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
-import { buildJobPostingJsonLd, buildLiveFormFaqs } from '@/lib/live-forms/structuredData';
+import { buildJobPostingJsonLd, buildLiveFormFaqs, isApplicationClosed } from '@/lib/live-forms/structuredData';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 
 interface Props {
@@ -40,10 +40,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   }
 
-  const title = `${form.title}: Last Date ${formatIndianDate(form.application_last_date)}, Apply Online`;
+  const closed = isApplicationClosed(form.application_last_date);
+  const title = closed
+    ? `${form.title}: Eligibility, Fee & Dates (Applications Closed)`
+    : `${form.title}: Last Date ${formatIndianDate(form.application_last_date)}, Apply Online`;
   const description =
     form.description ||
-    `${form.title} recruitment by ${form.organization}. Total Vacancies: ${form.vacancies || 'Official'}. Last date to apply: ${formatIndianDate(form.application_last_date)}. Check eligibility, age limit, fee structure, and apply online.`;
+    `${form.title} recruitment by ${form.organization}. Total Vacancies: ${form.vacancies || 'Official'}. ${closed ? 'Applications closed on' : 'Last date to apply:'} ${formatIndianDate(form.application_last_date)}. Check eligibility, age limit and fee.`;
 
   return constructMetadata({
     title,

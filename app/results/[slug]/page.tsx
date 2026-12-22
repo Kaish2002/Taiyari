@@ -47,6 +47,7 @@ export async function generateMetadata({ params }: ResultPageProps): Promise<Met
   return constructMetadata({
     title,
     description,
+    noIndex: !result.verified,
     canonicalPath: `/results/${slug}`,
     keywords: [
       result.resultTitle,

@@ -103,8 +103,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const hasContent = papers.length > 0 || questions.length > 0;
-  const title = `${exam.name} ${year} Solved Questions & Shift Papers with Solutions`;
-  const description = `Solve official shifts of ${exam.name} ${year} previous year questions with step-by-step verified solutions, answer keys, and PDF question papers on TaiyariBook.`;
+  // Some exam names already carry a year ("NEET UG 2026")
+  const examName = exam.name.replace(/\s*\b20\d{2}\b/, '');
+  const title = `${examName} ${year} Solved Questions & Shift Papers with Solutions`;
+  const description = `Solve official shifts of ${examName} ${year} previous year questions with step-by-step verified solutions, answer keys, and PDF question papers on TaiyariBook.`;
 
   return constructMetadata({
     title,
@@ -112,10 +114,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     canonicalPath: `/exams/${slug}/pyq/${yearStr}`,
     noIndex: !hasContent,
     keywords: [
-      `${exam.name} ${year} Question Paper PDF`,
-      `${exam.name} ${year} Solved Shift Questions`,
-      `${exam.name} ${year} Answer Key`,
-      `${exam.name} ${year} PYQ with Explanation`,
+      `${examName} ${year} Question Paper PDF`,
+      `${examName} ${year} Solved Shift Questions`,
+      `${examName} ${year} Answer Key`,
+      `${examName} ${year} PYQ with Explanation`,
     ],
   });
 }

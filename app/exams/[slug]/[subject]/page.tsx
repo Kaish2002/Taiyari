@@ -151,8 +151,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const hasContent = topics.length > 0 || questionCount > 0;
-  const stagePrefix = stageName ? `${stageName} — ` : '';
-  const title = `${stagePrefix}${subject.name} for ${exam.name} — Chapter-wise Notes, Topics & PYQs`;
+  const title = `${subject.name} for ${exam.name}: Topics & PYQs`;
   const description = `Master ${subject.name} for ${exam.name}${stageName ? ` (${stageName})` : ''}. Access chapter-wise syllabus, verified practice questions, official PYQs, key formulas, and topic-wise CBT test drills on TaiyariBook.`;
 
   return constructMetadata({

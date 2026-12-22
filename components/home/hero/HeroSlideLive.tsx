@@ -91,12 +91,12 @@ export function HeroSlideLive({ data }: HeroSlideLiveProps) {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
+          <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight sm:leading-none">
             {data.headlinePrefix}{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-300 to-indigo-200">
               {data.headlineAccent}
             </span>
-          </h1>
+          </h2>
 
           <p className="text-sm sm:text-base lg:text-lg text-slate-300 max-w-2xl mx-0 leading-relaxed">
             {data.description}
