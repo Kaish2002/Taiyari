@@ -52,6 +52,7 @@ import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { slugify } from '@/lib/live-forms/formText';
+import { normalizeQuiz } from '@/lib/live-forms/quizLink';
 import { checkLiveForm, EMPTY_DRAFT, type EditorDraft, type EditorSection } from '@/lib/live-forms/editorChecks';
 import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
 import { postFileForm } from '@/lib/uploads/postFileForm';
@@ -278,7 +279,7 @@ export default function AdminLiveFormsClient() {
     setCutoffGlobalEnabled(datasets.length === 0 || datasets.some((ds) => ds.is_enabled !== false));
     resetCutoffTools();
     setFormExamGuide(f?.exam_guide || null);
-    setFormQuiz(f?.quiz || DEFAULT_QUIZ);
+    setFormQuiz(normalizeQuiz(f?.quiz || DEFAULT_QUIZ));
     savedSnapshot.current = '';
     setIsModalOpen(true);
   };
@@ -330,7 +331,7 @@ export default function AdminLiveFormsClient() {
     if (normalized.documents !== undefined) setFormDocuments(normalized.documents);
     if (normalized.updates !== undefined) setFormUpdates(normalized.updates);
     if (normalized.examGuide !== undefined) setFormExamGuide(normalized.examGuide);
-    if (normalized.quiz !== undefined) setFormQuiz(normalized.quiz);
+    if (normalized.quiz !== undefined) setFormQuiz(normalizeQuiz(normalized.quiz));
     setIsImporting(false);
 
     showNotification(`Imported ${normalized.importedSections.length} ${normalized.importedSections.length === 1 ? 'section' : 'sections'}. Check the details, then publish.`);

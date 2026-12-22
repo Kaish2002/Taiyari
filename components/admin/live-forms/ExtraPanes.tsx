@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Activity, BookOpen, CheckCircle2, ChevronRight, Eye, FileText, Plus, RefreshCw, Upload } from 'lucide-react';
 import type { LiveFormDocument, LiveFormExamGuide, LiveFormQuizConfig, LiveFormUpdateItem } from '@/lib/types';
 import { supabase } from '@/lib/supabase/client';
-import { examChoices, quizHref, type PracticeExam } from '@/lib/live-forms/quizLink';
+import { examChoices, normalizeQuiz, quizHref, type PracticeExam } from '@/lib/live-forms/quizLink';
 import { EditorCard, EmptyPane, Field, MoveButtons, SelectField, TextField, Toggle, btn, inputCls } from './editorUi';
 
 const DOCUMENT_TYPES = [
@@ -253,6 +253,7 @@ export function QuizPane({ quiz, category, onChange }: {
   }, []);
 
   const saved = quiz.exam_slug || '';
+  const hasOwnPage = Boolean(normalizeQuiz(quiz).target_url);
   const choices = exams
     ? examChoices(exams, quiz, category)
     : { options: [{ value: saved, label: saved || (hasFailed ? 'Not loaded' : 'Loading exams') }], problem: hasFailed ? 'The exams could not be loaded. Close this section and open it again.' : null };
@@ -273,7 +274,7 @@ export function QuizPane({ quiz, category, onChange }: {
           <TextField label="Heading" value={quiz.title || ''} onChange={(title) => onChange({ ...quiz, title })} placeholder="Test Your Preparation" />
           <TextField label="Line below it" value={quiz.subtitle || ''} onChange={(subtitle) => onChange({ ...quiz, subtitle })} placeholder="How well do you know this recruitment?" />
         </div>
-        <Field label="Exam" hint={quiz.target_url ? 'Not used, because another page is set below.' : 'Practice exams on the website.'} warning={quiz.enabled && !quiz.target_url ? choices.problem ?? undefined : undefined}>
+        <Field label="Exam" hint={hasOwnPage ? 'Not used, because another page is set below.' : 'Practice exams on the website.'} warning={quiz.enabled && !hasOwnPage ? choices.problem ?? undefined : undefined}>
           {(props) => (
             <select {...props} value={saved} disabled={!exams} onChange={(e) => onChange({ ...quiz, exam_slug: e.target.value })} className={inputCls}>
               {choices.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
