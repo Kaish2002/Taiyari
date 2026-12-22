@@ -44,7 +44,8 @@ export function HomeClient() {
   const [dashboardLoading, setDashboardLoading] = useState<boolean>(true);
 
   // The server can't know who is visiting, so it renders the public page (that is what search engines read).
-  // A browser holding a session cookie swaps to the skeleton before the first paint.
+  // A browser holding a session cookie swaps to the skeleton once JavaScript runs, so a signed-in
+  // visitor can glimpse the public page first.
   const [maybeSignedIn, setMaybeSignedIn] = useState<boolean>(false);
   useIsomorphicLayoutEffect(() => {
     setMaybeSignedIn(/(?:^|; )(?:__client_uat(?:_[^=]+)?=[1-9]|sb-[^=]+-auth-token)/.test(document.cookie));

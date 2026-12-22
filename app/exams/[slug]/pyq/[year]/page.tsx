@@ -140,8 +140,8 @@ export default async function ExamYearPYQPage({ params }: Props) {
 
   const quizJsonLd = questions.length > 0
     ? getQuizJsonLd({
-        name: `${exam.name} ${year} Solved Previous Year Questions`,
-        description: `Official shift questions for ${exam.name} ${year} with verified step-by-step solutions.`,
+        name: `${exam.name.replace(/\s*\b20\d{2}\b/, '')} ${year} Solved Previous Year Questions`,
+        description: `Official shift questions for ${exam.name.replace(/\s*\b20\d{2}\b/, '')} ${year} with verified step-by-step solutions.`,
         educationalLevel: exam.name,
         url: `/exams/${slug}/pyq/${yearStr}`,
         questionsCount: questions.length,

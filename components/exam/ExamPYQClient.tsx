@@ -63,6 +63,8 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
   };
 
   const totalContentItems = filteredPapers.length + filteredQuestions.length;
+  // Some exam names already carry a year ("NEET UG 2026"), which would print twice
+  const headingName = currentYear ? exam.name.replace(/\s*\b20\d{2}\b/, '') : exam.name;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -90,10 +92,10 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                 <span>Verified Shift Archive</span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                {exam.name} {currentYear ? `${currentYear} ` : ''}Previous Year Questions & Papers
+                {headingName} {currentYear ? `${currentYear} ` : ''}Previous Year Questions & Papers
               </h1>
               <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Practice verified official shift questions from {exam.name} {currentYear ? `(${currentYear})` : ''} with official answer keys, step-by-step verified explanations, and chapter-wise breakdowns.
+                Practice verified official shift questions from {headingName} {currentYear ? `(${currentYear})` : ''} with official answer keys, step-by-step verified explanations, and chapter-wise breakdowns.
               </p>
             </div>
 
@@ -193,7 +195,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
         {papers.length === 0 && questions.length === 0 ? (
           <SectionComingSoon
             isEmbedded={true}
-            title={`${exam.name} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
+            title={`${headingName} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
             subtitle={`Comprehensive solved previous year question papers and shift-wise drills for ${exam.name} are currently being cataloged and verified by our academic team.`}
             backUrl={`/exams/${exam.slug}`}
             backText={`Back to ${exam.name} Hub`}
