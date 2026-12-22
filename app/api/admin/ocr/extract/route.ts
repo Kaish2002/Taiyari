@@ -1,3 +1,4 @@
+import { generateContent } from '@/lib/ai/geminiModels';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 
@@ -112,13 +113,9 @@ Rules:
 - If correct_option is unknown, use "".
 - Do not skip any questions.`;
 
-    const geminiModel = process.env.GEMINI_OCR_MODEL || 'gemini-2.5-flash';
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`;
-
-    const geminiRes = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const { res: geminiRes } = await generateContent(
+      apiKey,
+      {
         contents: [
           {
             parts: [
@@ -136,8 +133,9 @@ Rules:
           responseMimeType: 'application/json',
           temperature: 0.1,
         },
-      }),
-    });
+      },
+      { preferred: process.env.GEMINI_OCR_MODEL }
+    );
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text();
@@ -152,7 +150,7 @@ Rules:
     }
 
     const geminiData = await geminiRes.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const rawText = (geminiData?.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || '').join('');
 
     if (!rawText) {
       return NextResponse.json(

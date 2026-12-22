@@ -2,13 +2,14 @@
  * Server-side AI Vision Extraction Service for Cutoff Tables
  * 
  * Supports:
- * - Google Gemini (gemini-3.6-flash) via native REST API [Primary]
+ * - Google Gemini (current Flash model) via native REST API [Primary]
  * - OpenAI (gpt-4o-mini / gpt-4o) via native REST API [Alternative]
  * 
  * Zero external heavy dependencies - uses native fetch.
  * Strict anti-hallucination: Never invents numbers; flags uncertain/ambiguous values.
  */
 
+import { geminiCandidates } from '../ai/geminiModels.ts';
 import {
   type ExtractedCutoffItem,
   type ExtractedCutoffEntry,
@@ -303,10 +304,7 @@ async function callGeminiVision(
   mimeType: string,
   context?: CutoffExtractionContext
 ): Promise<CutoffExtractionResponse> {
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const candidateModels = [primaryModel, 'gemini-2.5-flash', 'gemini-1.5-flash'];
-  // Deduplicate
-  const modelsToTry = Array.from(new Set(candidateModels));
+  const modelsToTry = await geminiCandidates(apiKey, process.env.GEMINI_MODEL);
 
   const promptUser = `
 Examine this official examination cutoff table or gazette document carefully.
