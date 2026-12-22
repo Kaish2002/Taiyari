@@ -1,0 +1,2750 @@
+{
+ "exam": "neet",
+ "meta": {
+  "examName": "NEET (UG)",
+  "year": 2025,
+  "tier": "Biology",
+  "examDate": "4 May 2025",
+  "totalQuestions": 180,
+  "totalMarks": 720,
+  "durationMinutes": 180,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1
+ },
+ "sectionLabel": "Booklet code 45",
+ "note": "Answers follow NTA’s final answer key for booklet code 45; the solutions are written by TaiyariBook.",
+ "questions": [
+  {
+   "questionNumber": 91,
+   "unit": "Plant physiology",
+   "topic": "Respiration in plants",
+   "difficulty": "easy",
+   "questionText": "The complex II of mitochondrial electron transport chain is also known as",
+   "options": [
+    {
+     "key": "1",
+     "text": "Cytochrome $bc_1$"
+    },
+    {
+     "key": "2",
+     "text": "Succinate dehydrogenase"
+    },
+    {
+     "key": "3",
+     "text": "Cytochrome c oxidase"
+    },
+    {
+     "key": "4",
+     "text": "NADH dehydrogenase"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Complex II is succinate dehydrogenase, which passes electrons from $\\mathrm{FADH_2}$ to ubiquinone. The others are complex I (NADH dehydrogenase), complex III (cytochrome $bc_1$) and complex IV (cytochrome c oxidase)."
+  },
+  {
+   "questionNumber": 92,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "easy",
+   "questionText": "Polymerase chain reaction (PCR) amplifies DNA following the equation.",
+   "options": [
+    {
+     "key": "1",
+     "text": "$N^2$"
+    },
+    {
+     "key": "2",
+     "text": "$2^n$"
+    },
+    {
+     "key": "3",
+     "text": "$2n+1$"
+    },
+    {
+     "key": "4",
+     "text": "$2N^2$"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Every cycle doubles the number of DNA copies, so after $n$ cycles one molecule becomes $2^n$. For example, 30 cycles give about a billion copies."
+  },
+  {
+   "questionNumber": 93,
+   "unit": "Reproduction",
+   "topic": "Reproductive health",
+   "difficulty": "medium",
+   "questionText": "What are the potential drawbacks in adoption of the IVF method?\nA. High fatality risk to mother\nB. Expensive instruments and reagents\nC. Husband/wife necessary for being donors\nD. Less adoption of orphans\nE. Not available in India\nF. Possibility that the early embryo does not survive\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B, D, F only"
+    },
+    {
+     "key": "2",
+     "text": "A, C, D, F only"
+    },
+    {
+     "key": "3",
+     "text": "A, B, C, D only"
+    },
+    {
+     "key": "4",
+     "text": "A, B, C, E, F only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "IVF is costly (B), it can mean fewer orphans being adopted (D), and the early embryo may not survive (F). A is wrong because the mother is not at high risk of death. C is wrong because donor gametes can be used. E is wrong because IVF is available in India."
+  },
+  {
+   "questionNumber": 94,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "easy",
+   "questionText": "What is the name of the blood vessel that carries deoxygenated blood from the body to the heart in a frog?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Aorta"
+    },
+    {
+     "key": "2",
+     "text": "Pulmonary artery"
+    },
+    {
+     "key": "3",
+     "text": "Pulmonary vein"
+    },
+    {
+     "key": "4",
+     "text": "Vena cava"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The venae cavae bring deoxygenated blood from the body to the sinus venosus of the heart. The aorta and pulmonary artery carry blood away from the heart, and the pulmonary vein brings oxygenated blood from the lungs."
+  },
+  {
+   "questionNumber": 95,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "medium",
+   "questionText": "Which one of the following statements refers to Reductionist Biology?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Physico-chemical approach to study and understand living organisms."
+    },
+    {
+     "key": "2",
+     "text": "Physiological approach to study and understand living organisms."
+    },
+    {
+     "key": "3",
+     "text": "Chemical approach to study and understand living organisms."
+    },
+    {
+     "key": "4",
+     "text": "Behavioural approach to study and understand living organisms."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "Reductionist biology explains living things in terms of physics and chemistry together, by working on molecules and cell-free systems. Option 3 is only half of this, since it leaves out physics."
+  },
+  {
+   "questionNumber": 96,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** In the RNA world, RNA is considered the first genetic material evolved to carry out essential life processes. RNA acts as a genetic material and also as a catalyst for some important biochemical reactions in living systems. Being reactive, RNA is unstable.\n**Statement II:** DNA evolved from RNA and is a more stable genetic material. Its double helical strands being complementary, resist changes by evolving repairing mechanism.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "RNA came first. It stored information and worked as a catalyst (ribozyme), but its 2′-OH group makes it reactive and unstable. DNA evolved from it with chemical changes that make it stable, and its two complementary strands allow repair. Both are correct."
+  },
+  {
+   "questionNumber": 97,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "easy",
+   "questionText": "Epiphytes that are growing on a mango branch is an example of which of the following?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Commensalism"
+    },
+    {
+     "key": "2",
+     "text": "Mutualism"
+    },
+    {
+     "key": "3",
+     "text": "Predation"
+    },
+    {
+     "key": "4",
+     "text": "Amensalism"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The epiphyte (for example an orchid) gets a place to grow with better light, while the mango tree neither gains nor loses. This +/0 relation is commensalism."
+  },
+  {
+   "questionNumber": 98,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "From the statements given below choose the correct option:\nA. The eukaryotic ribosomes are 80S and prokaryotic ribosomes are 70S.\nB. Each ribosome has two sub-units.\nC. The two sub-units of 80S ribosome are 60S and 40S while that of 70S are 50S and 30S.\nD. The two sub-units of 80S ribosome are 60S and 20S and that of 70S are 50S and 20S.\nE. The two sub-units of 80S are 60S and 30S and that of 70S are 50S and 30S.",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C are true"
+    },
+    {
+     "key": "2",
+     "text": "A, B, D are true"
+    },
+    {
+     "key": "3",
+     "text": "A, B, E are true"
+    },
+    {
+     "key": "4",
+     "text": "B, D, E are true"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "80S = 60S + 40S and 70S = 50S + 30S. The S values do not simply add up because they measure how fast a particle settles, which depends on shape and size, not only mass."
+  },
+  {
+   "questionNumber": 99,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is an example of ex-situ conservation?",
+   "options": [
+    {
+     "key": "1",
+     "text": "National Park"
+    },
+    {
+     "key": "2",
+     "text": "Wildlife Sanctuary"
+    },
+    {
+     "key": "3",
+     "text": "Zoos and botanical gardens"
+    },
+    {
+     "key": "4",
+     "text": "Protected areas"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Ex-situ means outside the natural home. Zoos and botanical gardens keep species in special care away from their habitat. The other three protect species where they naturally live (in-situ)."
+  },
+  {
+   "questionNumber": 100,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "easy",
+   "questionText": "Given below are two statements:\n**Statement I:** The primary source of energy in an ecosystem is solar energy.\n**Statement II:** The rate of production of organic matter during photosynthesis in an ecosystem is called net primary productivity (NPP).\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Statement I is correct (deep-sea vents are the exception). Statement II describes **gross** primary productivity. NPP is what remains after the plants use some in respiration: NPP = GPP − R."
+  },
+  {
+   "questionNumber": 101,
+   "unit": "Human physiology",
+   "topic": "Disorders of organ systems",
+   "difficulty": "medium",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List - I",
+     "List - II"
+    ],
+    [
+     "A. Emphysema",
+     "I. Rapid spasms in muscle due to low Ca⁺⁺ in body fluid"
+    ],
+    [
+     "B. Angina Pectoris",
+     "II. Damaged alveolar walls and decreased respiratory surface"
+    ],
+    [
+     "C. Glomerulonephritis",
+     "III. Acute chest pain when not enough oxygen is reaching to heart muscle"
+    ],
+    [
+     "D. Tetany",
+     "IV. Inflammation of glomeruli of kidney"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-IV, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-IV, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "Emphysema damages the alveolar walls. Angina is chest pain when the heart muscle gets too little oxygen. Glomerulonephritis is inflammation of the glomeruli. Tetany is rapid spasm of muscles from low calcium in body fluid."
+  },
+  {
+   "questionNumber": 102,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: One is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** Both wind and water pollinated flowers are not very colourful and do not produce nectar.\n**Reason (R):** The flowers produce enormous amount of pollen grains in wind and water pollinated flowers.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is NOT the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "Both are true. But the lack of colour and nectar is because no insect has to be attracted. The huge amount of pollen makes up for the loss of grains in wind or water. R is a separate fact, not the reason for A."
+  },
+  {
+   "questionNumber": 103,
+   "unit": "Biology and human welfare",
+   "topic": "Microbes in human welfare",
+   "difficulty": "easy",
+   "questionText": "Which of the following is an example of non-distilled alcoholic beverage produced by yeast?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Whisky"
+    },
+    {
+     "key": "2",
+     "text": "Brandy"
+    },
+    {
+     "key": "3",
+     "text": "Beer"
+    },
+    {
+     "key": "4",
+     "text": "Rum"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Beer and wine are made by fermentation without distillation. Whisky, brandy and rum are distilled after fermentation, which raises the alcohol content."
+  },
+  {
+   "questionNumber": 104,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** In a floral formula $\\oplus$ stands for zygomorphic nature of the flower, and [u]G[/u] stands for inferior ovary.\n**Statement II:** In a floral formula $\\oplus$ stands for actinomorphic nature of the flower and [u]G[/u] stands for superior ovary.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "$\\oplus$ is the sign for an actinomorphic (radially symmetrical) flower; zygomorphic is shown by %. A line **below** G means the ovary is superior, and a line above G means it is inferior."
+  },
+  {
+   "questionNumber": 105,
+   "unit": "Biology and human welfare",
+   "topic": "Microbes in human welfare",
+   "difficulty": "easy",
+   "questionText": "Streptokinase produced by bacterium [i]Streptococcus[/i] is used for",
+   "options": [
+    {
+     "key": "1",
+     "text": "Curd production"
+    },
+    {
+     "key": "2",
+     "text": "Ethanol production"
+    },
+    {
+     "key": "3",
+     "text": "Liver disease treatment"
+    },
+    {
+     "key": "4",
+     "text": "Removing clots from blood vessels"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Streptokinase is a “clot buster”. It is given to patients who have had a myocardial infarction (heart attack) to dissolve clots in blood vessels."
+  },
+  {
+   "questionNumber": 106,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "easy",
+   "questionText": "Which chromosome in the human genome has the highest number of genes?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Chromosome X"
+    },
+    {
+     "key": "2",
+     "text": "Chromosome Y"
+    },
+    {
+     "key": "3",
+     "text": "Chromosome 1"
+    },
+    {
+     "key": "4",
+     "text": "Chromosome 10"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The Human Genome Project found the most genes on chromosome 1 (2968) and the fewest on the Y chromosome (231)."
+  },
+  {
+   "questionNumber": 107,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "easy",
+   "questionText": "Which of the following statement is correct about location of the male frog copulatory pad?",
+   "options": [
+    {
+     "key": "1",
+     "text": "First and Second digit of fore limb"
+    },
+    {
+     "key": "2",
+     "text": "First digit of hind limb"
+    },
+    {
+     "key": "3",
+     "text": "Second digit of fore limb"
+    },
+    {
+     "key": "4",
+     "text": "First digit of the fore limb"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Male frogs have a copulatory (nuptial) pad on the first digit of each fore limb, used to hold the female. They also have vocal sacs, which females lack."
+  },
+  {
+   "questionNumber": 108,
+   "unit": "Plant physiology",
+   "topic": "Plant growth and development",
+   "difficulty": "easy",
+   "questionText": "Which one of the following phytohormones promotes nutrient mobilization which helps in the delay of leaf senescence in plants?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Ethylene"
+    },
+    {
+     "key": "2",
+     "text": "Abscisic acid"
+    },
+    {
+     "key": "3",
+     "text": "Gibberellin"
+    },
+    {
+     "key": "4",
+     "text": "Cytokinin"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Cytokinins draw nutrients towards the leaf and so delay its ageing. Ethylene and ABA do the opposite and promote senescence. Gibberellins also delay senescence, but nutrient mobilisation is the mark of cytokinins."
+  },
+  {
+   "questionNumber": 109,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "medium",
+   "questionText": "While trying to find out the characteristic of a newly found animal, a researcher did the histology of adult animal and observed a cavity with presence of mesodermal tissue towards the body wall but no mesodermal tissue was observed towards the alimentary canal. What could be the possible coelome of that animal?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Acoelomate"
+    },
+    {
+     "key": "2",
+     "text": "Pseudocoelomate"
+    },
+    {
+     "key": "3",
+     "text": "Schizocoelomate"
+    },
+    {
+     "key": "4",
+     "text": "Spongocoelomate"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "In a true coelom mesoderm lines both sides of the cavity. Here it is only on the body wall side and not around the gut, so it is a false coelom, as in roundworms (Aschelminthes)."
+  },
+  {
+   "questionNumber": 110,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List - I",
+     "List - II"
+    ],
+    [
+     "A. Head",
+     "I. Enzymes"
+    ],
+    [
+     "B. Middle piece",
+     "II. Sperm motility"
+    ],
+    [
+     "C. Acrosome",
+     "III. Energy"
+    ],
+    [
+     "D. Tail",
+     "IV. Genetic material"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "These are parts of a sperm. The head holds the haploid nucleus. The middle piece has mitochondria, which supply energy. The acrosome has enzymes that help it enter the ovum. The tail gives motility."
+  },
+  {
+   "questionNumber": 111,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "medium",
+   "questionText": "Given below are the stages in the life cycle of pteridophytes. Arrange the following stages in the correct sequence.\nA. Prothallus stage\nB. Meiosis in spore mother cells\nC. Fertilisation\nD. Formation of archegonia and antheridia in gametophyte.\nE. Transfer of antherozoids to the archegonia in presence of water.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B, A, D, E, C"
+    },
+    {
+     "key": "2",
+     "text": "B, A, E, C, D"
+    },
+    {
+     "key": "3",
+     "text": "D, E, C, A, B"
+    },
+    {
+     "key": "4",
+     "text": "E, D, C, B, A"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Spore mother cells divide by meiosis (B). The spores grow into a prothallus (A). It forms antheridia and archegonia (D). Antherozoids swim to the archegonia in water (E), and fertilisation follows (C)."
+  },
+  {
+   "questionNumber": 112,
+   "unit": "Human physiology",
+   "topic": "Body fluids and circulation",
+   "difficulty": "medium",
+   "questionText": "Cardiac activities of the heart are regulated by:\nA. Nodal tissue\nB. A special neural centre in the medulla oblongata\nC. Adrenal medullary hormones\nD. Adrenal cortical hormones\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B and C Only"
+    },
+    {
+     "key": "2",
+     "text": "A, B, C and D"
+    },
+    {
+     "key": "3",
+     "text": "A, C and D Only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and D Only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The nodal tissue starts the beat (the heart is myogenic). The medulla oblongata adjusts it through sympathetic and parasympathetic nerves. Adrenaline and noradrenaline from the adrenal medulla raise cardiac output. Cortical hormones are not listed as regulators."
+  },
+  {
+   "questionNumber": 113,
+   "unit": "Diversity in living world",
+   "topic": "Biological classification",
+   "difficulty": "medium",
+   "questionText": "Which of following organisms cannot fix nitrogen?\nA. [i]Azotobacter[/i]  B. [i]Oscillatoria[/i]  C. [i]Anabaena[/i]  D. [i]Volvox[/i]  E. [i]Nostoc[/i]\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A only"
+    },
+    {
+     "key": "2",
+     "text": "D only"
+    },
+    {
+     "key": "3",
+     "text": "B only"
+    },
+    {
+     "key": "4",
+     "text": "E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "[i]Volvox[/i] is a eukaryotic green alga, and nitrogen fixation is found only in prokaryotes. [i]Azotobacter[/i] is a free-living bacterium, and [i]Oscillatoria[/i], [i]Anabaena[/i] and [i]Nostoc[/i] are cyanobacteria that can fix nitrogen."
+  },
+  {
+   "questionNumber": 114,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** Transfer RNAs and ribosomal RNA do not interact with mRNA.\n**Statement II:** RNA interference (RNAi) takes place in all eukaryotic organisms as a method of cellular defence.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "Statement I is wrong: in translation the tRNA anticodon pairs with the mRNA codon, and rRNA in the ribosome binds mRNA. Statement II is the NCERT description of RNAi, so it is taken as correct."
+  },
+  {
+   "questionNumber": 115,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "In the plasmid shown below, an alien piece of DNA is inserted at EcoRI site. Which of the following strategies will be chosen to select the recombinant colonies?",
+   "imageUrl": "neet-2025-figures/q115.svg",
+   "imageHeightMm": 36,
+   "options": [
+    {
+     "key": "1",
+     "text": "Using ampicillin & tetracyclin containing medium plate."
+    },
+    {
+     "key": "2",
+     "text": "Blue color colonies will be selected."
+    },
+    {
+     "key": "3",
+     "text": "White color colonies will be selected."
+    },
+    {
+     "key": "4",
+     "text": "Blue color colonies grown on ampicillin plates can be selected."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "The EcoRI site lies inside the β-galactosidase gene. An insert there breaks the gene (insertional inactivation), so no enzyme is made and the chromogenic substrate stays uncoloured. Recombinant colonies are therefore white, and non-recombinants are blue."
+  },
+  {
+   "questionNumber": 116,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology and its applications",
+   "difficulty": "easy",
+   "questionText": "Which of the following genetically engineered organisms was used by Eli Lilly to prepare human insulin?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Bacterium"
+    },
+    {
+     "key": "2",
+     "text": "Yeast"
+    },
+    {
+     "key": "3",
+     "text": "Virus"
+    },
+    {
+     "key": "4",
+     "text": "Phage"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "In 1983 Eli Lilly put the DNA sequences for insulin chains A and B into plasmids of the bacterium [i]E. coli[/i]. The chains were made separately and then joined by disulfide bonds."
+  },
+  {
+   "questionNumber": 117,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Name the class of enzyme that usually catalyze the following reaction:\n$\\mathrm{S{-}G+S^{\\#}\\longrightarrow S+S^{\\#}{-}G}$\nWhere, G → a group other than hydrogen; S → a substrate; $\\mathrm{S^{\\#}}$ → another substrate",
+   "options": [
+    {
+     "key": "1",
+     "text": "Hydrolase"
+    },
+    {
+     "key": "2",
+     "text": "Lyase"
+    },
+    {
+     "key": "3",
+     "text": "Transferase"
+    },
+    {
+     "key": "4",
+     "text": "Ligase"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The group G moves from one substrate to another, which is what transferases do. Hydrolases break bonds with water, lyases remove groups leaving double bonds, and ligases join two molecules."
+  },
+  {
+   "questionNumber": 118,
+   "unit": "Structural organisation",
+   "topic": "Anatomy of flowering plants",
+   "difficulty": "medium",
+   "questionText": "Find the statement that is NOT correct with regard to the structure of monocot stem.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Hypodermis is parenchymatous."
+    },
+    {
+     "key": "2",
+     "text": "Vascular bundles are scattered."
+    },
+    {
+     "key": "3",
+     "text": "Vascular bundles are conjoint and closed."
+    },
+    {
+     "key": "4",
+     "text": "Phloem parenchyma is absent."
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "In a monocot stem the hypodermis is **sclerenchymatous**. Statements 2, 3 and 4 are all true for a monocot stem such as maize."
+  },
+  {
+   "questionNumber": 119,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "medium",
+   "questionText": "The correct sequence of events in the life cycle of bryophytes is\nA. Fusion of antherozoid with egg.\nB. Attachment of gametophyte to substratum.\nC. Reduction division to produce haploid spores.\nD. Formation of sporophyte.\nE. Release of antherozoids into water.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "D, E, A, C, B"
+    },
+    {
+     "key": "2",
+     "text": "B, E, A, C, D"
+    },
+    {
+     "key": "3",
+     "text": "B, E, A, D, C"
+    },
+    {
+     "key": "4",
+     "text": "D, E, A, B, C"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The gametophyte is attached by rhizoids (B). Antherozoids are released into water (E) and fuse with the egg (A). The zygote grows into a sporophyte (D), in which meiosis makes haploid spores (C)."
+  },
+  {
+   "questionNumber": 120,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "medium",
+   "questionText": "Which are correct:\nA. Computed tomography and magnetic resonance imaging detect cancers of internal organs.\nB. Chemotherapeutics drugs are used to kill non-cancerous cells.\nC. $\\alpha$-interferon activate the cancer patients’ immune system and helps in destroying the tumour.\nD. Chemotherapeutic drugs are biological response modifiers.\nE. In the case of leukaemia blood cell counts are decreased.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and D only"
+    },
+    {
+     "key": "2",
+     "text": "D and E only"
+    },
+    {
+     "key": "3",
+     "text": "C and D only"
+    },
+    {
+     "key": "4",
+     "text": "A and C only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "CT and MRI scans find cancers of internal organs (A). $\\alpha$-interferon is a biological response modifier that boosts immunity (C). Chemotherapy is meant to kill cancer cells, not normal ones (B), it is not a response modifier (D), and in leukaemia blood cell counts **rise** (E)."
+  },
+  {
+   "questionNumber": 121,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List - I",
+     "List - II"
+    ],
+    [
+     "A. Centromere",
+     "I. Mitochondrion"
+    ],
+    [
+     "B. Cilium",
+     "II. Cell division"
+    ],
+    [
+     "C. Cristae",
+     "III. Cell movement"
+    ],
+    [
+     "D. Cell membrane",
+     "IV. Phospholipid Bilayer"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-II, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-I, D-IV"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "Spindle fibres attach at the centromere region during cell division. Cilia move the cell or the fluid around it. Cristae are folds of the inner mitochondrial membrane. The cell membrane is a phospholipid bilayer."
+  },
+  {
+   "questionNumber": 122,
+   "unit": "Plant physiology",
+   "topic": "Photosynthesis in higher plants",
+   "difficulty": "easy",
+   "questionText": "Match List I with List II:\nChoose the option with all correct matches.",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Chlorophyll a",
+     "I. Yellow-green"
+    ],
+    [
+     "B. Chlorophyll b",
+     "II. Yellow"
+    ],
+    [
+     "C. Xanthophylls",
+     "III. Blue-green"
+    ],
+    [
+     "D. Carotenoids",
+     "IV. Yellow to Yellow-orange"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-II, C-IV, D-III"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-IV, C-III, D-II"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "These are the colours seen on a chromatogram: chlorophyll a is bright or blue green, chlorophyll b is yellow green, xanthophylls are yellow, and carotenoids are yellow to yellow-orange."
+  },
+  {
+   "questionNumber": 123,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "medium",
+   "questionText": "Find the correct statements:\nA. In human pregnancy, the major organ systems are formed at the end of 12 weeks.\nB. In human pregnancy the major organ systems are formed at the end of 8 weeks.\nC. In human pregnancy heart is formed after one month of gestation.\nD. In human pregnancy, limbs and digits develop by the end of second month.\nE. In human pregnancy the appearance of hair is usually observed in the fifth month.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and E Only"
+    },
+    {
+     "key": "2",
+     "text": "B and C Only"
+    },
+    {
+     "key": "3",
+     "text": "B, C, D and E Only"
+    },
+    {
+     "key": "4",
+     "text": "A, C, D and E Only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Timeline: heart after 1 month, limbs and digits by month 2, most major organ systems by 12 weeks, first movements and hair on the head in month 5. B is wrong because it says 8 weeks instead of 12."
+  },
+  {
+   "questionNumber": 124,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "easy",
+   "questionText": "In the seeds of cereals, the outer covering of endosperm separates the embryo by a protein-rich layer called:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Coleoptile"
+    },
+    {
+     "key": "2",
+     "text": "Coleorhiza"
+    },
+    {
+     "key": "3",
+     "text": "Integument"
+    },
+    {
+     "key": "4",
+     "text": "Aleurone layer"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The aleurone layer is the protein-rich outer layer of the endosperm in cereal grains. The coleoptile covers the plumule, the coleorhiza covers the radicle, and integuments cover the ovule."
+  },
+  {
+   "questionNumber": 125,
+   "unit": "Human physiology",
+   "topic": "Excretory products and their elimination",
+   "difficulty": "hard",
+   "questionText": "Which of the following diagrams is correct with regard to the proximal (P) and distal (D) tubule of the Nephron.",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q125-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q125-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q125-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q125-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 25,
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Arrows out of the tubule show reabsorption, and arrows into it show secretion. The **proximal** tubule reabsorbs $\\mathrm{HCO_3^-}$, NaCl and water and secretes $\\mathrm{H^+}$ and $\\mathrm{NH_3}$. The **distal** tubule reabsorbs NaCl, water and $\\mathrm{HCO_3^-}$ and secretes $\\mathrm{K^+}$ and $\\mathrm{H^+}$. Only diagram 2 shows all of this."
+  },
+  {
+   "questionNumber": 126,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Identify the part of a bio-reactor which is used as a foam braker from the given figure.",
+   "imageUrl": "neet-2025-figures/q126.svg",
+   "imageHeightMm": 46,
+   "options": [
+    {
+     "key": "1",
+     "text": "A"
+    },
+    {
+     "key": "2",
+     "text": "B"
+    },
+    {
+     "key": "3",
+     "text": "D"
+    },
+    {
+     "key": "4",
+     "text": "C"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The foam breaker sits at the top of the shaft, just above the liquid level, so it is C. A is the flat-bladed impeller that stirs the culture, B is the motor end of the shaft, and D is the line at the base of the vessel."
+  },
+  {
+   "questionNumber": 127,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: One is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** A typical unfertilised, angiosperm embryo sac at maturity is 8 nucleate and 7-celled.\n**Reason (R):** The egg apparatus has 2 polar nuclei.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is NOT the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "A is true: 3 antipodals, 2 synergids, 1 egg and 1 central cell make 7 cells, and the central cell has 2 nuclei, making 8. R is false: the polar nuclei lie in the **central cell**. The egg apparatus is one egg and two synergids."
+  },
+  {
+   "questionNumber": 128,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "A specialised membranous structure in a prokaryotic cell which helps in cell wall formation, DNA replication and respiration is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Mesosome"
+    },
+    {
+     "key": "2",
+     "text": "Chromatophores"
+    },
+    {
+     "key": "3",
+     "text": "Cristae"
+    },
+    {
+     "key": "4",
+     "text": "Endoplasmic Reticulum"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Mesosomes are infoldings of the plasma membrane in bacteria. They help in wall formation, DNA replication and distribution, respiration and secretion. Cristae and ER are found only in eukaryotes."
+  },
+  {
+   "questionNumber": 129,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Which of the following are the post-transcriptional events in an eukaryotic cell?\nA. Transport of pre-mRNA to cytoplasm prior to splicing.\nB. Removal of introns and joining of exons.\nC. Addition of methyl group at 5’ end of hnRNA.\nD. Addition of adenine residues at 3’ end of hnRNA.\nE. Base pairing of two complementary RNAs.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C only"
+    },
+    {
+     "key": "2",
+     "text": "B, C, D only"
+    },
+    {
+     "key": "3",
+     "text": "B, C, E only"
+    },
+    {
+     "key": "4",
+     "text": "C, D, E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "hnRNA is processed in three ways: splicing (B), capping with methyl guanosine triphosphate at the 5′ end (C), and tailing with adenylate residues at the 3′ end (D). All this happens in the nucleus **before** transport, so A is wrong."
+  },
+  {
+   "questionNumber": 130,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "medium",
+   "questionText": "What is the pattern of inheritance for polygenic trait?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Mendelian inheritance pattern"
+    },
+    {
+     "key": "2",
+     "text": "Non-mendelian inheritance pattern"
+    },
+    {
+     "key": "3",
+     "text": "Autosomal dominant pattern"
+    },
+    {
+     "key": "4",
+     "text": "X-linked recessive inheritance pattern"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A polygenic trait such as height or skin colour is controlled by three or more genes with additive effects. It shows a continuous range, not the clear-cut classes Mendel described, so it is non-Mendelian."
+  },
+  {
+   "questionNumber": 131,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "medium",
+   "questionText": "Which one of the following enzymes contains ‘Haem’ as the prosthetic group?",
+   "options": [
+    {
+     "key": "1",
+     "text": "RuBisCo"
+    },
+    {
+     "key": "2",
+     "text": "Carbonic anhydrase"
+    },
+    {
+     "key": "3",
+     "text": "Succinate dehydrogenase"
+    },
+    {
+     "key": "4",
+     "text": "Catalase"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Haem is the prosthetic group of catalase and peroxidase, which break hydrogen peroxide into water and oxygen. Carbonic anhydrase needs zinc, RuBisCO needs magnesium, and succinate dehydrogenase is known for its FAD."
+  },
+  {
+   "questionNumber": 132,
+   "unit": "Diversity in living world",
+   "topic": "Biological classification",
+   "difficulty": "medium",
+   "questionText": "Each of the following characteristics represent a Kingdom proposed by Whittaker. Arrange the following in increasing order of complexity of body organization.\nA. Multicellular heterotrophs with cell wall made of chitin.\nB. Heterotrophs with tissue/organ/organ system level of body organization.\nC. Prokaryotes with cell wall made of polysaccharides and amino acids.\nD. Eukaryotic autotrophs with tissue/organ level of body organization.\nE. Eukaryotes with cellular body organization.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, C, E, B, D"
+    },
+    {
+     "key": "2",
+     "text": "C, E, A, D, B"
+    },
+    {
+     "key": "3",
+     "text": "A, C, E, D, B"
+    },
+    {
+     "key": "4",
+     "text": "C, E, A, B, D"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "C is Monera, E is Protista, A is Fungi, D is Plantae and B is Animalia. Body organisation goes from cellular, to loose tissue, to tissue/organ, to organ system, so the order is C, E, A, D, B."
+  },
+  {
+   "questionNumber": 133,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "easy",
+   "questionText": "Who is known as the father of Ecology in India?",
+   "options": [
+    {
+     "key": "1",
+     "text": "S. R. Kashyap"
+    },
+    {
+     "key": "2",
+     "text": "Ramdeo Misra"
+    },
+    {
+     "key": "3",
+     "text": "Ram Udar"
+    },
+    {
+     "key": "4",
+     "text": "Birbal Sahni"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Ramdeo Misra laid the foundations of ecology teaching and research in India. Birbal Sahni is known for palaeobotany, and S. R. Kashyap for work on bryophytes."
+  },
+  {
+   "questionNumber": 134,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Match List I with List II:\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List-I",
+     "List-II"
+    ],
+    [
+     "A. Alfred Hershey and Martha Chase",
+     "I. [i]Streptococcus pneumoniae[/i]"
+    ],
+    [
+     "B. Euchromatin",
+     "II. Densely packed and dark-stained"
+    ],
+    [
+     "C. Frederick Griffith",
+     "III. Loosely packed and light-stained"
+    ],
+    [
+     "D. Heterochromatin",
+     "IV. DNA as genetic material confirmation"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-IV, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-IV, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Hershey and Chase used bacteriophages to confirm that DNA is the genetic material. Griffith found transformation in [i]Streptococcus pneumoniae[/i]. Euchromatin is loose, light-stained and active; heterochromatin is dense, dark-stained and inactive."
+  },
+  {
+   "questionNumber": 135,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "medium",
+   "questionText": "Neoplastic characteristics of cells refer to:\nA. A mass of proliferating cell\nB. Rapid growth of cells\nC. Invasion and damage to the surrounding tissue\nD. Those confined to original location\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B only"
+    },
+    {
+     "key": "2",
+     "text": "A, B, C only"
+    },
+    {
+     "key": "3",
+     "text": "A, B, D only"
+    },
+    {
+     "key": "4",
+     "text": "B, C, D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Neoplastic (malignant) cells are a mass of dividing cells that grow very fast and invade and damage nearby normal tissue. Staying in the original place (D) is the mark of a benign tumour."
+  },
+  {
+   "questionNumber": 136,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "easy",
+   "questionText": "Given below are two statements:\n**Statement I:** The DNA fragments extracted from gel electrophoresis can be used in construction of recombinant DNA.\n**Statement II:** Smaller size DNA fragments are observed near anode while larger fragments are found near the wells in an agarose gel.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "DNA bands are cut out and eluted, then joined to a vector, so I is correct. DNA is negative and moves to the anode. Small fragments pass through the gel pores faster and go further, while large ones stay near the wells, so II is correct."
+  },
+  {
+   "questionNumber": 137,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Match List I with List II.\nChoose the option with all correct matches.",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Adenosine",
+     "I. Nitrogen base"
+    ],
+    [
+     "B. Adenylic acid",
+     "II. Nucleotide"
+    ],
+    [
+     "C. Adenine",
+     "III. Nucleoside"
+    ],
+    [
+     "D. Alanine",
+     "IV. Amino acid"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-II, C-I, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-I, D-IV"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Adenine is a base. Base + sugar = nucleoside (adenosine). Base + sugar + phosphate = nucleotide (adenylic acid). Alanine is an amino acid; do not confuse it with adenine."
+  },
+  {
+   "questionNumber": 138,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "hard",
+   "questionText": "Consider the following:\nA. The reductive division for the human female gametogenesis starts earlier than that of the male gametogenesis.\nB. The gap between the first meiotic division and the second meiotic division is much shorter for males compared to females.\nC. The first polar body is associated with the formation of the primary oocyte.\nD. Luteinizing Hormone (LH) surge leads to disintegration of the endometrium and onset of menstrual bleeding.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B are true"
+    },
+    {
+     "key": "2",
+     "text": "A and C are true"
+    },
+    {
+     "key": "3",
+     "text": "B and D are true"
+    },
+    {
+     "key": "4",
+     "text": "B and C are true"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "A is true: meiosis I begins before birth in females but at puberty in males. B is true: in females meiosis II waits and is completed only at fertilisation. C is wrong: the first polar body forms with the **secondary** oocyte. D is wrong: the LH surge causes **ovulation**."
+  },
+  {
+   "questionNumber": 139,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "easy",
+   "questionText": "All living members of the class Cyclostomata are:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Free living"
+    },
+    {
+     "key": "2",
+     "text": "Endoparasite"
+    },
+    {
+     "key": "3",
+     "text": "Symbiotic"
+    },
+    {
+     "key": "4",
+     "text": "Ectoparasite"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Living cyclostomes such as lamprey ([i]Petromyzon[/i]) and hagfish ([i]Myxine[/i]) are jawless and are described in NCERT as ectoparasites on some fishes. They hold on with a circular sucking mouth."
+  },
+  {
+   "questionNumber": 140,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: One is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** The primary function of the Golgi apparatus is to package the materials made by the endoplasmic reticulum and deliver it to intracellular targets and outside the cell.\n**Reason (R):** Vesicles containing materials made by the endoplasmic reticulum fuse with the cis face of the Golgi apparatus, and they are modified and released from the trans face of the Golgi apparatus.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is NOT the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "Both are true. Material from the ER enters at the cis (forming) face, is modified inside, and leaves from the trans (maturing) face. This path is exactly how the Golgi packages and delivers it, so R explains A."
+  },
+  {
+   "questionNumber": 141,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "medium",
+   "questionText": "Match List I with List II:\nChoose the option with all correct matches.",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Scutellum",
+     "I. Persistent nucellus"
+    ],
+    [
+     "B. Non-albuminous seed",
+     "II. Cotyledon of Monocot seed"
+    ],
+    [
+     "C. Epiblast",
+     "III. Groundnut"
+    ],
+    [
+     "D. Perisperm",
+     "IV. Rudimentary cotyledon"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-IV, C-III, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "The scutellum is the single cotyledon of grasses. The epiblast is a remnant (rudiment) of the second cotyledon. Groundnut has no endosperm left when mature, so it is non-albuminous. Perisperm is leftover nucellus, as in black pepper and beet."
+  },
+  {
+   "questionNumber": 142,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: One is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** All vertebrates are chordates but all chordates are not vertebrate.\n**Reason (R):** The members of subphylum vertebrata possess notochord during the embryonic period, the notochord is replaced by a cartilaginous or bony vertebral column in adults.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is NOT the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "All chordates have a notochord at some stage. Only in vertebrates is it replaced by a vertebral column. Urochordates and cephalochordates never get one, so they are chordates but not vertebrates. R explains A."
+  },
+  {
+   "questionNumber": 143,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "medium",
+   "questionText": "Identify the statement that is NOT correct.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Each antibody has two light and two heavy chains."
+    },
+    {
+     "key": "2",
+     "text": "The heavy and light chains are held together by disulfide bonds."
+    },
+    {
+     "key": "3",
+     "text": "Antigen binding site is located at C-terminal region of antibody molecules."
+    },
+    {
+     "key": "4",
+     "text": "Constant region of heavy and light chains are located at C-terminus of antibody molecules."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "The antigen binding site is formed by the variable regions of the light and heavy chains at the **N-terminal** end. The C-terminal end is the constant region. The other three statements are correct."
+  },
+  {
+   "questionNumber": 144,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology and its applications",
+   "difficulty": "medium",
+   "questionText": "Silencing of specific mRNA is possible via RNAi because of -",
+   "options": [
+    {
+     "key": "1",
+     "text": "Complementary dsRNA"
+    },
+    {
+     "key": "2",
+     "text": "Inhibitory ssRNA"
+    },
+    {
+     "key": "3",
+     "text": "Complementary tRNA"
+    },
+    {
+     "key": "4",
+     "text": "Non-complementary ssRNA"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "In RNA interference a complementary RNA binds the mRNA and forms double-stranded RNA, which stops translation of that mRNA. This was used to protect tobacco from the nematode [i]Meloidogyne incognita[/i]."
+  },
+  {
+   "questionNumber": 145,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "Genes R and Y follow independent assortment. If RRYY produce round yellow seeds and rryy produce wrinkled green seeds, what will be the phenotypic ratio of the F2 generation?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Phenotypic ratio - 1 : 2 : 1"
+    },
+    {
+     "key": "2",
+     "text": "Phenotypic ratio - 3 : 1"
+    },
+    {
+     "key": "3",
+     "text": "Phenotypic ratio - 9 : 3 : 3 : 1"
+    },
+    {
+     "key": "4",
+     "text": "Phenotypic ratio - 9 : 7"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "This is a dihybrid cross with independent assortment. F2 gives 9 round yellow : 3 round green : 3 wrinkled yellow : 1 wrinkled green, that is (3 : 1) × (3 : 1)."
+  },
+  {
+   "questionNumber": 146,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "easy",
+   "questionText": "Histones are enriched with -",
+   "options": [
+    {
+     "key": "1",
+     "text": "Lysine & Arginine"
+    },
+    {
+     "key": "2",
+     "text": "Leucine & Lysine"
+    },
+    {
+     "key": "3",
+     "text": "Phenylalanine & Leucine"
+    },
+    {
+     "key": "4",
+     "text": "Phenylalanine & Arginine"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Histones are rich in the basic amino acids lysine and arginine. Their positive side chains hold the negatively charged DNA, which wraps around the histone octamer to form a nucleosome."
+  },
+  {
+   "questionNumber": 147,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "easy",
+   "questionText": "The first menstruation is called:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Menopause"
+    },
+    {
+     "key": "2",
+     "text": "Menarche"
+    },
+    {
+     "key": "3",
+     "text": "Diapause"
+    },
+    {
+     "key": "4",
+     "text": "Ovulation"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Menarche is the first menstruation, at puberty. Menopause is the end of menstrual cycles, at around 50 years. Ovulation is the release of the ovum."
+  },
+  {
+   "questionNumber": 148,
+   "unit": "Human physiology",
+   "topic": "Chemical coordination and integration",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List - I",
+     "List - II"
+    ],
+    [
+     "A. Heart",
+     "I. Erythropoietin"
+    ],
+    [
+     "B. Kidney",
+     "II. Aldosterone"
+    ],
+    [
+     "C. Gastro-intestinal tract",
+     "III. Atrial natriuretic factor"
+    ],
+    [
+     "D. Adrenal Cortex",
+     "IV. Secretin"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-I, C-III, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-III, C-IV, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-I, C-IV, D-II"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "The atrial wall of the heart makes atrial natriuretic factor, which lowers blood pressure. The kidney makes erythropoietin, for RBC formation. The gastro-intestinal tract makes secretin, and the adrenal cortex makes aldosterone."
+  },
+  {
+   "questionNumber": 149,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "The protein portion of an enzyme is called:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Cofactor"
+    },
+    {
+     "key": "2",
+     "text": "Coenzyme"
+    },
+    {
+     "key": "3",
+     "text": "Apoenzyme"
+    },
+    {
+     "key": "4",
+     "text": "Prosthetic group"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Apoenzyme (protein) + cofactor (non-protein) = holoenzyme, the working form. Coenzymes and prosthetic groups are types of organic cofactors."
+  },
+  {
+   "questionNumber": 150,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "easy",
+   "questionText": "Which of the following is the unit of productivity of an Ecosystem?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\mathrm{gm^{-2}}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\mathrm{KCal\\,m^{-2}}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\mathrm{KCal\\,m^{-3}}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\mathrm{(KCal\\,m^{-2})yr^{-1}}$"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Productivity is a **rate**, so the unit must have time in it: energy (or mass) per unit area per year. The other options have no time term; they measure a stock such as biomass or energy content."
+  },
+  {
+   "questionNumber": 151,
+   "unit": "Genetics and evolution",
+   "topic": "Evolution",
+   "difficulty": "easy",
+   "questionText": "Sweet potato and potato represent a certain type of evolution. Select the correct combination of terms to explain the evolution.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Analogy, convergent"
+    },
+    {
+     "key": "2",
+     "text": "Homology, divergent"
+    },
+    {
+     "key": "3",
+     "text": "Homology, convergent"
+    },
+    {
+     "key": "4",
+     "text": "Analogy, divergent"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "Sweet potato is a modified root and potato is a modified stem. They have different origins but the same function (food storage), so they are analogous, and analogy results from convergent evolution."
+  },
+  {
+   "questionNumber": 152,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "hard",
+   "questionText": "With the help of given pedigree, find out the probability for the birth of a child having no disease and being a carrier (has the disease mutation in one allele of the gene) in $F_3$ generation.",
+   "imageUrl": "neet-2025-figures/q152.svg",
+   "imageHeightMm": 52,
+   "options": [
+    {
+     "key": "1",
+     "text": "1/4"
+    },
+    {
+     "key": "2",
+     "text": "1/2"
+    },
+    {
+     "key": "3",
+     "text": "1/8"
+    },
+    {
+     "key": "4",
+     "text": "Zero"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The affected mother in $F_0$ has only carrier daughters, and a carrier mother with an unaffected father has an affected son, so the trait is X-linked recessive. The $F_2$ cross is $X^AX^a\\times X^aY$. The children are $X^AX^a$ (carrier girl), $X^aX^a$ (affected girl), $X^AY$ (normal boy) and $X^aY$ (affected boy), each 1/4. Only the first is a healthy carrier: 1/4."
+  },
+  {
+   "questionNumber": 153,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: One is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** Cells of the tapetum possess dense cytoplasm and generally have more than one nucleus.\n**Reason (R):** Presence of more than one nucleus in the tapetum increases the efficiency of nourishing the developing microspore mother cells.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is NOT the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "The tapetum is the innermost wall layer of the microsporangium and feeds the developing pollen. Having more than one nucleus and dense cytoplasm lets each cell make more enzymes and food material, so R explains A."
+  },
+  {
+   "questionNumber": 154,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "medium",
+   "questionText": "How many meiotic and mitotic divisions need to occur for the development of a mature female gametophyte from the megaspore mother cell in an angiosperm plant?",
+   "options": [
+    {
+     "key": "1",
+     "text": "2 Meiosis and 3 Mitosis"
+    },
+    {
+     "key": "2",
+     "text": "1 Meiosis and 2 Mitosis"
+    },
+    {
+     "key": "3",
+     "text": "1 Meiosis and 3 Mitosis"
+    },
+    {
+     "key": "4",
+     "text": "No Meiosis and 2 Mitosis"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "One meiosis gives four megaspores, of which one survives. Its nucleus then divides by mitosis three times: 1 → 2 → 4 → 8 nuclei, which form the 7-celled, 8-nucleate embryo sac."
+  },
+  {
+   "questionNumber": 155,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "easy",
+   "questionText": "Which of the following is an example of a zygomorphic flower?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Petunia"
+    },
+    {
+     "key": "2",
+     "text": "Datura"
+    },
+    {
+     "key": "3",
+     "text": "Pea"
+    },
+    {
+     "key": "4",
+     "text": "Chilli"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "A pea flower can be cut into two equal halves in only one vertical plane, so it is zygomorphic. Petunia, datura and chilli are all in family Solanaceae and have radially symmetrical (actinomorphic) flowers."
+  },
+  {
+   "questionNumber": 156,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "easy",
+   "questionText": "After maturation, in primary lymphoid organs, the lymphocytes migrate for interaction with antigens to secondary lymphoid organ(s) / tissue(s) like:\nA. thymus  B. bone marrow  C. spleen  D. lymph nodes  E. Peyer’s patches\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B, C, D only"
+    },
+    {
+     "key": "2",
+     "text": "A, B, C only"
+    },
+    {
+     "key": "3",
+     "text": "E, A, B only"
+    },
+    {
+     "key": "4",
+     "text": "C, D, E only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Bone marrow and thymus are the primary lymphoid organs, where lymphocytes form and mature. Spleen, lymph nodes, tonsils, Peyer’s patches and appendix are secondary, where they meet antigens."
+  },
+  {
+   "questionNumber": 157,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "hard",
+   "questionText": "Given below are two statements:\n**Statement I:** Fig fruit is a non-vegetarian fruit as it has enclosed fig wasps in it.\n**Statement II:** Fig wasp and fig tree exhibit mutual relationship as fig wasp completes its life cycle in fig fruit and fig fruit gets pollinated by fig wasp.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "**Follow the official key with care here.** NTA’s final key says both statements are incorrect. Statement I is clearly incorrect: a plant part is not called non-vegetarian because insects visit it. Statement II, however, closely matches NCERT, which gives the fig and its wasp as an example of mutualism: the wasp pollinates the fig and lays eggs in it. By NCERT alone, option 4 would be the natural answer. NTA gives no reason in the key. Marks were given for option 2."
+  },
+  {
+   "questionNumber": 158,
+   "unit": "Cell structure and function",
+   "topic": "Cell cycle and cell division",
+   "difficulty": "easy",
+   "questionText": "What is the main function of the spindle fibers during mitosis?",
+   "options": [
+    {
+     "key": "1",
+     "text": "To separate the chromosomes"
+    },
+    {
+     "key": "2",
+     "text": "To synthesize new DNA"
+    },
+    {
+     "key": "3",
+     "text": "To repair damaged DNA"
+    },
+    {
+     "key": "4",
+     "text": "To regulate cell growth"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Spindle fibres attach to the kinetochores, line up the chromosomes at the equator in metaphase, and pull the sister chromatids to opposite poles in anaphase. DNA is made in S phase, not during mitosis."
+  },
+  {
+   "questionNumber": 159,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is the characteristic feature of gymnosperms?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Seeds are enclosed in fruits."
+    },
+    {
+     "key": "2",
+     "text": "Seeds are naked."
+    },
+    {
+     "key": "3",
+     "text": "Seeds are absent."
+    },
+    {
+     "key": "4",
+     "text": "Gymnosperms have flowers for reproduction."
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "In gymnosperms the ovules are not covered by an ovary wall, before or after fertilisation, so the seeds are naked. Flowers and fruits are features of angiosperms."
+  },
+  {
+   "questionNumber": 160,
+   "unit": "Human physiology",
+   "topic": "Chemical coordination and integration",
+   "difficulty": "medium",
+   "questionText": "Consider the following statements regarding function of adrenal medullary hormones:\nA. It causes pupilary constriction\nB. It is a hyperglycemic hormone\nC. It causes piloerection\nD. It increases strength of heart contraction\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C and D Only"
+    },
+    {
+     "key": "2",
+     "text": "B, C and D Only"
+    },
+    {
+     "key": "3",
+     "text": "A, C and D Only"
+    },
+    {
+     "key": "4",
+     "text": "D Only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Adrenaline and noradrenaline prepare the body for fight or flight. They raise blood glucose by breaking down glycogen (B), raise the hairs (C) and strengthen the heartbeat (D). They cause pupil **dilation**, not constriction, so A is wrong."
+  },
+  {
+   "questionNumber": 161,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology and its applications",
+   "difficulty": "easy",
+   "questionText": "Why can’t insulin be given orally to diabetic patients?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Human body will elicit strong immune response"
+    },
+    {
+     "key": "2",
+     "text": "It will be digested in Gastro-Intestinal (GI) tract"
+    },
+    {
+     "key": "3",
+     "text": "Because of structural variation"
+    },
+    {
+     "key": "4",
+     "text": "Its bioavailability will be increased"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Insulin is a protein hormone. If swallowed, it is broken down by the protein-digesting enzymes of the stomach and intestine before it can reach the blood, so it has to be injected."
+  },
+  {
+   "questionNumber": 162,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "easy",
+   "questionText": "Match List I with List II.\nChoose the option with all correct matches.",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Pteridophyte",
+     "I. [i]Salvia[/i]"
+    ],
+    [
+     "B. Bryophyte",
+     "II. [i]Ginkgo[/i]"
+    ],
+    [
+     "C. Angiosperm",
+     "III. [i]Polytrichum[/i]"
+    ],
+    [
+     "D. Gymnosperm",
+     "IV. [i]Salvinia[/i]"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-III, C-II, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "[i]Salvinia[/i] is an aquatic fern, [i]Polytrichum[/i] is a moss, [i]Salvia[/i] is a flowering plant and [i]Ginkgo[/i] is a gymnosperm. Watch the names: Salvi**nia** and Salvi**a** are easy to mix up."
+  },
+  {
+   "questionNumber": 163,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "easy",
+   "questionText": "Who proposed that the genetic code for amino acids should be made up of three nucleotides?",
+   "options": [
+    {
+     "key": "1",
+     "text": "George Gamow"
+    },
+    {
+     "key": "2",
+     "text": "Francis Crick"
+    },
+    {
+     "key": "3",
+     "text": "Jacque Monod"
+    },
+    {
+     "key": "4",
+     "text": "Franklin Stahl"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "George Gamow, a physicist, argued that 4 bases must code for 20 amino acids. Pairs give only $4^2=16$ codes, which is too few, while triplets give $4^3=64$, which is enough."
+  },
+  {
+   "questionNumber": 164,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "Match List I with List II:\nChoose the option with all correct matches.",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. The Evil Quartet",
+     "I. Cryopreservation"
+    ],
+    [
+     "B. Ex situ conservation",
+     "II. Alien species invasion"
+    ],
+    [
+     "C. [i]Lantana camara[/i]",
+     "III. Causes of biodiversity losses"
+    ],
+    [
+     "D. Dodo",
+     "IV. Extinction"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-II, C-I, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-IV, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "The Evil Quartet is the set of four causes of biodiversity loss. Cryopreservation of gametes is an ex situ method. [i]Lantana camara[/i] is an invasive alien weed in India. The dodo of Mauritius is extinct."
+  },
+  {
+   "questionNumber": 165,
+   "unit": "Human physiology",
+   "topic": "Chemical coordination and integration",
+   "difficulty": "easy",
+   "questionText": "Which of the following hormones released from the pituitary is actually synthesized in the hypothalamus?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Luteinizing hormone (LH)"
+    },
+    {
+     "key": "2",
+     "text": "Anti-diuretic hormone (ADH)"
+    },
+    {
+     "key": "3",
+     "text": "Follicle-stimulating hormone (FSH)"
+    },
+    {
+     "key": "4",
+     "text": "Adenocorticotrophic hormone (ACTH)"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "ADH (vasopressin) and oxytocin are made in the hypothalamus and travel along axons to the posterior pituitary, which only stores and releases them. LH, FSH and ACTH are made in the anterior pituitary itself."
+  },
+  {
+   "questionNumber": 166,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "easy",
+   "questionText": "Role of the water vascular system in Echinoderms is:\nA. Respiration and Locomotion\nB. Excretion and Locomotion\nC. Capture and transport of food\nD. Digestion and Respiration\nE. Digestion and Excretion\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B Only"
+    },
+    {
+     "key": "2",
+     "text": "A and C Only"
+    },
+    {
+     "key": "3",
+     "text": "B and C Only"
+    },
+    {
+     "key": "4",
+     "text": "B, D and E Only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "The water vascular system helps in locomotion, in capture and transport of food, and in respiration. It does not digest or excrete; echinoderms have no excretory system at all."
+  },
+  {
+   "questionNumber": 167,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "easy",
+   "questionText": "Which of the following type of immunity is present at the time of birth and is a non-specific type of defence in the human body?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Acquired Immunity"
+    },
+    {
+     "key": "2",
+     "text": "Innate Immunity"
+    },
+    {
+     "key": "3",
+     "text": "Cell-mediated Immunity"
+    },
+    {
+     "key": "4",
+     "text": "Humoral Immunity"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Innate immunity is present from birth and works against all microbes through physical, physiological, cellular and cytokine barriers. Acquired immunity is specific and has memory; cell-mediated and humoral immunity are its two arms."
+  },
+  {
+   "questionNumber": 168,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "easy",
+   "questionText": "In bryophytes, the gemmae help in which one of the following?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Sexual reproduction"
+    },
+    {
+     "key": "2",
+     "text": "Asexual reproduction"
+    },
+    {
+     "key": "3",
+     "text": "Nutrient absorption"
+    },
+    {
+     "key": "4",
+     "text": "Gaseous exchange"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Gemmae are green, multicellular, asexual buds formed in gemma cups on the thallus of liverworts such as [i]Marchantia[/i]. They break off and grow into new plants."
+  },
+  {
+   "questionNumber": 169,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "easy",
+   "questionText": "In frog, the Renal portal system is a special venous connection that acts to link:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Liver and intestine"
+    },
+    {
+     "key": "2",
+     "text": "Liver and kidney"
+    },
+    {
+     "key": "3",
+     "text": "Kidney and intestine"
+    },
+    {
+     "key": "4",
+     "text": "Kidney and lower part of body"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The renal portal system joins the veins from the lower part of the body to the kidneys. The link between intestine and liver is the hepatic portal system. Frogs have both."
+  },
+  {
+   "questionNumber": 170,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** In ecosystem, there is unidirectional flow of energy of sun from producers to consumers.\n**Statement II:** Ecosystems are exempted from 2nd law of thermodynamics.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Energy moves one way, from the sun to producers to consumers, so I is correct. Ecosystems are not exempt from the second law: they need a constant supply of energy to work against the tendency towards disorder. So II is incorrect."
+  },
+  {
+   "questionNumber": 171,
+   "unit": "Plant physiology",
+   "topic": "Photosynthesis in higher plants",
+   "difficulty": "easy",
+   "questionText": "Which of the following statements about RuBisCO is true?",
+   "options": [
+    {
+     "key": "1",
+     "text": "It is active only in the dark."
+    },
+    {
+     "key": "2",
+     "text": "It has higher affinity for oxygen than carbon dioxide."
+    },
+    {
+     "key": "3",
+     "text": "It is an enzyme involved in the photolysis of water."
+    },
+    {
+     "key": "4",
+     "text": "It catalyzes the carboxylation of RuBP."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "RuBisCO adds $\\mathrm{CO_2}$ to RuBP in the first step of the Calvin cycle. It can also bind $\\mathrm{O_2}$, but its affinity for $\\mathrm{CO_2}$ is much greater. Photolysis of water happens at photosystem II."
+  },
+  {
+   "questionNumber": 172,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Which of the following enzyme(s) are NOT essential for gene cloning?\nA. Restriction enzymes\nB. DNA ligase\nC. DNA mutase\nD. DNA recombinase\nE. DNA polymerase\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C and D only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "D and E only"
+    },
+    {
+     "key": "4",
+     "text": "B and C only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Gene cloning needs restriction enzymes to cut DNA, DNA polymerase to copy it and DNA ligase to join it to the vector. DNA mutase and recombinase are not needed."
+  },
+  {
+   "questionNumber": 173,
+   "unit": "Plant physiology",
+   "topic": "Plant growth and development",
+   "difficulty": "medium",
+   "questionText": "Read the following statements on plant growth and development.\nA. Parthenocarpy can be induced by auxins.\nB. Plant growth regulators can be involved in promotion as well as inhibition of growth.\nC. Dedifferentiation is a pre-requisite for re-differentiation.\nD. Abscisic acid is a plant growth promoter.\nE. Apical dominance promotes the growth of lateral buds.\nChoose the option with all correct statements.",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C only"
+    },
+    {
+     "key": "2",
+     "text": "A, C, E only"
+    },
+    {
+     "key": "3",
+     "text": "A, D, E only"
+    },
+    {
+     "key": "4",
+     "text": "B, D, E only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "A, B and C are correct. D is wrong: abscisic acid is a growth **inhibitor**. E is wrong: in apical dominance the growing tip **suppresses** the lateral buds, which is why cutting the tip makes a hedge bushy."
+  },
+  {
+   "questionNumber": 174,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "easy",
+   "questionText": "Which factor is important for termination of transcription?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\alpha$ (alpha)"
+    },
+    {
+     "key": "2",
+     "text": "$\\sigma$ (sigma)"
+    },
+    {
+     "key": "3",
+     "text": "$\\rho$ (rho)"
+    },
+    {
+     "key": "4",
+     "text": "$\\gamma$ (gamma)"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "In bacteria the rho factor ($\\rho$) joins RNA polymerase to end transcription. The sigma factor ($\\sigma$) is the one that starts it."
+  },
+  {
+   "questionNumber": 175,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "medium",
+   "questionText": "Frogs respire in water by skin and buccal cavity and on land by skin, buccal cavity and lungs.\nChoose the correct answer from the following:",
+   "options": [
+    {
+     "key": "1",
+     "text": "The statement is true for water but false for land"
+    },
+    {
+     "key": "2",
+     "text": "The statement is true for both the environment"
+    },
+    {
+     "key": "3",
+     "text": "The statement is false for water but true for land"
+    },
+    {
+     "key": "4",
+     "text": "The statement is false for both the environment"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "In water a frog breathes only through its skin (cutaneous respiration), so the first part is false. On land it uses the buccal cavity, skin and lungs, so the second part is true."
+  },
+  {
+   "questionNumber": 176,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "medium",
+   "questionText": "Twins are born to a family that lives next door to you. The twins are a boy and a girl. Which of the following must be true?",
+   "options": [
+    {
+     "key": "1",
+     "text": "They are monozygotic twins."
+    },
+    {
+     "key": "2",
+     "text": "They are fraternal twins."
+    },
+    {
+     "key": "3",
+     "text": "They were conceived through in vitro fertilization."
+    },
+    {
+     "key": "4",
+     "text": "They have 75% identical genetic content."
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Twins from a single zygote have the same sex chromosomes, so they are the same sex. A boy and a girl must come from two ova fertilised by two sperms: they are dizygotic, or fraternal, twins."
+  },
+  {
+   "questionNumber": 177,
+   "unit": "Biology and human welfare",
+   "topic": "Microbes in human welfare",
+   "difficulty": "medium",
+   "questionText": "Which of the following microbes is NOT involved in the preparation of household products?\nA. [i]Aspergillus niger[/i]\nB. [i]Lactobacillus[/i]\nC. [i]Trichoderma polysporum[/i]\nD. [i]Saccharomyces cerevisiae[/i]\nE. [i]Propionibacterium sharmanii[/i]\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B only"
+    },
+    {
+     "key": "2",
+     "text": "A and C only"
+    },
+    {
+     "key": "3",
+     "text": "C and D only"
+    },
+    {
+     "key": "4",
+     "text": "C and E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "[i]Aspergillus niger[/i] makes citric acid and [i]Trichoderma polysporum[/i] makes cyclosporin A; both are industrial products. [i]Lactobacillus[/i] makes curd, [i]Saccharomyces cerevisiae[/i] makes bread, and [i]Propionibacterium[/i] makes Swiss cheese."
+  },
+  {
+   "questionNumber": 178,
+   "unit": "Human physiology",
+   "topic": "Chemical coordination and integration",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List - I",
+     "List - II"
+    ],
+    [
+     "A. Progesterone",
+     "I. Pars intermedia"
+    ],
+    [
+     "B. Relaxin",
+     "II. Ovary"
+    ],
+    [
+     "C. Melanocyte stimulating hormone",
+     "III. Adrenal Medulla"
+    ],
+    [
+     "D. Catecholamines",
+     "IV. Corpus luteum"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-II, C-III, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-IV, C-I, D-III"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-IV, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "Progesterone comes mainly from the corpus luteum. Relaxin is secreted by the ovary late in pregnancy. MSH comes from the pars intermedia of the pituitary. Catecholamines (adrenaline, noradrenaline) come from the adrenal medulla."
+  },
+  {
+   "questionNumber": 179,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "The blue and white selectable markers have been developed which differentiate recombinant colonies from non-recombinant colonies on the basis of their ability to produce colour in the presence of a chromogenic substrate.\nGiven below are two statements about this method:\n**Statement I:** The blue coloured colonies have DNA insert in the plasmid and they are identified as recombinant colonies.\n**Statement II:** The colonies without blue colour have DNA insert in the plasmid and are identified as recombinant colonies.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "An insert breaks the β-galactosidase gene, so recombinant colonies cannot turn the substrate blue and stay colourless. Blue colonies have the intact gene and no insert. So I is incorrect and II is correct. Question 115 in this paper tests the same idea."
+  },
+  {
+   "questionNumber": 180,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "easy",
+   "questionText": "Which one of the following equations represents the Verhulst-Pearl Logistic Growth of population?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{dN}{dt}=r\\left(\\dfrac{K-N}{K}\\right)$"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{K-N}{K}\\right)$"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{N-K}{N}\\right)$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{dN}{dt}=N\\left(\\dfrac{r-K}{K}\\right)$"
+    }
+   ],
+   "optionColumns": 4,
+   "correctOption": "2",
+   "explanation": "Growth is $rN$ (exponential) multiplied by the share of resources still free, $\\frac{K-N}{K}$. When $N$ is small, growth is nearly exponential. When $N=K$ (carrying capacity), it stops, giving an S-shaped curve."
+  }
+ ]
+}

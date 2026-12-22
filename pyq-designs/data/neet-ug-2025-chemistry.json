@@ -1,0 +1,1425 @@
+{
+ "exam": "neet",
+ "meta": {
+  "examName": "NEET (UG)",
+  "year": 2025,
+  "tier": "Chemistry",
+  "examDate": "4 May 2025",
+  "totalQuestions": 180,
+  "totalMarks": 720,
+  "durationMinutes": 180,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1
+ },
+ "sectionLabel": "Booklet code 45",
+ "note": "Answers follow NTA’s final answer key for booklet code 45; the solutions are written by TaiyariBook.",
+ "questions": [
+  {
+   "questionNumber": 46,
+   "unit": "Physical chemistry",
+   "topic": "Structure of atom",
+   "difficulty": "medium",
+   "questionText": "The ratio of the wavelengths of the light absorbed by a Hydrogen atom when it undergoes $n=2\\to n=3$ and $n=4\\to n=6$ transitions, respectively, is",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{1}{36}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac{1}{16}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac19$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac14$"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$\\dfrac1\\lambda=R\\left(\\dfrac{1}{n_1^2}-\\dfrac{1}{n_2^2}\\right)$. For $2\\to3$: $\\dfrac14-\\dfrac19=\\dfrac{5}{36}$. For $4\\to6$: $\\dfrac{1}{16}-\\dfrac{1}{36}=\\dfrac{5}{144}$. So $\\dfrac{\\lambda_1}{\\lambda_2}=\\dfrac{5/144}{5/36}=\\dfrac14$. (Quick check: 4→6 is 2→3 with both numbers doubled.)"
+  },
+  {
+   "questionNumber": 47,
+   "unit": "Inorganic chemistry",
+   "topic": "Classification of elements and periodicity",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are true?\nA. Unlike Ga that has a very high melting point, Cs has a very low melting point.\nB. On Pauling scale, the electronegativity values of N and Cl are not the same.\nC. $\\ce{Ar}$, $\\ce{K+}$, $\\ce{Cl-}$, $\\ce{Ca^{2+}}$, and $\\ce{S^{2-}}$ are all isoelectronic species.\nD. The correct order of the first ionization enthalpies of Na, Mg, Al, and Si is Si > Al > Mg > Na.\nE. The atomic radius of Cs is greater than that of Li and Rb.\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, and E only"
+    },
+    {
+     "key": "2",
+     "text": "C and E only"
+    },
+    {
+     "key": "3",
+     "text": "C and D only"
+    },
+    {
+     "key": "4",
+     "text": "A, C, and E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "**A** is false: Ga also has a very low melting point (about 303 K). **B** is false: N and Cl both have 3.0. **C** is true: all have 18 electrons. **D** is false: Mg has a filled $3s^2$ level, so its value is higher than that of Al (Si > Mg > Al > Na). **E** is true: size increases down the group."
+  },
+  {
+   "questionNumber": 48,
+   "unit": "Inorganic chemistry",
+   "topic": "Qualitative analysis",
+   "difficulty": "medium",
+   "questionText": "Match List I with List II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List I (Ion)",
+     "List II (Group number in cation analysis)"
+    ],
+    [
+     "A. $\\ce{Co^{2+}}$",
+     "I. Group-I"
+    ],
+    [
+     "B. $\\ce{Mg^{2+}}$",
+     "II. Group-III"
+    ],
+    [
+     "C. $\\ce{Pb^{2+}}$",
+     "III. Group-IV"
+    ],
+    [
+     "D. $\\ce{Al^{3+}}$",
+     "IV. Group-VI"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "$\\ce{Pb^{2+}}$ precipitates as chloride (Group I). $\\ce{Al^{3+}}$ precipitates as hydroxide (Group III). $\\ce{Co^{2+}}$ precipitates as sulphide in basic medium (Group IV). $\\ce{Mg^{2+}}$ stays in solution to the end (Group VI)."
+  },
+  {
+   "questionNumber": 49,
+   "unit": "Organic chemistry",
+   "topic": "Haloalkanes and amines",
+   "difficulty": "medium",
+   "questionText": "Predict the major product ‘P’ in the following sequence of reactions:",
+   "imageUrl": "neet-2025-figures/q049.svg",
+   "imageHeightMm": 20,
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q049-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q049-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q049-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q049-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 17,
+   "optionColumns": 4,
+   "correctOption": "1",
+   "explanation": "(i) HBr with peroxide adds the anti-Markovnikov way, so Br goes to the ring carbon next to the one carrying $\\ce{CH3}$. (ii) KCN replaces Br by $\\ce{-CN}$ (KCN is ionic, so attack is through carbon and the nitrile forms, not the isocyanide). (iii) $\\ce{Na(Hg)/C2H5OH}$ reduces $\\ce{-CN}$ to $\\ce{-CH2NH2}$."
+  },
+  {
+   "questionNumber": 50,
+   "unit": "Physical chemistry",
+   "topic": "Structure of atom",
+   "difficulty": "medium",
+   "questionText": "Energy and radius of first Bohr orbit of $\\ce{He+}$ and $\\ce{Li^{2+}}$ are\n[Given $R_H=2.18\\times10^{-18}$ J, $a_0=52.9$ pm]",
+   "options": [
+    {
+     "key": "1",
+     "text": "$E_n(\\ce{Li^{2+}})=-19.62\\times10^{-18}$ J; $r_n(\\ce{Li^{2+}})=17.6$ pm; $E_n(\\ce{He+})=-8.72\\times10^{-18}$ J; $r_n(\\ce{He+})=26.4$ pm"
+    },
+    {
+     "key": "2",
+     "text": "$E_n(\\ce{Li^{2+}})=-8.72\\times10^{-18}$ J; $r_n(\\ce{Li^{2+}})=26.4$ pm; $E_n(\\ce{He+})=-19.62\\times10^{-18}$ J; $r_n(\\ce{He+})=17.6$ pm"
+    },
+    {
+     "key": "3",
+     "text": "$E_n(\\ce{Li^{2+}})=-19.62\\times10^{-16}$ J; $r_n(\\ce{Li^{2+}})=17.6$ pm; $E_n(\\ce{He+})=-8.72\\times10^{-16}$ J; $r_n(\\ce{He+})=26.4$ pm"
+    },
+    {
+     "key": "4",
+     "text": "$E_n(\\ce{Li^{2+}})=-8.72\\times10^{-16}$ J; $r_n(\\ce{Li^{2+}})=17.6$ pm; $E_n(\\ce{He+})=-19.62\\times10^{-16}$ J; $r_n(\\ce{He+})=17.6$ pm"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "$E_n=-R_H\\dfrac{Z^2}{n^2}$ and $r_n=a_0\\dfrac{n^2}{Z}$. For $\\ce{Li^{2+}}$ ($Z=3$): $E=-2.18\\times9=-19.62$ $(\\times10^{-18}$ J) and $r=52.9/3=17.6$ pm. For $\\ce{He+}$ ($Z=2$): $E=-2.18\\times4=-8.72$ $(\\times10^{-18}$ J) and $r=52.9/2\\approx26.4$ pm."
+  },
+  {
+   "questionNumber": 51,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "medium",
+   "questionText": "Which of the following are paramagnetic?\nA. $\\ce{[NiCl4]^{2-}}$  B. $\\ce{Ni(CO)4}$  C. $\\ce{[Ni(CN)4]^{2-}}$  D. $\\ce{[Ni(H2O)6]^{2+}}$  E. $\\ce{Ni(PPh3)4}$\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and C only"
+    },
+    {
+     "key": "2",
+     "text": "B and E only"
+    },
+    {
+     "key": "3",
+     "text": "A and D only"
+    },
+    {
+     "key": "4",
+     "text": "A, D and E only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "**A** and **D** have $\\ce{Ni^{2+}}$ ($3d^8$) with weak ligands, so 2 electrons stay unpaired. **C** is also $3d^8$, but strong $\\ce{CN-}$ pairs them (square planar, $dsp^2$). **B** and **E** contain Ni(0), which becomes $3d^{10}$ with everything paired."
+  },
+  {
+   "questionNumber": 52,
+   "unit": "Inorganic chemistry",
+   "topic": "p-Block elements",
+   "difficulty": "easy",
+   "questionText": "Given below are two statements:\n**Statement I:** Like nitrogen that can form ammonia, arsenic can form arsine.\n**Statement II:** Antimony cannot form antimony pentoxide.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "All group 15 elements form hydrides $\\ce{EH3}$, so arsine $\\ce{AsH3}$ exists. They also form oxides $\\ce{E2O3}$ and $\\ce{E2O5}$, and $\\ce{Sb2O5}$ is known, so Statement II is incorrect."
+  },
+  {
+   "questionNumber": 53,
+   "unit": "Inorganic chemistry",
+   "topic": "Classification of elements and periodicity",
+   "difficulty": "easy",
+   "questionText": "Which among the following electronic configurations belong to main group elements?\nA. $\\ce{[Ne]}3s^1$  B. $\\ce{[Ar]}3d^34s^2$  C. $\\ce{[Kr]}4d^{10}5s^25p^5$  D. $\\ce{[Ar]}3d^{10}4s^1$  E. $\\ce{[Rn]}5f^06d^27s^2$\nChoose the correct answer from the option given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and E only"
+    },
+    {
+     "key": "2",
+     "text": "A and C only"
+    },
+    {
+     "key": "3",
+     "text": "D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, C and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Main group elements belong to the s- and p-blocks. A is sodium (s-block) and C is iodine (p-block). B is vanadium and D is copper (both d-block). E is thorium (f-block)."
+  },
+  {
+   "questionNumber": 54,
+   "unit": "Physical chemistry",
+   "topic": "Some basic concepts of chemistry",
+   "difficulty": "easy",
+   "questionText": "Dalton’s Atomic theory could not explain which of the following?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Law of conservation of mass"
+    },
+    {
+     "key": "2",
+     "text": "Law of constant proportion"
+    },
+    {
+     "key": "3",
+     "text": "Law of multiple proportion"
+    },
+    {
+     "key": "4",
+     "text": "Law of gaseous volume"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Dalton's theory explains the laws of chemical combination by mass. It could not explain Gay-Lussac's law of gaseous volumes, because it did not separate atoms from molecules. Avogadro's idea of diatomic molecules did that later."
+  },
+  {
+   "questionNumber": 55,
+   "unit": "Inorganic chemistry",
+   "topic": "Redox reactions",
+   "difficulty": "easy",
+   "questionText": "Consider the following compounds: $\\ce{KO2}$, $\\ce{H2O2}$ and $\\ce{H2SO4}$. The oxidation states of the underlined elements in them are, respectively, (underlined: K in $\\ce{KO2}$, O in $\\ce{H2O2}$, S in $\\ce{H2SO4}$)",
+   "options": [
+    {
+     "key": "1",
+     "text": "+1, −1, and +6"
+    },
+    {
+     "key": "2",
+     "text": "+2, −2, and +6"
+    },
+    {
+     "key": "3",
+     "text": "+1, −2, and +4"
+    },
+    {
+     "key": "4",
+     "text": "+4, −4, and +6"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "K is always +1 in compounds ($\\ce{KO2}$ is a superoxide, so each O is $-\\frac12$). In the peroxide $\\ce{H2O2}$, O is −1. In $\\ce{H2SO4}$: $2(+1)+x+4(-2)=0$, so S is +6."
+  },
+  {
+   "questionNumber": 56,
+   "unit": "Physical chemistry",
+   "topic": "Chemical kinetics",
+   "difficulty": "easy",
+   "questionText": "If the half-life ($t_{1/2}$) for a first order reaction is 1 minute, then the time required for 99.9% completion of the reaction is closest to:",
+   "options": [
+    {
+     "key": "1",
+     "text": "2 minutes"
+    },
+    {
+     "key": "2",
+     "text": "4 minutes"
+    },
+    {
+     "key": "3",
+     "text": "5 minutes"
+    },
+    {
+     "key": "4",
+     "text": "10 minutes"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "99.9% completion leaves $\\frac{1}{1000}$ of the reactant. Since $2^{10}=1024\\approx1000$, this takes about 10 half-lives, that is 10 minutes."
+  },
+  {
+   "questionNumber": 57,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "medium",
+   "questionText": "The correct order of the wavelength of light absorbed by the following complexes is,\nA. $\\ce{[Co(NH3)6]^{3+}}$  B. $\\ce{[Co(CN)6]^{3-}}$  C. $\\ce{[Cu(H2O)4]^{2+}}$  D. $\\ce{[Ti(H2O)6]^{3+}}$\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B < D < A < C"
+    },
+    {
+     "key": "2",
+     "text": "B < A < D < C"
+    },
+    {
+     "key": "3",
+     "text": "C < D < A < B"
+    },
+    {
+     "key": "4",
+     "text": "C < A < D < B"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A bigger crystal field splitting means more energy and a shorter wavelength. Ligand strength is $\\ce{CN- > NH3 > H2O}$, so B < A come first. With water as ligand, $\\ce{Ti^{3+}}$ (charge +3, octahedral) splits more than $\\ce{Cu^{2+}}$ (charge +2, four ligands), so D < C."
+  },
+  {
+   "questionNumber": 58,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "medium",
+   "questionText": "Which one of the following compounds can exist as cis-trans isomers?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Pent-1-ene"
+    },
+    {
+     "key": "2",
+     "text": "2-Methylhex-2-ene"
+    },
+    {
+     "key": "3",
+     "text": "1,1-Dimethylcyclopropane"
+    },
+    {
+     "key": "4",
+     "text": "1,2-Dimethylcyclohexane"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Each of the two carbons must carry two different groups, and rotation must be blocked by a double bond or a ring. Options 1, 2 and 3 all have a carbon with two identical groups. In 1,2-dimethylcyclohexane each of C1 and C2 carries H and $\\ce{CH3}$, which can be on the same or opposite sides of the ring."
+  },
+  {
+   "questionNumber": 59,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "medium",
+   "questionText": "Phosphoric acid ionizes in three steps with their ionization constant values $K_{a_1}$, $K_{a_2}$ and $K_{a_3}$, respectively, while $K$ is the overall ionization constant. Which of the following statements are true?\nA. $\\log K=\\log K_{a_1}+\\log K_{a_2}+\\log K_{a_3}$\nB. $\\ce{H3PO4}$ is a stronger acid than $\\ce{H2PO4-}$ and $\\ce{HPO4^{2-}}$.\nC. $K_{a_1}>K_{a_2}>K_{a_3}$\nD. $K_{a_1}=\\dfrac{K_{a_3}+K_{a_2}}{2}$\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B only"
+    },
+    {
+     "key": "2",
+     "text": "A and C only"
+    },
+    {
+     "key": "3",
+     "text": "B, C and D only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and C only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Adding steps multiplies the constants: $K=K_{a_1}K_{a_2}K_{a_3}$, so A is true. Each further $\\ce{H+}$ has to leave a more negative ion, which is harder, so B and C are true. D cannot hold, because $K_{a_1}$ is the largest and cannot be the average of the two smaller ones."
+  },
+  {
+   "questionNumber": 60,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "easy",
+   "questionText": "Which one of the following reactions does NOT give benzene as the product?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{C6H5COONa ->[sodalime][\\Delta]}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\text{n-hexane}\\ \\ce{->[Mo2O3][773K,\\ 10-20\\ atm]}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{H-C#C-H ->[red hot iron tube][873K]}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{C6H5N2+Cl- ->[H2O][warm]}$"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "Warming benzenediazonium chloride with water gives **phenol**, with loss of $\\ce{N2}$. The others all give benzene: decarboxylation of sodium benzoate, aromatization of n-hexane, and cyclic polymerization of three ethyne molecules."
+  },
+  {
+   "questionNumber": 61,
+   "unit": "Physical chemistry",
+   "topic": "Electrochemistry",
+   "difficulty": "easy",
+   "questionText": "If the molar conductivity ($\\Lambda_m$) of a 0.050 mol $\\mathrm{L^{-1}}$ solution of a monobasic weak acid is 90 S $\\mathrm{cm^2\\,mol^{-1}}$, its extent (degree) of dissociation will be\n[Assume $\\Lambda_+^\\circ=349.6$ S $\\mathrm{cm^2\\,mol^{-1}}$ and $\\Lambda_-^\\circ=50.4$ S $\\mathrm{cm^2\\,mol^{-1}}$.]",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.115"
+    },
+    {
+     "key": "2",
+     "text": "0.125"
+    },
+    {
+     "key": "3",
+     "text": "0.225"
+    },
+    {
+     "key": "4",
+     "text": "0.215"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "$\\Lambda_m^\\circ=349.6+50.4=400$ S $\\mathrm{cm^2\\,mol^{-1}}$. Degree of dissociation $\\alpha=\\dfrac{\\Lambda_m}{\\Lambda_m^\\circ}=\\dfrac{90}{400}=0.225$. The concentration is not needed."
+  },
+  {
+   "questionNumber": 62,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding",
+   "difficulty": "easy",
+   "questionText": "Given below are two statements:\n**Statement I:** A hypothetical diatomic molecule with bond order zero is quite stable.\n**Statement II:** As bond order increases, the bond length increases.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are true"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are false"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is true but Statement II is false"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is false but Statement II is true"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Bond order zero means no net bonding, so the molecule does not exist (example: $\\ce{He2}$). A higher bond order pulls the atoms closer, so the bond length **decreases**. Both statements are false."
+  },
+  {
+   "questionNumber": 63,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "medium",
+   "questionText": "Out of the following complex compounds, which of the compound will be having the minimum conductance in solution?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{[Co(NH3)3Cl3]}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{[Co(NH3)4Cl2]}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{[Co(NH3)6]Cl3}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{[Co(NH3)5Cl]Cl}$"
+    }
+   ],
+   "correctOption": "1,2",
+   "explanation": "Conductance depends on the ions released. $\\ce{[Co(NH3)3Cl3]}$ is a neutral complex and gives no ions, so it is the expected answer. Option 2 is also printed without any ion outside the bracket, so as written it gives no ions either. NTA accepts **both 1 and 2** in its final key. (The usual cobalt(III) compound is $\\ce{[Co(NH3)4Cl2]Cl}$, which does conduct.)"
+  },
+  {
+   "questionNumber": 64,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding",
+   "difficulty": "medium",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List-I",
+     "List-II"
+    ],
+    [
+     "A. $\\ce{XeO3}$",
+     "I. $sp^3d$; linear"
+    ],
+    [
+     "B. $\\ce{XeF2}$",
+     "II. $sp^3$; pyramidal"
+    ],
+    [
+     "C. $\\ce{XeOF4}$",
+     "III. $sp^3d^3$; distorted octahedral"
+    ],
+    [
+     "D. $\\ce{XeF6}$",
+     "IV. $sp^3d^2$; square pyramidal"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-I, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-II, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-II, C-I, D-III"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "Count bond pairs ($\\sigma$) and lone pairs on Xe. $\\ce{XeO3}$: 3 + 1 = 4, $sp^3$, pyramidal. $\\ce{XeF2}$: 2 + 3 = 5, $sp^3d$, linear. $\\ce{XeOF4}$: 5 + 1 = 6, $sp^3d^2$, square pyramidal. $\\ce{XeF6}$: 6 + 1 = 7, $sp^3d^3$, distorted octahedral."
+  },
+  {
+   "questionNumber": 65,
+   "unit": "Physical chemistry",
+   "topic": "Thermodynamics",
+   "difficulty": "medium",
+   "questionText": "$\\ce{C(s) + 2H2(g) -> CH4(g)};\\ \\Delta H=-74.8\\ \\mathrm{kJ\\,mol^{-1}}$\nWhich of the following diagrams gives an accurate representation of the above reaction? [R → reactants; P → products]",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q065-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q065-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q065-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q065-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 33,
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "$\\Delta H$ is negative, so the products lie **below** the reactants. That rules out diagrams 2 and 4. The 74.8 must be the gap between R and P. In diagram 3 it is marked from R to the top of the curve, which is the activation energy, so diagram 1 is right."
+  },
+  {
+   "questionNumber": 66,
+   "unit": "Physical chemistry",
+   "topic": "Solutions",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List-I (Example)",
+     "List-II (Type of solution)"
+    ],
+    [
+     "A. Humidity",
+     "I. Solid in solid"
+    ],
+    [
+     "B. Alloys",
+     "II. Liquid in gas"
+    ],
+    [
+     "C. Amalgams",
+     "III. Solid in gas"
+    ],
+    [
+     "D. Smoke",
+     "IV. Liquid in solid"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-IV, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Humidity is water in air (liquid in gas). Alloys are one metal in another (solid in solid). Amalgams are mercury in a solid metal (liquid in solid). Smoke is carbon particles in air (solid in gas)."
+  },
+  {
+   "questionNumber": 67,
+   "unit": "Organic chemistry",
+   "topic": "Haloalkanes and amines",
+   "difficulty": "medium",
+   "questionText": "The correct order of decreasing basic strength of the given amines is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "N-methylaniline > benzenamine > ethanamine > N-ethylethanamine"
+    },
+    {
+     "key": "2",
+     "text": "N-ethylethanamine > ethanamine > benzenamine > N-methylaniline"
+    },
+    {
+     "key": "3",
+     "text": "N-ethylethanamine > ethanamine > N-methylaniline > benzenamine"
+    },
+    {
+     "key": "4",
+     "text": "benzenamine > ethanamine > N-methylaniline > N-ethylethanamine"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "Aliphatic amines are stronger bases than aromatic ones, because the lone pair on N in aniline is spread into the ring. Among ethylamines the secondary amine (N-ethylethanamine) is stronger than the primary. In N-methylaniline the methyl group pushes electrons to N, so it is slightly stronger than aniline (benzenamine)."
+  },
+  {
+   "questionNumber": 68,
+   "unit": "Physical chemistry",
+   "topic": "Some basic concepts of chemistry",
+   "difficulty": "medium",
+   "questionText": "Among the following, choose the ones with equal number of atoms.\nA. 212 g of $\\ce{Na2CO3}$(s) [molar mass = 106 g]\nB. 248 g of $\\ce{Na2O}$(s) [molar mass = 62 g]\nC. 240 g of $\\ce{NaOH}$(s) [molar mass = 40 g]\nD. 12 g of $\\ce{H2}$(g) [molar mass = 2 g]\nE. 220 g of $\\ce{CO2}$(g) [molar mass = 44 g]\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, and C only"
+    },
+    {
+     "key": "2",
+     "text": "A, B, and D only"
+    },
+    {
+     "key": "3",
+     "text": "B, C, and D only"
+    },
+    {
+     "key": "4",
+     "text": "B, D, and E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Moles × atoms per formula unit: A: $2\\times6=12$. B: $4\\times3=12$. C: $6\\times3=18$. D: $6\\times2=12$. E: $5\\times3=15$ mol of atoms. A, B and D are equal."
+  },
+  {
+   "questionNumber": 69,
+   "unit": "Organic chemistry",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Match List I with List II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List I (Name of vitamin)",
+     "List II (Deficiency disease)"
+    ],
+    [
+     "A. Vitamin $\\ce{B12}$",
+     "I. Cheilosis"
+    ],
+    [
+     "B. Vitamin D",
+     "II. Convulsions"
+    ],
+    [
+     "C. Vitamin $\\ce{B2}$",
+     "III. Rickets"
+    ],
+    [
+     "D. Vitamin $\\ce{B6}$",
+     "IV. Pernicious anaemia"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-I, B-III, C-II, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-III, C-II, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "Lack of $\\ce{B12}$ causes pernicious anaemia, lack of D causes rickets, lack of $\\ce{B2}$ (riboflavin) causes cheilosis, and lack of $\\ce{B6}$ (pyridoxine) causes convulsions."
+  },
+  {
+   "questionNumber": 70,
+   "unit": "Organic chemistry",
+   "topic": "Aldehydes, ketones and carboxylic acids",
+   "difficulty": "easy",
+   "questionText": "The correct order of decreasing acidity of the following aliphatic acids is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{(CH3)3CCOOH > (CH3)2CHCOOH > CH3COOH > HCOOH}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{CH3COOH > (CH3)2CHCOOH > (CH3)3CCOOH > HCOOH}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{HCOOH > CH3COOH > (CH3)2CHCOOH > (CH3)3CCOOH}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{HCOOH > (CH3)3CCOOH > (CH3)2CHCOOH > CH3COOH}$"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "Alkyl groups push electrons (+I effect) and make the $\\ce{RCOO-}$ ion less stable, which lowers acidity. More alkyl branching next to COOH means a weaker acid. HCOOH has no alkyl group, so it is the strongest."
+  },
+  {
+   "questionNumber": 71,
+   "unit": "Inorganic chemistry",
+   "topic": "d- and f-Block elements",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** Ferromagnetism is considered as an extreme form of paramagnetism.\n**Statement II:** The number of unpaired electrons in a $\\ce{Cr^{2+}}$ ion ($Z=24$) is the same as that of a $\\ce{Nd^{3+}}$ ion ($Z=60$).\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are true"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are false"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is true but Statement II is false"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is false but Statement II is true"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Statement I is true. For Statement II: $\\ce{Cr^{2+}}$ is $\\ce{[Ar]}3d^4$ with 4 unpaired electrons, while $\\ce{Nd^{3+}}$ is $\\ce{[Xe]}4f^3$ with 3. They are not the same, so it is false."
+  },
+  {
+   "questionNumber": 72,
+   "unit": "Organic chemistry",
+   "topic": "Purification and analysis of organic compounds",
+   "difficulty": "medium",
+   "questionText": "Match List I with List II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List I (Mixture)",
+     "List II (Method of separation)"
+    ],
+    [
+     "A. $\\ce{CHCl3 + C6H5NH2}$",
+     "I. Distillation under reduced pressure"
+    ],
+    [
+     "B. Crude oil in petroleum industry",
+     "II. Steam distillation"
+    ],
+    [
+     "C. Glycerol from spent-lye",
+     "III. Fractional distillation"
+    ],
+    [
+     "D. Aniline - water",
+     "IV. Simple distillation"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-IV, C-II, D-I"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "$\\ce{CHCl3}$ (334 K) and aniline (457 K) boil far apart, so simple distillation works. Crude oil has many fractions with close boiling points: fractional distillation. Glycerol decomposes near its boiling point, so pressure is reduced. Aniline is steam volatile and does not mix with water: steam distillation."
+  },
+  {
+   "questionNumber": 73,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "medium",
+   "questionText": "For the reaction $\\ce{A(g) <=> 2B(g)}$, the backward reaction rate constant is higher than the forward reaction rate constant by a factor of 2500, at 1000 K.\n[Given: $R=0.0831$ L atm $\\mathrm{mol^{-1}\\,K^{-1}}$]\n$K_p$ for the reaction at 1000 K is",
+   "options": [
+    {
+     "key": "1",
+     "text": "83.1"
+    },
+    {
+     "key": "2",
+     "text": "$2.077\\times10^5$"
+    },
+    {
+     "key": "3",
+     "text": "0.033"
+    },
+    {
+     "key": "4",
+     "text": "0.021"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "$K_c=\\dfrac{k_f}{k_b}=\\dfrac{1}{2500}=4\\times10^{-4}$. Here $\\Delta n_g=2-1=1$, so $K_p=K_c(RT)^1=4\\times10^{-4}\\times0.0831\\times1000=0.033$."
+  },
+  {
+   "questionNumber": 74,
+   "unit": "Organic chemistry",
+   "topic": "Haloalkanes and amines",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements:\n**Statement I:** Benzenediazonium salt is prepared by the reaction of aniline with nitrous acid at 273 - 278 K. It decomposes easily in the dry state.\n**Statement II:** Insertion of iodine into the benzene ring is difficult and hence iodobenzene is prepared through the reaction of benzenediazonium salt with KI.\nIn the light of the above statements, choose the most appropriate answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statement I and Statement II are correct"
+    },
+    {
+     "key": "2",
+     "text": "Both Statement I and Statement II are incorrect"
+    },
+    {
+     "key": "3",
+     "text": "Statement I is correct but Statement II is incorrect"
+    },
+    {
+     "key": "4",
+     "text": "Statement I is incorrect but Statement II is correct"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "Diazotisation needs ice-cold conditions, and dry benzenediazonium chloride is unstable, so it is used at once in solution. Direct iodination of benzene is reversible because the HI formed reduces iodobenzene back. The route $\\ce{C6H5N2Cl + KI -> C6H5I + KCl + N2}$ avoids this. Both statements are correct."
+  },
+  {
+   "questionNumber": 75,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "hard",
+   "questionText": "How many products (including stereoisomers) are expected from monochlorination of the following compound?",
+   "imageUrl": "neet-2025-figures/q075.svg",
+   "imageHeightMm": 20,
+   "options": [
+    {
+     "key": "1",
+     "text": "2"
+    },
+    {
+     "key": "2",
+     "text": "3"
+    },
+    {
+     "key": "3",
+     "text": "5"
+    },
+    {
+     "key": "4",
+     "text": "6"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The compound is 2-methylbutane, with four kinds of H. Chlorine at C1: 1-chloro-2-methylbutane, chiral, **2** forms. At C2: 2-chloro-2-methylbutane, **1**. At C3: 2-chloro-3-methylbutane, chiral, **2** forms. At C4: 1-chloro-3-methylbutane, **1**. Total $2+1+2+1=6$."
+  },
+  {
+   "questionNumber": 76,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "hard",
+   "questionText": "Among the given compounds I-III, the correct order of bond dissociation energy of C–H bond marked with $*$ is:",
+   "imageUrl": "neet-2025-figures/q076.svg",
+   "imageHeightMm": 28,
+   "options": [
+    {
+     "key": "1",
+     "text": "II > I > III"
+    },
+    {
+     "key": "2",
+     "text": "I > II > III"
+    },
+    {
+     "key": "3",
+     "text": "III > II > I"
+    },
+    {
+     "key": "4",
+     "text": "II > III > I"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "More s-character in the carbon orbital gives a shorter, stronger C–H bond. II is an alkyne C–H ($sp$, 50% s). I is a benzene C–H ($sp^2$, 33% s). III is an $sp^3$ carbon next to a double bond, so its C–H bond is the weakest."
+  },
+  {
+   "questionNumber": 77,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "easy",
+   "questionText": "Which one of the following compounds does not decolourize bromine water?",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q077-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q077-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q077-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q077-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 12,
+   "optionColumns": 4,
+   "correctOption": "1",
+   "explanation": "Cyclohexane is saturated and does not react with bromine water. Phenol and aniline have strongly activated rings and give white tribromo precipitates. Styrene adds bromine across its $\\ce{C=C}$ bond."
+  },
+  {
+   "questionNumber": 78,
+   "unit": "Organic chemistry",
+   "topic": "Aldehydes, ketones and carboxylic acids",
+   "difficulty": "hard",
+   "questionText": "The major product of the following reaction is:",
+   "imageUrl": "neet-2025-figures/q078.svg",
+   "imageHeightMm": 22,
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q078-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q078-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q078-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2025-figures/q078-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 20,
+   "optionColumns": 4,
+   "correctOption": "2",
+   "explanation": "Excess $\\ce{CH3MgBr}$ attacks both groups. The ketone becomes a tertiary alcohol carrying OH and $\\ce{CH3}$. The nitrile adds one $\\ce{CH3}$ to give an imine salt, which stops there and is hydrolysed by $\\ce{H3O+}$ to a methyl ketone. So the $\\ce{-CN}$ end becomes $\\ce{-COCH3}$, not a tertiary alcohol."
+  },
+  {
+   "questionNumber": 79,
+   "unit": "Physical chemistry",
+   "topic": "Solutions",
+   "difficulty": "easy",
+   "questionText": "Which of the following aqueous solution will exhibit highest boiling point?",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.01 M Urea"
+    },
+    {
+     "key": "2",
+     "text": "0.01 M $\\ce{KNO3}$"
+    },
+    {
+     "key": "3",
+     "text": "0.01 M $\\ce{Na2SO4}$"
+    },
+    {
+     "key": "4",
+     "text": "0.015 M $\\ce{C6H12O6}$"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Boiling point elevation depends on the number of particles, $i\\times C$. Urea: 0.010. $\\ce{KNO3}$: $2\\times0.01=0.020$. $\\ce{Na2SO4}$: $3\\times0.01=0.030$. Glucose: 0.015. The largest is $\\ce{Na2SO4}$."
+  },
+  {
+   "questionNumber": 80,
+   "unit": "Inorganic chemistry",
+   "topic": "d- and f-Block elements",
+   "difficulty": "easy",
+   "questionText": "Match List - I with List - II.\nChoose the correct answer from the options given below:",
+   "table": [
+    [
+     "List-I",
+     "List-II"
+    ],
+    [
+     "A. Haber process",
+     "I. Fe catalyst"
+    ],
+    [
+     "B. Wacker oxidation",
+     "II. $\\ce{PdCl2}$"
+    ],
+    [
+     "C. Wilkinson catalyst",
+     "III. $\\ce{[(PPh3)3RhCl]}$"
+    ],
+    [
+     "D. Ziegler catalyst",
+     "IV. $\\ce{TiCl4}$ with $\\ce{Al(CH3)3}$"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-I, B-II, C-IV, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-IV, C-III, D-II"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "Haber process: iron, for ammonia. Wacker oxidation: $\\ce{PdCl2}$, ethene to ethanal. Wilkinson catalyst: $\\ce{[(PPh3)3RhCl]}$, hydrogenation of alkenes. Ziegler catalyst: $\\ce{TiCl4}$ with $\\ce{Al(CH3)3}$, polyethylene."
+  },
+  {
+   "questionNumber": 81,
+   "unit": "Physical chemistry",
+   "topic": "Solutions",
+   "difficulty": "medium",
+   "questionText": "5 moles of liquid X and 10 moles of liquid Y make a solution having a vapour pressure of 70 torr. The vapour pressures of pure X and Y are 63 torr and 78 torr respectively. Which of the following is true regarding the described solution?",
+   "options": [
+    {
+     "key": "1",
+     "text": "The solution shows positive deviation."
+    },
+    {
+     "key": "2",
+     "text": "The solution shows negative deviation."
+    },
+    {
+     "key": "3",
+     "text": "The solution is ideal."
+    },
+    {
+     "key": "4",
+     "text": "The solution has volume greater than the sum of individual volumes."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "Raoult's law predicts $P=\\frac{5}{15}(63)+\\frac{10}{15}(78)=21+52=73$ torr. The actual 70 torr is lower, so the deviation is negative. The volume would then be smaller than the sum, so option 4 is also wrong."
+  },
+  {
+   "questionNumber": 82,
+   "unit": "Organic chemistry",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Sugar ‘X’\nA. is found in honey.\nB. is a keto sugar.\nC. exists in $\\alpha$ and $\\beta$ - anomeric forms.\nD. is laevorotatory.\n‘X’ is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "D-Glucose"
+    },
+    {
+     "key": "2",
+     "text": "D-Fructose"
+    },
+    {
+     "key": "3",
+     "text": "Maltose"
+    },
+    {
+     "key": "4",
+     "text": "Sucrose"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Fructose is the ketohexose found in honey and fruits, and it is laevorotatory (−92.4°). Glucose is an aldose and dextrorotatory. Maltose is a disaccharide of glucose. Sucrose is dextrorotatory and has no anomeric forms."
+  },
+  {
+   "questionNumber": 83,
+   "unit": "Organic chemistry",
+   "topic": "Aldehydes, ketones and carboxylic acids",
+   "difficulty": "medium",
+   "questionText": "Identify the suitable reagent for the following conversion.",
+   "imageUrl": "neet-2025-figures/q083.svg",
+   "imageHeightMm": 20,
+   "options": [
+    {
+     "key": "1",
+     "text": "(i) $\\ce{LiAlH4}$, (ii) $\\ce{H+/H2O}$"
+    },
+    {
+     "key": "2",
+     "text": "(i) $\\ce{AlH(iBu)2}$ (ii) $\\ce{H2O}$"
+    },
+    {
+     "key": "3",
+     "text": "(i) $\\ce{NaBH4}$, (ii) $\\ce{H+/H2O}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{H2/Pd-BaSO4}$"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "DIBAL-H, $\\ce{AlH(iBu)2}$, reduces an ester only as far as the aldehyde. $\\ce{LiAlH4}$ would go on to benzyl alcohol. $\\ce{NaBH4}$ normally does not reduce esters. $\\ce{H2/Pd-BaSO4}$ is the Rosenmund reagent, used for acid chlorides."
+  },
+  {
+   "questionNumber": 84,
+   "unit": "Organic chemistry",
+   "topic": "Haloalkanes and amines",
+   "difficulty": "medium",
+   "questionText": "Given below are two statements: one is labelled as Assertion (A) and the other is labelled as Reason (R).\n**Assertion (A):** The iodide shown first below undergoes $\\mathrm{S_N2}$ reaction faster than the chloride shown second.\n**Reason (R):** Iodine is a better leaving group because of its large size.\nIn the light of the above statements, choose the correct answer from the options given below:",
+   "imageUrl": "neet-2025-figures/q084.svg",
+   "imageHeightMm": 9,
+   "options": [
+    {
+     "key": "1",
+     "text": "Both A and R are true and R is the correct explanation of A"
+    },
+    {
+     "key": "2",
+     "text": "Both A and R are true but R is not the correct explanation of A"
+    },
+    {
+     "key": "3",
+     "text": "A is true but R is false"
+    },
+    {
+     "key": "4",
+     "text": "A is false but R is true"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "Both have the same primary carbon chain, so only the leaving group matters. The C–I bond is longer and weaker than C–Cl, and the large $\\ce{I-}$ ion spreads its charge well, so it leaves more easily. R correctly explains A."
+  },
+  {
+   "questionNumber": 85,
+   "unit": "Physical chemistry",
+   "topic": "Thermodynamics",
+   "difficulty": "medium",
+   "questionText": "The standard heat of formation, in kcal/mol of $\\ce{Ba^{2+}}$ is:\n[Given: standard heat of formation of $\\ce{SO4^{2-}}$ ion (aq) = −216 kcal/mol, standard heat of crystallisation of $\\ce{BaSO4}$(s) = −4.5 kcal/mol, standard heat of formation of $\\ce{BaSO4}$(s) = −349 kcal/mol]",
+   "options": [
+    {
+     "key": "1",
+     "text": "−128.5"
+    },
+    {
+     "key": "2",
+     "text": "−133.0"
+    },
+    {
+     "key": "3",
+     "text": "+133.0"
+    },
+    {
+     "key": "4",
+     "text": "+220.5"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Crystallisation is $\\ce{Ba^{2+}(aq) + SO4^{2-}(aq) -> BaSO4(s)}$, so $-4.5=-349-[\\Delta_fH(\\ce{Ba^{2+}})-216]$. This gives $\\Delta_fH(\\ce{Ba^{2+}})=-349+216+4.5=-128.5$ kcal/mol."
+  },
+  {
+   "questionNumber": 86,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons and isomerism",
+   "difficulty": "hard",
+   "questionText": "Total number of possible isomers (both structural as well as stereoisomers) of cyclic ethers of molecular formula $\\ce{C4H8O}$ is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "6"
+    },
+    {
+     "key": "2",
+     "text": "8"
+    },
+    {
+     "key": "3",
+     "text": "10"
+    },
+    {
+     "key": "4",
+     "text": "11"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "5-membered ring: tetrahydrofuran (1). 4-membered: 2-methyloxetane (2, chiral) and 3-methyloxetane (1). 3-membered: ethyloxirane (2, chiral), 2,2-dimethyloxirane (1), 2,3-dimethyloxirane (3: one cis-meso and a trans pair). Total $1+2+1+2+1+3=10$."
+  },
+  {
+   "questionNumber": 87,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding",
+   "difficulty": "hard",
+   "questionText": "Identify the correct orders against the property mentioned\nA. $\\ce{H2O > NH3 > CHCl3}$ – dipole moment\nB. $\\ce{XeF4 > XeO3 > XeF2}$ – number of lone pairs on central atom\nC. O–H > C–H > N–O – bond length\nD. $\\ce{N2 > O2 > H2}$ – bond enthalpy\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, D only"
+    },
+    {
+     "key": "2",
+     "text": "B, D only"
+    },
+    {
+     "key": "3",
+     "text": "A, C only"
+    },
+    {
+     "key": "4",
+     "text": "B, C only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "**A** is right: 1.85 > 1.47 > 1.04 D. **B** is wrong: lone pairs on Xe are 2, 1 and 3. **C** is wrong: bond lengths are about 96, 107 and 136 pm, so the order is the reverse. **D** is right: triple bond (946) > double bond (498) > H–H (436 kJ/mol)."
+  },
+  {
+   "questionNumber": 88,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "easy",
+   "questionText": "Higher yield of NO in $\\ce{N2(g) + O2(g) <=> 2NO(g)}$ can be obtained at\n[$\\Delta H$ of the reaction = +180.7 kJ $\\mathrm{mol^{-1}}$]\nA. higher temperature\nB. lower temperature\nC. higher concentration of $\\ce{N2}$\nD. higher concentration of $\\ce{O2}$\nChoose the correct answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, D only"
+    },
+    {
+     "key": "2",
+     "text": "B, C only"
+    },
+    {
+     "key": "3",
+     "text": "B, C, D only"
+    },
+    {
+     "key": "4",
+     "text": "A, C, D only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "By Le Chatelier's principle, heating favours an endothermic reaction (A), and adding either reactant, $\\ce{N2}$ or $\\ce{O2}$, pushes the reaction forward (C and D)."
+  },
+  {
+   "questionNumber": 89,
+   "unit": "Physical chemistry",
+   "topic": "Chemical kinetics",
+   "difficulty": "medium",
+   "questionText": "If the rate constant of a reaction is 0.03 $\\mathrm{s^{-1}}$, how much time does it take for 7.2 mol $\\mathrm{L^{-1}}$ concentration of the reactant to get reduced to 0.9 mol $\\mathrm{L^{-1}}$? (Given: log 2 = 0.301)",
+   "options": [
+    {
+     "key": "1",
+     "text": "69.3 s"
+    },
+    {
+     "key": "2",
+     "text": "23.1 s"
+    },
+    {
+     "key": "3",
+     "text": "210 s"
+    },
+    {
+     "key": "4",
+     "text": "21.0 s"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The unit $\\mathrm{s^{-1}}$ shows it is first order. $7.2/0.9=8=2^3$, so three half-lives pass. $t_{1/2}=\\dfrac{0.693}{0.03}=23.1$ s, and $3\\times23.1=69.3$ s. (Option 2 is the trap: it is one half-life.)"
+  },
+  {
+   "questionNumber": 90,
+   "unit": "Organic chemistry",
+   "topic": "Purification and analysis of organic compounds",
+   "difficulty": "medium",
+   "questionText": "Which one of the following reactions does NOT belong to “Lassaigne’s test”?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{Na + C + N ->[\\Delta] NaCN}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{2Na + S ->[\\Delta] Na2S}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{Na + X ->[\\Delta] NaX}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{2CuO + C ->[\\Delta] 2Cu + CO2}$"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "In Lassaigne's test the compound is fused with **sodium**, which turns N, S and halogens into NaCN, $\\ce{Na2S}$ and NaX. Heating with CuO is the separate test for carbon and hydrogen."
+  }
+ ]
+}

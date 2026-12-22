@@ -48,3 +48,17 @@ python3 scripts/append-pages.py <original.pdf> pyq-designs/analysis/upsc-csp-202
 - The combined PDFs are about 30 MB each, so only the analysis pages are stored here.
 - `answerKey` adds a picture of the answer key, as it is, before the analysis. Questions listed in `dropped` are ringed on the map and left out of the score sheet. `showLogo` puts the logo on the added pages.
 - `append-pages.py --watermark` lays a faint logo over every page and prints the web address at the foot. `STRENGTH` in the script sets how faint. `--back-cover-first` moves the English cover to the front.
+
+## NEET (UG) 2025: Physics, Chemistry, Biology
+
+`taiyaribook-neet-ug-2025-{physics,chemistry,biology}-solved.pdf`, made from `data/neet-ug-2025-*.json`:
+
+```bash
+npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.json pyq-designs solved
+```
+
+- Questions: NTA test booklet, code 45. Figures were redrawn as SVG in `data/neet-2025-figures/`.
+- Answers: NTA final answer key, code 45. Q40 and Q63 have two accepted answers (`"correctOption": "1,2"`).
+- Solutions, difficulty and topic tags are TaiyariBook's own.
+- Q157: the key says option 2, though NCERT supports option 4. The solution says so.
+- JSON text can hold LaTeX in `$...$` (with `\ce{}` for chemistry). `unit` groups the diagnosis page.

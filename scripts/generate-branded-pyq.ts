@@ -14,7 +14,7 @@ if (only && only !== 'hall' && only !== 'solved') throw new Error(`Unknown desig
 const paper: BrandedPaper = JSON.parse(fs.readFileSync(input, 'utf8'));
 const embed = (ref?: string | null) =>
   ref && !/^(data|https?):/.test(ref)
-    ? `data:image/png;base64,${fs.readFileSync(path.join(path.dirname(input), ref)).toString('base64')}`
+    ? `data:image/${ref.endsWith('.svg') ? 'svg+xml' : 'png'};base64,${fs.readFileSync(path.join(path.dirname(input), ref)).toString('base64')}`
     : ref;
 if (max) paper.questions = paper.questions.slice(0, Number(max));
 for (const q of paper.questions) {

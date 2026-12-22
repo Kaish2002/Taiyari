@@ -7,6 +7,8 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import katex from 'katex';
+import 'katex/contrib/mhchem';
 import QRCode from 'qrcode';
 import type { PdfExamMeta, PdfQuestionItem } from '../types.ts';
 import { BRAND, EXAM_BRANDS, trackedUrl, type ExamKey } from './brand.ts';
@@ -20,8 +22,14 @@ export interface BrandedQuestion extends Omit<PdfQuestionItem, 'options'> {
   explanationHi?: string;
   /** Part of the Hindi was missing in the source and is our translation; prints a small note. */
   hindiByUs?: boolean;
+  /** Syllabus unit. If set, the diagnosis is grouped by unit instead of sectionName. */
+  unit?: string;
   /** First row is the header. */
   table?: string[][];
+  /** Left-aligned cells, for "Match List I with List II". */
+  tableLeft?: boolean;
+  /** Printed height of option images; 7.5 mm (5.4 mm in two columns) if omitted. */
+  optionImageHeightMm?: number;
   /** Printed height of imageUrl; 18 mm if omitted. */
   imageHeightMm?: number;
   /** Shared text printed above this question, for a group of questions. */
@@ -36,6 +44,8 @@ export interface BrandedPaper {
   sectionLabel: string;
   /** false leaves the answer key out of the question paper (`hall`). */
   answerKey?: boolean;
+  /** Extra sentence under the diagnosis heading, e.g. where the answers come from. */
+  note?: string;
   questions: BrandedQuestion[];
 }
 
@@ -47,9 +57,14 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FRAC = /\\frac\{([^{}]*)\}\{([^{}]*)\}/g;
 const SQRT = /\\sqrt\{([^{}]*)\}/g;
-/** Escaped text, with **bold**, [u]underline[/u], \frac{a}{b}, \sqrt{x} (nestable) and line breaks. */
+const MATH = /\$([^$]+)\$/g;
+/**
+ * Escaped text, with **bold**, [i]italic[/i], [u]underline[/u], \frac{a}{b}, \sqrt{x} (nestable), line breaks,
+ * and $...$ for LaTeX (KaTeX, with \ce{} for chemistry).
+ */
 function rich(s: string): string {
-  let out = esc(s);
+  const math: string[] = [];
+  let out = esc(s.replace(MATH, (_, tex) => `\u0001${math.push(katex.renderToString(tex, { output: 'html', strict: false })) - 1}\u0002`));
   for (let prev = ''; prev !== out; ) {
     prev = out;
     out = out
@@ -62,10 +77,12 @@ function rich(s: string): string {
   return out
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\[u\](.+?)\[\/u\]/g, '<u>$1</u>')
-    .replace(/\n/g, '<br>');
+    .replace(/\[i\](.+?)\[\/i\]/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>')
+    .replace(/\u0001(\d+)\u0002([.,;:)]*)/g, (_, i, end) => (end ? `<span class=\"nw\">${math[+i]}${end}</span>` : math[+i]));
 }
 /** Approximate printed length, ignoring markup. */
-const printedLength = (s: string) => s.replace(FRAC, '$1').replace(SQRT, '√$1').replace(/\\frac|[{}]|\p{M}/gu, '').length;
+const printedLength = (s: string) => s.replace(MATH, (_, tex) => tex.replace(/\\(ce|text|mathrm|vec|d?frac|left|right)\b|[{}^_\\,;!]/g, '')).replace(FRAC, '$1').replace(SQRT, '√$1').replace(/\\frac|[{}]|\p{M}/gu, '').length;
 
 const qrSvg = (url: string, dark: string) =>
   QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark, light: '#ffffff' } });
@@ -83,17 +100,19 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
     ...q.options.map((o) => (o.textHi && oneLine ? printedLength(both(o)) : Math.max(printedLength(o.text), printedLength(o.textHi ?? ''))))
   );
   const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 20 : 5) ? 4 : longest <= (wide ? 58 : 17) ? 2 : 1;
+  const accepted = q.correctOption.split(',');
+  const imgStyle = q.optionImageHeightMm ? ` style="height:${q.optionImageHeightMm}mm"` : '';
   const options = q.options
     .map((o) => {
-      const ok = wide && o.key === q.correctOption;
+      const ok = wide && accepted.includes(o.key);
       return `<div class="opt${ok ? ' ok' : ''}"><span class="key">${esc(o.key)}</span><span class="val">${
-        o.imageUrl ? `<img src="${o.imageUrl}" alt="Option ${esc(o.key)}">` : o.textHi ? (oneLine ? rich(both(o)) : `${rich(o.text)}<br>${rich(o.textHi)}`) : rich(o.text)
+        o.imageUrl ? `<img src="${o.imageUrl}" alt="Option ${esc(o.key)}"${imgStyle}>` : o.textHi ? (oneLine ? rich(both(o)) : `${rich(o.text)}<br>${rich(o.textHi)}`) : rich(o.text)
       }</span></div>`;
     })
     .join('');
   const table = q.table
-    ? `<table>${q.table
-        .map((r, i) => `<tr>${r.map((c) => (i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`)
+    ? `<table${q.tableLeft ? ' class="left"' : ''}>${q.table
+        .map((r, i) => `<tr>${r.map((c) => (i ? `<td>${rich(c)}</td>` : `<th>${rich(c)}</th>`)).join('')}</tr>`)
         .join('')}</table>`
     : '';
   const lead =
@@ -108,7 +127,7 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
       }
       ${q.imageUrl ? `<img class="fig" style="max-height:${q.imageHeightMm ?? 18}mm" src="${q.imageUrl}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
       <div class="opts c${cols}">${options}</div>
-      ${wide ? `<div class="sol"><b>Answer ${esc(q.correctOption)}.</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
+      ${wide ? `<div class="sol"><b>Answer ${esc(accepted.join(' or '))}.</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
       ${q.hindiByUs ? '<div class="tr">* हिन्दी अनुवाद (पूरा या आंशिक): TaiyariBook</div>' : ''}
     </div>
   </article></div>`;
@@ -127,28 +146,34 @@ function groupBy<K>(qs: BrandedQuestion[], key: (q: BrandedQuestion) => K): [K, 
   for (const q of qs) m.set(key(q), [...(m.get(key(q)) ?? []), q]);
   return [...m];
 }
-const bySection = (qs: BrandedQuestion[]) => groupBy(qs, (q) => q.sectionName ?? 'All questions');
+const bySection = (qs: BrandedQuestion[]) => {
+  const groups = groupBy(qs, (q) => q.unit ?? q.sectionName ?? 'All questions');
+  return qs.some((q) => q.unit) ? groups.sort((a, b) => b[1].length - a[1].length) : groups;
+};
 /** Adds Hindi after the English when the paper has Hindi questions. */
 const withHindi = (qs: BrandedQuestion[]) => (en: string, hi: string) => (qs.some((q) => q.questionTextHi) ? `${en} <span lang="hi">${hi}</span>` : en);
 const shortSection = (s: string) => s.replace(/^Part \w+:\s*/, '');
 
 /** Diagnosis, page 1: difficulty by section and what it means. All figures come from the questions. */
-function diagnosisHtml({ meta, questions }: BrandedPaper, practiceLink: string): string {
+function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: string): string {
   const sections = bySection(questions);
   const t = withHindi(questions);
+  const group = questions.some((q) => q.unit) ? 'unit' : 'subject';
   const at = (qs: BrandedQuestion[], l: (typeof LEVELS)[number]) => qs.filter((q) => levelOf(q) === l);
   const longest = Math.max(...sections.map(([, qs]) => qs.length));
   const marks = (n: number) => +(n * meta.marksPerQuestion).toFixed(2);
   const rank = (l: 'easy' | 'hard') => {
     const top = Math.max(...sections.map(([, qs]) => at(qs, l).length));
     const names = sections.filter(([, qs]) => at(qs, l).length === top).map(([s]) => esc(shortSection(s)));
-    return { top, names: listOf(names), each: names.length > 1 ? ' each' : '' };
+    return { top, names: listOf(names), tied: names.length, each: names.length > 1 ? ' each' : '' };
   };
   const [easiest, hardest] = [rank('easy'), rank('hard')];
-  const topics = groupBy(questions, (q) => `${q.topic ?? ''}|${q.sectionName ?? ''}`)
+  const topics = groupBy(questions, (q) => `${q.topic ?? ''}|${q.unit ?? q.sectionName ?? ''}`)
     .filter(([k]) => !k.startsWith('|'))
     .sort((a, b) => b[1].length - a[1].length);
-  const biggest = topics.slice(0, 6);
+  // With units, end the list at a tie boundary (8 topics at most) instead of cutting a tie arbitrarily.
+  const cut = [8, 7, 6, 5, 4, 3, 2, 1].find((n) => topics.length >= n && topics[n - 1][1].length > (topics[n]?.[1].length ?? 0));
+  const biggest = topics.slice(0, group === 'unit' && cut ? cut : 6);
   const tiles = LEVELS.map((l) => {
     const n = at(questions, l).length;
     return `<div><b>${n}</b><span><i class="chip ${l}"></i>${LEVEL_LABEL[l]}</span><small>${marks(n)} marks</small></div>`;
@@ -168,20 +193,20 @@ function diagnosisHtml({ meta, questions }: BrandedPaper, practiceLink: string):
         .join('')}</div>`
     )
     .join('');
-  return `<div class="tail own diag"><h2 class="big">${t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
-    <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.</p>
+  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : ''}"><h2 class="big">${t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
+    <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.${note ? ` ${esc(note)}` : ''}</p>
     <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${marks(questions.length)} marks</small></div>${tiles}</div>
-    <h3>${t('Difficulty by subject', '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
+    <h3>${t(`Difficulty by ${group}`, '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
     <div class="two">${lists}</div>
-    <div class="two"><div><h3>${t('Most asked topics', '/ सबसे ज़्यादा पूछे गए')}</h3><table class="top"><tr><th>Topic</th><th>Subject</th><th>Questions</th></tr>${biggest
+    <div class="two"><div><h3>${t('Most asked topics', '/ सबसे ज़्यादा पूछे गए')}</h3><table class="top"><tr><th>Topic</th><th>${group === 'unit' ? 'Unit' : 'Subject'}</th><th>Questions</th></tr>${biggest
       .map(([k, qs]) => `<tr><td>${esc(k.split('|')[0])}</td><td>${esc(shortSection(k.split('|')[1]))}</td><td>${qs.length}</td></tr>`)
       .join('')}</table></div>
     <div><h3>${t('What this means for you', '/ आपके लिए सुझाव')}</h3><ul>
       <li>Easy questions alone carry <b>${marks(at(questions, 'easy').length)} marks</b>. Secure them first.${t('', 'पहले आसान प्रश्न हल करें।')}</li>
       <li>${easiest.names} had the most easy questions (${easiest.top}${easiest.each}).</li>
-      <li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>
+      ${hardest.tied > 3 ? '' : `<li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>`}
       <li>The ${biggest.length} most asked topics made up ${plural(biggest.reduce((n, [, q]) => n + q.length, 0), 'question')}.</li>
-      ${meta.negativeMarks ? `<li>Each wrong answer costs ${meta.negativeMarks} marks, so leave a hard question you cannot narrow down.${t('', 'पक्का न हो तो कठिन प्रश्न छोड़ दें।')}</li>` : ''}
+      ${meta.negativeMarks ? `<li>Each wrong answer costs ${plural(meta.negativeMarks, 'mark')}, so leave a hard question you cannot narrow down.${t('', 'पक्का न हो तो कठिन प्रश्न छोड़ दें।')}</li>` : ''}
     </ul><a class="btn" href="${practiceLink}">Practise these topics</a></div></div></div>`;
 }
 
@@ -218,6 +243,12 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
     ? ['Jakarta', 'InterTB', 'Fraunces']
         .map((f) => `@font-face{font-family:${f};src:url(${deva}) format('woff2');font-weight:100 900;unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+25CC,U+A830-A839,U+A8E0-A8FF}`)
         .join('\n')
+    : '';
+
+  const katexCss = JSON.stringify(paper).includes('$')
+    ? fs
+        .readFileSync(path.join(root, 'node_modules/katex/dist/katex.min.css'), 'utf8')
+        .replace(/src:url\((fonts\/[^)]+\.woff2)\)[^;}]*/g, (_, f) => `src:url(${dataUri(`node_modules/katex/dist/${f}`, 'font/woff2')}) format("woff2")`)
     : '';
 
   const title = [meta.examName, meta.year, meta.tier].filter(Boolean).join(' ');
@@ -280,6 +311,8 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
 @font-face{font-family:InterTB;src:url(${font('Inter')}) format('woff2');font-weight:100 900}
 @font-face{font-family:Fraunces;src:url(${font('Fraunces')}) format('woff2');font-weight:100 900}
 ${devaFaces}
+${katexCss}
+.katex{font-size:1.08em}
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--a:${ex.accent};--d:${ex.dark};--t:${ex.tint};--ink:#15202b;--mute:#52616f;--line:#cfd9e1}
@@ -316,13 +349,15 @@ u{text-underline-offset:.15em;font-weight:650}
 .num{font-family:Jakarta;font-weight:800;color:var(--a);font-variant-numeric:tabular-nums}
 .opts{display:grid;gap:1.100mm 3mm;margin-top:1.600mm}
 .c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}.c4{grid-template-columns:repeat(4,1fr)}
-.opt{display:flex;gap:1.600mm;align-items:flex-start}.key{margin-top:.15mm}.opt:has(img,.fr){align-items:center}
+.opt{display:flex;gap:1.600mm;align-items:flex-start}.key{margin-top:.15mm}.opt:has(img,.fr,.mfrac){align-items:center}
 .key{flex:none;width:4.300mm;height:4.300mm;border:.25mm solid #7b8a97;border-radius:50%;font:700 6.600pt/3.800mm InterTB;text-align:center;color:#33414e}
 .opt img{height:7.500mm;max-width:100%;display:block}.fig{display:block;max-width:100%;margin-top:1.600mm}
 .c2 .opt img{height:5.4mm}.c2 .opt:has(img){padding:.6mm 0}
 .opt img,.fig{mix-blend-mode:multiply}
 table{border-collapse:collapse;margin-top:1.600mm;font-size:8pt;font-variant-numeric:tabular-nums}
 td,th{border:.2mm solid #9fb0bd;padding:.35mm 3.200mm;text-align:center}
+.nw{white-space:nowrap}
+.left td,.left th{text-align:left;padding:.5mm 3mm}
 footer{margin-top:auto;display:flex;align-items:center;gap:5mm;font-size:6.300pt;line-height:1.35;color:var(--mute)}
 footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color:var(--ink)}
 
@@ -355,6 +390,8 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .bars{display:grid;gap:2.500mm}.bar{display:flex;align-items:center}.bar>span{width:52mm;flex:none;line-height:1.250;padding-right:3mm}.bar>div{display:flex;gap:.5mm;height:6mm;max-width:136mm;flex:0 1 auto}.bar i{font:700 8.500pt/6mm InterTB;text-align:center}.bar i:last-child{border-radius:0 1mm 1mm 0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:8mm}.two h3{border-bottom:.3mm solid var(--d);padding-bottom:1mm;margin-bottom:2mm}.two p{margin-bottom:2mm}.two p b{display:block;font-size:8.300pt;font-weight:600}
 .two ul{padding-left:4mm;margin-bottom:3mm}.two li{margin-bottom:1.300mm}.top{width:100%;margin:0;font-size:8.500pt}.top td,.top th{border:0;border-bottom:.2mm solid var(--line);padding:1.100mm 3mm 1.100mm 0;text-align:left}.top td:last-child,.top th:last-child{text-align:right;padding-right:0}
+.units .two p{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;margin-bottom:.7mm}.units .two p b{flex:none;max-width:34mm}.units .two p span{text-align:right}
+.dense .stats{margin:3mm 0 4mm;padding:2mm 0}.dense .bars{gap:1.2mm}.dense .bar>div{height:4.6mm}.dense .bar i{line-height:4.6mm}.dense .two{margin-top:4.5mm}.dense .two p{margin-bottom:.1mm;line-height:1.25}.dense .two p b{max-width:46mm;font-size:7.8pt}.dense .two .chip{min-width:5.4mm;font-size:7pt}.dense .two p .chip{margin-right:.4mm;margin-bottom:.4mm}.dense .top td,.dense .top th{padding-top:.6mm;padding-bottom:.6mm}
 .map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
 
 .solved header .mast{background:var(--d);color:#fff;padding:8mm 11mm 6mm;display:flex;align-items:center;gap:8mm}
@@ -395,7 +432,7 @@ window.layoutPages=async()=>{
   // Closing panels: under the last questions if it fits, otherwise (or if marked own/end) on a new page.
   for(const t of [...T('tail').children]){
     if(!t.matches('.own,.end')){page.querySelector('main').after(t);if(!cols.some(over))continue;t.remove()}
-    add('pn');page.querySelector('main').replaceWith(t);if(over(t))bad.push('closing page');
+    add('pn');page.querySelector('main').replaceWith(t);if(over(t))bad.push('closing page (over by '+(t.scrollHeight-t.clientHeight)+' px)');
   }
   const pages=[...book.children];
   pages.forEach((p,n)=>{p.querySelector('.pg').textContent=(n+1)+' / '+pages.length});
