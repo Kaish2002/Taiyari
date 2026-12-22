@@ -165,8 +165,9 @@ export const ExamPYQShowcase: React.FC<ExamPYQShowcaseProps> = ({
                   {paper.title}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {paper.shift || 'Official Shift'} •{' '}
-                  {paper.total_questions || 0} Questions
+                  {/* A paper can be a PDF alone, so a count of 0 is not shown */}
+                  {paper.shift || 'Official Shift'}
+                  {paper.total_questions ? ` • ${paper.total_questions} Questions` : ''}
                 </p>
               </div>
 
@@ -175,7 +176,7 @@ export const ExamPYQShowcase: React.FC<ExamPYQShowcaseProps> = ({
                   {paper.has_answer_key && (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   )}
-                  <span>Solve Paper Online</span>
+                  <span>{paper.total_questions ? 'Solve Paper Online' : 'Open Paper'}</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
