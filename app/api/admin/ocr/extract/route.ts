@@ -1,6 +1,7 @@
 import { generateContent } from '@/lib/ai/geminiModels';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { readUploadedFile } from '@/lib/uploads/readUploadedFile';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const file = formData.get('file') as File | null;
+    const file = await readUploadedFile(formData, 'ocr');
     const examName = (formData.get('examName') as string) || '';
     const subject = (formData.get('subject') as string) || '';
     const language = (formData.get('language') as string) || 'en';

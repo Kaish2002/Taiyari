@@ -41,6 +41,7 @@ import { resolveMarkingScheme } from '@/lib/pyq/marking';
 import { matchTaxonomy } from '@/lib/questions/matchTaxonomy';
 import { summarizeCodes } from '@/lib/questions/questionCode';
 import { readPdfQuestions, suggestTopics } from '@/lib/questions/aiClient';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 
 interface UniversalQuestionImporterProps {
   isOpen: boolean;
@@ -225,9 +226,9 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     form.append('file', file);
     form.append('action', 'validate-zip');
     form.append('exam_slug', selectedExam!.slug);
-    const res = await fetch('/api/admin/questions/import', { method: 'POST', body: form });
+    const res = await postFileForm('/api/admin/questions/import', form, 'question-zip');
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.rawText) throw new Error(data.error || 'The ZIP could not be read. It may be larger than 4.5 MB.');
+    if (!res.ok || !data.rawText) throw new Error(data.error || 'The ZIP could not be read.');
     setFileType(data.fileType === 'json' ? 'json' : 'csv');
     setRawText(data.rawText);
     await initiateParse(data.rawText, data.fileType === 'json');
