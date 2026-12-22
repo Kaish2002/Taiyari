@@ -227,8 +227,8 @@ function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practic
     <div><h3>${t('What this means for you', '/ आपके लिए सुझाव')}</h3><ul>
       <li>Easy questions alone carry <b>${marks(at(questions, 'easy').length)} marks</b>. Secure them first.${t('', 'पहले आसान प्रश्न हल करें।')}</li>
       <li>${easiest.names} had the most easy questions (${easiest.top}${easiest.each}).</li>
-      ${hardest.tied > 3 ? '' : `<li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>`}
-      <li>The ${biggest.length} most asked topics made up ${plural(biggest.reduce((n, [, q]) => n + q.length, 0), 'question')}.</li>
+      ${hardest.tied > 3 || !hardest.top ? '' : `<li>${hardest.names} had the most hard questions (${hardest.top}${hardest.each}).</li>`}
+      <li>The ${biggest.length > 1 ? `${biggest.length} most asked topics` : 'most asked topic'} made up ${plural(biggest.reduce((n, [, q]) => n + q.length, 0), 'question')}.</li>
       ${meta.negativeMarks ? `<li>Each wrong answer costs ${plural(meta.negativeMarks, 'mark')}, so leave a hard question you cannot narrow down.${t('', 'पक्का न हो तो कठिन प्रश्न छोड़ दें।')}</li>` : ''}
     </ul><a class="btn" href="${practiceLink}">Practise these topics</a></div></div></div>`;
 }
@@ -247,18 +247,25 @@ const topicMapHtml = ({ questions }: BrandedPaper, name = '') =>
 
 /**
  * Closing pages of a paper made of several subjects: the whole paper by subject, then a diagnosis per
- * subject, then the topic maps, two to a page, with the QR panel under the last one.
+ * subject, then the topic maps, up to two to a page, with the QR panel under the last one.
  */
 function multiSubjectTail(paper: BrandedPaper, subjects: [string, BrandedQuestion[]][], practiceLink: string, panel: string): string {
   const whole = { ...paper, questions: paper.questions.map((q) => ({ ...q, unit: undefined })) };
-  const maps = subjects.map(([name, questions]) => topicMapHtml({ ...paper, questions }, name));
-  const last = maps.pop();
-  const pairs = maps.flatMap((_, i) => (i % 2 ? [] : [`<div class="tail own maps">${maps.slice(i, i + 2).join('')}</div>`]));
+  const last = subjects[subjects.length - 1];
+  const mapHtml = ([name, questions]: [string, BrandedQuestion[]]) => topicMapHtml({ ...paper, questions }, name);
+  // Two maps share a page when they are small enough (about 100 questions together).
+  const groups: [string, BrandedQuestion[]][][] = [];
+  for (const subject of subjects.slice(0, -1)) {
+    const open = groups[groups.length - 1];
+    if (open?.length === 1 && open[0][1].length + subject[1].length <= 100) open.push(subject);
+    else groups.push([subject]);
+  }
+  const pairs = groups.map((g) => `<div class="tail own maps">${g.map(mapHtml).join('')}</div>`);
   return [
     diagnosisHtml(whole, practiceLink, '', true),
     ...subjects.map(([name, questions]) => diagnosisHtml({ ...paper, questions, note: undefined, attempt: paper.attempt && paper.attempt / subjects.length }, practiceLink, name)),
     ...pairs,
-    `<div class="tail end">${last}${panel}</div>`,
+    `<div class="tail end">${mapHtml(last)}${panel}</div>`,
   ].join('');
 }
 

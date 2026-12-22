@@ -93,6 +93,15 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Q146: the key says option 1 (10x), but the usual 10% rule gives option 4 (x). The solution says so, and `keyNote` prints both notes under the answer key.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
 
+## NEET (UG), 13 September 2020
+
+`taiyaribook-neet-ug-2020-full-{hall,solved}.pdf`, both made from `data/neet-ug-2020-full.json`. Figures are in `data/neet-2020-figures/`.
+
+- Questions: NTA's own booklet, code E1 (180 questions, all to be attempted, 180 minutes). Biology 1-90, Chemistry 91-135, Physics 136-180.
+- Answers: NTA final key of 16 October 2020, code E1. No question was dropped. Answers were also matched by option text against the F1, G1 and H1 keys where the text could be compared, with no real conflicts.
+- Q22 follows the key (option 4), but by the NCERT text that statement is also correct. The solution and `keyNote` say so.
+- Solutions, difficulty and topic tags are TaiyariBook's own.
+
 ## NEET (UG), 12 September 2021
 
 `taiyaribook-neet-ug-2021-full-{hall,solved}.pdf`, both made from `data/neet-ug-2021-full.json`. Figures are in `data/neet-2021-figures/`.
