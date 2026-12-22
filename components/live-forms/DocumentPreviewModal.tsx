@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { LiveFormDocument } from '@/lib/types';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { canShowInViewer } from '@/lib/live-forms/formFacts';
 
 interface DocumentPreviewModalProps {
   document: LiveFormDocument | null;
@@ -30,6 +31,8 @@ interface DocumentPreviewModalProps {
 type DocFormat = 'pdf' | 'image' | 'external';
 
 function detectClientFormat(doc: LiveFormDocument): DocFormat {
+  if (!canShowInViewer(doc)) return 'external';
+
   if (doc.mime_type) {
     const mime = doc.mime_type.toLowerCase();
     if (mime === 'application/pdf') return 'pdf';
@@ -120,7 +123,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
             const rd = data.document;
             if (rd.previewUrl) setPreviewUrl(getSafeUrl(rd.previewUrl) || '');
             if (rd.downloadUrl) setDownloadUrl(getSafeUrl(rd.downloadUrl) || '');
-            if (rd.format && (rd.format === 'pdf' || rd.format === 'image' || rd.format === 'external')) {
+            if (canShowInViewer(doc) && (rd.format === 'pdf' || rd.format === 'image' || rd.format === 'external')) {
               setFormat(rd.format);
             }
           }

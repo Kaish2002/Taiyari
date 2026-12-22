@@ -12,6 +12,7 @@ import {
 import { LiveFormDocument } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { canShowInViewer } from '@/lib/live-forms/formFacts';
 
 interface DocumentItemProps {
   document: LiveFormDocument;
@@ -28,8 +29,10 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({ document, onPreview 
     Boolean(document.storage_path)
   );
 
+  // A file on another website opens in a new tab through the link itself.
+  const inViewer = canShowInViewer(document);
   const handleView = (e: React.MouseEvent) => {
-    if (onPreview) {
+    if (onPreview && inViewer) {
       e.preventDefault();
       onPreview(document);
     }
@@ -101,7 +104,7 @@ export const DocumentItem: React.FC<DocumentItemProps> = ({ document, onPreview 
             rel="noopener noreferrer"
             onClick={handleView}
             className="flex-1 sm:flex-initial min-h-[40px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all shadow-2xs text-center"
-            title="View document"
+            title={inViewer ? 'View document' : 'Opens the official file in a new tab'}
           >
             <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
             <span>View</span>

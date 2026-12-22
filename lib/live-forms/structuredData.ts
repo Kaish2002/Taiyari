@@ -1,6 +1,7 @@
 import { SITE_NAME, SITE_URL } from '@/lib/seo';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { parseFeeRows } from '@/lib/live-forms/feeSummary';
+import { ageRange, isAdmissionTest } from '@/lib/live-forms/formFacts';
 
 // Loose shape so this works with the raw Supabase row as well as the typed LiveForm.
 type FormRow = Record<string, any>;
@@ -26,6 +27,8 @@ function toIsoDate(value?: string | null): string | undefined {
 }
 
 function guessRegion(form: FormRow): string | undefined {
+  // Banks named after a state, such as Bank of Maharashtra, recruit across India.
+  if (form.category === 'Banking') return undefined;
   const hay = `${form.title ?? ''} ${form.organization ?? ''}`;
   const direct = STATE_NAMES.find((s) => hay.toLowerCase().includes(s.toLowerCase()));
   if (direct) return direct;
@@ -65,12 +68,12 @@ export function isApplicationClosed(lastDate?: string | null): boolean {
 /**
  * schema.org JobPosting for a government recruitment form.
  * Lets the page appear in Google's job search experience and gives AI answer engines clean facts.
- * Returns null when the form is missing the fields Google requires, or has closed:
- * Google penalises job markup left on expired openings.
+ * Returns null when the form is missing the fields Google requires, is an entrance test, or has
+ * closed: Google penalises job markup on pages that offer no open job.
  */
 export function buildJobPostingJsonLd(form: FormRow, slug: string) {
   const datePosted = toIsoDate(form.notification_date) || toIsoDate(form.application_start_date) || toIsoDate(form.created_at);
-  if (!form.title || !form.organization || !datePosted || isApplicationClosed(form.application_last_date)) return null;
+  if (!form.title || !form.organization || !datePosted || isAdmissionTest(form) || isApplicationClosed(form.application_last_date)) return null;
 
   const validThrough = toIsoDate(form.application_last_date);
   const qualification: string = form.qualification || form.educational_qualification || form.eligibility || '';
@@ -88,7 +91,7 @@ export function buildJobPostingJsonLd(form: FormRow, slug: string) {
   if (form.application_start_date) parts.push(`<li>Application start date: ${formatIndianDate(form.application_start_date)}</li>`);
   if (form.application_last_date) parts.push(`<li>Last date to apply: ${formatIndianDate(form.application_last_date)}</li>`);
   if (fee) parts.push(`<li>Application fee: ${fee}</li>`);
-  if (form.age_min || form.age_max) parts.push(`<li>Age limit: ${form.age_min ?? '—'} to ${form.age_max ?? '—'} years</li>`);
+  if (ageRange(form)) parts.push(`<li>Age limit: ${ageRange(form)}</li>`);
   if (qualification) parts.push(`<li>Qualification: ${qualification}</li>`);
   if (form.selection_process) parts.push(`<li>Selection process: ${form.selection_process}</li>`);
   parts.push('</ul>');
@@ -142,10 +145,10 @@ export function buildLiveFormFaqs(form: FormRow): { question: string; answer: st
     ? feeRows.map((r) => `${r.category}: ${r.amount}`).join('. ') + '.'
     : typeof form.application_fee === 'string' ? form.application_fee : '';
   if (feeText) faqs.push({ question: `What is the application fee for ${form.title}?`, answer: feeText });
-  if (form.age_min || form.age_max) {
+  if (ageRange(form)) {
     faqs.push({
       question: `What is the age limit for ${form.title}?`,
-      answer: `${form.age_min ?? '—'} to ${form.age_max ?? '—'} years${form.age_as_on_date ? ` as on ${formatIndianDate(form.age_as_on_date)}` : ''}.${form.age_relaxation ? ` Age relaxation: ${form.age_relaxation}.` : ''}`,
+      answer: `${ageRange(form)}${form.age_as_on_date ? ` as on ${formatIndianDate(form.age_as_on_date)}` : ''}.${form.age_relaxation ? ` Age relaxation: ${form.age_relaxation}.` : ''}`,
     });
   }
   const qual = form.qualification || form.eligibility;

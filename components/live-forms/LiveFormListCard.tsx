@@ -5,6 +5,7 @@ import { ArrowRight, Bookmark, ExternalLink, GraduationCap, IndianRupee, Users, 
 import type { LiveForm } from '@/lib/types';
 import { formatIndianDate, isNewThisWeek } from '@/lib/utils/deadlineHelper';
 import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
+import { isAdmissionTest } from '@/lib/live-forms/formFacts';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { summarizeFee } from '@/lib/live-forms/feeSummary';
 import { getCategoryLook, applicationWindowProgress, qualificationShort, ageLabel, dateParts } from './liveFormUi';
@@ -22,6 +23,7 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
   const Icon = look.icon;
   const fee = summarizeFee(form.application_fee, form.fee_details);
   const vacancies = formatVacanciesDisplay(form.vacancies ?? form.vacancies_count);
+  const admissionTest = isAdmissionTest(form);
   const qual = qualificationShort(form);
   const age = ageLabel(form);
   const progress = applicationWindowProgress(form);
@@ -133,9 +135,9 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
           <div className="flex items-center gap-2 px-3 py-2.5 bg-white border-l border-slate-200/80 min-w-0">
             <Users className="w-4 h-4 text-slate-400 shrink-0" />
             <div className="min-w-0">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Posts</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{admissionTest ? 'Leads to' : 'Posts'}</div>
               <div className="font-display text-[15px] font-extrabold text-slate-900 truncate">
-                {vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice'}
+                {admissionTest ? 'Admission' : vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice'}
               </div>
             </div>
           </div>
