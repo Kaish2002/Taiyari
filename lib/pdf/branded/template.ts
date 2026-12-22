@@ -37,7 +37,7 @@ export interface BrandedQuestion extends Omit<PdfQuestionItem, 'options'> {
   passage?: string;
   /** Overrides the automatic option grid, e.g. 2 for wide option images. */
   optionColumns?: 1 | 2 | 4;
-  /** Same, for the narrow columns of the question paper (`hall`). */
+  /** Same, for the narrow columns of the question paper (`hall`). Also lifts the 24 mm cap on option images there. */
   hallColumns?: 1 | 2 | 4;
   /** Figure redrawn for the narrow columns of `hall`, if the wide one would print too small. */
   hallImageUrl?: string;
@@ -51,6 +51,8 @@ export interface BrandedPaper {
   sectionLabel: string;
   /** false leaves the answer key out of the question paper (`hall`). */
   answerKey?: boolean;
+  /** Questions to attempt, when the paper asks more than it counts (NEET 2021-24: 180 of 200, shared equally by subject). */
+  attempt?: number;
   /** Extra sentence under the diagnosis heading, e.g. where the answers come from. */
   note?: string;
   questions: BrandedQuestion[];
@@ -115,7 +117,7 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
   const stem = q.questionText.includes('\u2003\u2003')
     ? q.questionText.split('\n').map((l) => l.split('\u2003\u2003').map((p, _, a) => (a.length > 1 ? `<span class="nw it">${rich(p)}</span>` : rich(p))).join(' ')).join('<br>')
     : rich(q.questionText);
-  const optionMm = q.optionImageHeightMm && !wide && q.unit && cols === 2 ? Math.min(q.optionImageHeightMm, 24) : q.optionImageHeightMm;
+  const optionMm = q.optionImageHeightMm && !wide && q.unit && cols === 2 && !q.hallColumns ? Math.min(q.optionImageHeightMm, 24) : q.optionImageHeightMm;
   const imgStyle = q.optionImageHeightMm ? ` style="height:${optionMm}mm"` : '';
   const options = q.options
     .map((o) => {
@@ -134,7 +136,7 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
     (newSection ? `<h2 class="sec">${esc(q.sectionName!)}${q.sectionNameHi ? ` / ${esc(q.sectionNameHi)}` : ''}</h2>` : '') +
     (q.passage ? `<div class="pas"><h3>${esc(q.passageTitle || 'Passage')}</h3>${rich(q.passage)}</div>` : '');
   return `<div class="item">${lead}<article class="q">
-    <div class="num">${q.questionNumber}</div>
+    <div class="num${q.questionNumber > 99 ? ' long' : ''}">${q.questionNumber}</div>
     <div class="body">
       ${wide && q.topic ? `<div class="topic">${esc(q.topic)}</div>` : ''}
       <div class="stem">${stem}</div>${
@@ -170,7 +172,7 @@ const withHindi = (qs: BrandedQuestion[]) => (en: string, hi: string) => (qs.som
 const shortSection = (s: string) => s.replace(/^Part \w+:\s*/, '');
 
 /** Diagnosis, page 1: difficulty by section and what it means. All figures come from the questions. */
-function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: string, name = '', wholeTopics = false): string {
+function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practiceLink: string, name = '', wholeTopics = false): string {
   const sections = bySection(questions);
   const t = withHindi(questions);
   const group = questions.some((q) => q.unit) ? 'unit' : 'subject';
@@ -187,7 +189,8 @@ function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: st
     .filter(([k]) => !k.startsWith('|'))
     .sort((a, b) => b[1].length - a[1].length);
   // With units, end the list at a tie boundary (8 topics at most) instead of cutting a tie arbitrarily.
-  const cut = [8, 7, 6, 5, 4, 3, 2, 1].find((n) => topics.length >= n && topics[n - 1][1].length > (topics[n]?.[1].length ?? 0));
+  // A list of one or two topics says little, so a longer tie group is allowed before falling back to those.
+  const cut = [8, 7, 6, 5, 4, 3, 9, 10, 2, 1].find((n) => topics.length >= n && topics[n - 1][1].length > (topics[n]?.[1].length ?? 0));
   const biggest = topics.slice(0, (group === 'unit' || wholeTopics) && cut ? cut : 6);
   const tiles = LEVELS.map((l) => {
     const n = at(questions, l).length;
@@ -210,7 +213,7 @@ function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: st
     .join('');
   return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : ''}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
     <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.${note ? ` ${esc(note)}` : ''}</p>
-    <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${marks(questions.length)} marks</small></div>${tiles}</div>
+    <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${attempt ? `attempt ${attempt}, ${marks(attempt)} marks` : `${marks(questions.length)} marks`}</small></div>${tiles}</div>
     <h3>${t(`Difficulty by ${group}`, '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
     <div class="two">${lists}</div>
     <div class="two"><div><h3>${t('Most asked topics', '/ सबसे ज़्यादा पूछे गए')}</h3><table class="top"><tr><th>Topic</th><th>${group === 'unit' ? 'Unit' : 'Subject'}</th><th>Questions</th></tr>${biggest
@@ -248,7 +251,7 @@ function multiSubjectTail(paper: BrandedPaper, subjects: [string, BrandedQuestio
   const pairs = maps.flatMap((_, i) => (i % 2 ? [] : [`<div class="tail own maps">${maps.slice(i, i + 2).join('')}</div>`]));
   return [
     diagnosisHtml(whole, practiceLink, '', true),
-    ...subjects.map(([name, questions]) => diagnosisHtml({ ...paper, questions, note: undefined }, practiceLink, name)),
+    ...subjects.map(([name, questions]) => diagnosisHtml({ ...paper, questions, note: undefined, attempt: paper.attempt && paper.attempt / subjects.length }, practiceLink, name)),
     ...pairs,
     `<div class="tail end">${last}${panel}</div>`,
   ].join('');
@@ -298,7 +301,7 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
   const facts = [
     ['Date', meta.examDate],
     ['Shift', meta.shift],
-    ['Full paper', `${meta.totalQuestions} Q, ${meta.totalMarks} marks`],
+    ['Full paper', `${meta.totalQuestions} Q${paper.attempt ? ` (attempt ${paper.attempt})` : ''}, ${meta.totalMarks} marks`],
     ['Time', `${meta.durationMinutes} min`],
     ['Marking', `+${meta.marksPerQuestion} / −${meta.negativeMarks}`],
   ]
@@ -422,6 +425,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .hall .col{justify-content:space-between;gap:3.4mm}.hall .col.short{justify-content:flex-start;gap:5mm}
 .hall .col+.col{border-left:.2mm solid var(--line);margin-left:5mm;padding-left:5mm}
 .hall .num{width:7mm;letter-spacing:-.04em;font-size:10pt;line-height:1.300}
+.hall .num.long{font-size:8.800pt;line-height:1.480}
 .tail{border-top:.6mm solid var(--ink);padding:3mm 0 3.500mm}
 .tail h2{font-size:10.500pt}
 .keybox h2{font-size:14pt;margin-bottom:3mm}.kn{margin-top:4mm;font-size:8.5pt;color:var(--mute)}.keybox h3{font:700 10.5pt Jakarta;color:var(--d);margin:5mm 0 2mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -451,6 +455,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .solved .col{padding:4mm 0 3mm;justify-content:space-between;gap:2mm}.solved .col.short{justify-content:flex-start;gap:4mm}
 .solved .item+.item{border-top:.2mm solid var(--line);padding-top:2.600mm}
 .solved .num{width:10.5mm;font-size:14.500pt;letter-spacing:-.04em;line-height:1.050}
+.solved .num.long{font-size:12.800pt;line-height:1.190}
 .topic{font-size:7.300pt;color:var(--mute);font-weight:600;line-height:1.300}
 .solved .stem{font-weight:500}
 .solved .opt{padding:.7mm 1.400mm;border-radius:1mm}.solved .ok{background:#DDF4E6;font-weight:700}

@@ -82,3 +82,13 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Answers: NTA provisional key, code 11. The exam was cancelled, so there is no final key.
 - Q14: the key says option 2 (7.6), but rounding only at the end gives option 4 (7.7). The solution says so, and `keyNote` prints a line under the answer key.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
+
+## NEET (UG), 5 May 2024
+
+`taiyaribook-neet-ug-2024-full-{hall,solved}.pdf`, both made from `data/neet-ug-2024-full.json`. Figures are in `data/neet-2024-figures/`.
+
+- Questions: booklet code T3 (200 questions, attempt 180). `attempt` in the JSON prints this in the header and the diagnosis.
+- Answers: NTA final revised key of 26 July 2024, code T3.
+- Q25: NTA first accepted options 1 and 3; the revised key accepts only option 1.
+- Q146: the key says option 1 (10x), but the usual 10% rule gives option 4 (x). The solution says so, and `keyNote` prints both notes under the answer key.
+- Solutions, difficulty and topic tags are TaiyariBook's own.
