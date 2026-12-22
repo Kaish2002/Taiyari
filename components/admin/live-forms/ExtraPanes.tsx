@@ -273,19 +273,19 @@ export function QuizPane({ quiz, category, onChange }: {
           <TextField label="Heading" value={quiz.title || ''} onChange={(title) => onChange({ ...quiz, title })} placeholder="Test Your Preparation" />
           <TextField label="Line below it" value={quiz.subtitle || ''} onChange={(subtitle) => onChange({ ...quiz, subtitle })} placeholder="How well do you know this recruitment?" />
         </div>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <Field label="Exam" hint={quiz.target_url ? 'Not used, because another page is set below.' : 'Practice exams on the website.'} warning={quiz.enabled && !quiz.target_url ? choices.problem ?? undefined : undefined}>
+          {(props) => (
+            <select {...props} value={saved} disabled={!exams} onChange={(e) => onChange({ ...quiz, exam_slug: e.target.value })} className={inputCls}>
+              {choices.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          )}
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Questions">
             {(props) => <input {...props} type="number" min={1} value={quiz.questions_count ?? ''} placeholder="10" onChange={(e) => onChange({ ...quiz, questions_count: number(e.target.value) })} className={inputCls} />}
           </Field>
           <Field label="Minutes">
             {(props) => <input {...props} type="number" min={1} value={quiz.duration_minutes ?? ''} placeholder="15" onChange={(e) => onChange({ ...quiz, duration_minutes: number(e.target.value) })} className={inputCls} />}
-          </Field>
-          <Field label="Exam" hint={quiz.target_url ? 'Not used, because another page is set below.' : 'Practice exams on the website.'} warning={quiz.enabled && !quiz.target_url ? choices.problem ?? undefined : undefined}>
-            {(props) => (
-              <select {...props} value={saved} disabled={!exams} onChange={(e) => onChange({ ...quiz, exam_slug: e.target.value })} className={inputCls}>
-                {choices.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            )}
           </Field>
         </div>
         <TextField
