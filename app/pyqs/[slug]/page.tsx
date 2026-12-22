@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getPyqPaperBySlug, resolvePyqImageUrls } from '@/lib/pyq/paperData';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
 import { PyqAnswerKey } from '@/components/pyq/PyqAnswerKey';
+import { PyqPaperPage } from '@/components/pyq/PyqPaperPage';
+import { paperPdfKinds, pickPaperView } from '@/lib/pyq/paperPdfs';
 import { toAttemptQuestions } from '@/lib/pyq/attempt';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
@@ -11,6 +13,7 @@ interface PageProps {
   params: Promise<{
     slug: string;
   }>;
+  searchParams: Promise<{ view?: string | string[] }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -28,8 +31,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
   const examName = examObj?.name || 'Competitive Exam';
-  const title = `${pyqPaper.title} with Official Solutions — TaiyariBook`;
-  const description = `Practice ${pyqPaper.title} with verified official answer key, step-by-step bilingual explanations, and download free PDF.`;
+  const hasSolutions = (pyqPaper.questions || []).some((q: any) => q.status === 'published') || paperPdfKinds(pyqPaper).includes('solved');
+  const title = `${pyqPaper.title}${hasSolutions ? ' with Solutions' : ''} — TaiyariBook`;
+  const description = `Read ${pyqPaper.title} online${hasSolutions ? ', with or without solutions' : ''}, free on TaiyariBook.`;
 
   return constructMetadata({
     title,
@@ -46,15 +50,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
-export default async function PYQDetailPermalinkPage({ params }: PageProps) {
+export default async function PYQDetailPermalinkPage({ params, searchParams }: PageProps) {
+  const { view } = await searchParams;
   const { slug } = await params;
   const pyqPaper = await getPyqPaperBySlug(slug);
 
-  // If paper not found, unpublished, or has 0 verified questions, show clean Coming Soon
+  // Nothing to open yet: no PDF and no published question
   const rawQuestions = (pyqPaper?.questions || []).filter((q: any) => q.status === 'published');
-  const isReady = pyqPaper && pyqPaper.status === 'published' && rawQuestions.length > 0;
+  const kinds = pyqPaper ? paperPdfKinds(pyqPaper) : [];
+  const initialView = pickPaperView(Array.isArray(view) ? view[0] : view, kinds, rawQuestions.length > 0);
 
-  if (!isReady) {
+  if (!pyqPaper || pyqPaper.status !== 'published' || !initialView) {
     const paperTitle = pyqPaper?.title || `Previous Year Paper (${slug.replace(/-/g, ' ')})`;
     const breadcrumbJsonLd = getBreadcrumbJsonLd([
       { name: 'Home', url: '/' },
@@ -68,7 +74,7 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
         <SectionComingSoon
           title={paperTitle}
           subtitle="High-quality exam content is being prepared. Stay tuned."
-          description="This examination paper is currently undergoing OCR extraction and academic verification against official answer keys."
+          description="This paper is not ready yet. Please look at our other papers for now."
         />
       </>
     );
@@ -152,7 +158,7 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
     '@context': 'https://schema.org',
     '@type': 'ItemPage',
     name: pyqPaper.title,
-    description: `Official solved PYQ paper of ${examName} ${pyqPaper.year} with verified step-by-step explanations.`,
+    description: `${examName} ${pyqPaper.year} previous year paper.`,
     url: sanitizeCanonicalUrl(canonicalPath),
     provider: {
       '@type': 'Organization',
@@ -166,25 +172,40 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
       <JsonLdScript data={breadcrumbJsonLd} />
       <JsonLdScript data={jsonLd} />
 
-      <PyqPaperViewer
-        examName={examName}
-        year={pyqPaper.year}
-        tier={formattedTier}
-        date={pyqPaper.exam_date || `${pyqPaper.year}`}
-        shift={formattedShift}
-        questions={questions}
+      <PyqPaperPage
         paperId={pyqPaper.id}
-        hasPdf={Boolean(pyqPaper.pdf_storage_path)}
-        downloadCount={pyqPaper.download_count || 0}
-      />
-
-      <PyqAnswerKey
+        slug={pyqPaper.slug}
         title={pyqPaper.title}
         examName={examName}
-        questions={toAttemptQuestions(rawQuestions)}
-        official={Boolean(pyqPaper.has_answer_key)}
-        attemptHref={`/pyqs/${pyqPaper.slug}/attempt`}
-      />
+        kinds={kinds}
+        hasQuestions={questions.length > 0}
+        allowDownload={pyqPaper.allow_download !== false}
+        initialView={initialView}
+      >
+        {questions.length > 0 && (
+          <>
+            <PyqPaperViewer
+              examName={examName}
+              year={pyqPaper.year}
+              tier={formattedTier}
+              date={pyqPaper.exam_date || `${pyqPaper.year}`}
+              shift={formattedShift}
+              questions={questions}
+              paperId={pyqPaper.id}
+              hasPdf={false}
+              downloadCount={pyqPaper.download_count || 0}
+            />
+
+            <PyqAnswerKey
+              title={pyqPaper.title}
+              examName={examName}
+              questions={toAttemptQuestions(rawQuestions)}
+              official={Boolean(pyqPaper.has_answer_key)}
+              attemptHref={`/pyqs/${pyqPaper.slug}/attempt`}
+            />
+          </>
+        )}
+      </PyqPaperPage>
     </>
   );
 }

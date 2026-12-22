@@ -21,7 +21,7 @@ function paper(exam: LibraryExam, year: number, extra: Partial<LibraryPaper> = {
   return {
     id: `p${n}`, title: `${exam.name} ${year} paper ${n}`, slug: `p-${n}`, year,
     tier: 'tier-1', shift: 'shift-1', exam_date: null, total_questions: 100, duration_minutes: 60,
-    has_answer_key: true, has_pdf: true, question_count: 100, download_count: 0, created_at: null,
+    has_answer_key: true, pdfs: ['solved'], allow_download: true, question_count: 100, download_count: 0, created_at: null,
     exam, ...extra,
   };
 }

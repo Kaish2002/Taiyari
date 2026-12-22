@@ -6,7 +6,6 @@ import {
   BookOpenCheck,
   CalendarDays,
   Clock,
-  Download,
   Eye,
   FileText,
   KeyRound,
@@ -286,7 +285,13 @@ function PaperCard({ paper }: { paper: LibraryPaper }) {
   const session = paperSessionLabel(paper);
   const hasQuestions = paper.question_count > 0;
   const questionTotal = paper.total_questions || paper.question_count;
-  const downloadHref = `/api/pyq/download/${paper.id}`;
+  const page = `/pyqs/${paper.slug}`;
+  const actions = [
+    paper.pdfs.includes('paper') && { href: `${page}?view=paper`, icon: Eye, label: 'Question paper' },
+    paper.pdfs.includes('solved') && { href: `${page}?view=solved`, icon: KeyRound, label: 'With solutions' },
+    hasQuestions && { href: `${page}?view=questions`, icon: BookOpenCheck, label: 'Questions' },
+    hasQuestions && { href: `${page}/attempt`, icon: PlayCircle, label: 'Timed test', primary: true },
+  ].filter((a) => a !== false);
 
   return (
     <article className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5 hover:ring-slate-300">
@@ -323,67 +328,28 @@ function PaperCard({ paper }: { paper: LibraryPaper }) {
         )}
       </ul>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-        <PaperAction
-          href={hasQuestions ? `/pyqs/${paper.slug}` : paper.has_pdf ? downloadHref : null}
-          external={!hasQuestions && paper.has_pdf}
-          icon={Eye}
-          label="View"
-        />
-        <PaperAction href={paper.has_pdf ? downloadHref : null} download icon={Download} label="Download" />
-        <PaperAction
-          href={hasQuestions ? `/pyqs/${paper.slug}/attempt` : null}
-          icon={PlayCircle}
-          label="Attempt live"
-          primary
-        />
-        <PaperAction
-          href={hasQuestions ? `/pyqs/${paper.slug}#answer-key` : paper.has_answer_key && paper.has_pdf ? downloadHref : null}
-          external={!hasQuestions}
-          icon={KeyRound}
-          label="Answer key"
-        />
+      <div className="mt-auto pt-5">
+        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
+          {actions.length > 0 ? (
+            actions.map((a) => <PaperAction key={a.label} {...a} />)
+          ) : (
+            <p className="col-span-2 py-2 text-sm text-slate-600">Being prepared</p>
+          )}
+        </div>
       </div>
     </article>
   );
 }
 
-function PaperAction({
-  href,
-  icon: Icon,
-  label,
-  primary = false,
-  download = false,
-  external = false,
-}: {
-  href: string | null;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  primary?: boolean;
-  download?: boolean;
-  external?: boolean;
+function PaperAction({ href, icon: Icon, label, primary = false }: {
+  href: string; icon: React.ComponentType<{ className?: string }>; label: string; primary?: boolean;
 }) {
-  const base = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold transition';
-  if (!href) {
-    return (
-      <span className={`${base} cursor-not-allowed bg-slate-50 text-slate-300`} title="Coming soon for this paper" aria-disabled="true">
-        <Icon className="h-3.5 w-3.5" /> {label}
-      </span>
-    );
-  }
-  const tone = primary
-    ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700'
-    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900';
-  if (download || external) {
-    return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={`${base} ${tone}`}>
-        <Icon className="h-3.5 w-3.5" /> {label}
-      </a>
-    );
-  }
   return (
-    <Link href={href} className={`${base} ${tone}`}>
-      <Icon className="h-3.5 w-3.5" /> {label}
+    <Link
+      href={href}
+      className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold ${primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}
+    >
+      <Icon className="h-4 w-4" /> {label}
     </Link>
   );
 }

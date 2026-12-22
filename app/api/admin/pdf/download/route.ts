@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     if (!storagePath) {
       let paperQuery = supabase
         .from('pyq_papers')
-        .select('id, title, slug, pdf_storage_path, storage_bucket');
+        .select('id, title, slug, pdf_storage_path, question_pdf_path, storage_bucket');
 
       if (isUuid) {
         paperQuery = paperQuery.eq('id', identifier);
@@ -73,8 +73,10 @@ export async function GET(req: NextRequest) {
       }
 
       const { data: paper } = await paperQuery.maybeSingle();
-      if (paper && paper.pdf_storage_path) {
-        storagePath = paper.pdf_storage_path;
+      // ?type=paper: the PDF without solutions
+      const path = searchParams.get('type') === 'paper' ? paper?.question_pdf_path : paper?.pdf_storage_path;
+      if (paper && path) {
+        storagePath = path;
         storageBucket = paper.storage_bucket || 'documents';
         filename = `${paper.slug}.pdf`;
       }
