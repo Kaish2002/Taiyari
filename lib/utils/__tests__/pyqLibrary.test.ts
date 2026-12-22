@@ -5,6 +5,7 @@ import {
   searchPapers,
   groupByYear,
   paperSessionLabel,
+  showsYearHeadings,
   type LibraryExam,
   type LibraryPaper,
 } from '../../pyq/library.ts';
@@ -96,4 +97,13 @@ test('PYQLIB-8: each exam has its own look, marking and subjects', () => {
   assert.equal(paperSubjects({ examSlug: 'ssc', title: 'SSC CGL 2025 Tier 1' }).length, 4);
   assert.deepEqual(paperSubjects({ examSlug: 'ssc-cgl', tier: 'tier-2' }), []);
   assert.deepEqual(paperSubjects({ examSlug: 'ssc', title: 'SSC JE 2025' }), []);
+});
+
+test('PYQLIB-9: year headings appear once an exam has several papers a year', () => {
+  const own = (list: LibraryPaper[]) => buildLibrarySections(list, { exams, targetExamIds: ['neet-ug'] })[0];
+  const onePerYear = [2026, 2026, 2025, 2024, 2023].map((y) => paper(neet, y));
+  const manyPerYear = [2026, 2026, 2026, 2025, 2025].map((y) => paper(neet, y));
+  assert.equal(showsYearHeadings(own(onePerYear)), false);
+  assert.equal(showsYearHeadings(own(manyPerYear)), true);
+  assert.equal(showsYearHeadings(buildLibrarySections(manyPerYear, { exams })[0]), false, 'only for the student\'s own exam');
 });
