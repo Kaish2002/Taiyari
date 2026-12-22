@@ -6,7 +6,7 @@ import { guestTokenHash } from '@/lib/guest/guestSession';
 
 export const dynamic = 'force-dynamic';
 
-const ACTIONS = ['start', 'questions', 'submit', 'result', 'practice', 'practice_set', 'practice_plan'];
+const ACTIONS = ['start', 'questions', 'save', 'submit', 'result', 'practice', 'practice_set', 'practice_plan'];
 
 /**
  * POST { action, args }: runs a test or practice step as the guest in the cookie.

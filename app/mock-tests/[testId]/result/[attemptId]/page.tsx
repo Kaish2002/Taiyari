@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
@@ -12,16 +12,11 @@ import { SaveGuestResult } from '@/components/guest/SaveGuestResult';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 import {
   analyseAttempt,
-  analyseTime,
+  sectionNames,
   type CohortInput,
   type ResultQuestionInput,
 } from '@/lib/mock-tests/resultAnalysis';
-import { ResultHero } from '@/components/mock-tests/result/ResultHero';
-import { AnswerSplit, SectionBreakdown } from '@/components/mock-tests/result/ResultBreakdown';
-import { TimeAnalysisCard } from '@/components/mock-tests/result/TimeAnalysisCard';
-import { QuestionMap } from '@/components/mock-tests/result/QuestionMap';
-import { NextSteps } from '@/components/mock-tests/result/NextSteps';
-import { AnswerReview, matchesFilter, type ReviewFilter } from '@/components/mock-tests/result/AnswerReview';
+import { ResultView } from '@/components/mock-tests/result/ResultView';
 import type { ResultMeta, ReviewAnalysis, ReviewQuestion } from '@/components/mock-tests/result/types';
 
 interface Loaded {
@@ -52,8 +47,6 @@ export default function MockTestResultPage() {
   const profileId = profile?.id;
   const [guestShareKey, setGuestShareKey] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
-  const [filter, setFilter] = useState<ReviewFilter>('wrong');
-  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
@@ -89,9 +82,6 @@ export default function MockTestResultPage() {
       const attempt = result.attempt;
       setGuestShareKey(guest && !shareKey ? attempt?.share_key || null : null);
       const exam = Array.isArray(test?.exam) ? test.exam[0] : test?.exam;
-      const sectionOrder: string[] = Array.isArray(test?.sections_config)
-        ? test.sections_config.map((s: any) => s?.name).filter(Boolean)
-        : [];
       const previousScore =
         insights.previous_attempt?.score === null || insights.previous_attempt?.score === undefined
           ? null
@@ -99,7 +89,7 @@ export default function MockTestResultPage() {
 
       const base = analyseAttempt({
         questions: insights.questions,
-        sectionOrder,
+        sectionOrder: sectionNames(test?.sections_config),
         cohort: insights.cohort,
         previousScore,
         serverScore: attempt?.score ?? null,
@@ -134,11 +124,6 @@ export default function MockTestResultPage() {
         },
       });
 
-      // Open the first question of the default filter; fall back to all when it has none.
-      const firstWrong = analysis.questions.find((q) => q.outcome === 'wrong');
-      if (firstWrong) setOpenIds(new Set([firstWrong.id]));
-      else setFilter(analysis.totals.skipped ? 'skipped' : 'all');
-
       if (
         (analysis.totals.accuracy ?? 0) >= 75 &&
         typeof window !== 'undefined' &&
@@ -155,39 +140,6 @@ export default function MockTestResultPage() {
   useEffect(() => {
     if (testId && attemptId && !authLoading) load();
   }, [attemptId, testId, load, authLoading]);
-
-  const data = state.kind === 'ready' ? state.data : null;
-  const time = useMemo(
-    () => (data ? analyseTime(data.analysis, data.meta.durationMinutes) : null),
-    [data],
-  );
-
-  const toggle = useCallback((id: string) => {
-    setOpenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  /** From the map or a time sink: show the question in review, opened, and scroll to it. */
-  const openQuestion = useCallback(
-    (id: string) => {
-      const q = data?.analysis.questions.find((x) => x.id === id);
-      if (!q) return;
-      if (!matchesFilter(q, filter)) setFilter('all');
-      setOpenIds((prev) => new Set(prev).add(id));
-      requestAnimationFrame(() => {
-        const el = document.getElementById(`review-${id}`);
-        if (!el) return;
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-        el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-      });
-    },
-    [data, filter],
-  );
 
   if (state.kind === 'loading') {
     return (
@@ -213,7 +165,6 @@ export default function MockTestResultPage() {
 
   const { meta, analysis } = state.data;
   const submitted = formatSubmitted(meta.submittedAt);
-  const hasQuestions = analysis.questions.length > 0;
 
   return (
     <div className="bg-slate-50">
@@ -230,33 +181,22 @@ export default function MockTestResultPage() {
           </div>
         </div>
 
-        <ResultHero analysis={analysis} meta={meta} />
-
-        {guestShareKey && (
-          <SaveGuestResult
-            url={`/mock-tests/${meta.testId}/result/${attemptId}?key=${guestShareKey}`}
-            onSignUp={() =>
-              openAuthModal({
-                title: 'Save your result',
-                subtitle: 'Everything you did as a guest moves to your account.',
-                redirectUrl: `/mock-tests/${meta.testId}/result/${attemptId}`,
-              })
-            }
-          />
-        )}
-
-        {hasQuestions && (
-          <>
-            <AnswerSplit analysis={analysis} />
-            <SectionBreakdown analysis={analysis} />
-            {time && time.totalSeconds > 0 && (
-              <TimeAnalysisCard time={time} durationMinutes={meta.durationMinutes} onOpen={openQuestion} />
-            )}
-            <QuestionMap analysis={analysis} onOpen={openQuestion} />
-            <NextSteps analysis={analysis} examSlug={meta.examSlug} />
-            <AnswerReview testTitle={meta.title} analysis={analysis} filter={filter} onFilter={setFilter} openIds={openIds} onToggle={toggle} />
-          </>
-        )}
+        <ResultView
+          meta={meta}
+          analysis={analysis}
+          afterScore={guestShareKey && (
+            <SaveGuestResult
+              url={`/mock-tests/${meta.testId}/result/${attemptId}?key=${guestShareKey}`}
+              onSignUp={() =>
+                openAuthModal({
+                  title: 'Save your result',
+                  subtitle: 'Everything you did as a guest moves to your account.',
+                  redirectUrl: `/mock-tests/${meta.testId}/result/${attemptId}`,
+                })
+              }
+            />
+          )}
+        />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-slate-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:hidden">

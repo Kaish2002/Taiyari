@@ -17,6 +17,7 @@ export interface ResultOption {
   option_key: string;
   option_text: string | null;
   option_text_hi?: string | null;
+  option_image?: string | null;
 }
 
 export interface ResultQuestionInput {
@@ -27,11 +28,16 @@ export interface ResultQuestionInput {
   negative_marks: number | string;
   question_text: string | null;
   question_text_hi?: string | null;
+  question_image?: string | null;
   explanation: string | null;
   explanation_hi?: string | null;
+  explanation_image?: string | null;
   correct_option: string | null;
   difficulty?: string | null;
   subject_name?: string | null;
+  /** Section and topic in the exam's own list, which practice links use. */
+  section_id?: string | null;
+  exam_topic_id?: string | null;
   topic_id?: string | null;
   topic_name?: string | null;
   selected_option: string | null;
@@ -82,6 +88,8 @@ export interface WeakTopic {
   key: string;
   topicName: string;
   sectionName: string;
+  sectionId: string | null;
+  topicId: string | null;
   wrong: number;
   skipped: number;
   avgSeconds: number;
@@ -206,6 +214,27 @@ function buildHeadline(
   return parts.join(' ');
 }
 
+/**
+ * Questions as the student sees them numbered: section by section, in the test's own order.
+ * The exam screen and the result both use this, so question 7 is the same one in both.
+ */
+export function inTestOrder<T extends { section_name: string; order: number }>(questions: T[], sectionOrder: string[] = []): T[] {
+  const start = new Map<string, number>();
+  for (const q of questions) start.set(q.section_name, Math.min(start.get(q.section_name) ?? Infinity, num(q.order)));
+  const rank = (name: string) => (sectionOrder.includes(name) ? sectionOrder.indexOf(name) : sectionOrder.length);
+  return [...questions].sort(
+    (a, b) =>
+      rank(a.section_name) - rank(b.section_name) ||
+      (a.section_name === b.section_name
+        ? num(a.order) - num(b.order)
+        : start.get(a.section_name)! - start.get(b.section_name)! || a.section_name.localeCompare(b.section_name))
+  );
+}
+
+/** Section names from mock_tests.sections_config, in the test's order. */
+export const sectionNames = (config: unknown): string[] =>
+  Array.isArray(config) ? config.map((s) => s?.name).filter(Boolean) : [];
+
 export function analyseAttempt(input: {
   questions: ResultQuestionInput[];
   /** Section names in the test's own order (mock_tests.sections_config). */
@@ -215,26 +244,7 @@ export function analyseAttempt(input: {
   /** The server's graded score; used as the score when given. */
   serverScore?: number | null;
 }): ResultAnalysis {
-  const order = input.sectionOrder ?? [];
-  const sectionRank = (name: string) => {
-    const i = order.indexOf(name);
-    return i === -1 ? order.length : i;
-  };
-
-  // Sections in test order (unknown ones after, in the order they first appear).
-  const firstSeen = new Map<string, number>();
-  input.questions.forEach((q, i) => {
-    if (!firstSeen.has(q.section_name)) firstSeen.set(q.section_name, i);
-  });
-  const sorted = [...input.questions].sort((a, b) => {
-    const ra = sectionRank(a.section_name);
-    const rb = sectionRank(b.section_name);
-    if (ra !== rb) return ra - rb;
-    if (a.section_name !== b.section_name) {
-      return (firstSeen.get(a.section_name) ?? 0) - (firstSeen.get(b.section_name) ?? 0);
-    }
-    return num(a.order) - num(b.order);
-  });
+  const sorted = inTestOrder(input.questions, input.sectionOrder);
 
   const questions: ResultQuestion[] = sorted.map((q, i) => {
     const marks = num(q.marks, 1);
@@ -342,7 +352,7 @@ export function analyseAttempt(input: {
     const key = `${q.section_name}::${q.topic_id ?? q.topic_name}`;
     let t = topicMap.get(key);
     if (!t) {
-      t = { key, topicName: q.topic_name, sectionName: q.section_name, wrong: 0, skipped: 0, avgSeconds: 0, seconds: 0, count: 0 };
+      t = { key, topicName: q.topic_name, sectionName: q.section_name, sectionId: q.section_id ?? null, topicId: q.exam_topic_id ?? null, wrong: 0, skipped: 0, avgSeconds: 0, seconds: 0, count: 0 };
       topicMap.set(key, t);
     }
     if (q.outcome === 'wrong') t.wrong += 1;

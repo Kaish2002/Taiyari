@@ -15,6 +15,12 @@ export const startAttempt = (testId: string, asGuest: boolean) =>
 export const getAttemptQuestions = (attemptId: string, asGuest: boolean) =>
   asGuest ? guestCall('questions', { attempt_id: attemptId }) : rpc('get_attempt_questions', { p_attempt_id: attemptId });
 
+/** Keeps a copy of the answers on the server while the test runs. */
+export const saveProgress = (attemptId: string, answers: unknown, asGuest: boolean) =>
+  asGuest
+    ? guestCall('save', { attempt_id: attemptId, answers })
+    : rpc('save_test_progress', { p_attempt_id: attemptId, p_answers: answers });
+
 export const submitAttempt = (attemptId: string, answers: unknown, asGuest: boolean) =>
   asGuest
     ? guestCall('submit', { attempt_id: attemptId, answers })
