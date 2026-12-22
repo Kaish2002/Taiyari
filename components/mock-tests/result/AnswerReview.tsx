@@ -3,6 +3,7 @@
 import React from 'react';
 import { CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { formatDuration, formatMarks } from '@/lib/mock-tests/resultAnalysis';
 import { labelFor, type ReviewAnalysis, type ReviewQuestion } from './types';
 
@@ -27,7 +28,7 @@ function OutcomeTag({ q }: { q: ReviewQuestion }) {
   return <span className="text-[13px] font-bold text-slate-600">Skipped · 0</span>;
 }
 
-function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean; onToggle: () => void }) {
+function QuestionCard({ q, testTitle, open, onToggle }: { q: ReviewQuestion; testTitle: string; open: boolean; onToggle: () => void }) {
   const tag = (
     <span className="rounded-lg bg-brand-50 px-2.5 py-0.5 text-[13px] font-bold text-brand-800">
       Q{q.number} · {q.section_name}
@@ -112,6 +113,9 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
               {q.cohort_avg_correct_seconds ? ` · they took ${formatDuration(Number(q.cohort_avg_correct_seconds))} on average` : ''}
             </p>
           )}
+          <div>
+            <ReportQuestionButton questionId={q.id} position={q.number} seenIn={testTitle} />
+          </div>
         </div>
       )}
     </li>
@@ -119,12 +123,14 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
 }
 
 export function AnswerReview({
+  testTitle,
   analysis,
   filter,
   onFilter,
   openIds,
   onToggle,
 }: {
+  testTitle: string;
   analysis: ReviewAnalysis;
   filter: ReviewFilter;
   onFilter: (f: ReviewFilter) => void;
@@ -167,7 +173,7 @@ export function AnswerReview({
       ) : (
         <ul className="flex flex-col gap-2.5">
           {shown.map((q) => (
-            <QuestionCard key={q.id} q={q} open={openIds.has(q.id)} onToggle={() => onToggle(q.id)} />
+            <QuestionCard key={q.id} q={q} testTitle={testTitle} open={openIds.has(q.id)} onToggle={() => onToggle(q.id)} />
           ))}
         </ul>
       )}

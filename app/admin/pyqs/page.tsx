@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { 
   FileText, 
   Upload, 
@@ -45,22 +44,12 @@ async function safeParseApiResponse(res: Response): Promise<any> {
 }
 
 export default function AdminPyqJobsPage() {
-  const router = useRouter();
   const [jobs, setJobs] = useState<PYQProcessingJob[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const [showRemovedSessions, setShowRemovedSessions] = useState(false);
 
-  // Upload Modal State
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isStructuredModalOpen, setIsStructuredModalOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [selectedExamId, setSelectedExamId] = useState('');
-  const [year, setYear] = useState(2024);
-  const [tier, setTier] = useState('Tier 1');
-  const [shift, setShift] = useState('Shift 1');
-  const [examDate, setExamDate] = useState('9 September 2024');
-  const [isUploading, setIsUploading] = useState(false);
 
   // Single Job Removal State
   const [selectedJobToRemove, setSelectedJobToRemove] = useState<PYQProcessingJob | null>(null);
@@ -86,7 +75,6 @@ export default function AdminPyqJobsPage() {
 
       if (eRes.data) {
         setExams(eRes.data as Exam[]);
-        if (eRes.data.length > 0) setSelectedExamId(eRes.data[0].id);
       }
 
       if (jRes.data) {
@@ -94,50 +82,6 @@ export default function AdminPyqJobsPage() {
       }
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleUploadSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedFile || !selectedExamId) {
-      alert('Please select a PDF file and exam target.');
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('exam_id', selectedExamId);
-      formData.append('year', year.toString());
-      formData.append('tier', tier);
-      formData.append('shift', shift);
-      formData.append('exam_date', examDate);
-
-      const res = await fetch('/api/admin/pyq/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await safeParseApiResponse(res);
-      if (!res.ok) throw new Error(data?.error || `Upload failed (HTTP ${res.status})`);
-
-      setIsUploadModalOpen(false);
-      setSelectedFile(null);
-
-      // Trigger automatic AI extraction step immediately
-      await fetch('/api/admin/pyq/extract', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: data.jobId }),
-      });
-
-      // Redirect to Admin Review page
-      router.push(`/admin/pyqs/process/${data.jobId}`);
-    } catch (err: any) {
-      alert(`Error: ${err.message}`);
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -186,10 +130,10 @@ export default function AdminPyqJobsPage() {
             <span>Taiyari AI Extraction Engine</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            PYQ Document Ingestion & AI Processing Studio
+            Earlier PYQ imports
           </h1>
           <p className="text-xs text-slate-500">
-            Upload official PDF question papers, extract & structure questions via AI, validate math expressions, and review before publishing.
+            Papers read by the earlier PDF import. New papers are added on the Upload Questions page.
           </p>
         </div>
 
@@ -211,14 +155,13 @@ export default function AdminPyqJobsPage() {
             <span>Import JSON</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsUploadModalOpen(true)}
+          <Link
+            href="/admin/questions/import?type=pyq"
             className="px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 transition-all"
           >
             <Plus className="w-4 h-4" />
-            <span>Upload PYQ PDF</span>
-          </button>
+            <span>Upload PYQ Paper</span>
+          </Link>
         </div>
       </div>
 
@@ -246,7 +189,7 @@ export default function AdminPyqJobsPage() {
           <div className="p-12 text-center space-y-3">
             <FileText className="w-10 h-10 text-slate-300 mx-auto" />
             <p className="text-sm font-bold text-slate-700">No PYQ papers processed yet</p>
-            <p className="text-xs text-slate-400">Click &quot;Upload PYQ PDF&quot; or &quot;Import JSON&quot; to process your first exam paper.</p>
+            <p className="text-xs text-slate-400">Click &quot;Upload PYQ Paper&quot; or &quot;Import JSON&quot; to process your first exam paper.</p>
           </div>
         ) : (() => {
           const activeJobs = jobs.filter((j) => !j.is_source_removed);
@@ -469,108 +412,6 @@ export default function AdminPyqJobsPage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* PDF Upload Modal */}
-      {isUploadModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleUploadSubmit} className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-5">
-            <h3 className="text-lg font-black text-slate-900 border-b pb-3 flex items-center space-x-2">
-              <Upload className="w-5 h-5 text-brand-600" />
-              <span>Upload Official PYQ PDF</span>
-            </h3>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Target Exam *</label>
-                <select
-                  value={selectedExamId}
-                  onChange={(e) => setSelectedExamId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  required
-                >
-                  {exams.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Exam Year *</label>
-                  <input
-                    type="number"
-                    value={year}
-                    onChange={(e) => setYear(parseInt(e.target.value, 10))}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Tier / Stage</label>
-                  <input
-                    type="text"
-                    value={tier}
-                    onChange={(e) => setTier(e.target.value)}
-                    placeholder="e.g. Tier 1 or Prelims"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Shift</label>
-                  <input
-                    type="text"
-                    value={shift}
-                    onChange={(e) => setShift(e.target.value)}
-                    placeholder="e.g. Shift 1"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">Exam Date</label>
-                  <input
-                    type="text"
-                    value={examDate}
-                    onChange={(e) => setExamDate(e.target.value)}
-                    placeholder="e.g. 9 September 2024"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Upload Official PDF Document *</label>
-                <input
-                  type="file"
-                  accept=".pdf"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-xs"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-2 pt-3 border-t">
-              <button
-                type="button"
-                onClick={() => setIsUploadModalOpen(false)}
-                className="px-4 py-2 font-bold text-slate-600 text-xs"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isUploading}
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5"
-              >
-                {isUploading ? <span>Uploading & Processing...</span> : <span>Start AI Extraction</span>}
-              </button>
-            </div>
-          </form>
         </div>
       )}
 

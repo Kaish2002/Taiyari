@@ -212,7 +212,7 @@ export function segmentTextIntoQuestions(pages: RawExtractedPage[]): RawQuestion
       const rawExp = fullSolText.slice(curr.start, expEnd).trim().replace(/^[\:\=\-\s]+/, '');
       solutionsMap.set(curr.num, {
         ans: curr.ans,
-        explanation: rawExp.length > 5 ? rawExp : 'Refer to official verified solution.',
+        explanation: rawExp.length > 5 ? rawExp : '',
       });
     }
   }

@@ -35,6 +35,7 @@ import confetti from 'canvas-confetti';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, ExamStage, ExamSection, ExamTopic, Question, QuestionOption } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { formatTimeFriendly } from '@/lib/utils/formatters';
 import { useAuth } from '@/lib/context/AuthContext';
 import {
@@ -1622,6 +1623,11 @@ function TopicPracticeContent() {
                     >
                       <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
                     </button>
+                    <ReportQuestionButton
+                      questionId={currentQuestion.id}
+                      position={currentIndex + 1}
+                      seenIn={`Practice drill${currentQuestion.exam?.name ? `, ${currentQuestion.exam.name}` : ''}`}
+                    />
                   </div>
                 </div>
 

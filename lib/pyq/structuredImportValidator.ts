@@ -540,7 +540,7 @@ export function validateStructuredPyqImport(
       explanation_hi: explanationHi,
       topic: resolvedTopic,
       subtopic: resolvedSubtopic,
-      difficulty: (['easy', 'medium', 'hard'].includes(rawQ.difficulty) ? rawQ.difficulty : 'medium') as 'easy' | 'medium' | 'hard',
+      difficulty: (['easy', 'medium', 'hard'].includes(rawQ.difficulty) ? rawQ.difficulty : null) as 'easy' | 'medium' | 'hard' | null,
       source_page: rawQ.source_page || 1,
       confidence: 1.0,
       question_image: questionImage,

@@ -12,13 +12,13 @@ export interface PyqQuestionCardProps {
   options: Record<string, string>; // { A: "...", B: "...", C: "...", D: "..." }
   optionsHi?: Record<string, string> | null;
   optionImages?: Record<string, string | null> | null;
-  correctOption: 'A' | 'B' | 'C' | 'D' | 'E';
+  correctOption: 'A' | 'B' | 'C' | 'D' | 'E' | '';
   explanation: string;
   explanationHi?: string | null;
   explanationImage?: string | null;
   subject?: string;
   topic?: string;
-  difficulty?: 'easy' | 'medium' | 'hard';
+  difficulty?: 'easy' | 'medium' | 'hard' | null;
   showSolutionDefault?: boolean;
   language?: 'en' | 'hi';
 }
@@ -80,9 +80,11 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
         </div>
 
         <div className="flex items-center space-x-2 shrink-0">
-          <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wider ${difficultyColors[difficulty]}`}>
-            {difficulty}
-          </span>
+          {difficulty && (
+            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wider ${difficultyColors[difficulty]}`}>
+              {difficulty}
+            </span>
+          )}
         </div>
       </div>
 
@@ -168,7 +170,7 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
               <div className="flex items-center space-x-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="text-xs font-black text-slate-900 uppercase tracking-wider print:text-[10px]">
-                  Correct Answer: <span className="text-emerald-700 text-sm print:text-xs">Option ({correctOption})</span>
+                  Correct Answer: <span className="text-emerald-700 text-sm print:text-xs">{correctOption ? `Option (${correctOption})` : 'Not available'}</span>
                 </span>
               </div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -177,9 +179,9 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
             </div>
 
             <div className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium print:text-xs">
-              <div className="font-bold text-slate-900 text-xs mb-1 uppercase tracking-wider">
+              {(displayExplanation?.trim() || explanationImage) && <div className="font-bold text-slate-900 text-xs mb-1 uppercase tracking-wider">
                 {isHindi ? 'विस्तृत चरणबद्ध हल:' : 'Detailed Step-by-Step Solution:'}
-              </div>
+              </div>}
               <MathRenderer content={displayExplanation} />
               {explanationImage && (
                 <img

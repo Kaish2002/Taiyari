@@ -19,6 +19,7 @@ import { supabase } from '@/lib/supabase/client';
 import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { PublicPracticeSetItem } from './PracticeSetsCatalogClient';
 
 export interface PlayerQuestionOption {
@@ -537,11 +538,14 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                       </span>
                     )}
                   </div>
-                  {currentQuestion.year && (
-                    <span className="text-slate-500 font-bold">
-                      {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {currentQuestion.year && (
+                      <span className="text-slate-500 font-bold">
+                        {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
+                      </span>
+                    )}
+                    <ReportQuestionButton questionId={currentQuestion.id} position={currentIndex + 1} seenIn={practiceSet.title} />
+                  </div>
                 </div>
 
                 {language === 'hi' && (!currentQuestion.question_text_hi || !currentQuestion.question_text_hi.trim()) && (

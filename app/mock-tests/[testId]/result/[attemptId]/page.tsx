@@ -230,7 +230,7 @@ export default function MockTestResultPage() {
             )}
             <QuestionMap analysis={analysis} onOpen={openQuestion} />
             <NextSteps analysis={analysis} examSlug={meta.examSlug} />
-            <AnswerReview analysis={analysis} filter={filter} onFilter={setFilter} openIds={openIds} onToggle={toggle} />
+            <AnswerReview testTitle={meta.title} analysis={analysis} filter={filter} onFilter={setFilter} openIds={openIds} onToggle={toggle} />
           </>
         )}
       </div>

@@ -99,6 +99,11 @@ export interface ImportQuestionRow {
   status: 'draft' | 'published';
   pyq_paper_id?: string | null;
   question_number?: number | null;
+  /** Needs a picture that a PDF import cannot bring along. */
+  has_figure?: boolean;
+  /** Filled in by AI: shown as a suggestion until the admin changes it. */
+  ai_topic?: boolean;
+  ai_difficulty?: boolean;
   // Validation flags
   is_valid: boolean;
   is_duplicate: boolean;
@@ -804,7 +809,7 @@ export async function validateImportRows(
     topic_id?: string;
   },
   /** Pass false while a row is being typed in: only statements already looked up are compared. */
-  { checkBank = true }: { checkBank?: boolean } = {}
+  { checkBank = true, askTaxonomy = false }: { checkBank?: boolean; /** The exam has subjects: every question needs one. */ askTaxonomy?: boolean } = {}
 ): Promise<BulkValidationResult> {
   const seenTexts = new Map<string, ImportQuestionRow[]>(); // Normalized text -> distinct rows so far
   const seenQNumbers = new Map<number, number>(); // question_number -> first row number
@@ -814,7 +819,7 @@ export async function validateImportRows(
   for (const row of rows) {
     row.errors = [];
     // Rows are validated again after every edit: keep only what parsing reported.
-    row.warnings = (row.warnings || []).filter((w) => w.startsWith('Invalid difficulty'));
+    row.warnings = (row.warnings || []).filter((w) => /^(Invalid difficulty|The file says)/.test(w));
     row.is_duplicate = false;
     row.duplicate_existing_id = undefined;
     row.duplicate_matched_text = undefined;
@@ -852,7 +857,9 @@ export async function validateImportRows(
 
     // Correct Answer Key Validation
     const validKeys = row.option_e ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
-    if (!validKeys.includes(row.correct_option)) {
+    if (!row.correct_option) {
+      row.errors.push('The correct answer is missing.');
+    } else if (!validKeys.includes(row.correct_option)) {
       row.errors.push(`Invalid answer key '${row.correct_option}'. Must be one of [${validKeys.join(', ')}].`);
     } else {
       const targetOptionText =
@@ -984,6 +991,12 @@ export async function validateImportRows(
     }
     if (!row.exam_topic_id && contextDefaults?.exam_topic_id) {
       row.exam_topic_id = contextDefaults.exam_topic_id;
+    }
+
+    if (askTaxonomy && !row.section_id) row.errors.push('Choose the subject.');
+    if (askTaxonomy && row.section_id && !row.exam_topic_id) row.warnings.push('Topic is not set.');
+    if (row.has_figure && !row.question_image) {
+      row.warnings.push('Has a diagram: add the picture in the question editor before publishing.');
     }
 
     row.is_valid = row.errors.length === 0;

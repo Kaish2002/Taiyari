@@ -27,6 +27,7 @@ import {
   Layers
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { withoutInventedAnswer } from '@/lib/pyq/guessedAnswer';
 import { PYQProcessingJob, ExtractedQuestionData, PYQValidationReport } from '@/lib/pyq/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { attachAdminCodes } from '@/lib/admin/browserColumns';
@@ -128,7 +129,7 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
 
       setJob(data as PYQProcessingJob);
       const structuredQs = Array.isArray(data.structured_questions) ? data.structured_questions : [];
-      setQuestions(structuredQs);
+      setQuestions(structuredQs.map(withoutInventedAnswer));
       setValidationReport(data.validation_report && typeof data.validation_report === 'object' ? data.validation_report : null);
       setRawText(data.raw_extracted_text || '');
 
@@ -211,6 +212,8 @@ export default function AdminPyqProcessPage({ params }: PageProps) {
       });
 
       const data = await safeParseApiResponse(res);
+
+      if (data?.code === 'MISSING_ANSWERS') throw new Error(data.error);
 
       if (res.status === 422 && !allowForcePublish) {
         const confirmForce = window.confirm(

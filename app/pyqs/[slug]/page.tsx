@@ -77,8 +77,8 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
   const examName = examObj?.name || 'Competitive Exam';
   const examSlug = examObj?.slug || 'exam';
-  const formattedTier = (pyqPaper.tier || 'Tier 1').replace(/-/g, ' ').toUpperCase();
-  const formattedShift = (pyqPaper.shift || 'Shift 1').replace(/-/g, ' ');
+  const formattedTier = (pyqPaper.tier || '').replace(/-/g, ' ').toUpperCase();
+  const formattedShift = (pyqPaper.shift || '').replace(/-/g, ' ');
 
   rawQuestions.sort((a: any, b: any) => (a.question_number || 0) - (b.question_number || 0));
 
@@ -129,10 +129,10 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
       options_hi: Object.keys(optsHiObj).length > 0 ? optsHiObj : null,
       option_images: Object.keys(optsImgObj).length > 0 ? optsImgObj : undefined,
       correct_option: q.correct_option || 'A',
-      explanation: q.explanation || 'Official verified step-by-step solution.',
+      explanation: q.explanation || '',
       explanation_hi: q.explanation_hi || null,
       topic: topicName,
-      difficulty: q.difficulty || 'medium',
+      difficulty: q.difficulty || null,
       source_page: q.source_page || 1,
       confidence: q.ai_confidence || 1.0,
       question_image: q.question_image ? (signedImages.get(q.question_image) || q.question_image) : null,
@@ -145,7 +145,7 @@ export default async function PYQDetailPermalinkPage({ params }: PageProps) {
     { name: 'Home', url: '/' },
     { name: 'PYQs', url: '/pyqs' },
     { name: examName, url: `/exams/${examSlug}/pyq` },
-    { name: `${pyqPaper.year} ${formattedTier} (${formattedShift})`, url: canonicalPath },
+    { name: `${pyqPaper.year} ${formattedTier}${formattedShift ? ` (${formattedShift})` : ''}`.trim(), url: canonicalPath },
   ]);
 
   const jsonLd = {

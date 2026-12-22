@@ -85,7 +85,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       label: 'Questions',
       items: [
         { name: 'Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
-        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, requiredPermission: 'manage_questions' },
+        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, badge: 'AI', requiredPermission: 'manage_questions' },
         { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, requiredPermission: 'manage_content' },
       ],
     },
@@ -95,7 +95,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
         { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
         { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'PYQ AI Import', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
         { name: 'PYQ Library', href: '/admin/pyqs/manage', icon: Library, requiredPermission: 'manage_content' },
       ],
     },

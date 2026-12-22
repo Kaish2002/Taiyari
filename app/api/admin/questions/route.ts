@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { parseQuestionCode } from '@/lib/questions/questionCode';
 import { ilikeAny } from '@/lib/questions/searchFilter';
 
 export const dynamic = 'force-dynamic';
@@ -147,7 +148,14 @@ export async function GET(req: NextRequest) {
     }
 
     // 7. Search query
-    if (search) {
+    // A question number (AP11) opens exactly that question, not AP110 or texts that mention it
+    const code = search ? parseQuestionCode(search)?.code : undefined;
+    const { data: byCode } = code
+      ? await supabase.from('questions').select('id').eq('admin_code', code).maybeSingle()
+      : { data: null };
+    if (byCode) {
+      query = query.eq('id', byCode.id);
+    } else if (search) {
       query = query.or(
         ilikeAny(['admin_code', 'question_text', 'question_text_hi', 'explanation', 'explanation_hi'], search)
       );

@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { validatePyqQuestions } from '@/lib/pyq/pyqValidator';
+import { questionsWithoutAnswer } from '@/lib/pyq/guessedAnswer';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { loadExamTaxonomyNodes, resolveQuestionTaxonomyFromNodes, resolveStageIdFromText } from '@/lib/pyq/taxonomyResolver';
 
@@ -34,6 +35,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, error: 'Valid jobId and questions array are required', code: 'INVALID_INPUT' },
         { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // A question without a known answer never goes live, not even with an override
+    const unanswered = questionsWithoutAnswer(reviewedQuestions);
+    if (unanswered.length > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `${unanswered.length} question(s) have no answer yet: Q${unanswered.slice(0, 20).join(', Q')}${unanswered.length > 20 ? '...' : ''}. Set the correct option, then publish.`,
+          code: 'MISSING_ANSWERS',
+        },
+        { status: 422, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -247,8 +261,8 @@ export async function POST(req: NextRequest) {
             question_text_hi: q.question_text_hi || null,
             explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: job.exam_id,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,
@@ -306,8 +320,8 @@ export async function POST(req: NextRequest) {
             question_text_hi: q.question_text_hi || null,
             explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: job.exam_id,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,
@@ -347,8 +361,8 @@ export async function POST(req: NextRequest) {
             question_text_hi: q.question_text_hi || null,
             explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: job.exam_id,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,

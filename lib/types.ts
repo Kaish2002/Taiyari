@@ -120,6 +120,8 @@ export interface ExamSection {
   name: string;
   slug: string;
   short_code?: string | null;
+  /** Question numbers of this subject start with it: AP -> AP1, AP2... */
+  question_prefix?: string | null;
   display_order: number;
   is_active: boolean;
   created_at: string;

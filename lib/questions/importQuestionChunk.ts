@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   loadExamTaxonomyNodes,
-  resolveQuestionTaxonomyFromNodes,
   type ExamTaxonomyNodes,
 } from '../pyq/taxonomyResolver';
 import {
@@ -15,6 +14,7 @@ import {
   type ImportQuestionRow,
   type ImportTarget,
 } from '../utils/bulkImporter';
+import { matchTaxonomy } from './matchTaxonomy';
 import { getNextQuestionOrder, linkQuestions, type QuestionContainer } from './questionContainers';
 
 export interface ImportChunkInput {
@@ -37,6 +37,8 @@ export interface ImportChunkResult {
   targetId?: string;
   createdTargetId?: string;
   createdQuestionIds: string[];
+  /** Numbers given to the new questions, e.g. AP11. Admin only. */
+  codes: string[];
   errors: string[];
   detailedErrors: ImportErrorDetail[];
 }
@@ -93,8 +95,9 @@ async function createTarget(
     record = {
       exam_id: tax.exam_id,
       year: config.year,
-      shift: config.shift || 'Shift 1',
-      tier: config.tier || 'Tier 1',
+      // The column does not take null; empty means the exam has no shifts
+      shift: config.shift || '',
+      tier: config.tier || null,
       total_questions: total,
       has_answer_key: true,
       // Required by the table; empty until a PDF is attached
@@ -198,6 +201,7 @@ export async function importQuestionChunk(
     targetId: input.targetId,
     createdTargetId: input.targetId,
     createdQuestionIds: [],
+    codes: [],
     errors: [],
     detailedErrors: [],
   };
@@ -300,23 +304,12 @@ export async function importQuestionChunk(
 
       const taxNodes = await getTaxonomy(uuidOrNull(row.exam_id) || tax.exam_id);
       if (taxNodes && (!row.section_id || !row.exam_topic_id)) {
-        const resolved = resolveQuestionTaxonomyFromNodes(
-          {
-            tier: row.tier || config.tier,
-            stage: row.stage,
-            section: row.section_name,
-            subject: row.subject_slug,
-            topic: row.topic_slug,
-            subtopic: row.subtopic,
-            question_text: row.question_text,
-            section_id: row.section_id || tax.section_id,
-            exam_topic_id: row.exam_topic_id || tax.exam_topic_id,
-          },
-          taxNodes,
-          config.tier
-        );
-        if (!row.section_id && resolved.sectionId) row.section_id = resolved.sectionId;
-        if (!row.exam_topic_id && resolved.examTopicId) row.exam_topic_id = resolved.examTopicId;
+        const { sectionId, topicId } = matchTaxonomy(row, taxNodes, {
+          sectionId: row.section_id ? null : tax.section_id,
+          topicId: row.exam_topic_id ? null : tax.exam_topic_id,
+        });
+        row.section_id = row.section_id || sectionId;
+        row.exam_topic_id = row.exam_topic_id || topicId;
       }
 
       // 1. Same number in the same paper: correct that question in place.
@@ -378,7 +371,7 @@ export async function importQuestionChunk(
       const { data: created, error: qErr } = await supabase
         .from('questions')
         .insert([buildQuestionDbPayload(row, defaults)])
-        .select('id')
+        .select('id, admin_code')
         .single();
       if (qErr) throw qErr;
       const { error: optErr } = await supabase.from('question_options').insert(buildOptionsDbPayload(created.id, row));
@@ -389,6 +382,7 @@ export async function importQuestionChunk(
       savedQuestionId = created.id;
       await addToTarget(created.id, row);
       result.createdQuestionIds.push(created.id);
+      if (created.admin_code) result.codes.push(created.admin_code);
       result.successful++;
     } catch (err: any) {
       const reason = err?.message || 'Database error';

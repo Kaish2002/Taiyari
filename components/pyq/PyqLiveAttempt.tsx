@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import {
   attemptDurationSeconds,
   formatClock,
@@ -264,6 +265,9 @@ export function PyqLiveAttempt({ title, examName, paperSlug, durationMinutes, sc
                       {!q.explanation && q.explanationImage && (
                         <QImage src={q.explanationImage} alt={`Explanation for question ${q.number}`} />
                       )}
+                      <div className="mt-3">
+                        <ReportQuestionButton questionId={q.id} position={q.number} seenIn={title} />
+                      </div>
                     </div>
                   </div>
                 </li>

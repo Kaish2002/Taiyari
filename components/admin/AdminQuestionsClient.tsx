@@ -1058,7 +1058,7 @@ export default function AdminQuestionsClient() {
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search statement, formulas, A-code..."
+                  placeholder="Search text or question number (AP11)..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);

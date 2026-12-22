@@ -24,7 +24,13 @@ interface QuestionPreviewTableProps {
   onRowChange: (index: number, field: keyof ImportQuestionRow, value: any) => void;
   onDeleteRow: (index: number) => void;
   totalFilteredCount: number;
+  /** Subjects and topics to choose from. Without them the two columns are not shown. */
+  subjectChoices?: Array<{ id: string; label: string }>;
+  topicChoices?: Array<{ id: string; section_id: string; label: string }>;
 }
+
+const MISSING = 'border-rose-400 bg-rose-50 ring-1 ring-rose-300';
+const PLAIN = 'border-slate-200 bg-white';
 
 export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
   rows,
@@ -34,6 +40,8 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
   onRowChange,
   onDeleteRow,
   totalFilteredCount,
+  subjectChoices = [],
+  topicChoices = [],
 }) => {
   const [pageSize, setPageSize] = useState<number>(20);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -128,15 +136,15 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                 />
               </th>
               <th className="py-3 px-3 w-14">#</th>
-              <th className="py-3 px-4 min-w-[280px]">Question Statement (Editable)</th>
+              <th className="py-3 px-4 min-w-[260px]">Question</th>
+              <th className="py-3 px-2 w-16">Answer</th>
+              {subjectChoices.length > 0 && <th className="py-3 px-3 min-w-[170px]">Subject and topic</th>}
+              <th className="py-3 px-2 min-w-[100px]">Difficulty</th>
               <th className="py-3 px-3 min-w-[140px]">Option A</th>
               <th className="py-3 px-3 min-w-[140px]">Option B</th>
               <th className="py-3 px-3 min-w-[140px]">Option C</th>
               <th className="py-3 px-3 min-w-[140px]">Option D</th>
-              <th className="py-3 px-3 w-20">Key</th>
-              <th className="py-3 px-4 min-w-[200px]">Solution / Explanation</th>
-              <th className="py-3 px-3 w-24">Difficulty</th>
-              <th className="py-3 px-4 min-w-[160px]">Validation Status</th>
+              <th className="py-3 px-4 min-w-[200px]">Solution</th>
               <th className="py-3 px-3 text-right w-20">Actions</th>
             </tr>
           </thead>
@@ -180,89 +188,7 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                       onChange={(e) => onRowChange(originalIdx, 'question_text', e.target.value)}
                       className="w-full p-2 rounded-xl border border-slate-200 bg-white text-slate-900 font-medium text-xs focus:ring-1 focus:ring-brand-500"
                     />
-                  </td>
-
-                  {/* Option A */}
-                  <td className="py-3 px-3">
-                    <input
-                      type="text"
-                      value={row.option_a}
-                      onChange={(e) => onRowChange(originalIdx, 'option_a', e.target.value)}
-                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                    />
-                  </td>
-
-                  {/* Option B */}
-                  <td className="py-3 px-3">
-                    <input
-                      type="text"
-                      value={row.option_b}
-                      onChange={(e) => onRowChange(originalIdx, 'option_b', e.target.value)}
-                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                    />
-                  </td>
-
-                  {/* Option C */}
-                  <td className="py-3 px-3">
-                    <input
-                      type="text"
-                      value={row.option_c}
-                      onChange={(e) => onRowChange(originalIdx, 'option_c', e.target.value)}
-                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                    />
-                  </td>
-
-                  {/* Option D */}
-                  <td className="py-3 px-3">
-                    <input
-                      type="text"
-                      value={row.option_d}
-                      onChange={(e) => onRowChange(originalIdx, 'option_d', e.target.value)}
-                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs"
-                    />
-                  </td>
-
-                  {/* Correct Key */}
-                  <td className="py-3 px-3">
-                    <select
-                      value={row.correct_option}
-                      onChange={(e) => onRowChange(originalIdx, 'correct_option', e.target.value)}
-                      className="w-full p-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-950 font-bold text-xs"
-                    >
-                      <option value="A">A</option>
-                      <option value="B">B</option>
-                      <option value="C">C</option>
-                      <option value="D">D</option>
-                      {row.option_e && <option value="E">E</option>}
-                    </select>
-                  </td>
-
-                  {/* Solution */}
-                  <td className="py-3 px-4">
-                    <textarea
-                      rows={2}
-                      value={row.explanation}
-                      onChange={(e) => onRowChange(originalIdx, 'explanation', e.target.value)}
-                      className="w-full p-2 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs"
-                    />
-                  </td>
-
-                  {/* Difficulty */}
-                  <td className="py-3 px-3">
-                    <select
-                      value={row.difficulty || ''}
-                      onChange={(e) => onRowChange(originalIdx, 'difficulty', (e.target.value as any) || null)}
-                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
-                    >
-                      <option value="">Unrated</option>
-                      <option value="easy">Easy</option>
-                      <option value="medium">Medium</option>
-                      <option value="hard">Hard</option>
-                    </select>
-                  </td>
-
-                  {/* Validation Status */}
-                  <td className="py-3 px-4 space-y-1">
+                    <div className="mt-1.5 space-y-1">
                     {row.is_valid ? (
                       <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
                         <CheckCircle2 className="w-3 h-3" />
@@ -292,6 +218,121 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                         ⚠ {warn}
                       </div>
                     ))}
+                    </div>
+                  </td>
+
+                  {/* Correct Key */}
+                  <td className="py-3 px-3">
+                    <select
+                      value={['A', 'B', 'C', 'D', 'E'].includes(row.correct_option) ? row.correct_option : ''}
+                      onChange={(e) => onRowChange(originalIdx, 'correct_option', e.target.value)}
+                      aria-label={`Correct answer of row ${row.row_number}`}
+                      className={`w-full min-w-[56px] p-1.5 rounded-lg border font-bold text-xs ${
+                        ['A', 'B', 'C', 'D', 'E'].includes(row.correct_option) ? 'border-emerald-300 bg-emerald-50 text-emerald-950' : MISSING
+                      }`}
+                    >
+                      <option value="">?</option>
+                      <option value="A">A</option>
+                      <option value="B">B</option>
+                      <option value="C">C</option>
+                      <option value="D">D</option>
+                      {row.option_e && <option value="E">E</option>}
+                    </select>
+                  </td>
+
+                  {subjectChoices.length > 0 && (
+                      <td className="py-3 px-3">
+                        <select
+                          value={row.section_id || ''}
+                          onChange={(e) => onRowChange(originalIdx, 'section_id', e.target.value || null)}
+                          aria-label={`Subject of row ${row.row_number}`}
+                          className={`w-full p-1.5 rounded-lg border text-xs font-semibold ${row.section_id ? PLAIN : MISSING}`}
+                        >
+                          <option value="">Choose subject</option>
+                          {subjectChoices.map((s) => (
+                            <option key={s.id} value={s.id}>{s.label}</option>
+                          ))}
+                        </select>
+                        <div className="h-1.5" />
+                        <select
+                          value={row.exam_topic_id || ''}
+                          disabled={!row.section_id}
+                          onChange={(e) => onRowChange(originalIdx, 'exam_topic_id', e.target.value || null)}
+                          aria-label={`Topic of row ${row.row_number}`}
+                          className={`w-full p-1.5 rounded-lg border text-xs font-semibold ${row.exam_topic_id ? PLAIN : MISSING}`}
+                        >
+                          <option value="">Not set</option>
+                          {topicChoices.filter((t) => t.section_id === row.section_id).map((t) => (
+                            <option key={t.id} value={t.id}>{t.label}</option>
+                          ))}
+                        </select>
+                        {row.ai_topic && row.exam_topic_id && <span className="text-[11px] text-slate-500">Suggested by AI</span>}
+                      </td>
+                  )}
+
+                  {/* Difficulty */}
+                  <td className="py-3 px-3">
+                    <select
+                      value={row.difficulty || ''}
+                      onChange={(e) => onRowChange(originalIdx, 'difficulty', (e.target.value as any) || null)}
+                      className="w-full p-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                    >
+                      <option value="">Unrated</option>
+                      <option value="easy">Easy</option>
+                      <option value="medium">Medium</option>
+                      <option value="hard">Hard</option>
+                    </select>
+                    {row.ai_difficulty && row.difficulty && <span className="text-[11px] text-slate-500">Suggested by AI</span>}
+                  </td>
+
+                  {/* Option A */}
+                  <td className="py-3 px-3">
+                    <input
+                      type="text"
+                      value={row.option_a}
+                      onChange={(e) => onRowChange(originalIdx, 'option_a', e.target.value)}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_a ? PLAIN : MISSING}`}
+                    />
+                  </td>
+
+                  {/* Option B */}
+                  <td className="py-3 px-3">
+                    <input
+                      type="text"
+                      value={row.option_b}
+                      onChange={(e) => onRowChange(originalIdx, 'option_b', e.target.value)}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_b ? PLAIN : MISSING}`}
+                    />
+                  </td>
+
+                  {/* Option C */}
+                  <td className="py-3 px-3">
+                    <input
+                      type="text"
+                      value={row.option_c}
+                      onChange={(e) => onRowChange(originalIdx, 'option_c', e.target.value)}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_c ? PLAIN : MISSING}`}
+                    />
+                  </td>
+
+                  {/* Option D */}
+                  <td className="py-3 px-3">
+                    <input
+                      type="text"
+                      value={row.option_d}
+                      onChange={(e) => onRowChange(originalIdx, 'option_d', e.target.value)}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_d ? PLAIN : MISSING}`}
+                    />
+                  </td>
+
+                  {/* Solution */}
+                  <td className="py-3 px-4">
+                    <textarea
+                      rows={2}
+                      value={row.explanation}
+                      onChange={(e) => onRowChange(originalIdx, 'explanation', e.target.value)}
+                      className="w-full p-2 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs"
+                    />
                   </td>
 
                   {/* Action Icons */}

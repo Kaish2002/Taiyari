@@ -35,22 +35,27 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      if (!['A', 'B', 'C', 'D'].includes(q.correct_option)) {
+        errors.push(`Question #${i + 1}: no correct option set, skipped.`);
+        continue;
+      }
+
       const { data: insertedQ, error: qError } = await supabase
         .from('questions')
         .insert({
           question_number: q.question_number ?? i + 1,
           question_text: String(q.question_text).trim(),
           question_text_hi: q.question_text_hi ? String(q.question_text_hi).trim() : null,
-          explanation: q.explanation ? String(q.explanation).trim() : null,
-          correct_option: q.correct_option || 'A',
-          difficulty: ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : 'medium',
+          explanation: q.explanation ? String(q.explanation).trim() : '',
+          correct_option: q.correct_option,
+          difficulty: ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : null,
           marks: 2,
           negative_marks: 0.5,
           is_pyq: false,
-          year: Number(year) || new Date().getFullYear(),
-          question_type: 'mcq',
+          year: Number(year) || null,
+          question_type: 'single_choice',
           status: 'draft',
-          origin_type: 'ocr',
+          origin_type: 'imported',
           source,
         })
         .select('id')

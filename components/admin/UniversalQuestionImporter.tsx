@@ -1,28 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Upload, 
-  FileSpreadsheet, 
-  FileCode, 
-  Download, 
-  CheckCircle2, 
-  AlertCircle, 
-  AlertTriangle, 
-  Trash2, 
-  Play, 
-  Sparkles, 
-  RotateCcw, 
-  X, 
-  ArrowRight, 
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  FileSpreadsheet,
+  FileCode,
+  CheckCircle2,
+  AlertCircle,
+  RotateCcw,
+  X,
+  ArrowRight,
   ArrowLeft,
-  Layers,
-  Settings2,
   Check,
-  Zap,
-  FolderPlus,
-  Clock,
-  Archive
+  Archive,
 } from 'lucide-react';
 import { Subject, Topic, Exam, ExamSection, ExamTopic } from '@/lib/types';
 import { 
@@ -33,6 +22,7 @@ import {
   BulkImportProgress,
   ColumnMappingConfig,
   ImportErrorDetail,
+  normalizeRowObject,
   parseRawInputWithMapping,
   validateImportRows, 
   resetBankDuplicateCache,
@@ -44,7 +34,13 @@ import { ColumnMapper } from './ColumnMapper';
 import { ImportValidationPanel, FilterTab } from './ImportValidationPanel';
 import { QuestionPreviewTable } from './QuestionPreviewTable';
 import { DuplicateReview } from './DuplicateReview';
-import { TaxonomyStepSelector } from '@/components/admin/taxonomy/TaxonomyStepSelector';
+import { UploadSetup, type PaperDetails } from './upload/UploadSetup';
+import { supabase } from '@/lib/supabase/client';
+import { loadExamTaxonomyNodes, type ExamTaxonomyNodes } from '@/lib/pyq/taxonomyResolver';
+import { resolveMarkingScheme } from '@/lib/pyq/marking';
+import { matchTaxonomy } from '@/lib/questions/matchTaxonomy';
+import { summarizeCodes } from '@/lib/questions/questionCode';
+import { readPdfQuestions, suggestTopics } from '@/lib/questions/aiClient';
 
 interface UniversalQuestionImporterProps {
   isOpen: boolean;
@@ -89,45 +85,39 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   contextTopic,
   isModal = true,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   // Wizard Navigation
   const [currentStep, setCurrentStep] = useState<WizardStep>('upload');
-  const [activeInputMode, setActiveInputMode] = useState<'upload' | 'paste'>('upload');
 
   // Input & Raw text
   const [rawText, setRawText] = useState('');
   const [fileName, setFileName] = useState('');
-  const [fileType, setFileType] = useState<'csv' | 'json' | 'zip'>('csv');
-  const [fileAcceptFilter, setFileAcceptFilter] = useState<string>('.csv,.json,.zip');
-  const [isExtractingZip, setIsExtractingZip] = useState(false);
+  const [fileType, setFileType] = useState<'csv' | 'json' | 'pdf'>('csv');
   const [detectedHeaders, setDetectedHeaders] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<ColumnMappingConfig>({});
   const [sampleRawRows, setSampleRawRows] = useState<Record<string, string>[]>([]);
 
-  // Upload Package Type ('standard' = CSV/JSON, 'zip_images' = ZIP with images, 'pyq' = Previous Year Paper)
-  const [uploadPackageType, setUploadPackageType] = useState<'standard' | 'zip_images' | 'pyq'>('standard');
-
-  // Target Destination
+  // Destination
   const [targetType, setTargetType] = useState<ImportTarget>(defaultTarget);
-  const [practiceSetName, setPracticeSetName] = useState(targetPracticeSetTitle || 'New Practice Set #01');
-  const [mockTestName, setMockTestName] = useState(targetMockTestTitle || 'New Full Mock Examination');
-  const [pyqPaperName, setPyqPaperName] = useState('New PYQ Paper 2025');
-  const [pyqYear, setPyqYear] = useState<number>(2025);
-  const [pyqShift, setPyqShift] = useState('Shift 1');
-  const [pyqTier, setPyqTier] = useState('Tier 1');
+  const [containerName, setContainerName] = useState('');
+  const [paper, setPaper] = useState<PaperDetails>({ title: '', year: '', shift: '', tier: '' });
 
-  // Established Taxonomy Context
+  // Exam, and the subject and topic when the whole upload belongs to one
   const [selectedExam, setSelectedExam] = useState<Exam | null>(
     contextExam || (defaultExamId ? exams.find((e) => e.id === defaultExamId) || null : null)
   );
-  const [selectedSection, setSelectedSection] = useState<ExamSection | null>(contextSection || null);
-  const [selectedTopic, setSelectedTopic] = useState<ExamTopic | null>(contextTopic || null);
-  const [isChangingTaxonomy, setIsChangingTaxonomy] = useState(false);
+  const [stageId, setStageId] = useState(contextSection?.stage_id || '');
+  const [sectionId, setSectionId] = useState(contextSection?.id || '');
+  const [topicId, setTopicId] = useState(contextTopic?.id || '');
+  const [nodes, setNodes] = useState<ExamTaxonomyNodes | null>(null);
+  const [sections, setSections] = useState<ExamSection[]>([]);
+
+  // Reading a file: what is happening now, and what went wrong
+  const [progress, setProgress] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
 
   // Settings & Duplicate Strategy
-  const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard' | undefined>(undefined);
-  const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>('skip');
+  const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>(defaultTarget === 'pyq' ? 'import_anyway' : 'skip');
 
   // Validation Results & Filter
   const [parsedRows, setParsedRows] = useState<ImportQuestionRow[]>([]);
@@ -147,87 +137,130 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     failed: number;
     skipped: number;
     replaced: number;
+    codes: string[];
     errors: string[];
     detailedErrors?: ImportErrorDetail[];
     targetId?: string;
   } | null>(null);
 
+  const examId = selectedExam?.id;
+  const latestExamId = useRef(examId);
+  latestExamId.current = examId;
+
+  const loadTaxonomy = useCallback(async () => {
+    if (!examId) return;
+    const [loaded, sectionRows] = await Promise.all([
+      loadExamTaxonomyNodes(supabase, examId),
+      supabase.from('exam_sections').select('*').eq('exam_id', examId).eq('is_active', true).order('display_order'),
+    ]);
+    // Another exam was chosen while this one was loading
+    if (latestExamId.current !== examId) return;
+    setNodes(loaded);
+    setSections((sectionRows.data as ExamSection[]) || []);
+  }, [examId]);
+
   useEffect(() => {
-    if (contextExam) setSelectedExam(contextExam);
-    else if (defaultExamId) {
-      const e = exams.find((ex) => ex.id === defaultExamId);
-      if (e) setSelectedExam(e);
-    }
-    if (contextSection) setSelectedSection(contextSection);
-    if (contextTopic !== undefined) setSelectedTopic(contextTopic);
-    if (defaultTarget) setTargetType(defaultTarget);
-  }, [contextExam, contextSection, contextTopic, defaultExamId, defaultTarget, exams]);
+    setNodes(null);
+    setSections([]);
+    loadTaxonomy();
+  }, [loadTaxonomy]);
 
   if (!isOpen) return null;
 
-  const triggerFileInput = (accept: string) => {
-    setFileAcceptFilter(accept);
-    setTimeout(() => {
-      fileInputRef.current?.click();
-    }, 20);
+  const isContainerTarget = targetType === 'practice_set' || targetType === 'mock_test';
+  // Exam names can carry the coming year ("NEET UG 2026"), which is not the year of the paper
+  const suggestedPaperTitle =
+    selectedExam && paper.year ? [selectedExam.name.replace(/\s*\b20\d\d\b/g, ''), paper.year, paper.shift.trim() && `(${paper.shift.trim()})`].filter(Boolean).join(' ') : '';
+  const stageName = nodes?.stages.find((s) => s.id === stageId)?.name || '';
+
+  const handleExamChange = (id: string) => {
+    setSelectedExam(exams.find((e) => e.id === id) || null);
+    setStageId('');
+    setSectionId('');
+    setTopicId('');
+    setUploadError(null);
   };
 
-  // Handle File Upload (CSV, JSON, ZIP)
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleTargetChange = (target: ImportTarget) => {
+    setTargetType(target);
+    // A paper keeps all its questions, also those the bank already has from another year
+    setDuplicateStrategy(target === 'pyq' ? 'import_anyway' : 'skip');
+  };
 
-    setFileName(file.name);
-    const lower = file.name.toLowerCase();
-    const isZip = lower.endsWith('.zip');
-    const isJson = lower.endsWith('.json');
-    setFileType(isZip ? 'zip' : isJson ? 'json' : 'csv');
-
-    if (isZip) {
-      setIsExtractingZip(true);
-      try {
-        const fd = new FormData();
-        fd.append('file', file);
-        fd.append('action', 'validate-zip');
-        if (selectedExam?.slug) {
-          fd.append('exam_slug', selectedExam.slug);
-        }
-
-        const res = await fetch('/api/admin/questions/import', {
-          method: 'POST',
-          body: fd,
-        });
-
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || 'Failed to process ZIP archive.');
-        }
-
-        if (data.rawText) {
-          setRawText(data.rawText);
-          initiateParse(data.rawText, data.fileType === 'json');
-        }
-      } catch (err: any) {
-        alert(`ZIP Extraction Error: ${err.message}`);
-      } finally {
-        setIsExtractingZip(false);
-      }
-      return;
+  /** What has to be filled in before questions can be added. */
+  const getBlocker = (): string | null => {
+    if (!selectedExam) return 'Choose the exam first.';
+    if (!nodes) return 'Loading the subjects of this exam...';
+    if (nodes.stages.length > 0 && !stageId && !sectionId) return 'Choose the stage first.';
+    if (targetType === 'pyq' && !(Number(paper.year) > 1950 && Number(paper.year) <= new Date().getFullYear())) {
+      return 'Enter the year of the paper first.';
     }
+    if (isContainerTarget && !targetPracticeSetId && !targetMockTestId && !containerName.trim()) {
+      return `Give the new ${targetType === 'mock_test' ? 'mock test' : 'practice set'} a name first.`;
+    }
+    return null;
+  };
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      setRawText(content);
-      initiateParse(content, isJson);
-    };
-    reader.readAsText(file);
+  const aiScope = () => ({ examId: selectedExam!.id, stageId, sectionId });
+
+  const readPdf = async (file: File) => {
+    const found = await readPdfQuestions(file, aiScope(), setProgress);
+    if (found.length === 0) throw new Error('No multiple-choice questions were found in this PDF.');
+    const defaults = getActiveTaxonomyDefaults();
+    const rows = found.map((q, i): ImportQuestionRow => ({
+      ...normalizeRowObject({ ...q, question_number: q.question_number ?? i + 1 }, i + 1, defaults),
+      has_figure: q.has_figure,
+      ai_topic: Boolean(q.exam_topic_id),
+      ai_difficulty: Boolean(q.difficulty),
+    }));
+    await runValidation(rows);
+  };
+
+  const readZip = async (file: File) => {
+    setProgress('Reading the ZIP and saving its images...');
+    const form = new FormData();
+    form.append('file', file);
+    form.append('action', 'validate-zip');
+    form.append('exam_slug', selectedExam!.slug);
+    const res = await fetch('/api/admin/questions/import', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.rawText) throw new Error(data.error || 'The ZIP could not be read. It may be larger than 4.5 MB.');
+    setFileType(data.fileType === 'json' ? 'json' : 'csv');
+    setRawText(data.rawText);
+    await initiateParse(data.rawText, data.fileType === 'json');
+  };
+
+  const handleFile = async (file: File) => {
+    const extension = file.name.toLowerCase().split('.').pop();
+    setFileName(file.name);
+    setUploadError(null);
+    setAiNotice(null);
+    resetBankDuplicateCache();
+    try {
+      if (extension === 'pdf') {
+        setFileType('pdf');
+        await readPdf(file);
+      } else if (extension === 'zip') {
+        await readZip(file);
+      } else if (extension === 'json' || extension === 'csv') {
+        const content = await file.text();
+        setFileType(extension);
+        setRawText(content);
+        await initiateParse(content, extension === 'json');
+      } else {
+        throw new Error('Use a PDF, JSON, CSV or ZIP file.');
+      }
+    } catch (err: any) {
+      setUploadError(err.message || 'The file could not be read.');
+    } finally {
+      setProgress(null);
+    }
   };
 
   const computeTaxonomyDefaults = (
     exam: Exam | null,
-    section: ExamSection | null,
-    topic: ExamTopic | null
+    section: { id: string; name: string; slug: string } | null,
+    topic: { id: string; name: string; slug: string } | null
   ) => {
     const norm = (s?: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -268,17 +301,92 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       exam_topic_id: topic?.id || undefined,
       subject_id: subId || undefined,
       topic_id: matchTop?.id || defaultTopicId || undefined,
-      difficulty: fallbackDifficulty,
     };
   };
 
   const getActiveTaxonomyDefaults = () => {
-    return computeTaxonomyDefaults(selectedExam, selectedSection, selectedTopic);
+    const scheme = resolveMarkingScheme({ examSlug: selectedExam?.slug, tier: stageName, shift: paper.shift, title: paper.title });
+    return {
+      ...computeTaxonomyDefaults(
+        selectedExam,
+        nodes?.sections.find((s) => s.id === sectionId) || contextSection || null,
+        nodes?.topics.find((t) => t.id === topicId) || contextTopic || null
+      ),
+      ...(scheme && { marks: scheme.marks, negative_marks: scheme.negative }),
+    };
+  };
+
+  /** Puts each question under the chosen exam and finds its subject and topic by name. */
+  const placeRows = (rows: ImportQuestionRow[]): ImportQuestionRow[] => {
+    if (!selectedExam || !nodes) return rows;
+    const key = (s?: string | null) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const names = [selectedExam.name, selectedExam.slug, selectedExam.short_code].map(key).filter(Boolean);
+    return rows.map((row) => {
+      const named = key(row.exam_slug);
+      const isOther = named && !names.some((n) => n.includes(named) || named.includes(n));
+      const { sectionId: section_id, topicId: exam_topic_id } = matchTaxonomy(row, nodes, { stageId, sectionId, topicId });
+      return {
+        ...row,
+        exam_id: row.exam_id && isContainerTarget ? row.exam_id : selectedExam.id,
+        section_id,
+        exam_topic_id,
+        warnings: isOther
+          ? [...row.warnings, `The file says this question is for "${row.exam_slug}". It will be saved under ${selectedExam.name}.`]
+          : row.warnings,
+      };
+    });
+  };
+
+  /** Asks AI for whatever the file did not say. The upload goes on without it when AI is not available. */
+  const suggestMissing = async (rows: ImportQuestionRow[]): Promise<ImportQuestionRow[]> => {
+    const incomplete = rows.filter((r) => r.question_text && (!r.section_id || !r.exam_topic_id || !r.difficulty));
+    if (!nodes || incomplete.length === 0) return rows;
+    try {
+      const found = await suggestTopics(
+        incomplete.map((r) => ({
+          n: r.row_number,
+          text: r.question_text,
+          options: [r.option_a, r.option_b, r.option_c, r.option_d],
+        })),
+        aiScope(),
+        setProgress
+      );
+      return rows.map((row) => {
+        const s = found.get(row.row_number);
+        if (!s) return row;
+        // Never overrules the file: a topic only counts inside the subject the file named
+        const fitsSubject = Boolean(s.section_id) && (!row.section_id || row.section_id === s.section_id);
+        const takesTopic = !row.exam_topic_id && fitsSubject;
+        return {
+          ...row,
+          section_id: takesTopic ? s.section_id : row.section_id,
+          exam_topic_id: takesTopic ? s.exam_topic_id : row.exam_topic_id,
+          ai_topic: takesTopic && Boolean(s.exam_topic_id),
+          difficulty: row.difficulty || s.difficulty,
+          ai_difficulty: !row.difficulty && Boolean(s.difficulty),
+        };
+      });
+    } catch (err: any) {
+      setAiNotice(`AI could not suggest topics and difficulty: ${err.message} You can set them yourself below.`);
+      return rows;
+    }
+  };
+
+  /** From parsed file to review table. */
+  const checkParsedRows = async (parsed: ImportQuestionRow[]) => {
+    setAiNotice(null);
+    setProgress('Checking the questions...');
+    try {
+      return await runValidation(await suggestMissing(placeRows(parsed)));
+    } finally {
+      setProgress(null);
+    }
   };
 
   // Initial Parse & Column Detection
-  const initiateParse = (content: string, isJson: boolean) => {
+  const initiateParse = async (content: string, isJson: boolean) => {
     try {
+      setUploadError(null);
       resetBankDuplicateCache();
       const { rows, headers } = parseRawInputWithMapping(
         content,
@@ -297,14 +405,14 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       if (!isJson && headers.length > 0) {
         setCurrentStep('mapping');
       } else {
-        runValidation(rows);
+        await checkParsedRows(rows);
       }
     } catch (err: any) {
-      alert(`Parse Error: ${err.message}`);
+      setUploadError(err.message);
     }
   };
 
-  const isContainerTarget = targetType === 'practice_set' || targetType === 'mock_test';
+  const askTaxonomy = Boolean(nodes?.sections.length);
 
   // Duplicates are skipped by default, but a set or mock still needs the copy already in the bank.
   const isSelectedByDefault = (row: ImportQuestionRow, strategy: DuplicateStrategy) => {
@@ -325,7 +433,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const runValidation = async (rows: ImportQuestionRow[], defaults = getActiveTaxonomyDefaults()) => {
     setIsValidating(true);
     try {
-      const validated = await validateImportRows(rows, { subjects, topics, exams }, defaults);
+      const validated = await validateImportRows(rows, { subjects, topics, exams }, defaults, { askTaxonomy });
       setParsedRows(validated.rows);
       setValidationSummary(validated);
       setSelectedIndices(defaultSelection(validated.rows, duplicateStrategy));
@@ -333,7 +441,8 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       setCurrentStep('preview');
       return true;
     } catch (err: any) {
-      alert(`Validation error: ${err.message}`);
+      setUploadError(err.message);
+      setCurrentStep('upload');
       return false;
     } finally {
       setIsValidating(false);
@@ -347,7 +456,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       rows,
       { subjects, topics, exams },
       getActiveTaxonomyDefaults(),
-      { checkBank }
+      { checkBank, askTaxonomy }
     );
     setParsedRows(validated.rows);
     setValidationSummary(validated);
@@ -362,9 +471,33 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
   const handleRowChange = (index: number, field: keyof ImportQuestionRow, value: any) => {
     const updated = [...parsedRows];
-    updated[index] = { ...updated[index], [field]: value };
+    updated[index] = {
+      ...updated[index],
+      [field]: value,
+      // A topic belongs to one subject
+      ...(field === 'section_id' && { exam_topic_id: null }),
+      ...((field === 'section_id' || field === 'exam_topic_id') && { ai_topic: false }),
+      ...(field === 'difficulty' && { ai_difficulty: false }),
+    };
     setParsedRows(updated);
     if (field === 'question_text' || field.startsWith('option_')) setHasUncheckedEdits(true);
+    revalidateEdited(updated, selectedIndices, false);
+  };
+
+  const handleAddRow = () => {
+    const row = normalizeRowObject({}, parsedRows.length + 1, getActiveTaxonomyDefaults());
+    setActiveFilterTab('all');
+    revalidateEdited([...parsedRows, ...placeRows([row])], selectedIndices, false);
+  };
+
+  /** Gives every question that has none the same subject or topic. */
+  const fillEmpty = (field: 'section_id' | 'exam_topic_id', value: string) => {
+    const topic = nodes?.topics.find((t) => t.id === value);
+    const updated = parsedRows.map((row) => {
+      if (row[field]) return row;
+      if (field === 'exam_topic_id' && row.section_id !== topic?.section_id) return row;
+      return { ...row, [field]: value };
+    });
     revalidateEdited(updated, selectedIndices, false);
   };
 
@@ -410,7 +543,13 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
   // Execute Import to DB
   const handleExecuteImport = async () => {
-    const rowsToImport = parsedRows.filter((_, idx) => selectedIndices.has(idx) && parsedRows[idx].is_valid);
+    const rowsToImport = parsedRows
+      .filter((row, idx) => selectedIndices.has(idx) && row.is_valid)
+      .map((row) => {
+        // In a mock test, questions without a section of their own go under their subject
+        const subject = nodes?.sections.find((s) => s.id === row.section_id)?.name;
+        return subject && row.section_name === 'General Section' ? { ...row, section_name: subject } : row;
+      });
     if (rowsToImport.length === 0) {
       alert('No valid questions selected for import.');
       return;
@@ -444,6 +583,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     let sentCount = 0;
     const detailedErrorList: ImportErrorDetail[] = [];
     const errorLogs: string[] = [];
+    const codes: string[] = [];
 
     const taxDefaults = getActiveTaxonomyDefaults();
 
@@ -479,12 +619,15 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             target_is_new: targetIsNew,
             status: publishStatus,
             target_config: {
-              practice_set_title: practiceSetName,
-              mock_test_title: mockTestName,
-              pyq_paper_title: pyqPaperName,
-              year: pyqYear,
-              shift: pyqShift,
-              tier: pyqTier,
+              practice_set_title: containerName.trim(),
+              mock_test_title: containerName.trim(),
+              // Only a paper has these; other questions keep what their file says
+              ...(targetType === 'pyq' && {
+                pyq_paper_title: paper.title.trim() || suggestedPaperTitle,
+                year: Number(paper.year),
+                shift: paper.shift.trim(),
+                tier: stageName,
+              }),
               exam_id: taxDefaults.exam_id,
               section_id: taxDefaults.section_id,
               exam_topic_id: taxDefaults.exam_topic_id,
@@ -506,6 +649,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
         failedCount += data.failed || 0;
         skippedCount += data.skipped || 0;
         replacedCount += data.replaced || 0;
+        codes.push(...(data.codes || []));
         if (data.createdTargetId && !resolvedTargetId) {
           resolvedTargetId = data.createdTargetId;
         }
@@ -552,6 +696,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       failed: failedCount,
       skipped: skippedCount,
       replaced: replacedCount,
+      codes,
       errors: errorLogs,
       detailedErrors: detailedErrorList,
       targetId: resolvedTargetId,
@@ -561,9 +706,20 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const filteredRows = parsedRows.filter((r) => {
     if (activeFilterTab === 'valid') return r.is_valid && !r.is_duplicate;
     if (activeFilterTab === 'errors') return !r.is_valid;
+    if (activeFilterTab === 'topics') return askTaxonomy && !r.exam_topic_id;
     if (activeFilterTab === 'duplicates') return r.is_duplicate;
     return true;
   });
+
+  const stageOf = (section: { stage_id: string | null }) => nodes?.stages.find((s) => s.id === section.stage_id)?.name;
+  const subjectChoices = (nodes?.sections || [])
+    .filter((s) => !stageId || !s.stage_id || s.stage_id === stageId)
+    .map((s) => ({ id: s.id, label: !stageId && stageOf(s) ? `${s.name} (${stageOf(s)})` : s.name }));
+  const topicChoices = (nodes?.topics || []).map((t) => {
+    const parent = nodes?.topics.find((p) => p.id === t.parent_topic_id);
+    return { id: t.id, section_id: t.section_id, label: parent ? `${parent.name} > ${t.name}` : t.name };
+  });
+  const topicMissingCount = askTaxonomy ? parsedRows.filter((r) => !r.exam_topic_id).length : 0;
 
   const duplicateOnlyRows = parsedRows.filter((r) => r.is_duplicate);
 
@@ -574,16 +730,15 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
         {/* Wizard Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4 shrink-0">
           <div>
-            <div className="flex items-center space-x-2 text-xs font-black uppercase text-brand-600 mb-0.5">
-              <span>Universal Question Importer</span>
-              <span>•</span>
-              <span>Step {currentStep === 'upload' ? '1: Choose Type & Source' : currentStep === 'mapping' ? '2: Map Columns' : '3: Verification & Ingest'}</span>
-            </div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Upload Questions to TaiyariBook
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Ingest questions in bulk into the Question Bank, Practice Sets, Mock Tests, or PYQ Papers with automatic section resolution.
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Upload questions</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              {currentStep === 'upload'
+                ? targetPracticeSetId || targetMockTestId
+                  ? `Into ${targetPracticeSetTitle || targetMockTestTitle || 'this test'}`
+                  : 'Previous year papers and new questions, for every exam.'
+                : currentStep === 'mapping'
+                  ? 'Check that the columns of your file are understood.'
+                  : 'Check the questions. Anything marked red still needs you.'}
             </p>
           </div>
 
@@ -626,498 +781,57 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
         {/* Wizard Content Body */}
         <div className="flex-1 overflow-y-auto space-y-6 pr-1">
           
-          {/* --- STEP 1: UPLOAD & DESTINATION CONFIG --- */}
+          {/* --- STEP 1: EXAM, KIND AND FILE --- */}
           {currentStep === 'upload' && (
-            <div className="space-y-6">
-              {/* Choice 1: High-Level Upload Package Type */}
-              <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                <div>
-                  <h3 className="text-xs font-black uppercase text-slate-900 tracking-wider">
-                    What do you want to upload?
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Select the format and structure of your incoming question package:
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                  {/* Option 1: Questions (JSON / CSV) */}
-                  <div
-                    onClick={() => {
-                      setUploadPackageType('standard');
-                      if (targetType === 'pyq') setTargetType('bank');
-                      setFileAcceptFilter('.csv,.json');
-                    }}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
-                      uploadPackageType === 'standard'
-                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
-                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black">
-                        <FileCode className="w-4 h-4" />
-                      </div>
-                      {uploadPackageType === 'standard' && (
-                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">1. Questions (JSON / CSV)</h4>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Direct questions into Question Bank or test sets. Ideal for standard text questions or spreadsheets.
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
-                      <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">CSV</span>
-                      <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-800">JSON</span>
-                    </div>
-                  </div>
-
-                  {/* Option 2: Questions with Images (ZIP) */}
-                  <div
-                    onClick={() => {
-                      setUploadPackageType('zip_images');
-                      setFileAcceptFilter('.zip');
-                    }}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
-                      uploadPackageType === 'zip_images'
-                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
-                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-black">
-                        <Archive className="w-4 h-4" />
-                      </div>
-                      {uploadPackageType === 'zip_images' && (
-                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">2. Questions with Images (ZIP)</h4>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Package containing questions + diagrams/options folder. Auto-uploads images to cloud storage.
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
-                      <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">ZIP</span>
-                      <span className="text-[11px] text-amber-700 font-medium">JSON + images/</span>
-                    </div>
-                  </div>
-
-                  {/* Option 3: PYQ Paper (Previous Year) */}
-                  <div
-                    onClick={() => {
-                      setUploadPackageType('pyq');
-                      setTargetType('pyq');
-                      setFileAcceptFilter('.json,.zip,.csv');
-                    }}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-2 relative ${
-                      uploadPackageType === 'pyq'
-                        ? 'border-brand-600 bg-brand-50/40 shadow-sm ring-2 ring-brand-500/20'
-                        : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">
-                        <Layers className="w-4 h-4" />
-                      </div>
-                      {uploadPackageType === 'pyq' && (
-                        <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase">
-                          Selected
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">3. PYQ Paper (Previous Year)</h4>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Full exam paper with sections, shifts, and years. Automatically reconciles sections for student practice.
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-1.5 pt-1 text-[11px] font-bold text-slate-600">
-                      <span className="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-800">JSON/ZIP/CSV</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Destination Target Selector */}
-              {!contextSection && (
-                <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                  <label className="font-extrabold text-slate-900 text-xs uppercase block">
-                    Select Import Destination Target:
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                    <div
-                      onClick={() => setTargetType('bank')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                        targetType === 'bank'
-                          ? 'border-brand-600 bg-brand-50/50 shadow-sm ring-2 ring-brand-500/20'
-                          : 'border-slate-200 bg-slate-50 hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-slate-900">
-                        <span>General Question Bank</span>
-                        <Layers className="w-4 h-4 text-brand-600" />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Import questions directly into master pool with exam/section tags.
-                      </p>
-                    </div>
-
-                    <div
-                      onClick={() => setTargetType('practice_set')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                        targetType === 'practice_set'
-                          ? 'border-brand-600 bg-brand-50/50 shadow-sm ring-2 ring-brand-500/20'
-                          : 'border-slate-200 bg-slate-50 hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-slate-900">
-                        <span>Practice Set</span>
-                        <FolderPlus className="w-4 h-4 text-brand-600" />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Package questions into a topic practice drill.
-                      </p>
-                    </div>
-
-                    <div
-                      onClick={() => setTargetType('mock_test')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                        targetType === 'mock_test'
-                          ? 'border-amber-500 bg-amber-50/50 shadow-sm ring-2 ring-amber-500/20'
-                          : 'border-slate-200 bg-slate-50 hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-slate-900">
-                        <span>Complete Mock Test</span>
-                        <Clock className="w-4 h-4 text-amber-600" />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Multi-section timed mock exam test.
-                      </p>
-                    </div>
-
-                    <div
-                      onClick={() => setTargetType('pyq')}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all space-y-1 ${
-                        targetType === 'pyq'
-                          ? 'border-blue-600 bg-blue-50/50 shadow-sm ring-2 ring-blue-500/20'
-                          : 'border-slate-200 bg-slate-50 hover:bg-white'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between font-bold text-slate-900">
-                        <span>PYQ Paper</span>
-                        <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-                      </div>
-                      <p className="text-[11px] text-slate-500">
-                        Official previous year exam paper container.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Practice Set Title Name Input */}
-                  {targetType === 'practice_set' && !targetPracticeSetId && (
-                    <div className="pt-2">
-                      <label className="font-bold text-slate-700 text-xs block mb-1">
-                        Practice Set Title:
-                      </label>
-                      <input
-                        type="text"
-                        value={practiceSetName}
-                        onChange={(e) => setPracticeSetName(e.target.value)}
-                        placeholder="e.g. Biology Genetics Practice Set #01"
-                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
-                      />
-                    </div>
-                  )}
-
-                  {/* Mock Test Title Name Input */}
-                  {targetType === 'mock_test' && !targetMockTestId && (
-                    <div className="pt-2">
-                      <label className="font-bold text-slate-700 text-xs block mb-1">
-                        Mock Test Title:
-                      </label>
-                      <input
-                        type="text"
-                        value={mockTestName}
-                        onChange={(e) => setMockTestName(e.target.value)}
-                        placeholder="e.g. SSC Tier 1 All India Live Mock #01"
-                        className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold"
-                      />
-                    </div>
-                  )}
-
-                  {/* PYQ Paper Metadata Inputs */}
-                  {targetType === 'pyq' && (
-                    <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-blue-50/40 p-4 rounded-2xl border border-blue-100">
-                      <div className="md:col-span-2">
-                        <label className="font-bold text-slate-700 text-xs block mb-1">
-                          PYQ Paper Title:
-                        </label>
-                        <input
-                          type="text"
-                          value={pyqPaperName}
-                          onChange={(e) => setPyqPaperName(e.target.value)}
-                          placeholder="e.g. SSC 2024 Tier 1 Official Paper (Shift 1)"
-                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 text-xs block mb-1">
-                          Exam Year:
-                        </label>
-                        <input
-                          type="number"
-                          value={pyqYear}
-                          onChange={(e) => setPyqYear(parseInt(e.target.value) || 2024)}
-                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 text-xs block mb-1">
-                          Shift / Session:
-                        </label>
-                        <input
-                          type="text"
-                          value={pyqShift}
-                          onChange={(e) => setPyqShift(e.target.value)}
-                          placeholder="e.g. Shift 1"
-                          className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Establish Taxonomy Context if not selected or changing */}
-              {(!selectedExam || !selectedSection || isChangingTaxonomy) ? (
-                <div className="space-y-3">
-                  {selectedExam && selectedSection && (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setIsChangingTaxonomy(false)}
-                        className="text-xs font-bold text-slate-500 hover:text-slate-800"
-                      >
-                        ✕ Keep Current Context
-                      </button>
-                    </div>
-                  )}
-                  <TaxonomyStepSelector
-                    exams={exams}
-                    selectedExamId={selectedExam?.id}
-                    selectedSectionId={selectedSection?.id}
-                    selectedTopicId={selectedTopic?.id}
-                    title="Establish Content Context for Import"
-                    subtitle="Select the target examination, subject, and topic for imported questions."
-                    onSelect={({ exam, section, topic }) => {
-                      setSelectedExam(exam);
-                      setSelectedSection(section);
-                      setSelectedTopic(topic);
-                      setIsChangingTaxonomy(false);
-
-                      if (parsedRows.length > 0) {
-                        const newDefaults = computeTaxonomyDefaults(exam, section, topic);
-                        const updated = parsedRows.map((r) => ({
-                          ...r,
-                          exam_id: r.exam_id || exam?.id || null,
-                          section_id: r.section_id || section?.id || null,
-                          exam_topic_id: r.exam_topic_id || topic?.id || null,
-                          subject_id: r.subject_id || newDefaults.subject_id || null,
-                          topic_id: r.topic_id || newDefaults.topic_id || null,
-                        }));
-                        runValidation(updated, newDefaults);
-                      }
-                    }}
-                  />
-                </div>
-              ) : (
-                /* Upload Dropzone & Established Context Grid */
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2 text-xs">
-                      <div className="flex items-center space-x-2 font-bold">
-                        <button
-                          type="button"
-                          onClick={() => setActiveInputMode('upload')}
-                          className={`px-3 py-1.5 rounded-xl transition-all ${
-                            activeInputMode === 'upload' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-                          }`}
-                        >
-                          Upload File
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setActiveInputMode('paste')}
-                          className={`px-3 py-1.5 rounded-xl transition-all ${
-                            activeInputMode === 'paste' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-                          }`}
-                        >
-                          Paste Structured Text
-                        </button>
-                      </div>
-
-                      {/* Format Badges */}
-                      <div className="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500">
-                        <span>Supported:</span>
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">CSV</span>
-                        <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200">JSON</span>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200">ZIP</span>
-                      </div>
-                    </div>
-
-                    {activeInputMode === 'upload' ? (
-                      <div className="space-y-4">
-                        {/* 3 Explicit Upload Action Triggers */}
-                        <div className="grid grid-cols-3 gap-3">
-                          <button
-                            type="button"
-                            onClick={() => triggerFileInput('.csv')}
-                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
-                          >
-                            <FileSpreadsheet className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                            <span>Upload CSV</span>
-                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Spreadsheet with headers</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => triggerFileInput('.json')}
-                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-purple-50 hover:border-purple-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
-                          >
-                            <FileCode className="w-5 h-5 text-purple-600 group-hover:scale-110 transition-transform" />
-                            <span>Upload JSON</span>
-                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Structured bilingual array</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => triggerFileInput('.zip')}
-                            className="p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-400 text-slate-800 font-extrabold text-xs flex flex-col items-center justify-center space-y-1.5 transition-all group shadow-2xs"
-                          >
-                            <Archive className="w-5 h-5 text-amber-600 group-hover:scale-110 transition-transform" />
-                            <span>Upload ZIP</span>
-                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">JSON + images directory</span>
-                          </button>
-                        </div>
-
-                        {/* Drag and Drop Zone */}
-                        <div
-                          onClick={() => triggerFileInput('.csv,.json,.zip')}
-                          className="p-8 border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl bg-slate-50 hover:bg-brand-50/30 text-center cursor-pointer transition-all space-y-2.5"
-                        >
-                          {isExtractingZip ? (
-                            <div className="space-y-3 py-4">
-                              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto animate-spin">
-                                <RotateCcw className="w-5 h-5" />
-                              </div>
-                              <p className="text-xs font-bold text-amber-800">
-                                Extracting ZIP & processing image assets...
-                              </p>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="w-11 h-11 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-brand-600">
-                                <Upload className="w-5 h-5" />
-                              </div>
-                              <div className="space-y-1">
-                                <p className="text-xs font-bold text-slate-800">
-                                  {fileName ? `Selected: ${fileName}` : 'Click or Drag CSV, JSON, or ZIP File Here'}
-                                </p>
-                                <p className="text-[11px] text-slate-400">
-                                  Supports large files with hundreds or thousands of questions. Automatic chunking handles high volume.
-                                </p>
-                              </div>
-                              <div className="pt-1">
-                                <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">
-                                  💡 Use ZIP format when your questions contain diagrams or images.
-                                </span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept={fileAcceptFilter}
-                          onChange={handleFileChange}
-                          className="hidden"
-                        />
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <textarea
-                          rows={8}
-                          value={rawText}
-                          onChange={(e) => setRawText(e.target.value)}
-                          placeholder="Paste CSV text with headers or JSON array of questions..."
-                          className="w-full p-3 rounded-2xl border border-slate-200 bg-slate-50 font-mono text-xs focus:bg-white focus:ring-2 focus:ring-brand-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => initiateParse(rawText, rawText.trim().startsWith('[') || rawText.trim().startsWith('{'))}
-                          className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 ml-auto"
-                        >
-                          <Sparkles className="w-4 h-4" />
-                          <span>Parse & Proceed to Mapping</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Established Target Taxonomy Context Card */}
-                  <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4 text-xs">
-                    <div className="flex items-center justify-between border-b pb-3">
-                      <div className="flex items-center space-x-2 text-slate-900 font-extrabold">
-                        <Layers className="w-4 h-4 text-brand-600" />
-                        <span>Target Taxonomy Context</span>
-                      </div>
-                      {!contextSection && (
-                        <button
-                          type="button"
-                          onClick={() => setIsChangingTaxonomy(true)}
-                          className="text-[11px] font-bold text-brand-600 hover:text-brand-800 underline"
-                        >
-                          Change
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="p-3 rounded-2xl bg-brand-50/60 border border-brand-200/80 space-y-0.5">
-                        <span className="text-[10px] font-black uppercase text-brand-700 block">Examination</span>
-                        <div className="font-extrabold text-slate-900">{selectedExam.name}</div>
-                      </div>
-
-                      <div className="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-0.5">
-                        <span className="text-[10px] font-black uppercase text-indigo-700 block">Subject / Section</span>
-                        <div className="font-extrabold text-slate-900">{selectedSection.name}</div>
-                      </div>
-
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-0.5">
-                        <span className="text-[10px] font-black uppercase text-slate-600 block">Topic / Chapter</span>
-                        <div className="font-extrabold text-slate-900">
-                          {selectedTopic ? selectedTopic.name : 'All Topics in Subject'}
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-slate-400 italic pt-1">
-                        Imported questions will automatically inherit this taxonomy context.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <UploadSetup
+              exams={exams}
+              examId={selectedExam?.id || ''}
+              onExamChange={handleExamChange}
+              examLocked={Boolean(contextExam || targetPracticeSetId || targetMockTestId)}
+              stages={nodes?.stages || []}
+              sections={sections}
+              topics={nodes?.topics || []}
+              loadingSubjects={Boolean(selectedExam) && !nodes}
+              stageId={stageId}
+              onStageChange={(id) => {
+                setStageId(id);
+                setSectionId('');
+                setTopicId('');
+              }}
+              sectionId={sectionId}
+              onSectionChange={(id) => {
+                setSectionId(id);
+                setTopicId('');
+              }}
+              topicId={topicId}
+              onTopicChange={setTopicId}
+              onPrefixSaved={loadTaxonomy}
+              target={targetType}
+              onTargetChange={handleTargetChange}
+              existingTargetTitle={
+                targetPracticeSetId ? targetPracticeSetTitle || 'practice set' : targetMockTestId ? targetMockTestTitle || 'mock test' : undefined
+              }
+              containerName={containerName}
+              onContainerNameChange={setContainerName}
+              paper={{ ...paper, title: paper.title || suggestedPaperTitle }}
+              onPaperChange={(next) => setPaper({ ...next, title: next.title === suggestedPaperTitle ? '' : next.title })}
+              blocker={getBlocker()}
+              progress={progress}
+              error={uploadError}
+              onFile={handleFile}
+              onPaste={(text) => {
+                const isJson = /^\s*[[{]/.test(text);
+                setFileName('Pasted text');
+                setFileType(isJson ? 'json' : 'csv');
+                setRawText(text);
+                initiateParse(text, isJson);
+              }}
+              onType={() => {
+                setFileType('json');
+                resetBankDuplicateCache();
+                runValidation([normalizeRowObject({}, 1, getActiveTaxonomyDefaults())]);
+              }}
+            />
           )}
 
           {/* --- STEP 2: COLUMN MAPPING --- */}
@@ -1149,11 +863,12 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                       columnMapping,
                       getActiveTaxonomyDefaults()
                     );
-                    runValidation(rows);
+                    checkParsedRows(rows);
                   }}
+                  disabled={Boolean(progress)}
                   className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5"
                 >
-                  <span>Verify Schema & Validate ({detectedHeaders.length} Columns Mapped)</span>
+                  <span>{progress || 'Continue'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1167,11 +882,11 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               {/* Contextual Smart Preview Header */}
               <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs">
                 <div>
-                  <div className="text-[10px] font-extrabold uppercase text-brand-700">IMPORT PREVIEW</div>
                   <div className="text-base font-black text-slate-900">
-                    {selectedExam?.name} → {selectedSection?.name}
-                    {selectedTopic ? ` → ${selectedTopic.name}` : ''}
+                    {selectedExam?.name}
+                    {targetType === 'pyq' ? ` · ${paper.title || suggestedPaperTitle}` : ''}
                   </div>
+                  {fileName && <div className="text-slate-500">{fileName}</div>}
                   <div className="flex items-center space-x-3 mt-1 text-xs font-bold">
                     <span className="text-slate-600">Questions detected: {validationSummary.total_count}</span>
                     <span className="text-emerald-700">✓ {validationSummary.valid_count} valid</span>
@@ -1202,11 +917,16 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 </div>
               </div>
 
+              {aiNotice && (
+                <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{aiNotice}</p>
+              )}
+
               {/* Validation Summary Ribbon */}
               <ImportValidationPanel
                 summary={validationSummary}
                 activeFilterTab={activeFilterTab}
                 onChangeFilterTab={setActiveFilterTab}
+                topicMissingCount={topicMissingCount}
                 selectedCount={selectedIndices.size}
                 onSelectAllValid={handleSelectAllValid}
                 onDeselectAll={handleDeselectAll}
@@ -1222,6 +942,27 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 />
               )}
 
+              {askTaxonomy && topicMissingCount > 0 && (
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+                  <span className="font-semibold text-slate-700">Set all empty ones to:</span>
+                  {parsedRows.some((r) => !r.section_id) ? (
+                    <select value="" onChange={(e) => fillEmpty('section_id', e.target.value)} aria-label="Subject for all questions without one" className="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                      <option value="">Subject...</option>
+                      {subjectChoices.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    </select>
+                  ) : (
+                    <select value="" onChange={(e) => fillEmpty('exam_topic_id', e.target.value)} aria-label="Topic for all questions without one" className="max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                      <option value="">Topic...</option>
+                      {subjectChoices.filter((s) => parsedRows.some((r) => r.section_id === s.id && !r.exam_topic_id)).map((s) => (
+                        <optgroup key={s.id} label={s.label}>
+                          {topicChoices.filter((t) => t.section_id === s.id).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                        </optgroup>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
+
               {/* Editable Preview Table */}
               <QuestionPreviewTable
                 rows={filteredRows}
@@ -1231,7 +972,12 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 onRowChange={handleRowChange}
                 onDeleteRow={handleDeleteRow}
                 totalFilteredCount={parsedRows.length}
+                subjectChoices={subjectChoices}
+                topicChoices={topicChoices}
               />
+              <button type="button" onClick={handleAddRow} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">
+                Add a question
+              </button>
 
               <div className="flex items-center justify-between pt-2 border-t">
                 <div className="flex items-center space-x-2">
@@ -1246,11 +992,11 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
                   <button
                     type="button"
-                    onClick={() => setCurrentStep('mapping')}
+                    onClick={() => setCurrentStep(fileType === 'csv' ? 'mapping' : 'upload')}
                     className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center space-x-1.5 transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Adjust Column Mapping</span>
+                    <span>{fileType === 'csv' ? 'Back to columns' : 'Back'}</span>
                   </button>
                 </div>
 
@@ -1284,8 +1030,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
               </p>
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold space-y-1 text-slate-800">
                 <div>Target: <span className="text-brand-600 uppercase">{targetType.replace('_', ' ')}</span></div>
-                {targetType === 'practice_set' && <div>Set Name: {practiceSetName}</div>}
-                {targetType === 'mock_test' && <div>Test Name: {mockTestName}</div>}
+                {isContainerTarget && <div>Name: {containerName || targetPracticeSetTitle || targetMockTestTitle}</div>}
                 <div>Duplicate Rule: <span className="text-amber-700 uppercase">{duplicateStrategy.replace('_', ' ')}</span></div>
               </div>
               <fieldset className="space-y-2">
@@ -1397,6 +1142,17 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                     <strong className="text-rose-700 font-bold">{completedResult?.failed || 0}</strong>
                   </div>
                 </div>
+
+                {completedResult && completedResult.codes.length > 0 && (
+                  <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-left text-sm">
+                    <p className="font-bold text-slate-900">Question numbers: {summarizeCodes(completedResult.codes)}</p>
+                    {publishStatus === 'draft' && (
+                      <p className="mt-1 text-slate-600">
+                        If you move a draft to another subject, it gets a new number. After publishing, the number never changes.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {completedResult && completedResult.detailedErrors && completedResult.detailedErrors.length > 0 && (
                   <div className="text-left space-y-2 max-h-52 overflow-y-auto p-3 rounded-2xl bg-rose-50/70 border border-rose-200">

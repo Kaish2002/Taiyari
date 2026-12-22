@@ -1140,11 +1140,11 @@ export function ExamContentHubClient() {
 
             {activeTab === 'pyqs' && (
               <Link
-                href={`/admin/pyqs?examId=${selectedExamId}`}
+                href={`/admin/questions/import?type=pyq&examId=${selectedExamId}`}
                 className="px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs flex items-center space-x-1.5 shadow-xs"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Ingest PYQ PDF</span>
+                <span>Upload PYQ Paper</span>
               </Link>
             )}
           </div>
@@ -1162,7 +1162,7 @@ export function ExamContentHubClient() {
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search question statement, A-code..."
+                  placeholder="Search text or question number (AP11)..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -1514,11 +1514,11 @@ export function ExamContentHubClient() {
               <div className="py-12 text-center text-xs text-slate-500 font-semibold space-y-3">
                 <p>No previous year question papers ingested for this exam yet.</p>
                 <Link
-                  href={`/admin/pyqs?examId=${selectedExamId}`}
+                  href={`/admin/questions/import?type=pyq&examId=${selectedExamId}`}
                   className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-amber-700 text-white font-bold text-xs"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Ingest First PYQ Paper</span>
+                  <span>Upload First PYQ Paper</span>
                 </Link>
               </div>
             ) : (
@@ -1660,7 +1660,7 @@ export function ExamContentHubClient() {
                     <span>General Question Bank</span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Bulk import questions via Excel/CSV into the canonical question repository.
+                    Upload questions from a PDF, JSON or CSV file, or type them in.
                   </p>
                   <div className="text-[11px] font-bold text-blue-600 flex items-center space-x-1 group-hover:translate-x-1 transition-transform">
                     <span>Import Questions</span>
@@ -1708,7 +1708,7 @@ export function ExamContentHubClient() {
 
                 {/* Option D: PYQ Paper & PDF */}
                 <Link
-                  href={`/admin/pyqs?examId=${uploadTargetExamId}`}
+                  href={`/admin/questions/import?type=pyq&examId=${uploadTargetExamId}`}
                   onClick={() => setIsUploadModalOpen(false)}
                   className="p-4 rounded-2xl border border-slate-200 hover:border-amber-600 hover:bg-amber-50/20 transition-all text-left space-y-2 group"
                 >
@@ -1717,10 +1717,10 @@ export function ExamContentHubClient() {
                     <span>PYQ Paper & Solved PDF</span>
                   </div>
                   <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Ingest an official exam paper PDF with AI extraction & attached solved PDF.
+                    Upload a previous year paper as PDF, JSON or CSV.
                   </p>
                   <div className="text-[11px] font-bold text-amber-700 flex items-center space-x-1 group-hover:translate-x-1 transition-transform">
-                    <span>Ingest PYQ PDF</span>
+                    <span>Upload PYQ Paper</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </Link>
