@@ -26,19 +26,21 @@ export interface CategoryLook {
   band: string;
   /** Accent ring colour for the calendar tile */
   ring: string;
+  /** Light behind the hero of the detail page */
+  glow: string;
 }
 
 const LOOKS: Record<string, CategoryLook> = {
-  SSC: { icon: Award, tile: 'from-teal-500 to-emerald-600', text: 'text-teal-700', soft: 'bg-teal-50', band: 'from-teal-50', ring: 'ring-teal-200' },
-  Banking: { icon: Landmark, tile: 'from-indigo-500 to-blue-600', text: 'text-indigo-700', soft: 'bg-indigo-50', band: 'from-indigo-50', ring: 'ring-indigo-200' },
-  Railways: { icon: TrainFront, tile: 'from-amber-500 to-orange-600', text: 'text-amber-700', soft: 'bg-amber-50', band: 'from-amber-50', ring: 'ring-amber-200' },
-  UPSC: { icon: Crown, tile: 'from-violet-500 to-purple-700', text: 'text-purple-700', soft: 'bg-purple-50', band: 'from-purple-50', ring: 'ring-purple-200' },
-  Defence: { icon: ShieldAlert, tile: 'from-emerald-600 to-teal-800', text: 'text-emerald-700', soft: 'bg-emerald-50', band: 'from-emerald-50', ring: 'ring-emerald-200' },
-  Teaching: { icon: GraduationCap, tile: 'from-rose-500 to-pink-600', text: 'text-rose-700', soft: 'bg-rose-50', band: 'from-rose-50', ring: 'ring-rose-200' },
-  Police: { icon: Shield, tile: 'from-sky-500 to-blue-700', text: 'text-sky-700', soft: 'bg-sky-50', band: 'from-sky-50', ring: 'ring-sky-200' },
-  CUET: { icon: Sparkles, tile: 'from-fuchsia-500 to-violet-600', text: 'text-violet-700', soft: 'bg-violet-50', band: 'from-violet-50', ring: 'ring-violet-200' },
-  NEET: { icon: Stethoscope, tile: 'from-cyan-500 to-teal-600', text: 'text-cyan-700', soft: 'bg-cyan-50', band: 'from-cyan-50', ring: 'ring-cyan-200' },
-  'State Government': { icon: Building2, tile: 'from-blue-500 to-indigo-700', text: 'text-blue-700', soft: 'bg-blue-50', band: 'from-blue-50', ring: 'ring-blue-200' },
+  SSC: { icon: Award, tile: 'from-teal-500 to-emerald-600', text: 'text-teal-700', soft: 'bg-teal-50', band: 'from-teal-50', ring: 'ring-teal-200', glow: 'bg-teal-400/25' },
+  Banking: { icon: Landmark, tile: 'from-indigo-500 to-blue-600', text: 'text-indigo-700', soft: 'bg-indigo-50', band: 'from-indigo-50', ring: 'ring-indigo-200', glow: 'bg-blue-400/25' },
+  Railways: { icon: TrainFront, tile: 'from-amber-500 to-orange-600', text: 'text-amber-700', soft: 'bg-amber-50', band: 'from-amber-50', ring: 'ring-amber-200', glow: 'bg-orange-400/25' },
+  UPSC: { icon: Crown, tile: 'from-violet-500 to-purple-700', text: 'text-purple-700', soft: 'bg-purple-50', band: 'from-purple-50', ring: 'ring-purple-200', glow: 'bg-fuchsia-400/25' },
+  Defence: { icon: ShieldAlert, tile: 'from-emerald-600 to-teal-800', text: 'text-emerald-700', soft: 'bg-emerald-50', band: 'from-emerald-50', ring: 'ring-emerald-200', glow: 'bg-emerald-400/25' },
+  Teaching: { icon: GraduationCap, tile: 'from-rose-500 to-pink-600', text: 'text-rose-700', soft: 'bg-rose-50', band: 'from-rose-50', ring: 'ring-rose-200', glow: 'bg-pink-400/25' },
+  Police: { icon: Shield, tile: 'from-sky-500 to-blue-700', text: 'text-sky-700', soft: 'bg-sky-50', band: 'from-sky-50', ring: 'ring-sky-200', glow: 'bg-sky-400/25' },
+  CUET: { icon: Sparkles, tile: 'from-fuchsia-500 to-violet-600', text: 'text-violet-700', soft: 'bg-violet-50', band: 'from-violet-50', ring: 'ring-violet-200', glow: 'bg-fuchsia-400/25' },
+  NEET: { icon: Stethoscope, tile: 'from-cyan-500 to-teal-600', text: 'text-cyan-700', soft: 'bg-cyan-50', band: 'from-cyan-50', ring: 'ring-cyan-200', glow: 'bg-cyan-400/25' },
+  'State Government': { icon: Building2, tile: 'from-blue-500 to-indigo-700', text: 'text-blue-700', soft: 'bg-blue-50', band: 'from-blue-50', ring: 'ring-blue-200', glow: 'bg-blue-400/25' },
 };
 
 const DEFAULT_LOOK: CategoryLook = {
@@ -48,6 +50,7 @@ const DEFAULT_LOOK: CategoryLook = {
   soft: 'bg-slate-100',
   band: 'from-slate-100',
   ring: 'ring-slate-200',
+  glow: 'bg-saffron-400/20',
 };
 
 export function getCategoryLook(category?: string | null): CategoryLook {

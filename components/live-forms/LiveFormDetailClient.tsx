@@ -41,6 +41,9 @@ import { parseFeeRows, summarizeFee } from '@/lib/live-forms/feeSummary';
 import { getCategoryLook, applicationWindowProgress, ageLabel } from './liveFormUi';
 import { useAuth } from '@/lib/context/AuthContext';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { parsePairs, splitSteps } from '@/lib/live-forms/formText';
+import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
+import { HeroDeadlineArt } from './HeroDeadlineArt';
 
 
 type StepState = 'done' | 'current' | 'next';
@@ -69,30 +72,12 @@ function displayDate(value?: string | null, fallback = 'To be notified'): string
   return dayValue(value) !== null ? formatIndianDate(value) : value;
 }
 
-function splitSteps(text?: string | null): string[] {
-  if (!text) return [];
-  const parts = text
-    .split(/\s*(?:→|->|>|\n|;|,|\bfollowed by\b|\bthen\b)\s*/i)
-    .map((p) => p.replace(/^\d+[.)]\s*/, '').trim())
-    .filter(Boolean);
-  return parts.length >= 2 && parts.every((p) => p.length <= 70) ? parts : [];
-}
-
-
-function parseRelaxation(text?: string | null): { group: string; value: string }[] {
-  if (!text) return [];
-  const parts = text.split(/\s*(?:,(?![^()]*\))|;|\n|\|)\s*/).map((p) => p.trim()).filter(Boolean);
-  const rows: { group: string; value: string }[] = [];
-  for (const part of parts) {
-    const m = part.match(/^(.{2,40}?)\s*(?::|\s[–-]\s)\s*(.+)$/);
-    if (!m) return [];
-    rows.push({ group: m[1].trim(), value: m[2].trim() });
-  }
-  return rows.length >= 2 ? rows : [];
-}
-
 function parsePattern(text?: string | null): { title: string; body: string }[] {
   if (!text) return [];
+  // "Tier 1: 100 questions" on each line, as the admin editor writes it
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const pairs = lines.map((l) => l.match(/^([^:]{2,40}):\s*(.+)$/));
+  if (pairs.every(Boolean)) return pairs.map((m) => ({ title: m![1].trim(), body: m![2].trim().replace(/\.$/, '') }));
   const chunks = text
     .split(/\s*(?=\b(?:Tier|Paper|Stage|Phase|Part)\s*[-\s]?(?:[IVX]+|\d+)\b\s*:)|\s*(?=\b(?:Prelims|Mains|Interview|Skill Test|Typing Test|PET|PST)\s*:)/)
     .map((c) => c.trim())
@@ -148,11 +133,14 @@ function SectionCard({ id, icon: Icon, title, tint, children, aside }: {
 export function LiveFormDetailClient({
   slug,
   initialForm,
+  isPreview = false,
 }: {
   slug: string;
   initialForm?: LiveForm | null;
+  /** Shown inside the admin editor, where the form is not saved yet and there is no site header. */
+  isPreview?: boolean;
 }) {
-  const { profile } = useAuth();
+  const { profile, openAuthModal } = useAuth();
 
   const [form, setForm] = useState<LiveForm | null>(initialForm || null);
   const [loading, setLoading] = useState<boolean>(!initialForm);
@@ -162,21 +150,37 @@ export function LiveFormDetailClient({
   const [showMobileBar, setShowMobileBar] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('overview');
 
-  // Highlight the section in view in the jump nav.
+  const jumpNavRef = useRef<HTMLDivElement | null>(null);
+
+  // Highlight the section being read: the last one whose top has passed under the jump nav.
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
-    if (!sections.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActiveSection(visible[0].target.id);
-      },
-      { rootMargin: '-140px 0px -60% 0px' }
-    );
-    sections.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const nav = jumpNavRef.current;
+    if (!nav) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = nav.getBoundingClientRect().bottom + 100;
+      const ids = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'), (a) => a.hash.slice(1));
+      const passed = ids.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) <= line);
+      setActiveSection(passed[passed.length - 1] ?? ids[0]);
+    };
+    // Captured on the document, so it also hears the scroll box of the admin preview
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    update();
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      cancelAnimationFrame(frame);
+    };
   }, [form]);
+
+  // On a phone the nav is wider than the screen, so bring the active link into view.
+  useEffect(() => {
+    const list = jumpNavRef.current?.firstElementChild;
+    const link = list?.querySelector<HTMLElement>(`a[href="#${activeSection}"]`);
+    if (!list || !link) return;
+    list.scrollTo({ left: link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2, behavior: 'smooth' });
+  }, [activeSection]);
 
   // The mobile apply bar only appears once the key facts card has scrolled out of view.
   useEffect(() => {
@@ -208,20 +212,7 @@ export function LiveFormDetailClient({
           .single();
 
         if (error) throw error;
-        if (data) {
-          setForm(data);
-
-          if (profile?.id) {
-            const { data: bm } = await supabase
-              .from('bookmarks')
-              .select('id')
-              .eq('user_id', profile.id)
-              .eq('content_id', data.id)
-              .maybeSingle();
-
-            if (bm) setIsBookmarked(true);
-          }
-        }
+        if (data) setForm(data);
       } catch (err) {
         console.error('Error fetching form details:', err);
       } finally {
@@ -229,7 +220,24 @@ export function LiveFormDetailClient({
       }
     };
     fetchFormDetails();
-  }, [slug, initialForm, profile?.id]);
+  }, [slug, initialForm]);
+
+  // Whether this student has saved the form. The page itself is rendered without knowing the student.
+  const formId = form?.id;
+  useEffect(() => {
+    if (isPreview || !formId || !profile?.id) return;
+    let isCurrent = true;
+    supabase
+      .from('bookmarks')
+      .select('id')
+      .eq('user_id', profile.id)
+      .eq('content_id', formId)
+      .limit(1)
+      .then(({ data }) => {
+        if (isCurrent) setIsBookmarked(Boolean(data?.length));
+      });
+    return () => { isCurrent = false; };
+  }, [isPreview, formId, profile?.id]);
 
   const handleShare = () => {
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -245,7 +253,11 @@ export function LiveFormDetailClient({
   };
 
   const toggleBookmark = async () => {
-    if (!form || !profile?.id) return;
+    if (!form || isPreview) return;
+    if (!profile?.id) {
+      openAuthModal({ title: 'Sign in to save this form', subtitle: 'Saved forms stay in your account, so you can find them before the last date.' });
+      return;
+    }
     if (isBookmarked) {
       setIsBookmarked(false);
       await supabase
@@ -306,17 +318,24 @@ export function LiveFormDetailClient({
   const feeRows = parseFeeRows(form.application_fee, form.fee_details);
   const feeText = (typeof form.application_fee === 'string' && form.application_fee !== '[object Object]' ? form.application_fee : '') || form.fee_details || '';
   const vacancies = formatVacanciesDisplay(form.vacancies ?? form.vacancies_count);
+  const vacanciesText = vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice';
   const age = ageLabel(form);
   const progress = applicationWindowProgress(form);
   const selectionSteps = splitSteps(form.selection_process);
-  const relaxationRows = parseRelaxation(form.age_relaxation);
+  const relaxationRows = (parsePairs(form.age_relaxation, 'relaxation') ?? []).map((r) => ({ group: r.label, value: r.value }));
   const patternRows = parsePattern(form.exam_pattern);
   const calendarUrl = googleCalendarUrl(form.title, form.application_last_date);
-  const hasFreeCategory = feeRows.some((r) => /nil|exempt|free|₹\s*0\b/i.test(r.amount));
+  const isFree = (amount: string) => /nil|exempt|free|no fee|₹\s*0\b/i.test(amount);
+  const hasFreeCategory = feeRows.some((r) => isFree(r.amount));
+  const documents = Array.isArray(form.documents) ? form.documents : [];
+  const officialNotice = documents.find((d) => d.type === 'Official Notification' && d.is_verified && (d.url || d.storage_path));
+  const hasDocuments = documents.length > 0 || Boolean(form.notification_file || form.notification_url || (form.exam_guide && form.exam_guide.is_published !== false));
+  const hasCutoffs = normalizeCutoffDatasets(form.cutoff_datasets).some((ds) => ds.is_enabled !== false && ((ds.records?.length ?? 0) > 0 || ds.source_image_url));
+  const hasAgeLimit = Number(form.age_min) > 0 || Number(form.age_max) > 0;
 
   const safeOfficialWebsite = getSafeUrl(form.official_website);
   const safeApplyUrl = getSafeUrl(form.official_application_url || form.apply_url);
-  const safeNotificationUrl = getSafeUrl(form.notification_file || form.notification_url);
+  const safeNotificationUrl = getSafeUrl(form.notification_file || form.notification_url) || getSafeUrl(officialNotice?.download_url || officialNotice?.url);
   const safeAdmitCardUrl = getSafeUrl(form.admit_card_url);
   const safeResultUrl = getSafeUrl(form.result_url);
   const safeAnswerKeyUrl = getSafeUrl(form.answer_key_url);
@@ -386,12 +405,16 @@ export function LiveFormDetailClient({
     { id: 'vacancies', label: 'Vacancies' },
     ...(form.selection_process || form.exam_pattern ? [{ id: 'selection', label: 'Selection' }] : []),
     { id: 'how-to-apply', label: 'How to apply' },
+    ...(hasDocuments ? [{ id: 'documents', label: 'Documents' }] : []),
     { id: 'updates', label: 'Tracker' },
+    ...(hasCutoffs ? [{ id: 'cutoff-trends-section', label: 'Cutoffs' }] : []),
     { id: 'links', label: 'Links' },
     { id: 'faq', label: 'FAQs' },
   ];
 
-  const pill = status.isClosed
+  const pill = status.isCorrectionWindow
+    ? { cls: 'bg-amber-400/15 text-amber-100 ring-amber-300/40', dot: 'bg-amber-300', text: status.timeRemainingText }
+    : status.isClosed
     ? { cls: 'bg-white/10 text-white/80 ring-white/20', dot: 'bg-slate-300', text: 'Applications closed' }
     : status.isUpcoming
       ? { cls: 'bg-sky-400/15 text-sky-200 ring-sky-300/30', dot: 'bg-sky-300', text: status.timeRemainingText || 'Opening soon' }
@@ -400,13 +423,14 @@ export function LiveFormDetailClient({
         : { cls: 'bg-emerald-400/15 text-emerald-100 ring-emerald-300/30', dot: 'bg-emerald-400', text: status.timeRemainingText || 'Applications open' };
 
   const daysLeft = Math.max(0, status.daysRemaining || 0);
+  const canApply = status.isOpen || status.isUpcoming;
 
   const keyFacts = [
-    { icon: CalendarCheck2, label: 'Application starts', value: displayDate(form.application_start_date), sub: status.isUpcoming ? status.timeRemainingText : 'Started', tone: 'text-slate-900' },
-    { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: status.isClosed ? 'Closed' : status.isUpcoming ? 'After opening' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
+    { icon: CalendarCheck2, label: 'Application starts', value: displayDate(form.application_start_date), sub: status.isUpcoming ? status.timeRemainingText : 'Opened', tone: 'text-slate-900' },
+    { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: !canApply ? 'Closed' : status.isUpcoming ? 'Not open yet' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
     { icon: IndianRupee, label: 'Application fee', value: fee.label, sub: fee.hint || 'Pay online', tone: 'text-emerald-700' },
-    { icon: Users, label: 'Vacancies', value: vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text, sub: 'Total posts', tone: 'text-slate-900' },
-    { icon: GraduationCap, label: 'Age limit', value: age || 'As per notice', sub: form.age_as_on_date ? `As on ${displayDate(form.age_as_on_date)}` : 'Relaxation as per rules', tone: 'text-slate-900' },
+    { icon: Users, label: 'Vacancies', value: vacanciesText, sub: form.vacancies ? 'Total posts' : 'Number not given yet', tone: 'text-slate-900' },
+    { icon: GraduationCap, label: 'Age limit', value: age || 'As per notice', sub: form.age_as_on_date ? `As on ${displayDate(form.age_as_on_date)}` : relaxationRows.length ? 'Relaxation for some groups' : 'See eligibility', tone: 'text-slate-900' },
   ];
 
   const links = [
@@ -418,7 +442,7 @@ export function LiveFormDetailClient({
     safeResultUrl && { href: safeResultUrl, label: 'Result', note: 'Official result page', icon: ExternalLink },
   ].filter(Boolean) as { href: string; label: string; note: string; icon: React.ComponentType<{ className?: string }>; primary?: boolean }[];
 
-  const applyButton = !status.isClosed && safeApplyUrl ? (
+  const applyButton = status.isOpen && safeApplyUrl ? (
     <a
       href={safeApplyUrl}
       target="_blank"
@@ -430,11 +454,11 @@ export function LiveFormDetailClient({
     </a>
   ) : (
     <span className="w-full min-h-[46px] px-5 rounded-xl bg-slate-100 text-slate-500 font-bold text-sm flex items-center justify-center">
-      {status.isClosed ? 'Applications closed' : status.isUpcoming ? `Opens ${displayDate(form.application_start_date)}` : 'Apply link coming soon'}
+      {!canApply ? 'Applications closed' : status.isUpcoming ? `Opens ${displayDate(form.application_start_date)}` : 'Apply link coming soon'}
     </span>
   );
 
-  const closesText = status.isClosed
+  const closesText = !canApply
     ? 'Applications closed'
     : status.isUpcoming
       ? `Opens ${displayDate(form.application_start_date)}`
@@ -454,7 +478,7 @@ export function LiveFormDetailClient({
           <span className="text-[9px] font-bold uppercase tracking-wide">PDF</span>
         </a>
       )}
-      {!status.isClosed && safeApplyUrl ? (
+      {status.isOpen && safeApplyUrl ? (
         <a
           href={safeApplyUrl}
           target="_blank"
@@ -472,7 +496,7 @@ export function LiveFormDetailClient({
         </a>
       ) : (
         <span className="flex-1 min-w-0 h-12 px-4 rounded-xl bg-slate-100 text-slate-500 flex flex-col justify-center leading-tight">
-          <span className="text-sm font-bold">{status.isClosed ? 'Closed' : status.isUpcoming ? 'Not open yet' : 'Apply link soon'}</span>
+          <span className="text-sm font-bold">{!canApply ? 'Closed' : status.isUpcoming ? 'Not open yet' : 'Apply link soon'}</span>
           <span className="text-[11px] truncate">{closesText}</span>
         </span>
       )}
@@ -484,7 +508,7 @@ export function LiveFormDetailClient({
 
       {/* HERO */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-saffron-400/20 blur-3xl tb-drift" />
+        <div aria-hidden className={`pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full blur-3xl tb-drift ${look.glow}`} />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/3 w-96 h-96 rounded-full bg-indigo-400/20 blur-3xl tb-drift" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-20 sm:pb-28">
           <div className="flex items-center justify-between gap-3">
@@ -513,7 +537,8 @@ export function LiveFormDetailClient({
             </div>
           </div>
 
-          <div className="mt-4 sm:mt-8 flex items-start gap-3 sm:gap-4">
+          <div className="mt-4 sm:mt-8 lg:mt-4 flex items-start lg:items-center justify-between gap-10">
+          <div className="flex items-start gap-3 sm:gap-4 min-w-0">
             <span className={`hidden sm:flex w-14 h-14 rounded-2xl bg-gradient-to-br ${look.tile} items-center justify-center shrink-0 shadow-lg ring-4 ring-white/10`}>
               <CatIcon className="w-7 h-7" />
             </span>
@@ -524,19 +549,23 @@ export function LiveFormDetailClient({
               </div>
               <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight break-words">{form.title}</h1>
               {form.description && (
-                <p className="text-sm text-white/70 max-w-3xl leading-relaxed line-clamp-2 sm:line-clamp-none">{form.description}</p>
+                <p className="text-sm text-white/70 max-w-3xl leading-relaxed line-clamp-2">{form.description}</p>
               )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ring-1 ${pill.cls}`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${pill.dot}`} />
                   {pill.text}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 ring-1 ring-white/15 text-white/85">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                  Checked against the official notice
-                </span>
+                {officialNotice && (
+                  <a href="#documents" className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 ring-1 ring-white/15 text-white/85 hover:bg-white/20">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                    Official notice attached
+                  </a>
+                )}
               </div>
             </div>
+          </div>
+          <HeroDeadlineArt startDate={form.application_start_date} lastDate={form.application_last_date} status={status} look={look} />
           </div>
         </div>
       </section>
@@ -565,8 +594,8 @@ export function LiveFormDetailClient({
       </div>
 
       {/* JUMP NAV */}
-      <div className="sticky top-14 sm:top-16 lg:top-20 z-30 mt-5 sm:mt-6 bg-slate-50/90 backdrop-blur border-b border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto scrollbar-none py-2">
+      <div ref={jumpNavRef} className={`sticky ${isPreview ? 'top-0' : 'top-14 sm:top-16 lg:top-20'} z-30 mt-5 sm:mt-6 bg-slate-50/90 backdrop-blur border-b border-slate-200/70`}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative flex items-center gap-1 overflow-x-auto scrollbar-none py-2">
           {jumpLinks.map((l) => (
             <a
               key={l.id}
@@ -602,7 +631,7 @@ export function LiveFormDetailClient({
               <p className="mt-1 text-sm text-slate-700 leading-relaxed">
                 {form.organization} has released the {form.title} notification
                 {vacancies.count ? ` for ${vacancies.count.toLocaleString('en-IN')} posts` : ''}.
-                {form.application_last_date ? ` The online application ${form.application_start_date ? `opens on ${displayDate(form.application_start_date)} and ` : ''}closes on ${displayDate(form.application_last_date)}.` : ''}
+                {form.application_last_date ? ` Applications ${form.application_start_date ? `${status.isUpcoming ? 'open' : 'opened'} on ${displayDate(form.application_start_date)} and ` : ''}${canApply ? 'close' : 'closed'} on ${displayDate(form.application_last_date)}.` : ''}
                 {feeRows.length ? ` Fee: ${feeRows.map((r) => `${r.category} ${r.amount}`).join(', ')}.` : ''}
                 {age ? ` Age limit: ${age.replace('yrs', 'years')}.` : ''}
                 {(form.qualification || form.eligibility) ? ` Eligibility: ${String(form.qualification || form.eligibility).replace(/\.\s*$/, '')}.` : ''}
@@ -611,7 +640,7 @@ export function LiveFormDetailClient({
                 <p className="mt-1.5 text-[11px] text-slate-400">Last updated {displayDate(form.updated_at)}</p>
               )}
             </div>
-            {form.description && (
+            {form.description && form.description.length > 140 && (
               <p className="mb-4 text-sm text-slate-600 leading-relaxed">{form.description}</p>
             )}
             <dl className="grid sm:grid-cols-2 gap-px rounded-xl overflow-hidden bg-slate-200/70 ring-1 ring-slate-200/70">
@@ -630,7 +659,7 @@ export function LiveFormDetailClient({
             icon={CalendarDays}
             title="Important dates"
             tint="bg-rose-50 text-rose-600"
-            aside={calendarUrl && !status.isClosed ? (
+            aside={calendarUrl && canApply ? (
               <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 ring-1 ring-rose-100 text-xs font-bold hover:bg-rose-100 transition-colors">
                 <CalendarCheck2 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Add last date to</span> Calendar
               </a>
@@ -652,7 +681,7 @@ export function LiveFormDetailClient({
                   }`}>
                     <span className="min-w-0">
                       <span className={`block text-[13px] sm:text-sm font-semibold ${step.highlight ? 'text-rose-900' : 'text-slate-700'}`}>{step.label}</span>
-                      {step.highlight && !status.isClosed && !status.isUpcoming && (
+                      {step.highlight && status.isOpen && (
                         <span className="block text-[11px] font-semibold text-rose-600">{daysLeft === 0 ? 'Closes today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}</span>
                       )}
                     </span>
@@ -674,14 +703,14 @@ export function LiveFormDetailClient({
             {feeRows.length > 0 ? (
               <div className="grid gap-2">
                 {feeRows.map((row) => {
-                  const free = /nil|exempt|free|₹\s*0\b/i.test(row.amount);
+                  const free = isFree(row.amount);
                   return (
                     <div key={row.category} className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl ring-1 ${free ? 'bg-emerald-50/60 ring-emerald-100' : 'bg-white ring-slate-200'}`}>
                       <span className="flex items-center gap-2.5 min-w-0">
                         <span className={`w-2 h-2 rounded-full shrink-0 ${free ? 'bg-emerald-500' : 'bg-brand-500'}`} />
                         <span className="text-[13px] sm:text-sm font-semibold text-slate-700">{row.category}</span>
                       </span>
-                      <span className={`shrink-0 font-display text-base font-extrabold ${free ? 'text-emerald-600' : 'text-slate-900'}`}>{free && !/₹/.test(row.amount) ? 'No fee' : row.amount}</span>
+                      <span className={`shrink-0 font-display text-base font-extrabold ${free ? 'text-emerald-600' : 'text-slate-900'}`}>{free ? 'No fee' : row.amount}</span>
                     </div>
                   );
                 })}
@@ -691,9 +720,9 @@ export function LiveFormDetailClient({
                 {feeText || 'Fee details are given in the official notification.'}
               </div>
             )}
-            <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+            <div className={`mt-4 flex-col sm:flex-row sm:items-center gap-3 sm:justify-between ${fee.label === 'Free' ? 'hidden' : 'flex'}`}>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Pay by</span>
+                <span className="text-xs font-semibold text-slate-500 mr-1">Usually paid by</span>
                 {['UPI', 'Debit card', 'Credit card', 'Net banking'].map((m) => (
                   <span key={m} className="px-2 py-1 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600">{m}</span>
                 ))}
@@ -777,13 +806,27 @@ export function LiveFormDetailClient({
             )}
           </SectionCard>
 
+          {hasAgeLimit && (
+            <AgeEligibilityCalculator
+              isWide
+              minAge={form.age_min}
+              maxAge={form.age_max}
+              ageAsOnDate={form.age_as_on_date}
+              ageRelaxationText={form.age_relaxation}
+              eligibilityText={form.eligibility}
+              descriptionText={form.description}
+              applicationLastDate={form.application_last_date}
+              examTitle={form.title}
+            />
+          )}
+
           {/* VACANCIES */}
           <SectionCard id="vacancies" icon={Building2} title="Vacancies" tint="bg-purple-50 text-purple-600">
             <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white">
               <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
               <div className="relative">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-white/70">Total posts</div>
-                <div className="font-display text-4xl font-extrabold">{vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}</div>
+                <div className="font-display text-4xl font-extrabold">{vacanciesText}</div>
               </div>
               <div className="relative flex-1 sm:border-l sm:border-white/20 sm:pl-6 space-y-3">
                 <p className="text-sm text-white/80">
@@ -874,7 +917,7 @@ export function LiveFormDetailClient({
               </div>
             )}
 
-            {!status.isClosed && safeApplyUrl && (
+            {status.isOpen && safeApplyUrl && (
               <a href={safeApplyUrl} target="_blank" rel="noopener noreferrer" className="mt-4 hidden lg:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-brand-600/25 hover:from-brand-500 hover:to-indigo-500">
                 Start your application <ArrowUpRight className="w-4 h-4" />
               </a>
@@ -925,7 +968,7 @@ export function LiveFormDetailClient({
           <SectionCard id="faq" icon={Info} title="Frequently asked questions" tint="bg-slate-100 text-slate-600">
             <div className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200 overflow-hidden">
               {[
-                { q: `What is the last date to apply for ${form.title}?`, a: `The last date is ${displayDate(form.application_last_date)}. Applications opened on ${displayDate(form.application_start_date)}.` },
+                { q: `What is the last date to apply for ${form.title}?`, a: `The last date is ${displayDate(form.application_last_date)}.${form.application_start_date ? ` Applications ${status.isUpcoming ? 'open' : 'opened'} on ${displayDate(form.application_start_date)}.` : ''}` },
                 { q: 'What is the application fee?', a: feeRows.length ? feeRows.map((r) => `${r.category}: ${r.amount}`).join('. ') + '.' : (feeText || 'The fee is given in the official notification.') },
                 { q: 'What is the age limit?', a: age ? `${age.replace('yrs', 'years')}${form.age_as_on_date ? `, counted as on ${displayDate(form.age_as_on_date)}` : ''}. ${form.age_relaxation ? `Relaxation: ${form.age_relaxation}.` : ''}` : 'The age limit is given in the official notification.' },
                 { q: 'Who can apply?', a: form.qualification || form.eligibility || 'See the eligibility section of the official notification.' },
@@ -943,32 +986,33 @@ export function LiveFormDetailClient({
             </div>
           </SectionCard>
 
-          {/* VERIFIED */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+          {/* Only claims what is true: a check is shown when an official notice is attached */}
+          <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm ${officialNotice ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950' : 'bg-white border-slate-200 text-slate-700'}`}>
+            <div className="flex items-start gap-2.5 min-w-0">
+              {officialNotice ? <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" /> : <Info className="w-5 h-5 text-slate-400 shrink-0" />}
               <div className="min-w-0">
-                <span className="font-bold text-emerald-950 block">Checked against the official notice</span>
-                <span className="text-[11px] text-emerald-800 block break-words">
-                  Source: {form.source_name || form.organization} · Last checked {formatIndianDate(form.last_verified_at || form.updated_at)}
+                <span className="font-bold block">{officialNotice ? 'The official notice is attached above' : 'Check the official website before you apply'}</span>
+                <span className="text-xs opacity-80 block break-words">
+                  {officialNotice ? `From ${form.source_name || form.organization}. ` : 'Dates and fees can change after a notice is published. '}
+                  {form.updated_at ? `This page was updated on ${formatIndianDate(form.updated_at)}.` : ''}
                 </span>
               </div>
             </div>
-            <Link href="/support" className="text-xs font-bold text-emerald-900 hover:underline shrink-0">
-              Spotted a mistake? Tell us →
+            <Link href="/support" className="text-xs font-bold text-brand-700 hover:underline shrink-0">
+              Spotted a mistake? Tell us
             </Link>
           </div>
         </div>
 
         {/* SIDEBAR */}
-        <aside className="space-y-5 lg:sticky lg:top-36 min-w-0">
+        <aside className={`space-y-5 lg:sticky min-w-0 ${isPreview ? 'lg:top-20' : 'lg:top-36'}`}>
           <div className="hidden lg:block rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-lg shadow-slate-900/5 overflow-hidden">
-            <div className={`px-5 py-4 ${status.isUrgent ? 'bg-gradient-to-br from-rose-500 to-orange-500' : status.isClosed ? 'bg-slate-700' : status.isUpcoming ? 'bg-gradient-to-br from-sky-500 to-indigo-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600'} text-white`}>
+            <div className={`px-5 py-4 ${status.isUrgent ? 'bg-gradient-to-br from-rose-500 to-orange-500' : !canApply ? 'bg-slate-700' : status.isUpcoming ? 'bg-gradient-to-br from-sky-500 to-indigo-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600'} text-white`}>
               <div className="text-xs font-semibold uppercase tracking-wider text-white/80">
-                {status.isClosed ? 'Application window' : status.isUpcoming ? 'Opens in' : 'Time left to apply'}
+                {!canApply ? 'Application window' : status.isUpcoming ? 'Opens in' : 'Time left to apply'}
               </div>
               <div className="mt-1 font-display text-3xl font-extrabold">
-                {status.isClosed ? 'Closed' : status.isUpcoming ? status.timeRemainingText.replace(/^Opens in\s*/i, '') : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
+                {canApply ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : 'Closed'}
               </div>
               {progress !== null && !status.isUpcoming && (
                 <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
@@ -1007,20 +1051,7 @@ export function LiveFormDetailClient({
             </div>
           </div>
 
-          {((form.age_min !== undefined && form.age_min > 0) || (form.age_max !== undefined && form.age_max > 0)) && (
-            <AgeEligibilityCalculator
-              minAge={form.age_min}
-              maxAge={form.age_max}
-              ageAsOnDate={form.age_as_on_date}
-              ageRelaxationText={form.age_relaxation}
-              eligibilityText={form.eligibility}
-              descriptionText={form.description}
-              applicationLastDate={form.application_last_date}
-              examTitle={form.title}
-            />
-          )}
-
-          <UsefulTools />
+          <UsefulTools isNarrow />
         </aside>
       </main>
 

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Brain, ArrowRight, Sparkles, CheckCircle2, Clock, Target } from 'lucide-react';
+import { ArrowRight, Clock, ListChecks } from 'lucide-react';
 import { LiveForm } from '@/lib/types';
 
 interface ApplicationQuizSectionProps {
@@ -42,63 +42,37 @@ export const ApplicationQuizSection: React.FC<ApplicationQuizSectionProps> = ({ 
   const duration = form.quiz?.duration_minutes || 15;
 
   return (
-    <div className="relative overflow-hidden p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-900 to-brand-950 text-white shadow-xl border border-indigo-900/60 min-w-0">
-      
-      {/* Decorative background glow elements */}
-      <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 min-w-0">
-        
-        {/* Left Content */}
-        <div className="space-y-3 max-w-xl min-w-0">
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold uppercase tracking-wider shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-            <span>Interactive Recruitment Assessment</span>
-          </div>
-
-          <div className="space-y-1 min-w-0">
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight flex flex-wrap items-center gap-2 break-words">
-              <span>🧠</span>
-              <span>{title}</span>
-            </h2>
-            <p className="text-sm sm:text-base text-slate-300 font-medium break-words">
-              {subtitle}
-            </p>
-          </div>
-
-          {/* Quiz Stats Pill */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 text-xs text-indigo-200 min-w-0">
-            <div className="flex items-center space-x-1.5 bg-white/10 px-3 py-1 rounded-xl border border-white/10 shrink-0">
-              <Target className="w-3.5 h-3.5 text-brand-300 shrink-0" />
-              <span>{questionCount} Questions</span>
-            </div>
-
-            <div className="flex items-center space-x-1.5 bg-white/10 px-3 py-1 rounded-xl border border-white/10 shrink-0">
-              <Clock className="w-3.5 h-3.5 text-brand-300 shrink-0" />
-              <span>{duration} Minutes</span>
-            </div>
-
-            <div className="flex items-center space-x-1.5 bg-white/10 px-3 py-1 rounded-xl border border-white/10 shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Syllabus & Pattern Check</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right CTA */}
-        <div className="w-full sm:w-auto shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+    <section aria-label={title} className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white min-w-0">
+      <div className="relative flex items-center justify-between gap-8 p-5 sm:p-7">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight break-words">{title}</h2>
+          <p className="mt-1 text-sm text-white/75 break-words">{subtitle}</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] font-semibold text-white/85">
+            <li className="inline-flex items-center gap-1.5"><ListChecks className="w-4 h-4 text-saffron-300" /> {questionCount} questions</li>
+            <li className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4 text-saffron-300" /> {duration} minutes</li>
+          </ul>
           <Link
             href={targetUrl}
-            className="w-full sm:w-auto min-h-[44px] px-7 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 hover:shadow-amber-500/30 transition-all flex items-center justify-center space-x-2 group text-center"
+            className="group mt-5 inline-flex min-h-[44px] items-center gap-2 px-6 rounded-xl bg-saffron-400 hover:bg-saffron-300 text-slate-950 font-bold text-sm transition-colors"
           >
-            <span>Start Quiz</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
+            Start practice
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
 
+        {/* An OMR answer sheet, the thing every candidate fills in */}
+        <div aria-hidden="true" className="hidden sm:block shrink-0 rotate-[5deg] rounded-xl bg-white px-4 py-3.5 shadow-2xl shadow-black/30">
+          {[1, 3, 0, 2, null].map((marked, row) => (
+            <div key={row} className="flex items-center gap-2 py-[3px]">
+              <span className="w-4 text-right text-[11px] font-bold tabular-nums text-rose-400">{row + 1}</span>
+              {['A', 'B', 'C', 'D'].map((option, i) => (
+                <span key={option} className={`flex h-6 w-6 items-center justify-center rounded-full border text-[10px] font-bold ${marked === i ? 'border-slate-900 bg-slate-900 text-slate-900' : 'border-rose-300 text-rose-400'}`}>{option}</span>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

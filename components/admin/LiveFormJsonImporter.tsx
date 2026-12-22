@@ -2,21 +2,18 @@
 
 import React, { useState, useRef } from 'react';
 import {
-  Upload,
-  Download,
-  FileCode,
-  CheckCircle2,
   AlertTriangle,
-  XCircle,
-  Info,
-  Sparkles,
   ArrowRight,
-  RefreshCw,
+  Braces,
+  CheckCircle2,
+  Download,
   Eye,
+  Info,
+  RefreshCw,
   ShieldAlert,
-  FileText,
-  HelpCircle,
-  X
+  Upload,
+  X,
+  XCircle,
 } from 'lucide-react';
 import {
   validateLiveFormJson,
@@ -26,15 +23,19 @@ import {
 } from '@/lib/live-forms/liveFormSchema';
 import { normalizeLiveFormJson, NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { generateLiveFormTemplateJson } from '@/lib/live-forms/templateGenerator';
+import { btn } from './live-forms/editorUi';
 
 interface LiveFormJsonImporterProps {
   onImportConfirmed: (normalized: NormalizedFormState) => void;
   hasExistingData: boolean;
+  /** Set when the admin came here to import, so the drop area stands out. */
+  isProminent?: boolean;
 }
 
 export default function LiveFormJsonImporter({
   onImportConfirmed,
   hasExistingData,
+  isProminent = false,
 }: LiveFormJsonImporterProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -130,6 +131,8 @@ export default function LiveFormJsonImporter({
     if (files && files.length > 0) {
       processJsonFile(files[0]);
     }
+    // The same file can be chosen again after it was corrected
+    e.target.value = '';
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -174,229 +177,121 @@ export default function LiveFormJsonImporter({
   const executeImport = () => {
     if (!normalizedData) return;
     onImportConfirmed(normalizedData);
-    setIsPreviewOpen(false);
-    setShowReplaceConfirm(false);
+    handleClear();
   };
 
   return (
-    <div className="bg-gradient-to-br from-amber-500/5 via-blue-500/5 to-purple-500/5 dark:from-amber-950/20 dark:via-blue-950/20 dark:to-purple-950/20 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 mb-6 text-xs transition-all">
-      
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/80 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
-              ⚡ Fast AI JSON Importer
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                v{SUPPORTED_SCHEMA_VERSION}
-              </span>
-            </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-[11px]">
-              Populate entire recruitment forms, cutoff datasets & exam guides automatically using AI JSON.
-            </p>
-          </div>
-        </div>
+    <section
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      aria-label="Import from a JSON file"
+      className={`mb-5 rounded-2xl border border-dashed text-[13px] transition-colors ${
+        isDragging ? 'border-brand-500 bg-brand-50' : isProminent && !validationResult ? 'border-brand-400 bg-brand-50/50' : 'border-slate-300 bg-white'
+      }`}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
-        <button
-          type="button"
-          onClick={handleDownloadTemplate}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-all text-xs shrink-0"
-        >
-          <Download className="w-3.5 h-3.5 text-amber-500" />
-          Download JSON Template
-        </button>
-      </div>
-
-      {/* Drag & Drop Upload Box */}
-      {!validationResult && !loading && (
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
-            isDragging
-              ? 'border-amber-500 bg-amber-500/10 scale-[0.99]'
-              : 'border-slate-300 dark:border-slate-700 hover:border-amber-400 dark:hover:border-amber-600 bg-white/50 dark:bg-slate-900/50 hover:bg-amber-50/30'
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json,application/json"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-          <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 mx-auto flex items-center justify-center mb-2">
-            <Upload className="w-5 h-5" />
+      {(!validationResult || loading) && (
+        <div className={`flex flex-col gap-3 px-4 sm:flex-row sm:items-center ${isProminent ? 'py-7 sm:px-6' : 'py-3.5'}`}>
+          <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white sm:flex">
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Braces className="h-4 w-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-slate-900">{loading ? 'Checking the file' : isDragging ? 'Drop the file to check it' : 'Fill the form from a JSON file'}</p>
+            <p className="text-slate-500">Drop a file here or choose one. You see what is in it before anything changes.</p>
           </div>
-          <p className="font-semibold text-slate-800 dark:text-slate-200 mb-1">
-            Drag & Drop complete Live Form JSON here
-          </p>
-          <p className="text-slate-500 dark:text-slate-400 text-[11px]">
-            or <span className="text-amber-600 dark:text-amber-400 underline font-medium">Choose JSON File</span> from computer (Supported: .json, Max 10MB)
-          </p>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" onClick={handleDownloadTemplate} className={btn.small}>
+              <Download className="h-4 w-4" /> Template
+            </button>
+            <button type="button" disabled={loading} onClick={() => fileInputRef.current?.click()} className={btn.small}>
+              <Upload className="h-4 w-4" /> Choose file
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Loading Spinner */}
-      {loading && (
-        <div className="py-8 text-center bg-white/60 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
-          <RefreshCw className="w-6 h-6 text-amber-500 animate-spin mx-auto mb-2" />
-          <p className="font-semibold text-slate-700 dark:text-slate-300 text-xs">
-            Parsing & Validating Live Form JSON...
-          </p>
-        </div>
-      )}
-
-      {/* Parsing Error Message */}
       {importError && (
-        <div className="mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">File Import Error</p>
-              <p className="text-[11px] font-mono mt-0.5">{importError}</p>
-            </div>
+        <div className="mx-4 mb-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-900">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">This file could not be read</p>
+            <p className="mt-0.5 break-words text-rose-800">{importError}</p>
           </div>
-          <button
-            type="button"
-            onClick={handleClear}
-            className="p-1 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <button type="button" onClick={handleClear} aria-label="Dismiss" className="rounded-lg p-1 text-rose-600 hover:bg-rose-100"><X className="h-4 w-4" /></button>
         </div>
       )}
 
-      {/* Validation Results UI */}
       {validationResult && !loading && (
-        <div className="space-y-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-          
-          {/* File Status & Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-amber-500" />
-              <span className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[220px]">
-                {fileName}
-              </span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  validationResult.canImport
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                }`}
-              >
-                {validationResult.canImport ? '✓ Validation Passed' : '✕ Validation Failed'}
-              </span>
+        <div className="space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {validationResult.canImport ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : <XCircle className="h-5 w-5 shrink-0 text-rose-600" />}
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-slate-900">{fileName}</p>
+                <p className="text-slate-500">{validationResult.canImport ? 'Ready to import' : 'Fix the errors below, then choose the file again'}</p>
+              </div>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleClear}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium"
-              >
-                Choose Another File
-              </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={handleClear} className={btn.small}>Another file</button>
               {validationResult.canImport && (
-                <button
-                  type="button"
-                  onClick={() => setIsPreviewOpen(true)}
-                  className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold flex items-center gap-1.5 shadow-sm shadow-amber-500/20"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  Preview & Import
-                </button>
+                <button type="button" onClick={() => setIsPreviewOpen(true)} className={`${btn.primary} !h-9 !text-[13px]`}><Eye className="h-4 w-4" /> Review and import</button>
               )}
             </div>
           </div>
 
-          {/* Section Badges */}
-          <div className="flex flex-wrap gap-2">
-            {validationResult.summary.importedSections.map((sec) => (
-              <span
-                key={sec}
-                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] flex items-center gap-1.5 border border-slate-200 dark:border-slate-700"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                {sec}
-                {sec === 'Cutoff Trends' && ` (${validationResult.summary.cutoffEntriesCount} entries)`}
-                {sec === 'Official Documents' && ` (${validationResult.summary.documentsCount})`}
-                {sec === 'Lifecycle' && ` (${validationResult.summary.lifecycleEventsCount} events)`}
-                {sec === 'Quiz Config' && ` (${validationResult.summary.quizQuestionsCount} questions)`}
-              </span>
-            ))}
-          </div>
-
-          {/* Errors List */}
-          {validationResult.errors.length > 0 && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-300 space-y-1.5">
-              <p className="font-bold flex items-center gap-1.5 text-rose-700 dark:text-rose-400">
-                <XCircle className="w-4 h-4 shrink-0" />
-                {validationResult.errors.length} Critical Validation Error(s) — Cannot Import Until Fixed:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-[11px] font-mono pl-1">
-                {validationResult.errors.map((err, i) => (
-                  <li key={i}>{err.message}</li>
-                ))}
-              </ul>
-            </div>
+          {validationResult.summary.importedSections.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+              {validationResult.summary.importedSections.map((sec) => (
+                <li key={sec} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  {sec}
+                  {sec === 'Cutoff Trends' && ` (${validationResult.summary.cutoffEntriesCount})`}
+                  {sec === 'Official Documents' && ` (${validationResult.summary.documentsCount})`}
+                  {sec === 'Lifecycle' && ` (${validationResult.summary.lifecycleEventsCount})`}
+                  {sec === 'Quiz Config' && ` (${validationResult.summary.quizQuestionsCount})`}
+                </li>
+              ))}
+            </ul>
           )}
 
-          {/* Warnings List */}
-          {validationResult.warnings.length > 0 && (
-            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 space-y-1.5">
-              <p className="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                {validationResult.warnings.length} Warning(s) to Review:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-[11px] pl-1">
-                {validationResult.warnings.map((warn, i) => (
-                  <li key={i}>{warn.message}</li>
-                ))}
+          {[
+            { items: validationResult.errors, title: 'Errors that stop the import', cls: 'border-rose-200 bg-rose-50 text-rose-900', icon: XCircle },
+            { items: validationResult.warnings, title: 'Worth checking', cls: 'border-amber-200 bg-amber-50 text-amber-900', icon: AlertTriangle },
+            { items: validationResult.info, title: 'Good to know', cls: 'border-slate-200 bg-slate-50 text-slate-700', icon: Info },
+          ].filter((group) => group.items.length > 0).map((group) => (
+            <div key={group.title} className={`rounded-xl border p-3 ${group.cls}`}>
+              <p className="flex items-center gap-2 font-semibold"><group.icon className="h-4 w-4 shrink-0" /> {group.title}</p>
+              <ul className="mt-1.5 list-inside list-disc space-y-1 pl-1">
+                {group.items.map((item, i) => <li key={i} className="break-words">{item.message}</li>)}
               </ul>
             </div>
-          )}
-
-          {/* Info Notes */}
-          {validationResult.info.length > 0 && (
-            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 text-blue-800 dark:text-blue-300 space-y-1">
-              <p className="font-bold flex items-center gap-1.5 text-blue-700 dark:text-blue-400">
-                <Info className="w-4 h-4 shrink-0" />
-                Import Summary Info:
-              </p>
-              <ul className="list-disc list-inside space-y-0.5 text-[11px] pl-1">
-                {validationResult.info.map((inf, i) => (
-                  <li key={i}>{inf.message}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
+          ))}
         </div>
       )}
 
       {/* IMPORT PREVIEW MODAL */}
       {isPreviewOpen && normalizedData && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-150">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl animate-in zoom-in-95 duration-150">
             
             {/* Modal Header */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                  Import Data Preview
+                <h3 className="font-display font-bold text-slate-900 text-base">
+                  What this file adds
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsPreviewOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -406,12 +301,12 @@ export default function LiveFormJsonImporter({
             <div className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
               
               {/* AI Safety Warning Banner */}
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5">
                 <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold">AI Safety & Verification Notice</p>
-                  <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                    AI-generated recruitment details, official links, cutoffs, and dates should be verified against official notifications before publishing.
+                  <p className="font-bold">Check these against the official notice</p>
+                  <p className="text-xs text-amber-800 mt-0.5">
+                    Dates, links, fees and cutoffs written by an AI tool can be wrong.
                   </p>
                 </div>
               </div>
@@ -420,47 +315,47 @@ export default function LiveFormJsonImporter({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 
                 {/* Overview Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Overview Section
                     {normalizedData.title ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">✓ Ready</span>
+                      <span className="text-emerald-600 text-xs">Ready</span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.title && (
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
-                      <p><strong className="text-slate-800 dark:text-slate-200">Title:</strong> {normalizedData.title}</p>
-                      <p><strong className="text-slate-800 dark:text-slate-200">Org:</strong> {normalizedData.organization}</p>
-                      <p><strong className="text-slate-800 dark:text-slate-200">Category:</strong> {normalizedData.category}</p>
-                      <p><strong className="text-slate-800 dark:text-slate-200">Vacancies:</strong> {normalizedData.vacancies || 'N/A'}</p>
-                      <p><strong className="text-slate-800 dark:text-slate-200">Fee:</strong> {normalizedData.applicationFee}</p>
+                    <div className="text-xs text-slate-600 space-y-0.5">
+                      <p><strong className="text-slate-800">Title:</strong> {normalizedData.title}</p>
+                      <p><strong className="text-slate-800">Org:</strong> {normalizedData.organization}</p>
+                      <p><strong className="text-slate-800">Category:</strong> {normalizedData.category}</p>
+                      <p><strong className="text-slate-800">Vacancies:</strong> {normalizedData.vacancies || 'N/A'}</p>
+                      <p><strong className="text-slate-800">Fee:</strong> {normalizedData.applicationFee}</p>
                     </div>
                   )}
                 </div>
 
                 {/* Cutoff Trends Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Cutoff Trends
                     {normalizedData.cutoffDatasets ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">
-                        ✓ {normalizedData.cutoffDatasets.length} Dataset(s)
+                      <span className="text-emerald-600 text-xs">
+                        {normalizedData.cutoffDatasets.length} Dataset(s)
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.cutoffDatasets && (
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                    <div className="text-xs text-slate-600 space-y-0.5">
                       <p>
                         Total Cutoff Records:{' '}
-                        <strong className="text-amber-600 dark:text-amber-400">
+                        <strong className="text-slate-800">
                           {normalizedData.cutoffDatasets.reduce((acc, ds) => acc + (ds.records?.length || 0), 0)} entries
                         </strong>
                       </p>
-                      <ul className="list-disc list-inside text-[10px] text-slate-500">
+                      <ul className="list-disc list-inside text-xs text-slate-500">
                         {normalizedData.cutoffDatasets.map((ds, i) => (
                           <li key={i} className="truncate">{ds.title} ({ds.records.length} recs)</li>
                         ))}
@@ -470,36 +365,36 @@ export default function LiveFormJsonImporter({
                 </div>
 
                 {/* Exam Guide Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Exam Guide
                     {normalizedData.examGuide ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">✓ Configured</span>
+                      <span className="text-emerald-600 text-xs">Configured</span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.examGuide && (
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    <p className="text-xs text-slate-600 truncate">
                       {normalizedData.examGuide.title}
                     </p>
                   )}
                 </div>
 
                 {/* Official Documents Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Official Documents
                     {normalizedData.documents ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">
-                        ✓ {normalizedData.documents.length} File(s)
+                      <span className="text-emerald-600 text-xs">
+                        {normalizedData.documents.length} File(s)
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.documents && (
-                    <ul className="list-disc list-inside text-[10px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                    <ul className="list-disc list-inside text-xs text-slate-600 space-y-0.5">
                       {normalizedData.documents.map((doc, i) => (
                         <li key={i} className="truncate">{doc.title}</li>
                       ))}
@@ -508,19 +403,19 @@ export default function LiveFormJsonImporter({
                 </div>
 
                 {/* Lifecycle Updates Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Lifecycle Timeline
                     {normalizedData.updates ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">
-                        ✓ {normalizedData.updates.length} Stage(s)
+                      <span className="text-emerald-600 text-xs">
+                        {normalizedData.updates.length} Stage(s)
                       </span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.updates && (
-                    <ul className="list-disc list-inside text-[10px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                    <ul className="list-disc list-inside text-xs text-slate-600 space-y-0.5">
                       {normalizedData.updates.map((upd, i) => (
                         <li key={i} className="truncate">{upd.stage} ({upd.status})</li>
                       ))}
@@ -529,17 +424,17 @@ export default function LiveFormJsonImporter({
                 </div>
 
                 {/* Quiz Config Card */}
-                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1.5">
-                  <span className="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5">
+                  <span className="font-semibold text-slate-900 flex items-center justify-between">
                     Quiz Practice Config
                     {normalizedData.quiz ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 text-[10px]">✓ Active</span>
+                      <span className="text-emerald-600 text-xs">Active</span>
                     ) : (
-                      <span className="text-slate-400 text-[10px]">Skipped</span>
+                      <span className="text-slate-400 text-xs">Skipped</span>
                     )}
                   </span>
                   {normalizedData.quiz && (
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-slate-600">
                       {normalizedData.quiz.title} ({normalizedData.quiz.questions_count} questions, {normalizedData.quiz.duration_minutes} mins)
                     </p>
                   )}
@@ -549,20 +444,20 @@ export default function LiveFormJsonImporter({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="p-4 border-t border-slate-100 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setIsPreviewOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleInitiateImport}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-lg shadow-amber-500/25 flex items-center gap-2"
+                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold flex items-center gap-2"
               >
-                Confirm & Import Form Data
+                Import into the form
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -574,38 +469,38 @@ export default function LiveFormJsonImporter({
       {/* RE-IMPORT REPLACE CONFIRMATION MODAL */}
       {showReplaceConfirm && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-3 text-amber-600 dark:text-amber-500">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-3 text-amber-600">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                Existing Form Data Warning
+              <h3 className="font-bold text-slate-900 text-base">
+                Replace what is in the form?
               </h3>
             </div>
 
-            <p className="text-slate-600 dark:text-slate-300 text-xs">
-              You already have form data loaded in the editor. Importing this JSON file will replace your active form fields for all imported sections ({normalizedData?.importedSections.join(', ')}).
+            <p className="text-slate-600 text-xs">
+              The form already has details in it. Importing replaces these sections: {normalizedData?.importedSections.join(', ')}.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowReplaceConfirm(false)}
-                className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={executeImport}
-                className="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-md shadow-rose-600/20"
+                className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold"
               >
-                Replace Existing Data
+                Replace
               </button>
             </div>
           </div>
         </div>
       )}
 
-    </div>
+    </section>
   );
 }

@@ -1,65 +1,42 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { 
-  FileCheck, 
-  Plus, 
-  Search, 
-  Trash2, 
-  Edit3, 
-  CheckCircle2, 
-  ExternalLink, 
-  X, 
-  Calendar, 
-  Users, 
-  Building2, 
-  IndianRupee, 
-  ArrowRight, 
-  ShieldCheck, 
+import {
   AlertCircle,
-  Eye,
-  Star,
-  Clock,
-  FileText,
-  Activity,
-  Brain,
-  Layers,
-  ArrowUp,
-  ArrowDown,
-  Globe,
-  Download,
-  TrendingUp,
-  BookOpen,
-  Upload,
-  HardDrive,
-  Sparkles,
-  MapPin,
-  Briefcase,
-  Award,
-  Camera,
-  Image as ImageIcon,
-  FileSpreadsheet,
-  Maximize2,
-  RefreshCw,
   AlertTriangle,
+  Award,
+  Briefcase,
+  Camera,
+  CheckCircle2,
   Copy,
-  RotateCcw
+  Edit3,
+  ExternalLink,
+  Eye,
+  HardDrive,
+  Maximize2,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Upload,
+  X,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { 
-  LiveForm, 
-  LiveFormCategory, 
-  LiveFormDocument, 
-  LiveFormUpdateItem, 
+import {
+  LiveForm,
+  LiveFormCategory,
+  LiveFormDocument,
+  LiveFormUpdateItem,
   LiveFormQuizConfig,
   LiveFormUpdateStatus,
-  LiveFormDocumentType,
   LiveFormCutoffDataset,
   LiveFormCutoffRecord,
   LiveFormExamGuide
 } from '@/lib/types';
-import { calculateFormDeadline, formatIndianDate, extractDateOnly, getIndianTodayDateString } from '@/lib/utils/deadlineHelper';
+import { formatIndianDate, extractDateOnly, getIndianTodayDateString } from '@/lib/utils/deadlineHelper';
 import {
   validateCutoffImageFile,
   sanitizeStorageFileName,
@@ -73,36 +50,16 @@ import {
 import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
 import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
-import { normalizePublicationStatus } from '@/lib/live-forms/liveFormsService';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
+import { slugify } from '@/lib/live-forms/formText';
+import { checkLiveForm, EMPTY_DRAFT, type EditorDraft, type EditorSection } from '@/lib/live-forms/editorChecks';
 import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
 import { postFileForm } from '@/lib/uploads/postFileForm';
-
-const CATEGORIES: LiveFormCategory[] = [
-  'SSC',
-  'Banking',
-  'Railways',
-  'UPSC',
-  'State Government',
-  'Teaching',
-  'Defence',
-  'Police',
-  'Other',
-];
-
-const DOCUMENT_TYPES: LiveFormDocumentType[] = [
-  'Official Notification',
-  'Syllabus',
-  'Exam Notice',
-  'Corrigendum',
-  'Information Brochure',
-  'Admit Card Notice',
-  'Answer Key Notice',
-  'Result Notice',
-  'Cut Off Notice',
-  'Sample Paper',
-  'Other'
-];
+import { DetailsPane } from './live-forms/DetailsPane';
+import { DocumentsPane, GuidePane, QuizPane, TrackerPane } from './live-forms/ExtraPanes';
+import { EditorShell } from './live-forms/EditorShell';
+import { LiveFormsTable, type EditorPane } from './live-forms/LiveFormsTable';
+import { EditorCard, EmptyPane, Notice, Toggle, btn } from './live-forms/editorUi';
 
 const DEFAULT_LIFECYCLE_STAGES = [
   'Application Form',
@@ -119,53 +76,74 @@ const DEFAULT_LIFECYCLE_STAGES = [
 
 const STANDARD_CATEGORIES = ['UR', 'OBC', 'EWS', 'SC', 'ST'];
 
+// The exam and the link stay empty, so the page takes them from the category of the form.
+const DEFAULT_QUIZ: LiveFormQuizConfig = {
+  enabled: true,
+  title: 'Test Your Preparation',
+  subtitle: 'How well do you know this recruitment?',
+  questions_count: 10,
+  duration_minutes: 15,
+  quiz_type: 'practice_drill',
+  target_url: '',
+  exam_slug: '',
+};
+
+/** The editable text fields of a saved form. Missing values stay empty instead of getting a made-up default. */
+function draftFromForm(f: LiveForm): EditorDraft {
+  return {
+    title: f.title,
+    slug: f.slug,
+    organization: f.organization,
+    category: f.category,
+    description: f.description || '',
+    vacancies: f.vacancies ? String(f.vacancies) : '',
+    notificationDate: extractDateOnly(f.notification_date),
+    startDate: extractDateOnly(f.application_start_date),
+    lastDate: extractDateOnly(f.application_last_date),
+    feePaymentLastDate: extractDateOnly(f.fee_payment_last_date),
+    correctionStart: extractDateOnly(f.correction_start_date),
+    correctionLast: extractDateOnly(f.correction_last_date),
+    examDate: f.exam_date || '',
+    eligibility: f.eligibility || '',
+    eduQual: f.educational_qualification || '',
+    ageMin: f.age_min || null,
+    ageMax: f.age_max || null,
+    ageAsOnDate: extractDateOnly(f.age_as_on_date),
+    ageRelaxation: f.age_relaxation || '',
+    fee: f.application_fee || '',
+    selectionProcess: f.selection_process || '',
+    examPattern: f.exam_pattern || '',
+    requiredDocuments: Array.isArray(f.required_documents) ? f.required_documents.join('\n') : '',
+    website: f.official_website || '',
+    applyUrl: f.official_application_url || '',
+  };
+}
+
 export default function AdminLiveFormsClient() {
   const [forms, setForms] = useState<LiveForm[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
   const [notification, setNotification] = useState<{ message: string; error?: boolean } | null>(null);
+  const notificationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Form Modal State
+  // Editor state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalTab, setModalTab] = useState<'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz'>('general');
+  const [isImporting, setIsImporting] = useState(false);
+  const [modalTab, setModalTab] = useState<EditorPane>('general');
   const [editingForm, setEditingForm] = useState<LiveForm | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hasTriedSaving, setHasTriedSaving] = useState(false);
+  const savedSnapshot = useRef('');
 
-  // General Form Fields
-  const [formTitle, setFormTitle] = useState('');
-  const [formSlug, setFormSlug] = useState('');
-  const [formOrg, setFormOrg] = useState('');
-  const [formCategory, setFormCategory] = useState<LiveFormCategory>('SSC');
-  const [formDescription, setFormDescription] = useState('');
-  const [formEligibility, setFormEligibility] = useState('');
-  const [formEduQual, setFormEduQual] = useState('');
-  const [formAgeMin, setFormAgeMin] = useState<number>(18);
-  const [formAgeMax, setFormAgeMax] = useState<number>(32);
-  const [formAgeRelaxation, setFormAgeRelaxation] = useState('');
-  const [formAgeAsOnDate, setFormAgeAsOnDate] = useState('');
-  const [formFee, setFormFee] = useState('General/OBC: ₹100 | SC/ST/Female: ₹0');
-  const [formVacancies, setFormVacancies] = useState('10,000+ Posts');
-  const [formNotificationDate, setFormNotificationDate] = useState('');
-  const [formStartDate, setFormStartDate] = useState('');
-  const [formLastDate, setFormLastDate] = useState('');
-  const [formFeePaymentLastDate, setFormFeePaymentLastDate] = useState('');
-  const [formExamDate, setFormExamDate] = useState('');
-  const [formCorrectionStart, setFormCorrectionStart] = useState('');
-  const [formCorrectionLast, setFormCorrectionLast] = useState('');
-  const [formSelectionProcess, setFormSelectionProcess] = useState('');
-  const [formExamPattern, setFormExamPattern] = useState('');
-  const [formWebsite, setFormWebsite] = useState('https://ssc.gov.in');
-  const [formAppUrl, setFormAppUrl] = useState('https://ssc.gov.in');
-  const [formPublicationStatus, setFormPublicationStatus] = useState<'published' | 'draft'>('published');
-  const [formStatus, setFormStatus] = useState<'published' | 'draft' | 'archived'>('published');
+  // Text fields of the form
+  const [draft, setDraft] = useState<EditorDraft>(EMPTY_DRAFT);
+  const patchDraft = (changes: Partial<EditorDraft>) => setDraft((prev) => ({ ...prev, ...changes }));
+  const { title: formTitle, slug: formSlug, organization: formOrg, category: formCategory, examDate: formExamDate, website: formWebsite } = draft;
   const [formFeatured, setFormFeatured] = useState(false);
 
   // Documents Manager State
   const [formDocuments, setFormDocuments] = useState<LiveFormDocument[]>([]);
   const [uploadingDocIdx, setUploadingDocIdx] = useState<number | null>(null);
   const [adminPreviewDoc, setAdminPreviewDoc] = useState<LiveFormDocument | null>(null);
-  const docFileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   // Results & Lifecycle Updates State
   const [formUpdates, setFormUpdates] = useState<LiveFormUpdateItem[]>([]);
@@ -187,7 +165,7 @@ export default function AdminLiveFormsClient() {
   });
 
   // Cutoff Entry Method & Image Import State
-  const [cutoffEntryMethod, setCutoffEntryMethod] = useState<'manual' | 'image' | 'csv'>('manual');
+  const [cutoffEntryMethod, setCutoffEntryMethod] = useState<'manual' | 'image'>('manual');
   const [isUploadingCutoffImage, setIsUploadingCutoffImage] = useState(false);
   const [pendingCutoffFile, setPendingCutoffFile] = useState<File | null>(null);
   const [cutoffImagePreviewUrl, setCutoffPreviewUrl] = useState<string | null>(null);
@@ -228,27 +206,21 @@ export default function AdminLiveFormsClient() {
   // TaiyariBook Complete Exam Guide State
   const [formExamGuide, setFormExamGuide] = useState<LiveFormExamGuide | null>(null);
   const [isUploadingGuide, setIsUploadingGuide] = useState(false);
-  const guideFileInputRef = useRef<HTMLInputElement>(null);
-
   // Quiz Configuration State
-  const [formQuiz, setFormQuiz] = useState<LiveFormQuizConfig>({
-    enabled: true,
-    title: 'Test Your Preparation',
-    subtitle: 'How well do you know this recruitment?',
-    questions_count: 10,
-    duration_minutes: 15,
-    quiz_type: 'practice_drill',
-    target_url: '',
-    exam_slug: '',
-  });
+  const [formQuiz, setFormQuiz] = useState<LiveFormQuizConfig>(DEFAULT_QUIZ);
+
+  // Overall Cutoff Feature Status Toggle in form
+  const [cutoffGlobalEnabled, setCutoffGlobalEnabled] = useState(true);
+  const [editingDatasetIndex, setEditingDatasetIndex] = useState<number | null>(null);
 
   useEffect(() => {
     loadForms();
   }, []);
 
   const showNotification = (message: string, error = false) => {
+    if (notificationTimer.current) clearTimeout(notificationTimer.current);
     setNotification({ message, error });
-    setTimeout(() => setNotification(null), 3500);
+    notificationTimer.current = setTimeout(() => setNotification(null), error ? 7000 : 3500);
   };
 
   const loadForms = async () => {
@@ -268,142 +240,84 @@ export default function AdminLiveFormsClient() {
     }
   };
 
-  // Overall Cutoff Feature Status Toggle in form
-  const [cutoffGlobalEnabled, setCutoffGlobalEnabled] = useState(true);
-  const [editingDatasetIndex, setEditingDatasetIndex] = useState<number | null>(null);
+  // Everything the admin can change, to tell whether there is something to lose on closing.
+  const editorSnapshot = isModalOpen
+    ? JSON.stringify([draft, formFeatured, formDocuments, formUpdates, formCutoffDatasets, cutoffGlobalEnabled, formExamGuide, formQuiz])
+    : '';
+  useEffect(() => {
+    if (isModalOpen) savedSnapshot.current = editorSnapshot;
+    // Only the state at the moment of opening counts as unchanged
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isModalOpen]);
+  const hasChanges = isModalOpen && savedSnapshot.current !== '' && editorSnapshot !== savedSnapshot.current;
 
-  const openCreateModal = (initialTab: 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz' = 'general') => {
-    setEditingForm(null);
-    setModalTab(initialTab);
-    setFormTitle('');
-    setFormSlug('');
-    setFormOrg('');
-    setFormCategory('SSC');
-    setFormDescription('');
-    setFormEligibility('Graduation in any discipline');
-    setFormEduQual('');
-    setFormAgeMin(18);
-    setFormAgeMax(32);
-    setFormAgeRelaxation('SC/ST: 5 Years, OBC: 3 Years, PwD: 10 Years');
-    setFormAgeAsOnDate('');
-    setFormFee('General/OBC: ₹100 | SC/ST/Female: ₹0');
-    setFormVacancies('10,000+ Posts');
-    setFormNotificationDate('');
-    setFormStartDate(getIndianTodayDateString());
-    const twentyDaysLater = new Date(Date.now() + 20 * 86400000);
-    setFormLastDate(getIndianTodayDateString(twentyDaysLater));
-    setFormFeePaymentLastDate('');
-    setFormExamDate('December 2026');
-    setFormCorrectionStart('');
-    setFormCorrectionLast('');
-    setFormSelectionProcess('Tier-1 (CBT), Tier-2 (CBT), Document Verification');
-    setFormExamPattern('Tier-1 CBT: 100 MCQs (200 Marks) in 60 Minutes');
-    setFormWebsite('https://ssc.gov.in');
-    setFormAppUrl('https://ssc.gov.in');
-    setFormPublicationStatus('published');
-    setFormStatus('published');
-    setFormFeatured(false);
-    setFormDocuments([]);
-    setFormUpdates([]);
-    setFormCutoffDatasets([]);
+  const resetCutoffTools = () => {
     setActiveDatasetIndex(0);
     setEditingDatasetIndex(null);
-    setCutoffGlobalEnabled(true);
-    setFormExamGuide(null);
-    setFormQuiz({
-      enabled: true,
-      title: 'Test Your Preparation',
-      subtitle: 'How well do you know this recruitment?',
-      questions_count: 10,
-      duration_minutes: 15,
-      quiz_type: 'practice_drill',
-      target_url: '/pyqs/practice',
-      exam_slug: 'ssc',
-    });
+    setPendingCutoffFile(null);
+    setCutoffPreviewUrl(null);
+    setCutoffExtractionError(null);
+    setExtractedReviewRows(null);
+    setExtractionConfidenceSummary(null);
+    setCutoffEntryMethod('manual');
+  };
+
+  const openEditor = (f: LiveForm | null, pane: EditorPane = 'general', importing = false) => {
+    const datasets = normalizeCutoffDatasets(f?.cutoff_datasets ?? []);
+    setNotification(null);
+    setEditingForm(f);
+    setModalTab(pane);
+    setIsImporting(importing);
+    setHasTriedSaving(false);
+    // Only today as the start date is filled in. Any other default could go live by mistake.
+    setDraft(f ? draftFromForm(f) : { ...EMPTY_DRAFT, startDate: getIndianTodayDateString() });
+    setFormFeatured(f?.featured ?? false);
+    setFormDocuments(Array.isArray(f?.documents) ? f.documents : []);
+    setFormUpdates(Array.isArray(f?.updates) ? f.updates : []);
+    setFormCutoffDatasets(datasets);
+    setCutoffGlobalEnabled(datasets.length === 0 || datasets.some((ds) => ds.is_enabled !== false));
+    resetCutoffTools();
+    setFormExamGuide(f?.exam_guide || null);
+    setFormQuiz(f?.quiz || DEFAULT_QUIZ);
+    savedSnapshot.current = '';
     setIsModalOpen(true);
   };
 
-  const openEditModal = (f: LiveForm, initialTab: 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz' = 'general') => {
-    setEditingForm(f);
-    setModalTab(initialTab);
-    setFormTitle(f.title);
-    setFormSlug(f.slug);
-    setFormOrg(f.organization);
-    setFormCategory(f.category);
-    setFormDescription(f.description || '');
-    setFormEligibility(f.eligibility);
-    setFormEduQual(f.educational_qualification || '');
-    setFormAgeMin(f.age_min || 18);
-    setFormAgeMax(f.age_max || 32);
-    setFormAgeRelaxation(f.age_relaxation || '');
-    setFormAgeAsOnDate(f.age_as_on_date ? extractDateOnly(f.age_as_on_date) : '');
-    setFormFee(f.application_fee);
-    setFormVacancies(f.vacancies ? String(f.vacancies) : '');
-    setFormNotificationDate(f.notification_date ? extractDateOnly(f.notification_date) : '');
-    setFormStartDate(extractDateOnly(f.application_start_date));
-    setFormLastDate(extractDateOnly(f.application_last_date));
-    setFormFeePaymentLastDate(extractDateOnly(f.fee_payment_last_date));
-    setFormExamDate(f.exam_date || '');
-    setFormCorrectionStart(extractDateOnly(f.correction_start_date));
-    setFormCorrectionLast(extractDateOnly(f.correction_last_date));
-    setFormSelectionProcess(f.selection_process || '');
-    setFormExamPattern(f.exam_pattern || '');
-    setFormWebsite(f.official_website || '');
-    setFormAppUrl(f.official_application_url);
-    const pubStatus = (f.publication_status || f.status) === 'draft' ? 'draft' : 'published';
-    setFormPublicationStatus(pubStatus);
-    setFormStatus(pubStatus);
-    setFormFeatured(f.featured);
-    setFormDocuments(Array.isArray(f.documents) ? f.documents : []);
-    setFormUpdates(Array.isArray(f.updates) ? f.updates : []);
-    const datasets = normalizeCutoffDatasets(f.cutoff_datasets);
-    setFormCutoffDatasets(datasets);
-    const hasActiveDatasets = datasets.length > 0 ? datasets.some(ds => ds.is_enabled !== false) : true;
-    setCutoffGlobalEnabled(hasActiveDatasets);
-    setActiveDatasetIndex(0);
-    setEditingDatasetIndex(null);
-    setFormExamGuide(f.exam_guide || null);
-    setFormQuiz(f.quiz || {
-      enabled: true,
-      title: 'Test Your Preparation',
-      subtitle: 'How well do you know this recruitment?',
-      questions_count: 10,
-      duration_minutes: 15,
-      quiz_type: 'practice_drill',
-      target_url: `/pyqs/practice?exam=${f.category.toLowerCase()}`,
-      exam_slug: f.category.toLowerCase(),
-    });
-    setIsModalOpen(true);
+  const closeEditor = () => {
+    if (hasChanges && !confirm('Close without saving? Your changes will be lost.')) return;
+    setIsModalOpen(false);
   };
 
   // --- JSON Import Populate Handler ---
   const handleImportConfirmed = (normalized: NormalizedFormState) => {
-    if (normalized.title !== undefined) setFormTitle(normalized.title);
-    if (normalized.slug !== undefined) setFormSlug(normalized.slug);
-    if (normalized.organization !== undefined) setFormOrg(normalized.organization);
-    if (normalized.category !== undefined) setFormCategory(normalized.category);
-    if (normalized.description !== undefined) setFormDescription(normalized.description);
-    if (normalized.eligibility !== undefined) setFormEligibility(normalized.eligibility);
-    if (normalized.educationalQualification !== undefined) setFormEduQual(normalized.educationalQualification);
-    if (normalized.minAge !== undefined) setFormAgeMin(normalized.minAge);
-    if (normalized.maxAge !== undefined) setFormAgeMax(normalized.maxAge);
-    if (normalized.ageRelaxation !== undefined) setFormAgeRelaxation(normalized.ageRelaxation);
-    if (normalized.ageAsOnDate !== undefined) setFormAgeAsOnDate(normalized.ageAsOnDate);
-    if (normalized.applicationFee !== undefined) setFormFee(normalized.applicationFee);
-    if (normalized.vacancies !== undefined) setFormVacancies(normalized.vacancies);
-    if (normalized.notificationDate !== undefined) setFormNotificationDate(normalized.notificationDate || '');
-    if (normalized.applicationStartDate !== undefined) setFormStartDate(normalized.applicationStartDate);
-    if (normalized.applicationLastDate !== undefined) setFormLastDate(normalized.applicationLastDate);
-    if (normalized.feePaymentLastDate !== undefined) setFormFeePaymentLastDate(normalized.feePaymentLastDate);
-    if (normalized.examDate !== undefined) setFormExamDate(normalized.examDate);
-    if (normalized.correctionStartDate !== undefined) setFormCorrectionStart(normalized.correctionStartDate);
-    if (normalized.correctionLastDate !== undefined) setFormCorrectionLast(normalized.correctionLastDate);
-    if (normalized.selectionProcess !== undefined) setFormSelectionProcess(normalized.selectionProcess);
-    if (normalized.examPattern !== undefined) setFormExamPattern(normalized.examPattern);
-    if (normalized.officialWebsite !== undefined) setFormWebsite(normalized.officialWebsite);
-    if (normalized.officialApplicationUrl !== undefined) setFormAppUrl(normalized.officialApplicationUrl);
-    if (normalized.publicationStatus !== undefined) setFormPublicationStatus(normalized.publicationStatus);
-    if (normalized.status !== undefined) setFormStatus(normalized.status);
+    const fromFile: Partial<EditorDraft> = {
+      title: normalized.title,
+      slug: normalized.slug,
+      organization: normalized.organization,
+      category: normalized.category,
+      description: normalized.description,
+      eligibility: normalized.eligibility,
+      eduQual: normalized.educationalQualification,
+      ageMin: normalized.minAge === undefined ? undefined : normalized.minAge || null,
+      ageMax: normalized.maxAge === undefined ? undefined : normalized.maxAge || null,
+      ageRelaxation: normalized.ageRelaxation,
+      ageAsOnDate: normalized.ageAsOnDate,
+      fee: normalized.applicationFee,
+      vacancies: normalized.vacancies,
+      notificationDate: normalized.notificationDate === undefined ? undefined : normalized.notificationDate || '',
+      startDate: normalized.applicationStartDate,
+      lastDate: normalized.applicationLastDate,
+      feePaymentLastDate: normalized.feePaymentLastDate,
+      examDate: normalized.examDate,
+      correctionStart: normalized.correctionStartDate,
+      correctionLast: normalized.correctionLastDate,
+      selectionProcess: normalized.selectionProcess,
+      examPattern: normalized.examPattern,
+      website: normalized.officialWebsite,
+      applyUrl: normalized.officialApplicationUrl,
+    };
+    // Fields that the file leaves out keep what is already typed
+    patchDraft(Object.fromEntries(Object.entries(fromFile).filter(([, v]) => v !== undefined)));
     if (normalized.featured !== undefined) setFormFeatured(normalized.featured);
 
     if (normalized.cutoffDatasets !== undefined) {
@@ -417,21 +331,22 @@ export default function AdminLiveFormsClient() {
     if (normalized.updates !== undefined) setFormUpdates(normalized.updates);
     if (normalized.examGuide !== undefined) setFormExamGuide(normalized.examGuide);
     if (normalized.quiz !== undefined) setFormQuiz(normalized.quiz);
+    setIsImporting(false);
 
-    showNotification(`JSON imported successfully! ${normalized.importedSections.length} section(s) populated.`);
+    showNotification(`Imported ${normalized.importedSections.length} ${normalized.importedSections.length === 1 ? 'section' : 'sections'}. Check the details, then publish.`);
   };
 
   // --- Document Manager Actions ---
   const handleAddDocument = () => {
     const newDoc: LiveFormDocument = {
       id: `doc-${Date.now()}`,
-      title: 'Official Notification PDF',
-      type: 'Official Notification',
-      url: formWebsite || 'https://ssc.gov.in',
-      download_url: formWebsite || 'https://ssc.gov.in',
-      file_size: '2.5 MB',
-      updated_date: new Date().toISOString().split('T')[0],
-      is_verified: true,
+      title: formDocuments.length === 0 && formTitle ? `${formTitle} notification` : '',
+      type: formDocuments.length === 0 ? 'Official Notification' : 'Other',
+      url: '',
+      download_url: '',
+      file_size: '',
+      updated_date: getIndianTodayDateString(),
+      is_verified: false,
     };
     setFormDocuments((prev) => [...prev, newDoc]);
   };
@@ -498,7 +413,7 @@ export default function AdminLiveFormsClient() {
         return copy;
       });
 
-      showNotification(`Document "${file.name}" uploaded to Cloud Storage successfully!`);
+      showNotification(`"${file.name}" is uploaded. Save the form to show it.`);
     } catch (err: any) {
       showNotification(err.message || 'Failed to upload document file', true);
     } finally {
@@ -510,18 +425,17 @@ export default function AdminLiveFormsClient() {
   const handleAddCutoffDataset = () => {
     const newDs: LiveFormCutoffDataset = {
       id: `ds-${Date.now()}`,
-      title: `${formOrg || formCategory} CBT 1 Cutoff Marks`,
-      stage: 'CBT 1',
+      title: `${formOrg || formCategory || 'Previous year'} cutoff`,
+      stage: 'Stage 1',
       max_marks: 100,
       cutoff_type: 'Normalized Marks',
       available_disciplines: [],
       available_zones: [],
       available_categories: ['UR', 'OBC', 'EWS', 'SC', 'ST'],
       records: [],
-      source_name: `Official ${formOrg || formCategory} Results Notification`,
-      source_url: formWebsite || '',
-      is_verified: true,
-      verified_date: new Date().toISOString().split('T')[0],
+      source_name: '',
+      source_url: '',
+      is_verified: false,
       notes: '',
       is_enabled: true,
     };
@@ -530,7 +444,7 @@ export default function AdminLiveFormsClient() {
     setActiveDatasetIndex(nextList.length - 1);
     setEditingDatasetIndex(nextList.length - 1);
     setCutoffGlobalEnabled(true);
-    showNotification('New cutoff dataset created! Configure details and add year scores below.');
+    
   };
 
   const handleUpdateDataset = (index: number, field: keyof LiveFormCutoffDataset, value: any) => {
@@ -1314,23 +1228,23 @@ export default function AdminLiveFormsClient() {
         is_published: true,
       });
 
-      showNotification('Complete Exam Guide PDF uploaded successfully!');
+      showNotification('Guide uploaded. Save the form to show it.');
     } catch (err: any) {
       showNotification(err.message || 'Failed to upload Exam Guide PDF', true);
     } finally {
       setIsUploadingGuide(false);
-      if (guideFileInputRef.current) guideFileInputRef.current.value = '';
+      e.target.value = '';
     }
   };
 
   const handleDeleteGuide = async () => {
-    if (!confirm('Are you sure you want to delete this Complete Exam Guide PDF?')) return;
+    if (!confirm('Delete this exam guide PDF? The file is removed from storage right away.')) return;
     try {
       if (formExamGuide?.file_storage_path) {
         await supabase.storage.from('public-assets').remove([formExamGuide.file_storage_path]);
       }
       setFormExamGuide(null);
-      showNotification('Complete Exam Guide PDF removed.');
+      showNotification('Guide removed.');
     } catch (err: any) {
       showNotification(err.message || 'Failed to remove guide PDF', true);
     }
@@ -1360,7 +1274,7 @@ export default function AdminLiveFormsClient() {
         action_label = 'Apply Online';
       } else if (stage === 'Exam Date') {
         status = formExamDate ? 'Released' : 'Not Released';
-        date_text = formExamDate || 'Expected 2026-2027';
+        date_text = formExamDate || 'To be announced';
       }
 
       return {
@@ -1374,7 +1288,7 @@ export default function AdminLiveFormsClient() {
     });
 
     setFormUpdates(defaultList);
-    showNotification('Standard 10-stage recruitment lifecycle populated!');
+    
   };
 
   const handleUpdateLifecycleItem = (index: number, field: keyof LiveFormUpdateItem, value: any) => {
@@ -1400,127 +1314,107 @@ export default function AdminLiveFormsClient() {
       return copy;
     });
   };
-
   // --- Save Handler ---
-  const handleSaveForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formTitle || !formOrg || !formAppUrl || !formStartDate || !formLastDate) {
-      showNotification('Please fill in all required fields in General tab.', true);
-      return;
-    }
+  const issues = checkLiveForm(draft, formDocuments);
 
-    if (!isSafeUrl(formAppUrl)) {
-      showNotification('Official Application URL must be a valid HTTP or HTTPS URL.', true);
-      return;
-    }
+  /** The row as it is written to the database, without the publication status. */
+  const buildPayload = () => ({
+    title: draft.title.trim(),
+    slug: slugify(draft.slug) || slugify(draft.title),
+    organization: draft.organization.trim(),
+    category: draft.category as LiveFormCategory,
+    description: draft.description.trim() || null,
+    eligibility: draft.eligibility.trim(),
+    educational_qualification: draft.eduQual.trim() || null,
+    age_min: draft.ageMin,
+    age_max: draft.ageMax,
+    age_relaxation: draft.ageRelaxation.trim() || null,
+    age_as_on_date: extractDateOnly(draft.ageAsOnDate) || null,
+    application_fee: draft.fee.trim(),
+    vacancies: draft.vacancies.trim() || null,
+    notification_date: extractDateOnly(draft.notificationDate) || null,
+    application_start_date: extractDateOnly(draft.startDate),
+    application_last_date: extractDateOnly(draft.lastDate),
+    fee_payment_last_date: extractDateOnly(draft.feePaymentLastDate) || null,
+    exam_date: draft.examDate.trim() || null,
+    correction_start_date: extractDateOnly(draft.correctionStart) || null,
+    correction_last_date: extractDateOnly(draft.correctionLast) || null,
+    selection_process: draft.selectionProcess.trim() || null,
+    exam_pattern: draft.examPattern.trim() || null,
+    required_documents: draft.requiredDocuments.split('\n').map((d) => d.trim()).filter(Boolean),
+    official_website: draft.website.trim() || null,
+    official_application_url: draft.applyUrl.trim(),
+    documents: formDocuments,
+    updates: formUpdates,
+    cutoff_datasets: normalizeCutoffDatasets(formCutoffDatasets).map((ds) => ({
+      ...ds,
+      is_enabled: cutoffGlobalEnabled ? (ds.is_enabled ?? true) : false,
+    })),
+    exam_guide: formExamGuide,
+    quiz: formQuiz,
+    featured: formFeatured,
+  });
 
-    if (formWebsite && !isSafeUrl(formWebsite)) {
-      showNotification('Official Website URL must be a valid HTTP or HTTPS URL.', true);
-      return;
-    }
-
+  /** Links outside the details pane. Unsafe ones are never stored. */
+  const findUnsafeLink = (): { pane: EditorPane; message: string } | null => {
     for (const doc of formDocuments) {
-      if (doc.url && !isSafeUrl(doc.url)) {
-        showNotification(`Official Document "${doc.title || 'Untitled'}" has an invalid or unsafe URL.`, true);
-        return;
-      }
-      if (doc.download_url && !isSafeUrl(doc.download_url)) {
-        showNotification(`Official Document "${doc.title || 'Untitled'}" has an unsafe download URL.`, true);
-        return;
+      if ((doc.url && !isSafeUrl(doc.url)) || (doc.download_url && !isSafeUrl(doc.download_url))) {
+        return { pane: 'documents', message: `The link of "${doc.title || 'Untitled document'}" must start with https:// or http://` };
       }
     }
-
     for (const ds of formCutoffDatasets) {
-      if (ds.source_url && !isSafeUrl(ds.source_url)) {
-        showNotification(`Cutoff Dataset "${ds.title || 'Untitled'}" has an unsafe source URL.`, true);
-        return;
-      }
+      if (ds.source_url && !isSafeUrl(ds.source_url)) return { pane: 'cutoffs', message: `The source link of "${ds.title || 'Untitled cutoff set'}" must start with https:// or http://` };
     }
-
     for (const upd of formUpdates) {
-      if (upd.link_url && !isSafeUrl(upd.link_url)) {
-        showNotification(`Update stage "${upd.stage || 'Untitled'}" has an unsafe link URL.`, true);
-        return;
-      }
-      if (upd.download_url && !isSafeUrl(upd.download_url)) {
-        showNotification(`Update stage "${upd.stage || 'Untitled'}" has an unsafe download URL.`, true);
-        return;
+      if ((upd.link_url && !isSafeUrl(upd.link_url)) || (upd.download_url && !isSafeUrl(upd.download_url))) {
+        return { pane: 'updates', message: `The link of the stage "${upd.stage || 'Untitled'}" must start with https:// or http://` };
       }
     }
+    if (formExamGuide?.file_url && !isSafeUrl(formExamGuide.file_url)) return { pane: 'guide', message: 'The exam guide link is not safe to publish.' };
+    if (formQuiz?.target_url && !isSafeUrl(formQuiz.target_url)) return { pane: 'quiz', message: 'The quiz page must be a full https:// link or start with /' };
+    return null;
+  };
 
-    if (formExamGuide?.file_url && !isSafeUrl(formExamGuide.file_url)) {
-      showNotification('Exam Guide file URL is unsafe.', true);
+  const handleSave = async (nextStatus: 'published' | 'draft') => {
+    const blocking = issues.filter((i) => i.level === 'draft' || (nextStatus === 'published' && i.level === 'publish'));
+    if (blocking.length > 0) {
+      setHasTriedSaving(true);
+      setModalTab('general');
+      showNotification(blocking.length === 1 ? blocking[0].message : `${blocking[0].message}, and ${blocking.length - 1} more to fix`, true);
       return;
     }
-
-    if (formQuiz?.target_url && !isSafeUrl(formQuiz.target_url)) {
-      showNotification('Quiz target URL is unsafe.', true);
+    const unsafe = findUnsafeLink();
+    if (unsafe) {
+      setModalTab(unsafe.pane);
+      showNotification(unsafe.message, true);
       return;
     }
 
     setSaving(true);
     try {
-      const slugValue = formSlug.trim() || formTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-
       const payload = {
-        title: formTitle.trim(),
-        slug: slugValue,
-        organization: formOrg.trim(),
-        category: formCategory,
-        description: formDescription.trim() || null,
-        eligibility: formEligibility.trim(),
-        educational_qualification: formEduQual.trim() || null,
-        age_min: formAgeMin,
-        age_max: formAgeMax,
-        age_relaxation: formAgeRelaxation.trim() || null,
-        age_as_on_date: formAgeAsOnDate ? extractDateOnly(formAgeAsOnDate) : null,
-        application_fee: formFee.trim(),
-        vacancies: formVacancies.trim() || null,
-        notification_date: formNotificationDate ? extractDateOnly(formNotificationDate) : null,
-        application_start_date: extractDateOnly(formStartDate),
-        application_last_date: extractDateOnly(formLastDate),
-        fee_payment_last_date: formFeePaymentLastDate ? extractDateOnly(formFeePaymentLastDate) : null,
-        exam_date: formExamDate.trim() || null,
-        correction_start_date: formCorrectionStart ? extractDateOnly(formCorrectionStart) : null,
-        correction_last_date: formCorrectionLast ? extractDateOnly(formCorrectionLast) : null,
-        selection_process: formSelectionProcess.trim() || null,
-        exam_pattern: formExamPattern.trim() || null,
-        official_website: formWebsite.trim() || null,
-        official_application_url: formAppUrl.trim(),
-        documents: formDocuments,
-        updates: formUpdates,
-        cutoff_datasets: normalizeCutoffDatasets(formCutoffDatasets).map((ds) => ({
-          ...ds,
-          is_enabled: cutoffGlobalEnabled ? (ds.is_enabled ?? true) : false,
-        })),
-        exam_guide: formExamGuide,
-        quiz: formQuiz,
-        publication_status: formPublicationStatus,
-        status: formPublicationStatus,
-        featured: formFeatured,
+        ...buildPayload(),
+        publication_status: nextStatus,
+        status: nextStatus,
         updated_at: new Date().toISOString(),
       };
-
-      if (editingForm) {
-        const { error } = await supabase
-          .from('live_forms')
-          .update(payload)
-          .eq('id', editingForm.id);
-        if (error) throw error;
-        showNotification('Recruitment form updated with cutoff trends and exam guide!');
-      } else {
-        const { error } = await supabase
-          .from('live_forms')
-          .insert([payload]);
-        if (error) throw error;
-        showNotification('New recruitment form published successfully!');
+      const { error } = editingForm
+        ? await supabase.from('live_forms').update(payload).eq('id', editingForm.id)
+        : await supabase.from('live_forms').insert([payload]);
+      if (error) {
+        if (error.code === '23505') {
+          setModalTab('general');
+          throw new Error(`Another form already uses the web address "${payload.slug}". Change it under Basics.`);
+        }
+        throw error;
       }
 
+      showNotification(nextStatus === 'draft' ? 'Saved as a draft. Students cannot see it.' : editingForm ? 'Changes are live.' : 'The form is live.');
       await triggerLiveFormsRevalidation();
       setIsModalOpen(false);
       loadForms();
     } catch (err: any) {
-      showNotification(err.message || 'Failed to save form', true);
+      showNotification(err.message || 'The form could not be saved. Try again.', true);
     } finally {
       setSaving(false);
     }
@@ -1534,12 +1428,12 @@ export default function AdminLiveFormsClient() {
     }
   };
 
-  const handleDeleteForm = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this live form listing?')) return;
+  const handleDeleteForm = async ({ id, title }: LiveForm) => {
+    if (!confirm(`Delete "${title}"? It disappears from the website and cannot be restored.`)) return;
     try {
       const { error } = await supabase.from('live_forms').delete().eq('id', id);
       if (error) throw error;
-      showNotification('Recruitment form deleted.');
+      showNotification('Form deleted.');
       setForms((prev) => prev.filter((f) => f.id !== id));
       await triggerLiveFormsRevalidation();
     } catch (err: any) {
@@ -1597,737 +1491,133 @@ export default function AdminLiveFormsClient() {
       showNotification(err.message || 'Failed to update status', true);
     }
   };
+  /** The form as students would see it, for the card and the page preview. */
+  const now = new Date().toISOString();
+  const previewForm: LiveForm = {
+    ...(editingForm ?? { id: 'preview', views_count: 0, created_at: now }),
+    ...buildPayload(),
+    title: draft.title.trim() || 'Form title',
+    slug: slugify(draft.slug) || slugify(draft.title) || 'preview',
+    organization: draft.organization.trim() || 'Organisation',
+    age_min: draft.ageMin ?? 0,
+    age_max: draft.ageMax ?? 0,
+    status: 'published',
+    updated_at: now,
+  };
 
-  const filteredForms = forms.filter((f) => {
-    const matchCat = filterCategory === 'all' || f.category === filterCategory;
-    const matchSearch =
-      searchQuery === '' ||
-      f.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.organization.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.category.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCat && matchSearch;
-  });
+  const isSectionFilled = (section: EditorSection) =>
+    ({
+      basics: Boolean(draft.title && draft.organization && draft.category),
+      dates: Boolean(draft.startDate && draft.lastDate),
+      eligibility: Boolean(draft.eligibility && draft.fee),
+      selection: Boolean(draft.selectionProcess),
+      links: Boolean(draft.applyUrl),
+    } as Partial<Record<EditorSection, boolean>>)[section] ?? false;
 
-  const activeDataset = formCutoffDatasets[activeDatasetIndex] || null;
+  const isLiveNow = Boolean(editingForm && (editingForm.publication_status || editingForm.status) === 'published');
 
   return (
-    <div className="space-y-6">
-      
-      {/* Toast Notification */}
+    <div>
+      {/* Above the editor, so a message is never hidden behind it */}
       {notification && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between text-xs font-bold shadow-lg animate-in fade-in duration-150 ${
-            notification.error ? 'bg-rose-50 text-rose-800 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-          }`}
+          role={notification.error ? 'alert' : 'status'}
+          className={`fixed bottom-5 left-1/2 z-[80] flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-start gap-3 rounded-2xl px-4 py-3.5 text-sm font-medium text-white shadow-2xl ${notification.error ? 'bg-rose-700' : 'bg-slate-900'}`}
         >
-          <div className="flex items-center space-x-2">
-            {notification.error ? <AlertCircle className="w-4 h-4 text-rose-600" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-            <span>{notification.message}</span>
-          </div>
-          <button onClick={() => setNotification(null)}><X className="w-4 h-4" /></button>
+          {notification.error ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />}
+          <span className="min-w-0 flex-1 break-words">{notification.message}</span>
+          <button type="button" onClick={() => setNotification(null)} aria-label="Dismiss" className="-mr-1 rounded-lg p-0.5 text-white/70 hover:text-white"><X className="h-4 w-4" /></button>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <FileCheck className="w-6 h-6 text-brand-600" />
-            <span>Live Government Forms Manager</span>
-          </h1>
-          <p className="text-xs text-slate-500">
-            Publish and manage central & state exam recruitment alerts, official documents, cutoff trends, exam guides, and lifecycle trackers.
-          </p>
-        </div>
+      <LiveFormsTable
+        forms={forms}
+        loading={loading}
+        onCreate={() => openEditor(null)}
+        onImport={() => openEditor(null, 'general', true)}
+        onEdit={openEditor}
+        onTogglePublication={togglePublicationStatus}
+        onToggleFeatured={toggleFeatured}
+        onDelete={handleDeleteForm}
+      />
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => openCreateModal()}
-            className="px-3.5 py-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-900 dark:text-amber-200 font-bold text-xs flex items-center space-x-1.5 transition-all shrink-0 shadow-sm"
-            title="Import complete form, cutoff datasets and documents via JSON"
-          >
-            <Sparkles className="w-4 h-4 text-amber-600" />
-            <span>Import Form JSON</span>
-          </button>
-
-          <button
-            onClick={() => openCreateModal()}
-            className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-1.5 transition-all shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Post Live Form</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Search & Category Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            placeholder="Search recruitment form or organization..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-brand-500"
-          />
-        </div>
-
-        <select
-          value={filterCategory}
-          onChange={(e) => setFilterCategory(e.target.value)}
-          className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 w-full sm:w-auto"
-        >
-          <option value="all">All Categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Forms Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Loading government recruitment listings...</div>
-        ) : filteredForms.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-400 uppercase text-[10px] font-black">
-                <tr>
-                  <th className="py-3 px-4">Exam & Organization</th>
-                  <th className="py-3 px-3">Category</th>
-                  <th className="py-3 px-3">Vacancies</th>
-                  <th className="py-3 px-3">📊 Cutoff Trends</th>
-                  <th className="py-3 px-3">📘 Exam Guide</th>
-                  <th className="py-3 px-3 text-center">Publication</th>
-                  <th className="py-3 px-3">Recruitment Status</th>
-                  <th className="py-3 px-3 text-center">Featured</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filteredForms.map((f) => {
-                  const deadline = calculateFormDeadline(f.application_start_date, f.application_last_date);
-                  const cutoffCount = Array.isArray(f.cutoff_datasets) 
-                    ? f.cutoff_datasets.reduce((sum, ds) => sum + (ds.records?.length || 0), 0)
-                    : 0;
-                  const hasGuide = Boolean(f.exam_guide && f.exam_guide.is_published !== false);
-
-                  return (
-                    <tr key={f.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900 line-clamp-1">{f.title}</div>
-                        <div className="text-[11px] text-slate-400 flex items-center space-x-1">
-                          <Building2 className="w-3 h-3" />
-                          <span>{f.organization}</span>
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-3">
-                        <span className="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 font-extrabold text-[10px]">
-                          {f.category}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-3 font-bold text-slate-900">
-                        {f.vacancies || 'N/A'}
-                      </td>
-
-                      {/* Cutoff Trends Clickable Badge */}
-                      <td className="py-3 px-3">
-                        {cutoffCount > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(f, 'cutoffs')}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold border border-indigo-200 transition-all hover:shadow-xs group cursor-pointer"
-                            title="Click to manage Previous Year Cutoffs"
-                          >
-                            <TrendingUp className="w-3.5 h-3.5 text-indigo-600 group-hover:scale-110 transition-transform" />
-                            <span>{f.cutoff_datasets?.length} Sets ({cutoffCount} Recs)</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(f, 'cutoffs')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50/70 border border-dashed border-slate-300 hover:border-indigo-300 text-[10px] font-semibold transition-colors cursor-pointer"
-                            title="Click to add Cutoff Trends"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>Add Cutoffs</span>
-                          </button>
-                        )}
-                      </td>
-
-                      {/* Exam Guide Clickable Badge */}
-                      <td className="py-3 px-3">
-                        {hasGuide ? (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(f, 'guide')}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition-all hover:shadow-xs group cursor-pointer"
-                            title="Click to manage Complete Exam Guide"
-                          >
-                            <BookOpen className="w-3.5 h-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                            <span>Guide: {f.exam_guide?.version || 'Ready'}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(f, 'guide')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 hover:text-emerald-600 hover:bg-emerald-50/70 border border-dashed border-slate-300 hover:border-emerald-300 text-[10px] font-semibold transition-colors cursor-pointer"
-                            title="Click to attach Complete Exam Guide"
-                          >
-                            <Plus className="w-3 h-3" />
-                            <span>Upload Guide</span>
-                          </button>
-                        )}
-                      </td>
-
-                      {/* Publication Status Toggle (Live / Draft) */}
-                      <td className="py-3 px-3 text-center">
-                        {(() => {
-                          const isLive = (f.publication_status || f.status) === 'published';
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => togglePublicationStatus(f)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wide border transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 ${
-                                isLive
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                  : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
-                              }`}
-                              title={`Click to ${isLive ? 'move to draft' : 'publish live'}`}
-                            >
-                              <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-                              <span>{isLive ? 'LIVE' : 'DRAFT'}</span>
-                            </button>
-                          );
-                        })()}
-                      </td>
-
-                      {/* Recruitment Status */}
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${deadline.badgeStyle.bg} ${deadline.badgeStyle.text} ${deadline.badgeStyle.border}`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${deadline.badgeStyle.dot}`} />
-                          <span>{deadline.status}</span>
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-3 text-center">
-                        <button
-                          onClick={() => toggleFeatured(f)}
-                          className={`p-1 rounded-lg transition-colors ${
-                            f.featured ? 'text-amber-500 hover:bg-amber-50' : 'text-slate-300 hover:text-slate-500'
-                          }`}
-                          title="Toggle Featured on Homepage"
-                        >
-                          <Star className={`w-4 h-4 ${f.featured ? 'fill-amber-500' : ''}`} />
-                        </button>
-                      </td>
-
-                      <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                        <Link
-                          href={`/live-forms/${f.slug}`}
-                          target="_blank"
-                          className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-slate-100 rounded-lg inline-flex"
-                          title="View Live Listing"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Link>
-                        <button
-                          onClick={() => openEditModal(f, 'general')}
-                          className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg inline-flex"
-                          title="Edit General Info"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openEditModal(f, 'cutoffs')}
-                          className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg inline-flex"
-                          title="Edit Cutoff Trends"
-                        >
-                          <TrendingUp className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openEditModal(f, 'guide')}
-                          className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg inline-flex"
-                          title="Edit Exam Guide"
-                        >
-                          <BookOpen className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteForm(f.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg inline-flex"
-                          title="Delete Form"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="p-8 text-center text-xs text-slate-400">No recruitment forms found matching criteria.</div>
-        )}
-      </div>
-
-      {/* --- CREATE / EDIT MODAL WITH TABS --- */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl p-5 sm:p-7 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-5">
-            
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-lg font-black text-slate-900">
-                  {editingForm ? 'Edit Recruitment Form' : 'Post New Live Government Form'}
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Configure recruitment overview, official documents, cutoff trends, complete exam guide, lifecycle tracker, and quiz.
-                </p>
-              </div>
-              <button onClick={() => setIsModalOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* AI JSON Importer Area */}
-            <LiveFormJsonImporter
-              onImportConfirmed={handleImportConfirmed}
-              hasExistingData={Boolean(
-                formTitle ||
-                formOrg ||
-                formCutoffDatasets.length > 0 ||
-                formDocuments.length > 0 ||
-                formUpdates.length > 0 ||
-                formExamGuide
+        <EditorShell
+          title={draft.title}
+          isEditing={Boolean(editingForm)}
+          isLiveNow={isLiveNow}
+          hasChanges={hasChanges}
+          saving={saving}
+          pane={modalTab}
+          onPaneChange={setModalTab}
+          issues={issues}
+          hasTriedSaving={hasTriedSaving}
+          counts={{ documents: formDocuments.length, updates: formUpdates.length, cutoffs: formCutoffDatasets.length, guide: formExamGuide ? 1 : 0, quiz: formQuiz.enabled ? 1 : 0 }}
+          isSectionFilled={isSectionFilled}
+          previewForm={previewForm}
+          featured={formFeatured}
+          onFeaturedChange={setFormFeatured}
+          onClose={closeEditor}
+          onSave={handleSave}
+        >
+          {modalTab === 'general' && (
+            <>
+              {(!editingForm || isImporting) && (
+                <LiveFormJsonImporter
+                  onImportConfirmed={handleImportConfirmed}
+                  hasExistingData={hasChanges}
+                  isProminent={isImporting}
+                />
               )}
-            />
-
-            {/* Tab Navigation Bar */}
-            <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 rounded-2xl text-xs font-bold overflow-x-auto border border-slate-200/60">
-              <button
-                type="button"
-                onClick={() => setModalTab('general')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'general' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Overview</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalTab('cutoffs')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'cutoffs' ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20' : 'text-slate-700 hover:text-indigo-900 hover:bg-white/50'
-                }`}
-              >
-                <TrendingUp className="w-3.5 h-3.5" />
-                <span>Cutoff Trends</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                  modalTab === 'cutoffs' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-800'
-                }`}>
-                  {formCutoffDatasets.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalTab('guide')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'guide' ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20' : 'text-slate-700 hover:text-emerald-900 hover:bg-white/50'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Exam Guide</span>
-                {formExamGuide && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-                    modalTab === 'guide' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
-                  }`}>
-                    {formExamGuide.version || 'Ready'}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalTab('documents')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'documents' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Official Docs ({formDocuments.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalTab('updates')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'updates' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                <span>Lifecycle ({formUpdates.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setModalTab('quiz')}
-                className={`py-2 px-3.5 rounded-xl transition-all flex items-center justify-center space-x-1.5 shrink-0 ${
-                  modalTab === 'quiz' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                <Brain className="w-3.5 h-3.5" />
-                <span>Quiz Config</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveForm} className="space-y-4 text-xs">
-              
-              {/* TAB 1: GENERAL DETAILS */}
-              {modalTab === 'general' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Form Title *</label>
-                      <input
-                        type="text"
-                        required
-                        value={formTitle}
-                        onChange={(e) => setFormTitle(e.target.value)}
-                        placeholder="e.g. RRB JE Recruitment 2026"
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-900"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Organization *</label>
-                      <input
-                        type="text"
-                        required
-                        value={formOrg}
-                        onChange={(e) => setFormOrg(e.target.value)}
-                        placeholder="e.g. Railway Recruitment Boards"
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Category *</label>
-                      <select
-                        value={formCategory}
-                        onChange={(e) => setFormCategory(e.target.value as any)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-semibold"
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Vacancies</label>
-                      <input
-                        type="text"
-                        value={formVacancies}
-                        onChange={(e) => setFormVacancies(e.target.value)}
-                        placeholder="e.g. 7,951 Posts"
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Dates Section - EXACT ADMIN DATE ORDER */}
-                  <div className="space-y-3 p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                    <div className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
-                      Important Recruitment Dates
-                    </div>
-                    {/* Row 1: 1. Notification Date, 2. Application Start Date, 3. Application Last Date */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1 text-xs">1. Notification Date (Optional)</label>
-                        <input
-                          type="date"
-                          value={formNotificationDate}
-                          onChange={(e) => setFormNotificationDate(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1 text-xs">2. Application Start Date *</label>
-                        <input
-                          type="date"
-                          required
-                          value={formStartDate}
-                          onChange={(e) => setFormStartDate(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1 text-xs">3. Application Last Date *</label>
-                        <input
-                          type="date"
-                          required
-                          value={formLastDate}
-                          onChange={(e) => setFormLastDate(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white font-bold text-sm text-rose-700"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Row 2: 4. Fee Payment Last Date, 5. Correction Start Date, 6. Correction Last Date, 7. Exam Date */}
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200/80">
-                      <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">4. Fee Payment Last Date</label>
-                        <input
-                          type="date"
-                          value={formFeePaymentLastDate}
-                          onChange={(e) => setFormFeePaymentLastDate(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">5. Correction Start Date</label>
-                        <input
-                          type="date"
-                          value={formCorrectionStart}
-                          onChange={(e) => setFormCorrectionStart(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">6. Correction Last Date</label>
-                        <input
-                          type="date"
-                          value={formCorrectionLast}
-                          onChange={(e) => setFormCorrectionLast(e.target.value)}
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-medium text-slate-700 block mb-1 text-xs">7. Exam Date</label>
-                        <input
-                          type="text"
-                          value={formExamDate}
-                          onChange={(e) => setFormExamDate(e.target.value)}
-                          placeholder="e.g. Dec 2026 (CBT 1)"
-                          className="w-full p-2 rounded-xl border border-slate-200 bg-white text-sm"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Eligibility & Fee */}
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">Eligibility Summary *</label>
-                    <input
-                      type="text"
-                      required
-                      value={formEligibility}
-                      onChange={(e) => setFormEligibility(e.target.value)}
-                      placeholder="e.g. Diploma / Degree in Engineering"
-                      className="w-full p-2.5 rounded-xl border border-slate-200"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Min Age</label>
-                      <input
-                        type="number"
-                        value={formAgeMin}
-                        onChange={(e) => setFormAgeMin(parseInt(e.target.value, 10))}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Max Age</label>
-                      <input
-                        type="number"
-                        value={formAgeMax}
-                        onChange={(e) => setFormAgeMax(parseInt(e.target.value, 10))}
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Age As On (Cutoff Date)</label>
-                      <input
-                        type="date"
-                        value={formAgeAsOnDate}
-                        onChange={(e) => setFormAgeAsOnDate(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Age Relaxation</label>
-                      <input
-                        type="text"
-                        value={formAgeRelaxation}
-                        onChange={(e) => setFormAgeRelaxation(e.target.value)}
-                        placeholder="e.g. SC/ST: 5 Years, OBC: 3 Years, PwD: 10 Years"
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Fee Structure *</label>
-                      <input
-                        type="text"
-                        required
-                        value={formFee}
-                        onChange={(e) => setFormFee(e.target.value)}
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Selection Process & Exam Pattern */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Selection Process</label>
-                      <textarea
-                        rows={2}
-                        value={formSelectionProcess}
-                        onChange={(e) => setFormSelectionProcess(e.target.value)}
-                        placeholder="e.g. 1st Stage CBT, 2nd Stage CBT, Document Verification & Medical"
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Exam Pattern Scheme</label>
-                      <textarea
-                        rows={2}
-                        value={formExamPattern}
-                        onChange={(e) => setFormExamPattern(e.target.value)}
-                        placeholder="e.g. CBT 1: 100 MCQs (100 Marks) in 90 Minutes"
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                  </div>
-
-                  {/* URLs */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Official Website</label>
-                      <input
-                        type="url"
-                        value={formWebsite}
-                        onChange={(e) => setFormWebsite(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full p-2.5 rounded-xl border border-slate-200"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Official Application URL *</label>
-                      <input
-                        type="url"
-                        required
-                        value={formAppUrl}
-                        onChange={(e) => setFormAppUrl(e.target.value)}
-                        placeholder="https://..."
-                        className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-brand-700"
-                      />
-                    </div>
-                  </div>
-                </div>
+              <DetailsPane draft={draft} patch={patchDraft} issues={issues} hasTriedSaving={hasTriedSaving} liveSlug={isLiveNow ? editingForm!.slug : null} />
+              {editingForm && !isImporting && (
+                <button type="button" onClick={() => setIsImporting(true)} className="mt-4 text-[13px] font-semibold text-slate-500 hover:text-brand-700">Update this form from a JSON file</button>
               )}
+            </>
+          )}
 
-              {/* TAB 2: PREVIOUS YEAR CUTOFF TRENDS */}
+          {modalTab === 'documents' && (
+            <DocumentsPane documents={formDocuments} uploadingIndex={uploadingDocIdx} onAdd={handleAddDocument} onChange={handleUpdateDocument} onMove={handleMoveDocument} onRemove={handleRemoveDocument} onUpload={handleUploadOfficialDocument} onPreview={setAdminPreviewDoc} />
+          )}
+
+          {modalTab === 'updates' && (
+            <TrackerPane updates={formUpdates} onAdd={handleAddUpdate} onLoadStandard={handleLoadDefaultLifecycle} onChange={handleUpdateLifecycleItem} onMove={handleMoveUpdate} onRemove={handleRemoveUpdate} />
+          )}
+
+          {modalTab === 'guide' && (
+            <GuidePane guide={formExamGuide} isUploading={isUploadingGuide} onUpload={handleUploadGuideFile} onChange={setFormExamGuide} onDelete={handleDeleteGuide} />
+          )}
+
+          {modalTab === 'quiz' && (
+            <QuizPane quiz={formQuiz} defaultSlug={draft.category.toLowerCase().replace(/\s+/g, '-')} onChange={setFormQuiz} />
+          )}
+
               {modalTab === 'cutoffs' && (
-                <div className="space-y-5">
-                  {/* Top Header Card with Status & Action */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <TrendingUp className="w-5 h-5 text-indigo-600" />
-                        <h4 className="text-base font-black text-slate-900">
-                          Previous Year Cutoff Trends
-                        </h4>
+                <div className="space-y-5 text-[13px]">
+                  <EditorCard
+                    id="ed-cutoffs"
+                    title="Previous year cutoffs"
+                    description="Scores for each category and year. Students see them as a table and a chart."
+                    action={
+                      <div className="flex flex-wrap items-center gap-4">
+                        <Toggle checked={cutoffGlobalEnabled} onChange={setCutoffGlobalEnabled} label={cutoffGlobalEnabled ? 'Shown on the page' : 'Hidden'} />
+                        {formCutoffDatasets.length > 0 && <button type="button" onClick={handleAddCutoffDataset} className={btn.small}><Plus className="h-4 w-4" /> Add cutoff set</button>}
                       </div>
-                      <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
-                        Publish recruitment cutoff benchmarks, category thresholds (UR, OBC, EWS, SC, ST), and interactive historical trend graphs for this exam.
-                      </p>
-                    </div>
-
-                    {/* Section Status & Add Button */}
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                      <label className="flex items-center space-x-2 p-2 bg-white rounded-xl border border-indigo-200 shadow-2xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={cutoffGlobalEnabled}
-                          onChange={(e) => setCutoffGlobalEnabled(e.target.checked)}
-                          className="rounded text-indigo-600 w-4 h-4"
-                        />
-                        <span className="font-bold text-xs text-slate-800">
-                          {cutoffGlobalEnabled ? '✓ Enabled on Live Page' : '⊘ Section Disabled'}
-                        </span>
-                      </label>
-
-                      <button
-                        type="button"
-                        onClick={handleAddCutoffDataset}
-                        className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl flex items-center space-x-1.5 text-xs shadow-md shadow-indigo-600/20 transition-all"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Add Cutoff Dataset</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {!cutoffGlobalEnabled && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-semibold text-amber-800 flex items-center space-x-2">
-                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>Cutoff Trends is currently disabled. All dataset information and scores remain safely saved in the database, but will not render on the public live form page until enabled.</span>
-                    </div>
-                  )}
+                    }
+                  >
+                    {formCutoffDatasets.length > 0 ? (cutoffGlobalEnabled ? undefined : <Notice tone="warning">Cutoffs are hidden from students. The scores stay saved here.</Notice>) : (
+                      <EmptyPane icon={TrendingUp} title="No cutoffs yet" text="Add one set for each stage, such as Tier 1. You can type the scores or read them from a photo of the official table.">
+                        <button type="button" onClick={handleAddCutoffDataset} className={btn.primary}><Plus className="h-4 w-4" /> Add cutoff set</button>
+                      </EmptyPane>
+                    )}
+                  </EditorCard>
 
                   {/* Datasets List & Management */}
-                  {formCutoffDatasets.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
-                        <TrendingUp className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1 max-w-sm mx-auto">
-                        <p className="text-slate-800 font-bold text-xs">No Cutoff Datasets Created Yet</p>
-                        <p className="text-slate-500 text-[11px]">
-                          Create a dataset (e.g. CBT 1 or Tier 1 Cutoff) to populate category-wise historical scores and interactive charts.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleAddCutoffDataset}
-                        className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs inline-flex items-center space-x-1.5 shadow-sm"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Create First Cutoff Dataset</span>
-                      </button>
-                    </div>
-                  ) : (
+                  {formCutoffDatasets.length > 0 && (
                     <div className="space-y-4">
                       
                       {/* Dataset Summary Cards List */}
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="font-black text-slate-800 text-xs">
-                            Recruitment Cutoff Datasets ({formCutoffDatasets.length})
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            Click &quot;Edit Dataset&quot; to configure year-wise category scores
-                          </span>
-                        </div>
-
                         <div className="grid grid-cols-1 gap-2.5">
                           {formCutoffDatasets.map((ds, idx) => {
                             const isEditingThis = editingDatasetIndex === idx;
@@ -2339,35 +1629,35 @@ export default function AdminLiveFormsClient() {
                                 key={ds.id || idx}
                                 className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
                                   isEditingThis
-                                    ? 'bg-indigo-50/70 border-indigo-300 shadow-sm'
+                                    ? 'bg-white border-brand-400 shadow-sm'
                                     : 'bg-white border-slate-200 hover:border-slate-300'
                                 }`}
                               >
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                   <div className="space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                      <span className="font-black text-slate-900 text-sm">
+                                      <span className="font-bold text-slate-900 text-sm">
                                         {ds.title || `${formCategory} Cutoff Marks`}
                                       </span>
-                                      <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase">
+                                      <span className="px-2 py-0.5 rounded-md bg-brand-100 text-brand-800 text-xs font-bold uppercase">
                                         {ds.stage || 'Stage 1'}
                                       </span>
                                       {ds.is_verified ? (
-                                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center gap-1">
+                                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center gap-1">
                                           <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                                          <span>Verified Source</span>
+                                          <span>Official source</span>
                                         </span>
                                       ) : (
-                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                                          Historical Archive
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">
+                                          Not verified
                                         </span>
                                       )}
                                     </div>
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                                      <span>Score Type: <strong className="text-slate-700">{ds.cutoff_type || 'Normalized Marks'}</strong></span>
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                      <span>Kind of score: <strong className="text-slate-700">{ds.cutoff_type || 'Normalized Marks'}</strong></span>
                                       {ds.max_marks && <span>Max Marks: <strong className="text-slate-700">{ds.max_marks}</strong></span>}
-                                      <span>Recorded Data: <strong className="text-indigo-700">{totalScores} Scores across {yearsList.length} Years ({yearsList.join(', ') || 'None'})</strong></span>
+                                      <span>Saved: <strong className="text-brand-700">{totalScores} scores{yearsList.length > 0 ? `, ${yearsList.join(', ')}` : ''}</strong></span>
                                     </div>
                                   </div>
 
@@ -2384,12 +1674,12 @@ export default function AdminLiveFormsClient() {
                                       }}
                                       className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors flex items-center space-x-1 ${
                                         isEditingThis
-                                          ? 'bg-indigo-600 text-white shadow-xs'
-                                          : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                          ? 'bg-brand-600 text-white shadow-xs'
+                                          : 'bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200'
                                       }`}
                                     >
                                       <Edit3 className="w-3.5 h-3.5" />
-                                      <span>{isEditingThis ? 'Collapse' : 'Edit Dataset & Scores'}</span>
+                                      <span>{isEditingThis ? 'Close' : 'Edit scores'}</span>
                                     </button>
 
                                     <button
@@ -2405,51 +1695,51 @@ export default function AdminLiveFormsClient() {
 
                                 {/* Active Dataset Inline Editor */}
                                 {isEditingThis && (
-                                  <div className="mt-4 pt-4 border-t border-indigo-200/80 space-y-4">
+                                  <div className="mt-4 pt-4 border-t border-slate-200 space-y-4">
                                     
                                     {/* Dataset Metadata Fields */}
                                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                                       <div className="sm:col-span-2">
-                                        <label className="font-bold text-slate-700 block mb-0.5">Dataset Title *</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Name of this set</label>
                                         <input
                                           type="text"
                                           value={ds.title}
                                           onChange={(e) => handleUpdateDataset(idx, 'title', e.target.value)}
                                           placeholder="e.g. RRB JE CBT 1 Cutoff Marks"
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold text-slate-900"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         />
                                       </div>
 
                                       <div>
-                                        <label className="font-bold text-slate-700 block mb-0.5">Stage *</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Stage</label>
                                         <input
                                           type="text"
                                           value={ds.stage}
                                           onChange={(e) => handleUpdateDataset(idx, 'stage', e.target.value)}
                                           placeholder="e.g. CBT 1 / Prelims / Tier 1"
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         />
                                       </div>
 
                                       <div>
-                                        <label className="font-bold text-slate-700 block mb-0.5">Max Marks</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Max Marks</label>
                                         <input
                                           type="number"
                                           value={ds.max_marks || ''}
                                           onChange={(e) => handleUpdateDataset(idx, 'max_marks', e.target.value ? parseFloat(e.target.value) : undefined)}
                                           placeholder="e.g. 100"
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         />
                                       </div>
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                       <div>
-                                        <label className="font-bold text-slate-700 block mb-0.5">Cutoff Score Type</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Kind of score</label>
                                         <select
                                           value={ds.cutoff_type || 'Normalized Marks'}
                                           onChange={(e) => handleUpdateDataset(idx, 'cutoff_type', e.target.value)}
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200 font-medium"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         >
                                           <option value="Normalized Marks">Normalized Marks</option>
                                           <option value="Raw Score">Raw Score</option>
@@ -2459,24 +1749,24 @@ export default function AdminLiveFormsClient() {
                                       </div>
 
                                       <div>
-                                        <label className="font-bold text-slate-700 block mb-0.5">Source Name / Gazette</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Source</label>
                                         <input
                                           type="text"
                                           value={ds.source_name || ''}
                                           onChange={(e) => handleUpdateDataset(idx, 'source_name', e.target.value)}
                                           placeholder="e.g. Official Gazette CEN 03/2024"
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         />
                                       </div>
 
                                       <div>
-                                        <label className="font-bold text-slate-700 block mb-0.5">Source URL</label>
+                                        <label className="font-semibold text-slate-700 block mb-1.5">Link to the source</label>
                                         <input
                                           type="url"
                                           value={ds.source_url || ''}
                                           onChange={(e) => handleUpdateDataset(idx, 'source_url', e.target.value)}
                                           placeholder="https://..."
-                                          className="w-full p-2 bg-white rounded-xl border border-slate-200"
+                                          className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                         />
                                       </div>
                                     </div>
@@ -2490,7 +1780,7 @@ export default function AdminLiveFormsClient() {
                                             onChange={(e) => handleUpdateDataset(idx, 'is_verified', e.target.checked)}
                                             className="rounded text-emerald-600"
                                           />
-                                          <span className="font-bold text-slate-700 text-xs">Verified Official Source</span>
+                                          <span className="font-bold text-slate-700 text-xs">From the official source</span>
                                         </label>
 
                                         <label className="flex items-center space-x-2 cursor-pointer">
@@ -2498,14 +1788,14 @@ export default function AdminLiveFormsClient() {
                                             type="checkbox"
                                             checked={ds.is_enabled ?? true}
                                             onChange={(e) => handleUpdateDataset(idx, 'is_enabled', e.target.checked)}
-                                            className="rounded text-indigo-600"
+                                            className="rounded text-brand-600"
                                           />
-                                          <span className="font-bold text-slate-700 text-xs">Dataset Publicly Active</span>
+                                          <span className="font-bold text-slate-700 text-xs">Show this set</span>
                                         </label>
                                       </div>
 
                                       <div className="flex items-center space-x-2">
-                                        <span className="text-[11px] text-slate-500 font-semibold">Verification Date:</span>
+                                        <span className="text-xs text-slate-500 font-semibold">Checked on</span>
                                         <input
                                           type="date"
                                           value={ds.verified_date || ''}
@@ -2516,12 +1806,11 @@ export default function AdminLiveFormsClient() {
                                     </div>
 
                                     {/* 3 ENTRY METHODS SELECTOR */}
-                                    <div className="p-3 bg-white rounded-xl border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="p-3 bg-white rounded-xl border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                       <div className="flex items-center space-x-2">
-                                        <span className="text-xs font-black uppercase tracking-wider text-slate-700">
-                                          Add Cutoff Data:
+                                        <span className="text-[13px] font-semibold text-slate-700">
+                                          Add scores
                                         </span>
-                                        <span className="text-[10px] text-slate-400">Choose entry method</span>
                                       </div>
 
                                       <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl">
@@ -2530,12 +1819,12 @@ export default function AdminLiveFormsClient() {
                                           onClick={() => setCutoffEntryMethod('manual')}
                                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
                                             cutoffEntryMethod === 'manual'
-                                              ? 'bg-white text-indigo-700 shadow-2xs'
+                                              ? 'bg-white text-brand-700 shadow-2xs'
                                               : 'text-slate-600 hover:text-slate-900'
                                           }`}
                                         >
                                           <Edit3 className="w-3.5 h-3.5" />
-                                          <span>1. Manual Entry</span>
+                                          <span>Type scores</span>
                                         </button>
 
                                         <button
@@ -2543,29 +1832,15 @@ export default function AdminLiveFormsClient() {
                                           onClick={() => setCutoffEntryMethod('image')}
                                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
                                             cutoffEntryMethod === 'image'
-                                              ? 'bg-white text-indigo-700 shadow-2xs'
+                                              ? 'bg-white text-brand-700 shadow-2xs'
                                               : 'text-slate-600 hover:text-slate-900'
                                           }`}
                                         >
-                                          <Camera className="w-3.5 h-3.5 text-indigo-600" />
-                                          <span>2. Image Import</span>
+                                          <Camera className="w-3.5 h-3.5 text-brand-600" />
+                                          <span>From an image or PDF</span>
                                           {ds.source_image_url && (
                                             <span className="w-2 h-2 rounded-full bg-emerald-500" title="Image Attached" />
                                           )}
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          onClick={() => setCutoffEntryMethod('csv')}
-                                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                                            cutoffEntryMethod === 'csv'
-                                              ? 'bg-white text-indigo-700 shadow-2xs'
-                                              : 'text-slate-500 hover:text-slate-700'
-                                          }`}
-                                        >
-                                          <FileSpreadsheet className="w-3.5 h-3.5" />
-                                          <span>3. CSV/Excel</span>
-                                          <span className="px-1.5 py-0.2 rounded text-[9px] bg-slate-200 text-slate-600 font-semibold">Future</span>
                                         </button>
                                       </div>
                                     </div>
@@ -2596,21 +1871,21 @@ export default function AdminLiveFormsClient() {
                                        const matrixRows = Array.from(rowMap.values()).sort((a, b) => b.year - a.year);
 
                                        return (
-                                         <div className="p-4 rounded-2xl bg-white border border-indigo-200 space-y-4">
+                                         <div className="p-4 rounded-2xl bg-white border border-brand-200 space-y-4">
                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                                              <div>
-                                               <h5 className="text-xs sm:text-sm font-black text-slate-900 flex items-center space-x-2">
-                                                 <Award className="w-4 h-4 text-indigo-600" />
-                                                 <span>Dynamic Year × Category Cutoff Editor</span>
+                                               <h5 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center space-x-2">
+                                                 <Award className="w-4 h-4 text-brand-600" />
+                                                 <span>Scores by year and category</span>
                                                </h5>
-                                               <p className="text-[11px] text-slate-500">
-                                                 Directly edit historical cutoff scores. Multi-year data and exact decimal values (e.g. 144.25858) are automatically preserved.
+                                               <p className="text-xs text-slate-500">
+                                                 Decimals are kept exactly as typed, for example 144.25858.
                                                </p>
                                              </div>
 
                                              <div className="flex flex-wrap items-center gap-2">
                                                {showAddCategoryInput ? (
-                                                 <div className="flex items-center space-x-1 bg-slate-50 p-1 rounded-xl border border-indigo-200">
+                                                 <div className="flex items-center space-x-1 bg-slate-50 p-1 rounded-xl border border-brand-200">
                                                    <input
                                                      type="text"
                                                      placeholder="Category (e.g. ESM)"
@@ -2621,7 +1896,7 @@ export default function AdminLiveFormsClient() {
                                                    <button
                                                      type="button"
                                                      onClick={() => handleAddCategoryColumn(idx, newCustomCategoryInput)}
-                                                     className="px-2 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold"
+                                                     className="px-2 py-1 bg-brand-600 text-white rounded-lg text-xs font-bold"
                                                    >
                                                      Add
                                                    </button>
@@ -2640,17 +1915,17 @@ export default function AdminLiveFormsClient() {
                                                    className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center space-x-1 shadow-2xs"
                                                  >
                                                    <Plus className="w-3.5 h-3.5 text-slate-500" />
-                                                   <span>+ Add Category Column</span>
+                                                   <span>Add category</span>
                                                  </button>
                                                )}
 
                                                <button
                                                  type="button"
                                                  onClick={() => handleAddYearRow(idx)}
-                                                 className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs"
+                                                 className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs"
                                                >
                                                  <Plus className="w-3.5 h-3.5" />
-                                                 <span>+ Add Year Row</span>
+                                                 <span>Add year</span>
                                                </button>
                                              </div>
                                            </div>
@@ -2659,11 +1934,11 @@ export default function AdminLiveFormsClient() {
                                              <div className="p-8 text-center bg-slate-50/60 rounded-xl border border-dashed border-slate-200 space-y-3">
                                                <Award className="w-8 h-8 text-slate-300 mx-auto" />
                                                <p className="text-xs font-bold text-slate-600">No cutoff records in this dataset yet.</p>
-                                               <p className="text-[11px] text-slate-400">Click &ldquo;+ Add Year Row&rdquo; to start entering multi-year cutoffs, or use Image/PDF Import to extract automatically.</p>
+                                               <p className="text-xs text-slate-400">Click &ldquo;Add year&rdquo; to start entering multi-year cutoffs, or use Image/PDF Import to extract automatically.</p>
                                                <button
                                                  type="button"
                                                  onClick={() => handleAddYearRow(idx)}
-                                                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
+                                                 className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
                                                >
                                                  <Plus className="w-3.5 h-3.5" />
                                                  <span>Add First Year Row</span>
@@ -2672,13 +1947,13 @@ export default function AdminLiveFormsClient() {
                                            ) : (
                                              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                                                <table className="w-full text-left text-xs border-collapse min-w-[700px]">
-                                                 <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                                                 <thead className="bg-slate-100 font-bold text-slate-700 text-xs border-b border-slate-200">
                                                    <tr>
                                                      <th className="p-2.5">Year</th>
                                                      <th className="p-2.5">Discipline / Post</th>
                                                      <th className="p-2.5">Zone / Region</th>
                                                      {activeCategories.map((cat) => (
-                                                       <th key={cat} className="p-2.5 text-center text-indigo-900">
+                                                       <th key={cat} className="p-2.5 text-center text-brand-900">
                                                          {cat}
                                                        </th>
                                                      ))}
@@ -2697,15 +1972,15 @@ export default function AdminLiveFormsClient() {
                                                      return (
                                                        <tr key={`${row.year}-${row.discipline}-${row.zone}-${rIdx}`} className="hover:bg-slate-50/80">
                                                          <td className="p-2 font-bold text-slate-900">
-                                                           <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs font-black">
+                                                           <span className="px-2 py-1 bg-slate-100 rounded-lg text-xs font-bold">
                                                              {row.year}
                                                            </span>
                                                          </td>
                                                          <td className="p-2 text-slate-600">
-                                                           {row.discipline || <span className="text-slate-300 italic text-[11px]">All</span>}
+                                                           {row.discipline || <span className="text-slate-300 italic text-xs">All</span>}
                                                          </td>
                                                          <td className="p-2 text-slate-600">
-                                                           {row.zone || <span className="text-slate-300 italic text-[11px]">All</span>}
+                                                           {row.zone || <span className="text-slate-300 italic text-xs">All</span>}
                                                          </td>
                                                          {activeCategories.map((cat) => {
                                                            const rec = yrRecords.find((r) => r.category.toUpperCase() === cat);
@@ -2728,7 +2003,7 @@ export default function AdminLiveFormsClient() {
                                                                    )
                                                                  }
                                                                  placeholder="—"
-                                                                 className="w-20 p-1 text-center bg-slate-50 hover:bg-white focus:bg-white rounded-lg border border-slate-200 focus:border-indigo-500 font-bold text-xs"
+                                                                 className="w-20 p-1 text-center bg-slate-50 hover:bg-white focus:bg-white rounded-lg border border-slate-200 focus:border-brand-500 font-bold text-xs"
                                                                />
                                                              </td>
                                                            );
@@ -2737,7 +2012,7 @@ export default function AdminLiveFormsClient() {
                                                            <button
                                                              type="button"
                                                              onClick={() => handleDuplicateYearRow(idx, row.year, row.discipline, row.zone)}
-                                                             className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                             className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"
                                                              title={`Duplicate year ${row.year} into year ${row.year - 1}`}
                                                            >
                                                              <Copy className="w-3.5 h-3.5" />
@@ -2769,12 +2044,12 @@ export default function AdminLiveFormsClient() {
 
                                            {/* Quick Add Row Expander if admin wants to add a specific year with custom zone/discipline */}
                                            <details className="text-xs text-slate-500">
-                                             <summary className="cursor-pointer font-bold hover:text-indigo-600 select-none">
-                                               + Quick Add Year with Custom Zone / Discipline
+                                             <summary className="cursor-pointer font-bold hover:text-brand-600 select-none">
+                                               Add a year for one zone or discipline
                                              </summary>
                                              <div className="pt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200 mt-2">
                                                <div>
-                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Year *</label>
+                                                 <label className="font-semibold text-slate-700 block mb-1.5">Year *</label>
                                                  <input
                                                    type="number"
                                                    value={matrixYear}
@@ -2783,7 +2058,7 @@ export default function AdminLiveFormsClient() {
                                                  />
                                                </div>
                                                <div>
-                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Discipline (Opt)</label>
+                                                 <label className="font-semibold text-slate-700 block mb-1.5">Discipline (Opt)</label>
                                                  <input
                                                    type="text"
                                                    value={matrixDiscipline}
@@ -2793,7 +2068,7 @@ export default function AdminLiveFormsClient() {
                                                  />
                                                </div>
                                                <div>
-                                                 <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Zone/Region (Opt)</label>
+                                                 <label className="font-semibold text-slate-700 block mb-1.5">Zone/Region (Opt)</label>
                                                  <input
                                                    type="text"
                                                    value={matrixZone}
@@ -2806,7 +2081,7 @@ export default function AdminLiveFormsClient() {
                                                  <button
                                                    type="button"
                                                    onClick={() => handleAddMatrixRecord(idx)}
-                                                   className="w-full p-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs shadow-xs"
+                                                   className="w-full p-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold text-xs shadow-xs"
                                                  >
                                                    Add Entry
                                                  </button>
@@ -2819,27 +2094,27 @@ export default function AdminLiveFormsClient() {
 
                                      {/* METHOD 2: IMAGE / PDF IMPORT UI */}
                                      {cutoffEntryMethod === 'image' && (
-                                       <div className="p-4 sm:p-5 rounded-xl bg-white border border-indigo-200 space-y-4">
+                                       <div className="p-4 sm:p-5 rounded-xl bg-white border border-brand-200 space-y-4">
                                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                            <div className="space-y-0.5">
                                              <div className="flex items-center space-x-2">
-                                               <Camera className="w-4 h-4 text-indigo-600" />
-                                               <h5 className="font-black text-slate-900 text-xs sm:text-sm">
-                                                 📷 Official Cutoff Table Image / PDF Document
+                                               <Camera className="w-4 h-4 text-brand-600" />
+                                               <h5 className="font-bold text-slate-900 text-xs sm:text-sm">
+                                                 Official cutoff table
                                                </h5>
                                                {ds.source_image_url && (
-                                                 <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold flex items-center gap-1">
+                                                 <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-xs font-bold flex items-center gap-1">
                                                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
                                                    <span>Document Attached</span>
                                                  </span>
                                                )}
                                              </div>
-                                             <p className="text-[11px] text-slate-500">
+                                             <p className="text-xs text-slate-500">
                                                Upload the official cutoff table for reference and optionally extract cutoff values automatically with AI vision.
                                              </p>
                                            </div>
 
-                                           <div className="text-[10px] text-slate-400 font-medium shrink-0">
+                                           <div className="text-xs text-slate-400 font-medium shrink-0">
                                              Supported: JPG, PNG, WEBP, PDF (Max 15MB)
                                            </div>
                                          </div>
@@ -2855,16 +2130,16 @@ export default function AdminLiveFormsClient() {
                                         {!cutoffImagePreviewUrl && !ds.source_image_url && !pendingCutoffFile ? (
                                           <div
                                             onClick={() => cutoffImageFileInputRef.current?.click()}
-                                            className="p-6 border-2 border-dashed border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-2xl cursor-pointer transition-all text-center space-y-2"
+                                            className="p-6 border-2 border-dashed border-brand-200 hover:border-brand-400 hover:bg-brand-50/40 rounded-2xl cursor-pointer transition-all text-center space-y-2"
                                           >
-                                            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                                            <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
                                               <Upload className="w-5 h-5" />
                                             </div>
                                             <div className="space-y-0.5">
                                               <p className="text-xs font-bold text-slate-800">
                                                 Click to Choose Official Cutoff Table Image
                                               </p>
-                                              <p className="text-[11px] text-slate-400">
+                                              <p className="text-xs text-slate-400">
                                                 JPG, PNG or WEBP up to 15MB. Preserves authentic official evidence.
                                               </p>
                                             </div>
@@ -2874,7 +2149,7 @@ export default function AdminLiveFormsClient() {
                                                 e.stopPropagation();
                                                 cutoffImageFileInputRef.current?.click();
                                               }}
-                                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
+                                              className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-xs inline-flex items-center space-x-1.5"
                                             >
                                               <Camera className="w-3.5 h-3.5" />
                                               <span>Choose Image</span>
@@ -2910,20 +2185,20 @@ export default function AdminLiveFormsClient() {
                                                       {pendingCutoffFile?.name || ds.source_image_name || 'Official Cutoff Table Image'}
                                                     </p>
                                                     {ds.source_image_url && !pendingCutoffFile && (
-                                                      <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded text-[9px] font-bold">
+                                                      <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded text-xs font-bold">
                                                         Saved in Storage
                                                       </span>
                                                     )}
                                                     {pendingCutoffFile && (
-                                                      <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded text-[9px] font-bold">
+                                                      <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded text-xs font-bold">
                                                         Ready to Save
                                                       </span>
                                                     )}
                                                   </div>
-                                                  <p className="text-[11px] text-slate-500">
+                                                  <p className="text-xs text-slate-500">
                                                     Size: <strong className="text-slate-700">{pendingCutoffFile ? (pendingCutoffFile.size > 1048576 ? `${(pendingCutoffFile.size / 1048576).toFixed(2)} MB` : `${Math.round(pendingCutoffFile.size / 1024)} KB`) : (ds.source_image_size || 'Attached')}</strong>
                                                     {ds.uploaded_at && (
-                                                      <span> • Uploaded: {formatIndianDate(ds.uploaded_at)}</span>
+                                                      <span>, uploaded {formatIndianDate(ds.uploaded_at)}</span>
                                                     )}
                                                   </p>
                                                 </div>
@@ -2965,24 +2240,24 @@ export default function AdminLiveFormsClient() {
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                               <div>
-                                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Source Name / Official Gazette</label>
+                                                <label className="font-semibold text-slate-700 block mb-1.5">Source Name / Official Gazette</label>
                                                 <input
                                                   type="text"
                                                   value={ds.source_name || ''}
                                                   onChange={(e) => handleUpdateDataset(idx, 'source_name', e.target.value)}
                                                   placeholder="e.g. Official Gazette CEN 03/2024 Cutoff Table"
-                                                  className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs font-semibold"
+                                                  className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                                 />
                                               </div>
 
                                               <div>
-                                                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">Source Verification URL</label>
+                                                <label className="font-semibold text-slate-700 block mb-1.5">Source Verification URL</label>
                                                 <input
                                                   type="url"
                                                   value={ds.source_url || ''}
                                                   onChange={(e) => handleUpdateDataset(idx, 'source_url', e.target.value)}
                                                   placeholder="https://..."
-                                                  className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"
+                                                  className="w-full h-10 px-3 bg-white rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                                                 />
                                               </div>
                                             </div>
@@ -2996,7 +2271,7 @@ export default function AdminLiveFormsClient() {
                                                     onChange={(e) => handleUpdateDataset(idx, 'is_verified', e.target.checked)}
                                                     className="rounded text-emerald-600 w-3.5 h-3.5"
                                                   />
-                                                  <span className="font-bold text-slate-700 text-xs">Verified Official Source</span>
+                                                  <span className="font-bold text-slate-700 text-xs">From the official source</span>
                                                 </label>
                                               </div>
 
@@ -3007,7 +2282,7 @@ export default function AdminLiveFormsClient() {
                                                   disabled={isUploadingCutoffImage}
                                                   className="px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1.5 transition-all disabled:opacity-50"
                                                 >
-                                                  <HardDrive className="w-3.5 h-3.5 text-indigo-300" />
+                                                  <HardDrive className="w-3.5 h-3.5 text-brand-300" />
                                                   <span>{isUploadingCutoffImage ? 'Saving Image to Storage...' : 'Save Image Only'}</span>
                                                 </button>
 
@@ -3015,7 +2290,7 @@ export default function AdminLiveFormsClient() {
                                                   type="button"
                                                   onClick={() => handleStartExtraction(idx)}
                                                   disabled={isExtractingCutoff}
-                                                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-indigo-600/20 flex items-center space-x-1.5 transition-all disabled:opacity-50"
+                                                  className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-sm shadow-brand-600/20 flex items-center space-x-1.5 transition-all disabled:opacity-50"
                                                 >
                                                   <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                                                   <span>{isExtractingCutoff ? 'Extracting...' : 'Extract Cutoff Data'}</span>
@@ -3023,8 +2298,8 @@ export default function AdminLiveFormsClient() {
                                               </div>
                                             </div>
 
-                                            <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px] text-slate-600 leading-relaxed flex items-start space-x-2">
-                                              <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                                            <div className="p-2.5 rounded-xl bg-brand-50/70 border border-brand-100 text-xs text-slate-600 leading-relaxed flex items-start space-x-2">
+                                              <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
                                               <span>
                                                 <strong>Image-Only Mode:</strong> Click &quot;Save Image Only&quot; to preserve the official gazette table for reference without creating artificial structured records. To convert the table into structured records, click &quot;Extract Cutoff Data&quot; to review and verify every score before publishing.
                                               </span>
@@ -3038,7 +2313,7 @@ export default function AdminLiveFormsClient() {
                                                   <span>{cutoffExtractionError.message}</span>
                                                 </div>
                                                 {cutoffExtractionError.details && (
-                                                  <p className="text-[11px] text-rose-700 pl-6 font-medium leading-relaxed">
+                                                  <p className="text-xs text-rose-700 pl-6 font-medium leading-relaxed">
                                                     Diagnostic: {cutoffExtractionError.details}
                                                   </p>
                                                 )}
@@ -3049,25 +2324,25 @@ export default function AdminLiveFormsClient() {
 
                                         {/* REVIEW EXTRACTED CUTOFF DATA UI */}
                                         {extractedReviewRows && extractedReviewRows.length > 0 && (
-                                          <div className="mt-4 pt-4 border-t-2 border-indigo-200/80 space-y-3 bg-indigo-50/30 p-3.5 rounded-2xl border">
+                                          <div className="mt-4 pt-4 border-t-2 border-brand-200/80 space-y-3 bg-brand-50/30 p-3.5 rounded-2xl border">
                                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                               <div className="space-y-0.5">
-                                                <h5 className="text-xs sm:text-sm font-black text-slate-900 flex items-center space-x-2">
-                                                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                                                <h5 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center space-x-2">
+                                                  <Sparkles className="w-4 h-4 text-brand-600" />
                                                   <span>Review Extracted Cutoff Data</span>
-                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
                                                     Admin Review Required
                                                   </span>
                                                 </h5>
-                                                <p className="text-[11px] text-slate-500">
-                                                  Verify every score cell before confirming. Ambiguous or low-contrast values are flagged with ⚠ for your verification.
+                                                <p className="text-xs text-slate-500">
+                                                  Verify every score cell before confirming. Ambiguous or low-contrast values are highlighted.
                                                 </p>
                                               </div>
 
                                               <button
                                                 type="button"
                                                 onClick={handleAddExtractedRow}
-                                                className="px-3 py-1 bg-white hover:bg-slate-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-bold self-start sm:self-auto flex items-center space-x-1"
+                                                className="px-3 py-1 bg-white hover:bg-slate-100 border border-brand-200 text-brand-700 rounded-lg text-xs font-bold self-start sm:self-auto flex items-center space-x-1"
                                               >
                                                 <Plus className="w-3 h-3" />
                                                 <span>Add Row</span>
@@ -3076,16 +2351,16 @@ export default function AdminLiveFormsClient() {
 
                                             {/* AI Extraction Confidence Summary */}
                                             {extractionConfidenceSummary && (
-                                              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-indigo-100 text-xs text-slate-700">
+                                              <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-white border border-brand-100 text-xs text-slate-700">
                                                 <span className="font-bold text-slate-900">Extraction Confidence:</span>
-                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-xs">
                                                   {extractionConfidenceSummary.total_records} scores extracted
                                                 </span>
-                                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
-                                                  ✓ {extractionConfidenceSummary.high_confidence} high confidence
+                                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs">
+                                                  {extractionConfidenceSummary.high_confidence} high confidence
                                                 </span>
                                                 {extractionConfidenceSummary.needs_review_count > 0 && (
-                                                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center space-x-1">
+                                                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center space-x-1">
                                                     <AlertTriangle className="w-3 h-3 text-amber-600 inline" />
                                                     <span>{extractionConfidenceSummary.needs_review_count} flagged for verification</span>
                                                   </span>
@@ -3095,7 +2370,7 @@ export default function AdminLiveFormsClient() {
 
                                             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                                               <table className="w-full text-left text-xs border-collapse min-w-[650px]">
-                                                <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                                                <thead className="bg-slate-100 font-bold text-slate-700 text-xs border-b border-slate-200">
                                                   <tr>
                                                     <th className="p-2.5">Year</th>
                                                     <th className="p-2.5">Zone / Region</th>
@@ -3151,7 +2426,7 @@ export default function AdminLiveFormsClient() {
                                                                 value={(row as any)[cat] || ''}
                                                                 onChange={(e) => handleUpdateExtractedRow(rIdx, cat, e.target.value)}
                                                                 placeholder="—"
-                                                                title={cellReason || (isCellFlagged ? 'Uncertain value — please verify' : undefined)}
+                                                                title={cellReason || (isCellFlagged ? 'Uncertain value, please check' : undefined)}
                                                                 className={`w-16 p-1 text-center rounded border font-bold text-xs transition-colors ${
                                                                   isCellFlagged
                                                                     ? 'border-amber-400 bg-amber-50 text-amber-900 ring-1 ring-amber-300'
@@ -3164,15 +2439,15 @@ export default function AdminLiveFormsClient() {
                                                         <td className="p-2 text-center whitespace-nowrap">
                                                           {isRowFlagged ? (
                                                             <span 
-                                                              className="inline-flex items-center space-x-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-help"
+                                                              className="inline-flex items-center space-x-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-xs font-bold cursor-help"
                                                               title={row.review_reason || 'Uncertain or low-contrast values detected'}
                                                             >
                                                               <AlertTriangle className="w-2.5 h-2.5 text-amber-600" />
                                                               <span>Needs Review</span>
                                                             </span>
                                                           ) : (
-                                                            <span className="inline-block px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-bold">
-                                                              ✓ Ready
+                                                            <span className="inline-block px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-xs font-bold">
+                                                              Ready
                                                             </span>
                                                           )}
                                                         </td>
@@ -3195,7 +2470,7 @@ export default function AdminLiveFormsClient() {
 
                                             {/* Confirmation Buttons */}
                                             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                                              <p className="text-[11px] text-slate-500">
+                                              <p className="text-xs text-slate-500">
                                                 Click any score cell to correct values or remove uncertain rows.
                                               </p>
                                               <div className="flex items-center space-x-2">
@@ -3224,40 +2499,19 @@ export default function AdminLiveFormsClient() {
                                       </div>
                                     )}
 
-                                    {/* METHOD 3: CSV/EXCEL IMPORT PLACEHOLDER (FUTURE-READY) */}
-                                    {cutoffEntryMethod === 'csv' && (
-                                      <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                                        <div className="flex items-center space-x-2">
-                                          <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
-                                          <h5 className="font-bold text-slate-900 text-xs sm:text-sm">
-                                            CSV / Excel Cutoff Bulk Import
-                                          </h5>
-                                          <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[10px] font-bold">
-                                            Pipeline Architecture Ready
-                                          </span>
-                                        </div>
-                                        <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
-                                          The underlying validation and normalization pipeline has been designed to support bulk tabular import. Once activated, uploading .csv or .xlsx files will automatically route through the common review and confirmation interface before saving.
-                                        </p>
-                                        <div className="flex items-center space-x-2 text-xs text-slate-500 font-medium">
-                                          <span>Supported schema: Year, Zone, Discipline, Category (UR, OBC, EWS, SC, ST), Cutoff Value</span>
-                                        </div>
-                                      </div>
-                                    )}
-
                                     {/* Existing Records Table */}
                                     <div className="space-y-2">
                                       <span className="font-bold text-slate-800 text-xs block">
-                                        Recorded Cutoff Values ({ds.records?.length || 0} Entries)
+                                        All saved scores ({ds.records?.length || 0})
                                       </span>
 
                                       {(!ds.records || ds.records.length === 0) ? (
                                         <div className="p-4 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-200 text-xs">
-                                          No records added yet for this dataset. Use the quick entry row above to add scores.
+                                          No scores yet. Add a year above.
                                         </div>
                                       ) : (
                                         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-56 overflow-y-auto">
-                                          <table className="w-full text-left text-[11px] border-collapse">
+                                          <table className="w-full text-left text-xs border-collapse">
                                             <thead className="bg-slate-100 sticky top-0 font-bold text-slate-700">
                                               <tr>
                                                 <th className="p-2">Year</th>
@@ -3273,7 +2527,7 @@ export default function AdminLiveFormsClient() {
                                                {ds.records.map((rec, rIdx) => {
                                                  const isEditing = editingCutoffRowKey === `${idx}-${rIdx}`;
                                                  return (
-                                                   <tr key={rIdx} className={`hover:bg-slate-50 ${isEditing ? 'bg-indigo-50/40' : ''}`}>
+                                                   <tr key={rIdx} className={`hover:bg-slate-50 ${isEditing ? 'bg-brand-50/40' : ''}`}>
                                                      <td className="p-2 font-bold text-slate-900">
                                                        {isEditing ? (
                                                          <input
@@ -3313,26 +2567,26 @@ export default function AdminLiveFormsClient() {
                                                          rec.zone || rec.region || '—'
                                                        )}
                                                      </td>
-                                                     <td className="p-2 font-extrabold text-indigo-700">
+                                                     <td className="p-2 font-bold text-brand-700">
                                                        {isEditing ? (
                                                          <input
                                                            type="text"
                                                            value={rec.category}
                                                            onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'category', e.target.value)}
-                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-bold text-indigo-700 text-xs"
+                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-bold text-brand-700 text-xs"
                                                          />
                                                        ) : (
                                                          rec.category
                                                        )}
                                                      </td>
-                                                     <td className="p-2 font-black text-slate-900">
+                                                     <td className="p-2 font-bold text-slate-900">
                                                        {isEditing ? (
                                                          <input
                                                            type="number"
                                                            step="0.01"
                                                            value={rec.cutoff_value}
                                                            onChange={(e) => handleUpdateCutoffRecord(idx, rIdx, 'cutoff_value', e.target.value)}
-                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-black text-slate-900 text-xs"
+                                                           className="w-16 p-1 bg-white border border-slate-300 rounded font-bold text-slate-900 text-xs"
                                                          />
                                                        ) : (
                                                          rec.cutoff_value
@@ -3345,7 +2599,7 @@ export default function AdminLiveFormsClient() {
                                                          className={`p-1 rounded transition-colors ${
                                                            isEditing
                                                              ? 'text-emerald-700 hover:bg-emerald-100 bg-emerald-50'
-                                                             : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-100'
+                                                             : 'text-slate-400 hover:text-brand-600 hover:bg-slate-100'
                                                          }`}
                                                          title={isEditing ? 'Done editing' : 'Edit row'}
                                                        >
@@ -3375,7 +2629,7 @@ export default function AdminLiveFormsClient() {
                                         onClick={() => setEditingDatasetIndex(null)}
                                         className="px-4 py-1.5 bg-slate-800 text-white rounded-xl font-bold text-xs hover:bg-slate-900"
                                       >
-                                        ✓ Done Editing Dataset
+                                        Done
                                       </button>
                                     </div>
 
@@ -3392,665 +2646,7 @@ export default function AdminLiveFormsClient() {
                   )}
                 </div>
               )}
-
-              {/* TAB 3: TAIYARIBOOK COMPLETE EXAM GUIDE */}
-              {modalTab === 'guide' && (
-                <div className="space-y-5">
-                  {/* Header Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <BookOpen className="w-5 h-5 text-emerald-600" />
-                      <h4 className="text-base font-black text-slate-900">
-                        TaiyariBook Complete Exam Guide PDF
-                      </h4>
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed max-w-xl">
-                      Upload and attach a dedicated TaiyariBook preparation guide covering eligibility, detailed syllabus, exam scheme, cutoff trends, and roadmap.
-                    </p>
-                  </div>
-
-                  {!formExamGuide ? (
-                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                        <Upload className="w-6 h-6" />
-                      </div>
-                      <div className="space-y-1 max-w-sm mx-auto">
-                        <p className="text-slate-800 font-bold text-xs">Current Status: No Guide Uploaded</p>
-                        <p className="text-slate-500 text-[11px]">
-                          Upload a comprehensive PDF dossier (max 25MB) to provide candidates with in-app preview and download.
-                        </p>
-                      </div>
-
-                      <input
-                        type="file"
-                        accept="application/pdf"
-                        ref={guideFileInputRef}
-                        onChange={handleUploadGuideFile}
-                        className="hidden"
-                      />
-
-                      <button
-                        type="button"
-                        disabled={isUploadingGuide}
-                        onClick={() => guideFileInputRef.current?.click()}
-                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 inline-flex items-center space-x-1.5 transition-all"
-                      >
-                        <Upload className="w-4 h-4" />
-                        <span>{isUploadingGuide ? 'Uploading PDF to Storage...' : 'Upload Complete Exam Guide PDF'}</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-white border border-emerald-200 shadow-2xs space-y-4">
-                      
-                      {/* Status & Actions Header */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center space-x-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-600 text-white">
-                              {formExamGuide.is_published ? '✓ Published Guide' : 'Draft / Unpublished'}
-                            </span>
-                            <span className="text-xs text-slate-700 font-bold">
-                              Size: {formExamGuide.file_size || 'N/A'}
-                            </span>
-                            <span className="text-xs text-slate-500">
-                              Version: {formExamGuide.version || 'v1.0'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="file"
-                            accept="application/pdf"
-                            ref={guideFileInputRef}
-                            onChange={handleUploadGuideFile}
-                            className="hidden"
-                          />
-
-                          <a
-                            href={formExamGuide.file_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs inline-flex items-center space-x-1 transition-colors"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Preview</span>
-                          </a>
-
-                          <button
-                            type="button"
-                            onClick={() => guideFileInputRef.current?.click()}
-                            disabled={isUploadingGuide}
-                            className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold rounded-xl border border-emerald-200 text-xs transition-colors"
-                          >
-                            {isUploadingGuide ? 'Replacing...' : 'Replace PDF'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleDeleteGuide}
-                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs transition-colors"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Guide Editable Form Fields */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="font-bold text-slate-700 block mb-0.5">Guide Title *</label>
-                          <input
-                            type="text"
-                            value={formExamGuide.title}
-                            onChange={(e) => setFormExamGuide({ ...formExamGuide, title: e.target.value })}
-                            placeholder="e.g. RRB JE 2026 Complete Exam Guide & Preparation Blueprint"
-                            className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 font-bold text-slate-900"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-0.5">Version</label>
-                          <input
-                            type="text"
-                            value={formExamGuide.version || 'v1.0'}
-                            onChange={(e) => setFormExamGuide({ ...formExamGuide, version: e.target.value })}
-                            placeholder="e.g. v1.0 or 2026 Edition"
-                            className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 font-semibold"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-0.5">Guide Description & Blueprint Highlights</label>
-                        <textarea
-                          rows={3}
-                          value={formExamGuide.description || ''}
-                          onChange={(e) => setFormExamGuide({ ...formExamGuide, description: e.target.value })}
-                          placeholder="Comprehensive preparation guide covering eligibility criteria, syllabus breakdown, examination pattern, historical cutoff benchmarks, and structured roadmap..."
-                          className="w-full p-2 bg-slate-50 rounded-xl border border-slate-200 text-xs"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
-                        <div className="flex items-center space-x-2 text-slate-500">
-                          <span className="font-semibold">Storage URL:</span>
-                          <span className="font-mono text-[10px] text-slate-600 truncate max-w-xs">{formExamGuide.file_url}</span>
-                        </div>
-
-                        <label className="flex items-center space-x-2 cursor-pointer p-1.5 rounded-lg hover:bg-slate-50">
-                          <input
-                            type="checkbox"
-                            checked={formExamGuide.is_published}
-                            onChange={(e) => setFormExamGuide({ ...formExamGuide, is_published: e.target.checked })}
-                            className="rounded text-emerald-600 w-4 h-4"
-                          />
-                          <span className="font-bold text-slate-800">Publish to Live Form Page</span>
-                        </label>
-                      </div>
-
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* TAB 4: OFFICIAL DOCUMENTS CENTER */}
-              {modalTab === 'documents' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-slate-900">Official Documents & Downloads</h4>
-                      <p className="text-[11px] text-slate-500">Add official gazettes, notifications, and syllabus PDFs for this recruitment.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddDocument}
-                      className="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl flex items-center space-x-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add Document</span>
-                    </button>
-                  </div>
-
-                  {formDocuments.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
-                      <FileText className="w-8 h-8 text-slate-400 mx-auto" />
-                      <p className="text-slate-600 font-medium">No official documents attached yet.</p>
-                      <button
-                        type="button"
-                        onClick={handleAddDocument}
-                        className="px-4 py-2 bg-brand-600 text-white rounded-xl font-bold text-xs"
-                      >
-                        + Add First Document
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {formDocuments.map((doc, idx) => (
-                        <div key={doc.id || idx} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="font-black text-slate-800 text-xs">Official Document #{idx + 1}</span>
-                            <div className="flex items-center space-x-1">
-                              <button
-                                type="button"
-                                onClick={() => handleMoveDocument(idx, 'up')}
-                                disabled={idx === 0}
-                                className="p-1 rounded bg-white hover:bg-slate-100 disabled:opacity-30"
-                                title="Move up"
-                              >
-                                <ArrowUp className="w-3.5 h-3.5 text-slate-600" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleMoveDocument(idx, 'down')}
-                                disabled={idx === formDocuments.length - 1}
-                                className="p-1 rounded bg-white hover:bg-slate-100 disabled:opacity-30"
-                                title="Move down"
-                              >
-                                <ArrowDown className="w-3.5 h-3.5 text-slate-600" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveDocument(idx)}
-                                className="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600"
-                                title="Delete document"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Cloud Storage & Upload Actions */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="file"
-                                ref={(el) => { docFileInputRefs.current[idx] = el; }}
-                                accept="application/pdf,image/webp,image/png,image/jpeg"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) handleUploadOfficialDocument(file, idx);
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => docFileInputRefs.current[idx]?.click()}
-                                disabled={uploadingDocIdx === idx}
-                                className="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white rounded-lg font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-colors"
-                              >
-                                {uploadingDocIdx === idx ? (
-                                  <>
-                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Uploading...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Upload className="w-3.5 h-3.5" />
-                                    <span>{doc.storage_path ? 'Replace Stored File' : 'Upload PDF / Document'}</span>
-                                  </>
-                                )}
-                              </button>
-
-                              {(doc.url || doc.storage_path) && (
-                                <button
-                                  type="button"
-                                  onClick={() => setAdminPreviewDoc(doc)}
-                                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-xs flex items-center space-x-1.5 transition-colors"
-                                  title="Test Preview in modal"
-                                >
-                                  <Eye className="w-3.5 h-3.5 text-slate-500" />
-                                  <span>Preview</span>
-                                </button>
-                              )}
-                            </div>
-
-                            {doc.storage_path ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                                <span className="truncate max-w-[200px] sm:max-w-xs font-mono">
-                                  {doc.storage_bucket || 'documents'}/{doc.storage_path.split('/').pop()}
-                                </span>
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-slate-400">Manual link or upload file to store</span>
-                            )}
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div className="sm:col-span-2">
-                              <label className="font-bold text-slate-700 block mb-0.5">Document Title *</label>
-                              <input
-                                type="text"
-                                value={doc.title}
-                                onChange={(e) => handleUpdateDocument(idx, 'title', e.target.value)}
-                                placeholder="e.g. RRB JE 2026 Official Notification"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Type</label>
-                              <select
-                                value={doc.type}
-                                onChange={(e) => handleUpdateDocument(idx, 'type', e.target.value)}
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
-                              >
-                                {DOCUMENT_TYPES.map((t) => (
-                                  <option key={t} value={t}>{t}</option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">View / Preview URL *</label>
-                              <input
-                                type="url"
-                                value={doc.url}
-                                onChange={(e) => handleUpdateDocument(idx, 'url', e.target.value)}
-                                placeholder="https://... (auto-filled on upload or enter external link)"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 text-xs font-mono"
-                              />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Download URL (Optional)</label>
-                              <input
-                                type="url"
-                                value={doc.download_url || ''}
-                                onChange={(e) => handleUpdateDocument(idx, 'download_url', e.target.value)}
-                                placeholder="https://... (official commission download page)"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 text-xs font-mono"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">File Size</label>
-                              <input
-                                type="text"
-                                value={doc.file_size || ''}
-                                onChange={(e) => handleUpdateDocument(idx, 'file_size', e.target.value)}
-                                placeholder="e.g. 3.2 MB"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Updated Date</label>
-                              <input
-                                type="date"
-                                value={doc.updated_date || ''}
-                                onChange={(e) => handleUpdateDocument(idx, 'updated_date', e.target.value)}
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                            <div className="flex items-center pt-4">
-                              <label className="flex items-center space-x-2 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={doc.is_verified ?? true}
-                                  onChange={(e) => handleUpdateDocument(idx, 'is_verified', e.target.checked)}
-                                  className="rounded text-brand-600"
-                                />
-                                <span className="font-bold text-slate-700 text-xs">Verified Official</span>
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* TAB 5: RESULTS & LIFECYCLE UPDATES */}
-              {modalTab === 'updates' && (
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <h4 className="font-bold text-slate-900">Recruitment Lifecycle & Exam Updates</h4>
-                      <p className="text-[11px] text-slate-500">Track stages from Application form to Final Results.</p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <button
-                        type="button"
-                        onClick={handleLoadDefaultLifecycle}
-                        className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-[11px]"
-                      >
-                        Load Standard 10 Stages
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleAddUpdate}
-                        className="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl flex items-center space-x-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Stage</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {formUpdates.length === 0 ? (
-                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300 space-y-2">
-                      <Activity className="w-8 h-8 text-slate-400 mx-auto" />
-                      <p className="text-slate-600 font-medium">No lifecycle stages configured yet.</p>
-                      <button
-                        type="button"
-                        onClick={handleLoadDefaultLifecycle}
-                        className="px-4 py-2 bg-brand-600 text-white rounded-xl font-bold text-xs"
-                      >
-                        Populate Standard 10 Stages
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {formUpdates.map((item, idx) => (
-                        <div key={item.id || idx} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="font-black text-slate-800 text-xs">Stage #{idx + 1}</span>
-                            <div className="flex items-center space-x-1">
-                              <button
-                                type="button"
-                                onClick={() => handleMoveUpdate(idx, 'up')}
-                                disabled={idx === 0}
-                                className="p-1 rounded bg-white hover:bg-slate-100 disabled:opacity-30"
-                              >
-                                <ArrowUp className="w-3 h-3 text-slate-600" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleMoveUpdate(idx, 'down')}
-                                disabled={idx === formUpdates.length - 1}
-                                className="p-1 rounded bg-white hover:bg-slate-100 disabled:opacity-30"
-                              >
-                                <ArrowDown className="w-3 h-3 text-slate-600" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveUpdate(idx)}
-                                className="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Stage Name *</label>
-                              <input
-                                type="text"
-                                value={item.stage}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'stage', e.target.value)}
-                                placeholder="e.g. Admit Card"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-bold"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Status *</label>
-                              <select
-                                value={item.status}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'status', e.target.value as any)}
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-semibold"
-                              >
-                                <option value="Not Released">Not Released</option>
-                                <option value="Upcoming">Upcoming</option>
-                                <option value="Released">Released</option>
-                                <option value="Closed">Closed</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Date / Timeline Text</label>
-                              <input
-                                type="text"
-                                value={item.date_text || ''}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'date_text', e.target.value)}
-                                placeholder="e.g. Expected Oct 2026"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Action Link URL</label>
-                              <input
-                                type="url"
-                                value={item.link_url || ''}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'link_url', e.target.value)}
-                                placeholder="https://..."
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Action Label</label>
-                              <input
-                                type="text"
-                                value={item.action_label || ''}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'action_label', e.target.value)}
-                                placeholder="e.g. Check Result, Download"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200 font-medium"
-                              />
-                            </div>
-                            <div>
-                              <label className="font-bold text-slate-700 block mb-0.5">Notes / Tooltip</label>
-                              <input
-                                type="text"
-                                value={item.notes || ''}
-                                onChange={(e) => handleUpdateLifecycleItem(idx, 'notes', e.target.value)}
-                                placeholder="e.g. City intimation 10 days prior"
-                                className="w-full p-2 bg-white rounded-xl border border-slate-200"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* TAB 6: PREPARATION QUIZ */}
-              {modalTab === 'quiz' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-slate-900">Recruitment Readiness Quiz</h4>
-                      <p className="text-[11px] text-slate-500">Connect this live form to TaiyariBook practice sets or mock tests.</p>
-                    </div>
-                    <label className="flex items-center space-x-2 cursor-pointer bg-slate-100 px-3 py-1.5 rounded-xl">
-                      <input
-                        type="checkbox"
-                        checked={formQuiz.enabled}
-                        onChange={(e) => setFormQuiz({ ...formQuiz, enabled: e.target.checked })}
-                        className="rounded text-brand-600"
-                      />
-                      <span className="font-bold text-slate-700 text-xs">Enable Quiz Card</span>
-                    </label>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Quiz Section Title</label>
-                        <input
-                          type="text"
-                          value={formQuiz.title || 'Test Your Preparation'}
-                          onChange={(e) => setFormQuiz({ ...formQuiz, title: e.target.value })}
-                          placeholder="Test Your Preparation"
-                          className="w-full p-2.5 bg-white rounded-xl border border-slate-200 font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Subtitle</label>
-                        <input
-                          type="text"
-                          value={formQuiz.subtitle || 'How well do you know this recruitment?'}
-                          onChange={(e) => setFormQuiz({ ...formQuiz, subtitle: e.target.value })}
-                          placeholder="How well do you know this recruitment?"
-                          className="w-full p-2.5 bg-white rounded-xl border border-slate-200"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Questions Count</label>
-                        <input
-                          type="number"
-                          value={formQuiz.questions_count || 10}
-                          onChange={(e) => setFormQuiz({ ...formQuiz, questions_count: parseInt(e.target.value, 10) || 10 })}
-                          className="w-full p-2.5 bg-white rounded-xl border border-slate-200 font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Duration (Minutes)</label>
-                        <input
-                          type="number"
-                          value={formQuiz.duration_minutes || 15}
-                          onChange={(e) => setFormQuiz({ ...formQuiz, duration_minutes: parseInt(e.target.value, 10) || 15 })}
-                          className="w-full p-2.5 bg-white rounded-xl border border-slate-200 font-bold"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">Exam Slug Link</label>
-                        <input
-                          type="text"
-                          value={formQuiz.exam_slug || ''}
-                          onChange={(e) => setFormQuiz({ ...formQuiz, exam_slug: e.target.value })}
-                          placeholder="e.g. ssc, upsc, railways"
-                          className="w-full p-2.5 bg-white rounded-xl border border-slate-200 font-semibold"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">Custom Target Practice / Quiz URL (Optional)</label>
-                      <input
-                        type="text"
-                        value={formQuiz.target_url || ''}
-                        onChange={(e) => setFormQuiz({ ...formQuiz, target_url: e.target.value })}
-                        placeholder="/pyqs/practice?exam=ssc"
-                        className="w-full p-2.5 bg-white rounded-xl border border-slate-200 text-brand-700 font-bold"
-                      />
-                      <p className="text-[10px] text-slate-400 mt-1">If blank, defaults to /pyqs/practice?exam={formQuiz.exam_slug || formCategory.toLowerCase()}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Status & Featured & Save Footer */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100">
-                <div className="flex items-center space-x-4">
-                  <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={formFeatured}
-                      onChange={(e) => setFormFeatured(e.target.checked)}
-                      className="rounded text-brand-600"
-                    />
-                    <span className="font-bold text-slate-700">Feature on Homepage</span>
-                  </label>
-
-                  <select
-                    value={formPublicationStatus}
-                    onChange={(e) => {
-                      const val = e.target.value as 'published' | 'draft';
-                      setFormPublicationStatus(val);
-                      setFormStatus(val);
-                    }}
-                    className="p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
-                  >
-                    <option value="published">🟢 Published (Live)</option>
-                    <option value="draft">⚪ Draft</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-slate-600 font-bold text-xs hover:bg-slate-100 rounded-xl"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20"
-                  >
-                    {saving ? 'Saving...' : editingForm ? 'Save All Changes' : 'Publish Live Form'}
-                  </button>
-                </div>
-              </div>
-
-            </form>
-          </div>
-        </div>
+        </EditorShell>
       )}
 
       {/* Cutoff Table Image Lightbox Modal */}
@@ -4060,18 +2656,18 @@ export default function AdminLiveFormsClient() {
           onClick={() => setCutoffLightboxUrl(null)}
         >
           <div 
-            className="relative max-w-5xl w-full max-h-[90vh] bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+            className="relative max-w-5xl w-full max-h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-2">
-                <Camera className="w-5 h-5 text-indigo-600" />
-                <h4 className="font-black text-slate-900 text-sm">
-                  {cutoffLightboxUrl.isVerified ? '✓ Official Cutoff Table Reference' : 'Cutoff Table Reference Image'}
+                <Camera className="w-5 h-5 text-brand-600" />
+                <h4 className="font-bold text-slate-900 text-sm">
+                  {cutoffLightboxUrl.isVerified ? 'Official Cutoff Table Reference' : 'Cutoff Table Reference Image'}
                 </h4>
                 {cutoffLightboxUrl.isVerified && (
-                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-[10px] font-bold">
-                    Verified Source
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md text-xs font-bold">
+                    Official source
                   </span>
                 )}
               </div>
@@ -4081,7 +2677,7 @@ export default function AdminLiveFormsClient() {
                   href={cutoffLightboxUrl.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 text-slate-600 hover:text-indigo-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
+                  className="p-2 text-slate-600 hover:text-brand-600 hover:bg-white rounded-xl transition-colors text-xs font-bold flex items-center space-x-1"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Open Full Size</span>
@@ -4122,24 +2718,24 @@ export default function AdminLiveFormsClient() {
           className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
         >
           <div
-            className="relative max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200 max-h-[92vh]"
+            className="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-slate-200 max-h-[92vh]"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/80">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-brand-50/80">
               <div className="flex items-center space-x-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                    <span>AI Extracted Cutoff Data — Review Before Saving</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                      Human Review Required
+                  <h4 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                    <span>Check the scores read from the image</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                      Needs your check
                     </span>
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Review and verify all extracted scores before committing them to the official database.
+                    Compare them with the official table before you add them.
                   </p>
                 </div>
               </div>
@@ -4162,21 +2758,21 @@ export default function AdminLiveFormsClient() {
                 <span className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">
                   {aiReviewModalData.detectedTitle || formCutoffDatasets[aiReviewModalData.dsIndex]?.title || 'Cutoff Dataset'}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold text-[11px]">
+                <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 font-bold text-xs">
                   {aiReviewModalData.records.length} scores detected
                 </span>
                 {aiReviewModalData.detectedMaxMarks && (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-semibold text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-semibold text-xs">
                     Max Marks: {aiReviewModalData.detectedMaxMarks}
                   </span>
                 )}
                 {aiReviewModalData.confidenceSummary?.high_confidence !== undefined && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[11px]">
-                    ✓ {aiReviewModalData.confidenceSummary.high_confidence} high confidence
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-xs">
+                    {aiReviewModalData.confidenceSummary.high_confidence} high confidence
                   </span>
                 )}
                 {(aiReviewModalData.confidenceSummary?.needs_review_count || 0) > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center space-x-1">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center space-x-1">
                     <AlertTriangle className="w-3 h-3 text-amber-600 inline" />
                     <span>{aiReviewModalData.confidenceSummary?.needs_review_count} flagged for verification</span>
                   </span>
@@ -4204,17 +2800,17 @@ export default function AdminLiveFormsClient() {
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-start space-x-2.5">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <div>
-                      <strong className="block font-bold">⚠ Attention: Suspicious Score Values Detected</strong>
-                      <p className="text-[11px] text-amber-800 mt-0.5">
+                      <strong className="block font-bold">Some scores look wrong</strong>
+                      <p className="text-xs text-amber-800 mt-0.5">
                         The following scores might have OCR errors or exceed maximum marks ({max}):
                       </p>
-                      <ul className="list-disc list-inside mt-1 space-y-0.5 text-[11px] text-amber-900 font-semibold">
+                      <ul className="list-disc list-inside mt-1 space-y-0.5 text-xs text-amber-900 font-semibold">
                         {suspicious.slice(0, 4).map((s, idx) => (
                           <li key={idx}>{s}</li>
                         ))}
                         {suspicious.length > 4 && <li>+{suspicious.length - 4} more warnings</li>}
                       </ul>
-                      <p className="text-[10px] text-amber-700 mt-1">
+                      <p className="text-xs text-amber-700 mt-1">
                         Please inspect and correct any values in the table below before clicking &ldquo;Approve & Save Cutoff Data&rdquo;.
                       </p>
                     </div>
@@ -4225,7 +2821,7 @@ export default function AdminLiveFormsClient() {
               {/* Inline Editable Table */}
               <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                 <table className="w-full text-left text-xs border-collapse min-w-[650px]">
-                  <thead className="bg-slate-100 font-black text-slate-700 text-[11px] border-b border-slate-200">
+                  <thead className="bg-slate-100 font-bold text-slate-700 text-xs border-b border-slate-200">
                     <tr>
                       <th className="p-2.5">Year</th>
                       <th className="p-2.5">Discipline</th>
@@ -4241,7 +2837,7 @@ export default function AdminLiveFormsClient() {
                           });
                         });
                         return Array.from(cats).map((cat) => (
-                          <th key={cat} className="p-2.5 text-center text-indigo-950">
+                          <th key={cat} className="p-2.5 text-center text-brand-950">
                             {cat}
                           </th>
                         ));
@@ -4362,13 +2958,13 @@ export default function AdminLiveFormsClient() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200"
         >
           <div 
-            className="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
+            className="relative max-w-2xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/80">
               <div className="flex items-center space-x-2">
                 <AlertTriangle className="w-5 h-5 text-amber-600" />
-                <h4 className="font-black text-slate-900 text-sm">
+                <h4 className="font-bold text-slate-900 text-sm">
                   Duplicate Cutoff Records Detected
                 </h4>
               </div>
@@ -4387,17 +2983,17 @@ export default function AdminLiveFormsClient() {
               </p>
 
               <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
-                <div className="bg-slate-100 p-2 font-bold text-slate-700 grid grid-cols-12 gap-2 text-[11px]">
+                <div className="bg-slate-100 p-2 font-bold text-slate-700 grid grid-cols-12 gap-2 text-xs">
                   <span className="col-span-3">Year / Category</span>
                   <span className="col-span-4">Zone / Discipline</span>
                   <span className="col-span-2 text-center text-slate-500">Existing</span>
-                  <span className="col-span-3 text-right text-indigo-600">New Extracted</span>
+                  <span className="col-span-3 text-right text-brand-600">New Extracted</span>
                 </div>
                 <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto">
                   {duplicateConflictData.detection.conflicts.map((c, cIdx) => (
-                    <div key={cIdx} className="p-2 grid grid-cols-12 gap-2 text-[11px] items-center bg-white hover:bg-slate-50">
+                    <div key={cIdx} className="p-2 grid grid-cols-12 gap-2 text-xs items-center bg-white hover:bg-slate-50">
                       <div className="col-span-3 font-semibold text-slate-800 truncate">
-                        {c.incoming.year} • <strong className="text-indigo-600">{c.incoming.category}</strong>
+                        {c.incoming.year} • <strong className="text-brand-600">{c.incoming.category}</strong>
                       </div>
                       <div className="col-span-4 text-slate-600 truncate">
                         {c.incoming.zone || 'All'} • {c.incoming.discipline || 'All'}
@@ -4405,7 +3001,7 @@ export default function AdminLiveFormsClient() {
                       <div className="col-span-2 text-center font-semibold text-slate-500 line-through">
                         {c.existing.cutoff_value}
                       </div>
-                      <div className="col-span-3 text-right font-black text-emerald-600">
+                      <div className="col-span-3 text-right font-bold text-emerald-600">
                         {c.incoming.cutoff_value}
                       </div>
                     </div>
@@ -4415,7 +3011,7 @@ export default function AdminLiveFormsClient() {
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
                 <p className="font-bold text-slate-800">Choose how you want to resolve these duplicates:</p>
-                <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                <ul className="list-disc list-inside space-y-0.5 text-xs">
                   <li><strong>Replace Existing:</strong> Overwrites current scores with the newly extracted values.</li>
                   <li><strong>Keep Existing:</strong> Preserves current scores and only adds new non-conflicting records ({duplicateConflictData.detection.nonDuplicates.length} new records).</li>
                   <li><strong>Cancel:</strong> Returns to the review table so you can adjust individual numbers manually.</li>
@@ -4449,7 +3045,7 @@ export default function AdminLiveFormsClient() {
                   'replace',
                   duplicateConflictData.candidateRecords
                 )}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1"
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-xs flex items-center space-x-1"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Replace Existing</span>

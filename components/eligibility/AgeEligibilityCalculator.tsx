@@ -37,6 +37,8 @@ export interface AgeEligibilityCalculatorProps {
   applicationLastDate?: string | null;
   examTitle?: string;
   className?: string;
+  /** Two columns, for the main column of a page instead of a sidebar. */
+  isWide?: boolean;
 }
 
 export function AgeEligibilityCalculator({
@@ -50,6 +52,7 @@ export function AgeEligibilityCalculator({
   applicationLastDate,
   examTitle,
   className = '',
+  isWide = false,
 }: AgeEligibilityCalculatorProps) {
   const hasMinAge = typeof minAge === 'number' && minAge > 0;
   const hasMaxAge = typeof maxAge === 'number' && maxAge > 0;
@@ -130,10 +133,11 @@ export function AgeEligibilityCalculator({
   };
 
   return (
-    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-rose-50/30 via-white to-white border border-slate-200/90 shadow-2xs space-y-3.5 min-w-0 overflow-hidden relative ${className}`}>
+    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-rose-50/30 via-white to-white border border-slate-200/90 shadow-2xs min-w-0 overflow-hidden relative ${isWide ? 'sm:p-6 grid gap-4 md:grid-cols-2 md:gap-x-8 content-start' : 'space-y-3.5'} ${className}`}>
       {/* Top Accent Gradient Bar (Rose to Brand Purple) */}
       <div className="h-[2.5px] w-full bg-gradient-to-r from-rose-500 via-rose-400 to-brand-500 absolute top-0 left-0 right-0" />
 
+      <div className="space-y-3.5 min-w-0">
       {/* Header (Fully visible title with zero truncation) */}
       <div className="space-y-1 pt-0.5">
         <div className="flex items-center space-x-2.5">
@@ -168,9 +172,10 @@ export function AgeEligibilityCalculator({
             {formatIndianDate(cutoffInfo.cutoffDate)}
           </span>
           <span className="text-[10px] font-medium text-slate-500 truncate text-right">
-            {cutoffInfo.isOfficial ? 'Official Notification Date' : 'Estimated As Of Today'}
+            {cutoffInfo.isOfficial ? 'Date from the notice' : 'Today, as no date is given'}
           </span>
         </div>
+      </div>
       </div>
 
       {/* Inputs Form */}
@@ -216,7 +221,7 @@ export function AgeEligibilityCalculator({
             >
               {categoryRules.map((rule, idx) => (
                 <option key={idx} value={idx}>
-                  {rule.category} {rule.years > 0 ? `(+${rule.years} Years Relaxation)` : '(No relaxation)'}
+                  {rule.years > 0 ? `${rule.category} (+${rule.years} years)` : rule.category}
                 </option>
               ))}
             </select>
@@ -247,7 +252,7 @@ export function AgeEligibilityCalculator({
         <div
           role="status"
           aria-live="polite"
-          className={`p-3.5 sm:p-4 rounded-2xl border space-y-2.5 text-xs animate-in fade-in duration-200 ${
+          className={`p-3.5 sm:p-4 rounded-2xl border space-y-2.5 text-xs animate-in fade-in duration-200 ${isWide ? 'md:col-span-2' : ''} ${
             evaluation.isEligible
               ? 'bg-emerald-50/60 border-emerald-200/90 text-emerald-950'
               : 'bg-rose-50/60 border-rose-200/90 text-rose-950'
@@ -314,13 +319,9 @@ export function AgeEligibilityCalculator({
       )}
 
       {/* Subtle link to standalone Age Calculator */}
-      <div className="pt-1 border-t border-slate-100/80">
-        <Link
-          href="/age-calculator"
-          className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-brand-600 transition-colors"
-        >
-          Want to calculate your exact age?{' '}
-          <span className="text-brand-500 font-bold">Use Age Calculator →</span>
+      <div className={`pt-3 border-t border-slate-100 ${isWide ? 'md:col-span-2' : ''}`}>
+        <Link href="/age-calculator" className="text-xs font-semibold text-brand-700 hover:underline">
+          Find your exact age in years, months and days
         </Link>
       </div>
     </div>

@@ -1,0 +1,203 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Activity, BookOpen, Braces, Eye, FileText, Pencil, Plus, Search, Star, Trash2, TrendingUp } from 'lucide-react';
+import type { LiveForm } from '@/lib/types';
+import { getLiveFormLifecycleStatus } from '@/lib/live-forms/liveFormsService';
+import { applicationWindowProgress, getCategoryLook } from '@/components/live-forms/liveFormUi';
+import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { btn, inputCls } from './editorUi';
+
+export type EditorPane = 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz';
+
+type View = 'all' | 'live' | 'closing' | 'closed' | 'draft';
+
+const isLive = (f: LiveForm) => (f.publication_status || f.status) === 'published';
+
+function matchesView(form: LiveForm, view: View): boolean {
+  if (view === 'all') return true;
+  if (view === 'draft') return !isLive(form);
+  if (!isLive(form)) return false;
+  const status = getLiveFormLifecycleStatus(form);
+  if (view === 'closing') return status.isClosingSoon;
+  if (view === 'closed') return status.isClosed;
+  return !status.isClosed;
+}
+
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'live', label: 'Live' },
+  { id: 'closing', label: 'Closing in 3 days' },
+  { id: 'closed', label: 'Closed' },
+  { id: 'draft', label: 'Drafts' },
+];
+
+function contentParts(f: LiveForm) {
+  const scores = Array.isArray(f.cutoff_datasets) ? f.cutoff_datasets.reduce((sum, ds) => sum + (ds.records?.length || 0), 0) : 0;
+  const docs = Array.isArray(f.documents) ? f.documents.length : 0;
+  const stages = Array.isArray(f.updates) ? f.updates.length : 0;
+  return [
+    { pane: 'documents' as const, icon: FileText, isDone: docs > 0, title: docs ? `${docs} official ${docs === 1 ? 'document' : 'documents'}` : 'Add official documents' },
+    { pane: 'updates' as const, icon: Activity, isDone: stages > 0, title: stages ? `${stages} tracker stages` : 'Tracker is automatic. Add your own stages' },
+    { pane: 'cutoffs' as const, icon: TrendingUp, isDone: scores > 0, title: scores ? `${scores} cutoff scores` : 'Add previous cutoffs' },
+    { pane: 'guide' as const, icon: BookOpen, isDone: Boolean(f.exam_guide && f.exam_guide.is_published !== false), title: f.exam_guide ? 'Exam guide' : 'Add an exam guide' },
+  ];
+}
+
+interface LiveFormsTableProps {
+  forms: LiveForm[];
+  loading: boolean;
+  onCreate: () => void;
+  onImport: () => void;
+  onEdit: (form: LiveForm, pane: EditorPane) => void;
+  onTogglePublication: (form: LiveForm) => void;
+  onToggleFeatured: (form: LiveForm) => void;
+  onDelete: (form: LiveForm) => void;
+}
+
+export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onTogglePublication, onToggleFeatured, onDelete }: LiveFormsTableProps) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [view, setView] = useState<View>('all');
+
+  const counts = useMemo(
+    () => Object.fromEntries(VIEWS.map((v) => [v.id, forms.filter((f) => matchesView(f, v.id)).length])) as Record<View, number>,
+    [forms]
+  );
+  const categories = useMemo(() => Array.from(new Set(forms.map((f) => f.category))).sort(), [forms]);
+
+  const needle = query.trim().toLowerCase();
+  const shown = forms.filter(
+    (f) =>
+      matchesView(f, view) &&
+      (category === 'all' || f.category === category) &&
+      (!needle || [f.title, f.organization, f.category].some((t) => (t || '').toLowerCase().includes(needle)))
+  );
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">Live forms</h1>
+          <p className="mt-1 text-sm text-slate-500">Government recruitment forms that students see on the website.</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={onImport} className={btn.secondary}><Braces className="h-4 w-4" /> Import JSON</button>
+          <button type="button" onClick={onCreate} className={btn.primary}><Plus className="h-4 w-4" /> New form</button>
+        </div>
+      </header>
+
+      <div className="flex gap-1 overflow-x-auto border-b border-slate-200 scrollbar-none" role="tablist" aria-label="Filter forms">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            onClick={() => setView(v.id)}
+            className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 pb-3 pt-1 text-sm font-semibold transition-colors ${view === v.id ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+          >
+            {v.label}
+            <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums ${view === v.id ? 'bg-brand-50 text-brand-700' : v.id === 'closing' && counts.closing > 0 ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+              {counts[v.id]}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input type="search" aria-label="Search forms" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by title or organisation" className={`${inputCls} !pl-10`} />
+        </div>
+        <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputCls} sm:!w-52`}>
+          <option value="all">All categories</option>
+          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+
+      {loading ? (
+        <div className="space-y-3" aria-label="Loading forms">
+          {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100" />)}
+        </div>
+      ) : shown.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 px-6 py-14 text-center">
+          <p className="text-sm font-semibold text-slate-900">{forms.length === 0 ? 'No forms yet' : 'No forms match'}</p>
+          <p className="mt-1 text-[13px] text-slate-500">{forms.length === 0 ? 'Post the first recruitment form to show it on the website.' : 'Try another word, category or tab.'}</p>
+          {forms.length === 0 && <button type="button" onClick={onCreate} className={`${btn.primary} mt-4`}><Plus className="h-4 w-4" /> New form</button>}
+        </div>
+      ) : (
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
+          {shown.map((f) => {
+            const look = getCategoryLook(f.category);
+            const Icon = look.icon;
+            const live = isLive(f);
+            const status = getLiveFormLifecycleStatus(f);
+            const progress = status.isClosed ? 100 : status.isUpcoming ? 0 : applicationWindowProgress(f) ?? 0;
+            return (
+              <li key={f.id} className="grid gap-x-6 gap-y-4 bg-white p-4 transition-colors hover:bg-slate-50/70 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_190px_auto_auto] xl:items-center">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${look.tile}`}><Icon className="h-5 w-5" /></span>
+                  <div className="min-w-0">
+                    <button type="button" onClick={() => onEdit(f, 'general')} className="block max-w-full truncate text-left text-[15px] font-semibold text-slate-900 hover:text-brand-700">{f.title}</button>
+                    <p className="truncate text-[13px] text-slate-500">{f.organization}{f.vacancies ? `, ${String(f.vacancies).replace(/\s*posts?$/i, '')} posts` : ''}</p>
+                  </div>
+                </div>
+
+                <div className="min-w-0 md:col-start-1 md:row-start-2 xl:col-start-auto xl:row-start-auto">
+                  <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                    <span className={`font-semibold ${status.isUrgent ? 'text-rose-700' : status.isClosed ? 'text-slate-500' : 'text-slate-800'}`}>{status.timeRemainingText || status.statusBadgeText}</span>
+                    <span className="text-xs text-slate-500">{formatIndianDate(f.application_last_date)}</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                    <div className={`h-full rounded-full ${status.isUrgent ? 'bg-rose-500' : status.isClosed ? 'bg-slate-300' : 'bg-emerald-500'}`} style={{ width: `${status.isUpcoming ? 0 : Math.max(progress, 4)}%` }} />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1 md:col-start-2 md:row-start-2 md:justify-end xl:col-start-auto xl:row-start-auto">
+                  {contentParts(f).map((part) => (
+                    <button
+                      key={part.pane}
+                      type="button"
+                      title={part.title}
+                      aria-label={part.title}
+                      onClick={() => onEdit(f, part.pane)}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${part.isDone ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-dashed border-slate-300 text-slate-400 hover:border-brand-400 hover:text-brand-600'}`}
+                    >
+                      <part.icon className="h-4 w-4" />
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1 md:col-start-2 md:row-start-1 md:justify-end xl:col-start-auto xl:row-start-auto">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={live}
+                    onClick={() => onTogglePublication(f)}
+                    title={live ? 'Hide from the website' : 'Show on the website'}
+                    className="mr-1 inline-flex h-9 items-center gap-2 rounded-lg px-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <span className={`relative h-5 w-9 rounded-full transition-colors ${live ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                      <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${live ? 'translate-x-4' : ''}`} />
+                    </span>
+                    <span className="w-9 text-left">{live ? 'Live' : 'Draft'}</span>
+                  </button>
+                  <button type="button" onClick={() => onToggleFeatured(f)} aria-pressed={f.featured} title={f.featured ? 'Remove from the homepage' : 'Feature on the homepage'} className={btn.icon}>
+                    <Star className={`h-4 w-4 ${f.featured ? 'fill-amber-400 text-amber-500' : ''}`} />
+                  </button>
+                  {live
+                    ? <Link href={`/live-forms/${f.slug}`} target="_blank" title="Open on the website" className={btn.icon}><Eye className="h-4 w-4" /></Link>
+                    : <span className="hidden w-9 xl:block" />}
+                  <button type="button" onClick={() => onEdit(f, 'general')} title="Edit" className={btn.icon}><Pencil className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => onDelete(f)} title="Delete" className={btn.iconDanger}><Trash2 className="h-4 w-4" /></button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

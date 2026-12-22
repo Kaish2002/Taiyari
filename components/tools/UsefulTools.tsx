@@ -20,6 +20,8 @@ export interface UsefulToolsProps {
    * Optional additional container class name.
    */
   className?: string;
+  /** One short row for each tool, for a sidebar. Two columns there cut the names off. */
+  isNarrow?: boolean;
 }
 
 export function UsefulTools({
@@ -27,6 +29,7 @@ export function UsefulTools({
   title = 'Useful Tools',
   subtitle = 'Quick tools for eligibility and academic planning',
   className = '',
+  isNarrow = false,
 }: UsefulToolsProps) {
   if (!tools || tools.length === 0) {
     return null;
@@ -47,7 +50,7 @@ export function UsefulTools({
             <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
               <span>{title}</span>
             </h2>
-            {subtitle && (
+            {subtitle && !isNarrow && (
               <p className="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">
                 {subtitle}
               </p>
@@ -55,14 +58,14 @@ export function UsefulTools({
           </div>
         </div>
 
-        <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50/80 text-brand-700 border border-brand-200/60 text-[10px] font-extrabold uppercase shrink-0">
+        <span className={`${isNarrow ? 'hidden' : 'hidden sm:inline-flex'} items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50/80 text-brand-700 border border-brand-200/60 text-[10px] font-extrabold uppercase shrink-0`}>
           <Sparkles className="w-3 h-3" />
           <span>Calculators</span>
         </span>
       </div>
 
       {/* Responsive Tools Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5 w-full min-w-0 pt-0.5">
+      <div className={`grid grid-cols-1 ${isNarrow ? '' : 'sm:grid-cols-2'} gap-3 sm:gap-3.5 w-full min-w-0 pt-0.5`}>
         {tools.map((tool) => {
           const Icon = tool.icon;
           const theme = tool.theme;
@@ -84,7 +87,7 @@ export function UsefulTools({
             <Link
               key={tool.slug}
               href={tool.href}
-              className={`group relative flex flex-col justify-between w-full min-w-0 min-h-[72px] p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border ${cardBorder} ${cardBg} ${cardHover} transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 select-none shadow-2xs`}
+              className={`group relative flex flex-col justify-between w-full min-w-0 ${isNarrow ? 'p-3' : 'min-h-[72px] p-3.5 sm:p-4'} rounded-xl sm:rounded-2xl border ${cardBorder} ${cardBg} ${cardHover} transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 select-none shadow-2xs`}
             >
               {/* Card Header: Icon, Title & Navigation Arrow */}
               <div className="flex items-center justify-between gap-2.5 w-full min-w-0">
@@ -118,9 +121,9 @@ export function UsefulTools({
               </div>
 
               {/* Card Description */}
-              <p className={`text-[11px] sm:text-xs ${descColor} leading-relaxed mt-2 line-clamp-2 break-words`}>
+              {!isNarrow && <p className={`text-[11px] sm:text-xs ${descColor} leading-relaxed mt-2 line-clamp-2 break-words`}>
                 {tool.description}
-              </p>
+              </p>}
             </Link>
           );
         })}

@@ -135,7 +135,7 @@ export function LiveFormListCard({ form, isSaved, onToggleBookmark, onReport }: 
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Posts</div>
               <div className="font-display text-[15px] font-extrabold text-slate-900 truncate">
-                {vacancies.count ? vacancies.count.toLocaleString('en-IN') : vacancies.text}
+                {vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice'}
               </div>
             </div>
           </div>
