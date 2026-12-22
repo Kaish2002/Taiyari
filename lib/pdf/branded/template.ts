@@ -168,7 +168,7 @@ const withHindi = (qs: BrandedQuestion[]) => (en: string, hi: string) => (qs.som
 const shortSection = (s: string) => s.replace(/^Part \w+:\s*/, '');
 
 /** Diagnosis, page 1: difficulty by section and what it means. All figures come from the questions. */
-function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: string): string {
+function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: string, name = '', wholeTopics = false): string {
   const sections = bySection(questions);
   const t = withHindi(questions);
   const group = questions.some((q) => q.unit) ? 'unit' : 'subject';
@@ -186,7 +186,7 @@ function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: st
     .sort((a, b) => b[1].length - a[1].length);
   // With units, end the list at a tie boundary (8 topics at most) instead of cutting a tie arbitrarily.
   const cut = [8, 7, 6, 5, 4, 3, 2, 1].find((n) => topics.length >= n && topics[n - 1][1].length > (topics[n]?.[1].length ?? 0));
-  const biggest = topics.slice(0, group === 'unit' && cut ? cut : 6);
+  const biggest = topics.slice(0, (group === 'unit' || wholeTopics) && cut ? cut : 6);
   const tiles = LEVELS.map((l) => {
     const n = at(questions, l).length;
     return `<div><b>${n}</b><span><i class="chip ${l}"></i>${LEVEL_LABEL[l]}</span><small>${marks(n)} marks</small></div>`;
@@ -206,7 +206,7 @@ function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: st
         .join('')}</div>`
     )
     .join('');
-  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : ''}"><h2 class="big">${t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
+  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : ''}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
     <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.${note ? ` ${esc(note)}` : ''}</p>
     <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${marks(questions.length)} marks</small></div>${tiles}</div>
     <h3>${t(`Difficulty by ${group}`, '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
@@ -224,8 +224,8 @@ function diagnosisHtml({ meta, questions, note }: BrandedPaper, practiceLink: st
 }
 
 /** Diagnosis, page 2: every topic with its question numbers. */
-const topicMapHtml = ({ questions }: BrandedPaper) =>
-  `<div class="diag"><h2 class="big">${withHindi(questions)('Topic map', '/ टॉपिक सूची')}</h2><p class="lede">Every topic asked, with its question numbers. Darker means harder.</p>${legend}<div class="map">${bySection(questions)
+const topicMapHtml = ({ questions }: BrandedPaper, name = '') =>
+  `<div class="diag"><h2 class="big">${name ? `${esc(name)} topic map` : withHindi(questions)('Topic map', '/ टॉपिक सूची')}</h2><p class="lede">Every topic asked, with its question numbers. Darker means harder.</p>${legend}<div class="map">${bySection(questions)
     .map(
       ([s, qs]) =>
         `<section><h3>${esc(shortSection(s))} <small>${plural(qs.length, 'question')}</small></h3>${groupBy(qs, (q) => q.topic ?? 'Other')
@@ -234,6 +234,23 @@ const topicMapHtml = ({ questions }: BrandedPaper) =>
           .join('')}</section>`
     )
     .join('')}</div></div>`;
+
+/**
+ * Closing pages of a paper made of several subjects: the whole paper by subject, then a diagnosis per
+ * subject, then the topic maps, two to a page, with the QR panel under the last one.
+ */
+function multiSubjectTail(paper: BrandedPaper, subjects: [string, BrandedQuestion[]][], practiceLink: string, panel: string): string {
+  const whole = { ...paper, questions: paper.questions.map((q) => ({ ...q, unit: undefined })) };
+  const maps = subjects.map(([name, questions]) => topicMapHtml({ ...paper, questions }, name));
+  const last = maps.pop();
+  const pairs = maps.flatMap((_, i) => (i % 2 ? [] : [`<div class="tail own maps">${maps.slice(i, i + 2).join('')}</div>`]));
+  return [
+    diagnosisHtml(whole, practiceLink, '', true),
+    ...subjects.map(([name, questions]) => diagnosisHtml({ ...paper, questions, note: undefined }, practiceLink, name)),
+    ...pairs,
+    `<div class="tail end">${last}${panel}</div>`,
+  ].join('');
+}
 
 export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDesign): Promise<string> {
   const ex = EXAM_BRANDS[paper.exam];
@@ -318,7 +335,9 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
         : `<div class="tail"><div class="keybox"><h2>Answer key</h2>${keyGroups.map(([name, qs]) => `${name ? `<h3>${esc(name)}</h3>` : ''}<div class="keys">${qs
           .map((q) => `<span>${q.questionNumber}<b>${esc(q.correctOption)}</b></span>`)
           .join('')}</div>`).join('')}</div>${cta('Checked your answers?')}</div>`
-      : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
+      : keyGroups.length > 1
+        ? multiSubjectTail(paper, keyGroups, practiceLink, cta('Work on your weak topics'))
+        : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
 
   const shell = (head: string) =>
     `<section class="page ${design}">${mark}${edge}<header>${head}</header><main>${
@@ -411,7 +430,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .two ul{padding-left:4mm;margin-bottom:3mm}.two li{margin-bottom:1.300mm}.top{width:100%;margin:0;font-size:8.500pt}.top td,.top th{border:0;border-bottom:.2mm solid var(--line);padding:1.100mm 3mm 1.100mm 0;text-align:left}.top td:last-child,.top th:last-child{text-align:right;padding-right:0}
 .units .two p{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;margin-bottom:.7mm}.units .two p b{flex:none;max-width:34mm}.units .two p span{text-align:right}
 .dense .stats{margin:3mm 0 4mm;padding:2mm 0}.dense .bars{gap:1.2mm}.dense .bar>div{height:4.6mm}.dense .bar i{line-height:4.6mm}.dense .two{margin-top:4.5mm}.dense .two p{margin-bottom:.1mm;line-height:1.25}.dense .two p b{max-width:46mm;font-size:7.8pt}.dense .two .chip{min-width:5.4mm;font-size:7pt}.dense .two p .chip{margin-right:.4mm;margin-bottom:.4mm}.dense .top td,.dense .top th{padding-top:.6mm;padding-bottom:.6mm}
-.map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
+.maps .diag+.diag{margin-top:9mm}.map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
 
 .solved header .mast{background:var(--d);color:#fff;padding:8mm 11mm 6mm;display:flex;align-items:center;gap:8mm}
 .solved .mast .lockup{color:#fff;font-size:16pt}.solved .mast .lockup img{width:13mm;height:13mm}.solved .mast .lockup i{color:#A5B4FC}
