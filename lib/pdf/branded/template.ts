@@ -185,7 +185,9 @@ function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practic
     return { top, names: listOf(names), tied: names.length, each: names.length > 1 ? ' each' : '' };
   };
   const [easiest, hardest] = [rank('easy'), rank('hard')];
-  const topics = groupBy(questions, (q) => `${q.topic ?? ''}|${q.unit ?? q.sectionName ?? ''}`)
+  // Botany and Zoology share chapters, so a whole-paper list counts them together as Biology.
+  const subjectOf = (s: string) => (wholeTopics && /^(Botany|Zoology)$/.test(s) ? 'Biology' : s);
+  const topics = groupBy(questions, (q) => `${q.topic ?? ''}|${q.unit ?? subjectOf(q.sectionName ?? '')}`)
     .filter(([k]) => !k.startsWith('|'))
     .sort((a, b) => b[1].length - a[1].length);
   // With units, end the list at a tie boundary (8 topics at most) instead of cutting a tie arbitrarily.
@@ -211,7 +213,7 @@ function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practic
         .join('')}</div>`
     )
     .join('');
-  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : ''}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
+  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : sections.length === 8 || questions.length >= 200 ? ' snug' : ''}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
     <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.${note ? ` ${esc(note)}` : ''}</p>
     <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${attempt ? `attempt ${attempt}, ${marks(attempt)} marks` : `${marks(questions.length)} marks`}</small></div>${tiles}</div>
     <h3>${t(`Difficulty by ${group}`, '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
@@ -443,6 +445,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:8mm}.two h3{border-bottom:.3mm solid var(--d);padding-bottom:1mm;margin-bottom:2mm}.two p{margin-bottom:2mm}.two p b{display:block;font-size:8.300pt;font-weight:600}
 .two ul{padding-left:4mm;margin-bottom:3mm}.two li{margin-bottom:1.300mm}.top{width:100%;margin:0;font-size:8.500pt}.top td,.top th{border:0;border-bottom:.2mm solid var(--line);padding:1.100mm 3mm 1.100mm 0;text-align:left}.top td:last-child,.top th:last-child{text-align:right;padding-right:0}
 .units .two p{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;margin-bottom:.7mm}.units .two p b{flex:none;max-width:34mm}.units .two p span{text-align:right}
+.snug .stats{margin:3.5mm 0 4.5mm;padding:2mm 0}.snug .bars{gap:1.8mm}.snug .two{margin-top:5mm}.snug .top td,.snug .top th{padding-top:.75mm;padding-bottom:.75mm}
 .dense .stats{margin:2mm 0 3mm;padding:1.5mm 0}.dense .bars{gap:.9mm}.dense .bar>div{height:4.2mm}.dense .bar i{line-height:4.2mm}.dense .two{margin-top:3.5mm}.dense .two li{margin-bottom:.8mm}.dense .bars+.two{grid-template-columns:3fr 2fr}.dense .two p{margin-bottom:.1mm;line-height:1.25}.dense .two p b{max-width:46mm;font-size:7.8pt}.dense .two .chip{min-width:5.4mm;font-size:7pt}.dense .two p .chip{margin-right:.4mm;margin-bottom:.4mm}.dense .top td,.dense .top th{padding-top:.45mm;padding-bottom:.45mm}
 .maps .diag+.diag{margin-top:9mm}.map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
 

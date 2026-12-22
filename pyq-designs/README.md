@@ -92,3 +92,14 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Q25: NTA first accepted options 1 and 3; the revised key accepts only option 1.
 - Q146: the key says option 1 (10x), but the usual 10% rule gives option 4 (x). The solution says so, and `keyNote` prints both notes under the answer key.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
+
+## NEET (UG), 7 May 2023
+
+`taiyaribook-neet-ug-2023-full-{hall,solved}.pdf`, both made from `data/neet-ug-2023-full.json`. Figures are in `data/neet-2023-figures/`.
+
+- Questions: booklet code E1 (200 questions, attempt 180).
+- Answers: NTA final key of 15 June 2023, code E1. Answers were also matched by text against the F1, G1 and H1 keys, with no conflicts.
+- Q2: dropped by NTA (`correctOption: "Drop"`). Q150: NTA accepts options 1 and 3 (`"1,3"`).
+- Q56: the key says option 4, but option 2 can be argued because some radical reactions have almost zero activation energy. The solution and `keyNote` say so.
+- In the whole-paper list of most asked topics, Botany and Zoology are counted together as Biology.
+- Solutions, difficulty and topic tags are TaiyariBook's own.
