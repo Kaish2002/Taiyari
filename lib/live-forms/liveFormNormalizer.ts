@@ -337,8 +337,9 @@ export function normalizeLiveFormJson(payload: LiveFormJsonPayload): NormalizedF
       questions_count: quizRaw.questionCount || quizRaw.questions_count || (Array.isArray(quizRaw.questions) ? quizRaw.questions.length : 10),
       duration_minutes: quizRaw.durationMinutes || quizRaw.duration_minutes || 15,
       quiz_type: quizRaw.quizType || quizRaw.quiz_type || 'practice_drill',
-      target_url: quizRaw.targetUrl || quizRaw.target_url || '/pyqs/practice',
-      exam_slug: quizRaw.examSlug || quizRaw.exam_slug || (result.category ? result.category.toLowerCase() : 'ssc'),
+      // Left empty, the quiz follows the category of the form
+      target_url: quizRaw.targetUrl || quizRaw.target_url || '',
+      exam_slug: quizRaw.examSlug || quizRaw.exam_slug || '',
     };
   }
 

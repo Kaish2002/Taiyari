@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { examChoices, quizHref, type PracticeExam } from '../quizLink.ts';
+import { examChoices, normalizeQuiz, quizHref, type PracticeExam } from '../quizLink.ts';
+import { normalizeLiveFormJson } from '../liveFormNormalizer.ts';
+import { generateLiveFormTemplateJson } from '../templateGenerator.ts';
 
 const EXAMS: PracticeExam[] = [
   { slug: 'neet', name: 'NEET UG 2026', questions: 0 },
@@ -42,4 +44,30 @@ test('an exam without published questions is pointed out, also when it comes fro
   assert.match(examChoices(EXAMS, { exam_slug: 'neet' }, 'SSC').problem!, /no published practice questions/);
   assert.match(examChoices(EXAMS, { exam_slug: '' }, 'NEET').problem!, /no published practice questions/);
   assert.equal(examChoices(EXAMS, { exam_slug: 'upsc' }, 'SSC').problem, null);
+});
+
+test('a plain practice link from an older form does not hide the chosen exam', () => {
+  assert.equal(quizHref({ exam_slug: 'ssc', target_url: '/pyqs/practice' }, 'SSC'), '/pyqs/practice?exam=ssc');
+  assert.deepEqual(normalizeQuiz({ exam_slug: 'ssc', target_url: '/pyqs/practice' }), { exam_slug: 'ssc', target_url: '' });
+  // The exam in the link is where students are sent today, so it stays the choice
+  assert.deepEqual(normalizeQuiz({ exam_slug: 'ssc', target_url: '/pyqs/practice?exam=neet' }), { exam_slug: 'neet', target_url: '' });
+});
+
+test('a page that the admin chose on purpose is kept', () => {
+  for (const target_url of ['/mock-tests', '/pyqs/practice?exam=ssc&topic=algebra', 'https://example.com/pyqs/practice']) {
+    assert.equal(quizHref({ exam_slug: 'ssc', target_url }, 'SSC'), target_url);
+    assert.deepEqual(normalizeQuiz({ exam_slug: 'ssc', target_url }), { exam_slug: 'ssc', target_url });
+  }
+});
+
+test('a JSON file without an exam leaves the choice to the category', () => {
+  const { quiz } = normalizeLiveFormJson({ schemaVersion: '1.0', form: { title: 'SSC CGL', category: 'SSC', quizConfig: { enabled: true } } } as any);
+  assert.equal(quiz?.exam_slug, '');
+  assert.equal(quizHref(quiz, 'SSC'), '/pyqs/practice?exam=ssc');
+  assert.equal(quizHref(quiz, 'State Government'), '/pyqs/practice');
+});
+
+test('the exam in the JSON template ends up in the exam list, not as a separate page', () => {
+  const { quiz } = normalizeLiveFormJson(generateLiveFormTemplateJson() as any);
+  assert.deepEqual([normalizeQuiz(quiz!).exam_slug, normalizeQuiz(quiz!).target_url], ['railways', '']);
 });

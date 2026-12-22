@@ -21,13 +21,20 @@ export function categoryExamSlug(category?: string | null): string {
 
 type QuizLink = Pick<LiveFormQuizConfig, 'exam_slug' | 'target_url'>;
 
-export function quizExamSlug(quiz: QuizLink | null | undefined, category?: string | null): string {
-  return quiz?.exam_slug || categoryExamSlug(category);
+/**
+ * A link that only opens the practice page, with or without an exam, is a choice of exam and not
+ * a page of its own. Older forms and JSON files store one, and it would hide the exam that the
+ * admin picks from the list.
+ */
+export function normalizeQuiz<T extends QuizLink>(quiz: T): T {
+  const link = (quiz.target_url ?? '').trim().match(/^\/pyqs\/practice(?:\?exam=([\w-]+))?$/);
+  return link ? { ...quiz, target_url: '', exam_slug: link[1] || quiz.exam_slug } : quiz;
 }
 
 export function quizHref(quiz: QuizLink | null | undefined, category?: string | null): string {
-  if (quiz?.target_url) return quiz.target_url;
-  const slug = quizExamSlug(quiz, category);
+  const { target_url, exam_slug } = normalizeQuiz<QuizLink>(quiz ?? {});
+  if (target_url) return target_url;
+  const slug = exam_slug || categoryExamSlug(category);
   return slug ? `/pyqs/practice?exam=${encodeURIComponent(slug)}` : '/pyqs/practice';
 }
 
