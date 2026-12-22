@@ -120,7 +120,7 @@ export function ExamsMenu({ pathname }: { pathname: string }) {
 /* ---------------- Practice ---------------- */
 
 const PRACTICE_ITEMS = [
-  { name: 'Previous year papers', desc: 'Shift-wise PYQs with solutions', href: '/pyqs', icon: FileText, tile: 'from-indigo-500 to-violet-600', soon: true },
+  { name: 'Previous year papers', desc: 'Shift-wise PYQs with solutions', href: '/pyqs', icon: FileText, tile: 'from-indigo-500 to-violet-600', soon: false },
   { name: 'Mock tests', desc: 'Full-length CBT test series', href: '/mock-tests', icon: MonitorCheck, tile: 'from-amber-400 to-orange-500', soon: true },
   { name: 'Topic-wise practice', desc: 'Drills by subject and difficulty', href: '/pyqs/practice', icon: Target, tile: 'from-teal-400 to-emerald-600', soon: true },
   { name: 'Saved questions', desc: 'Your bookmarked MCQs and papers', href: '/bookmarks', icon: Bookmark, tile: 'from-rose-500 to-pink-600', soon: false },
