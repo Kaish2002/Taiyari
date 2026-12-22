@@ -37,6 +37,7 @@ import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
+import { isAdmissionTest } from '@/lib/live-forms/formFacts';
 import { parseFeeRows, summarizeFee } from '@/lib/live-forms/feeSummary';
 import { getCategoryLook, applicationWindowProgress, ageLabel } from './liveFormUi';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -319,6 +320,7 @@ export function LiveFormDetailClient({
   const feeText = (typeof form.application_fee === 'string' && form.application_fee !== '[object Object]' ? form.application_fee : '') || form.fee_details || '';
   const vacancies = formatVacanciesDisplay(form.vacancies ?? form.vacancies_count);
   const vacanciesText = vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice';
+  const admissionTest = isAdmissionTest(form);
   const age = ageLabel(form);
   const progress = applicationWindowProgress(form);
   const selectionSteps = splitSteps(form.selection_process);
@@ -380,7 +382,7 @@ export function LiveFormDetailClient({
     { label: 'Organisation', value: form.organization },
     { label: 'Exam / post', value: form.title },
     { label: 'Category', value: form.subcategory ? `${form.category} · ${form.subcategory}` : form.category },
-    { label: 'Total vacancies', value: vacancies.count ? vacancies.count.toLocaleString('en-IN') : (form.vacancies ? String(form.vacancies) : 'As per notification') },
+    ...(admissionTest ? [] : [{ label: 'Total vacancies', value: vacancies.count ? vacancies.count.toLocaleString('en-IN') : (form.vacancies ? String(form.vacancies) : 'As per notification') }]),
     { label: 'Application mode', value: 'Online' },
     { label: 'Application window', value: `${displayDate(form.application_start_date)} to ${displayDate(form.application_last_date)}` },
     { label: 'Application fee', value: fee.label },
@@ -402,7 +404,7 @@ export function LiveFormDetailClient({
     { id: 'dates', label: 'Dates' },
     { id: 'fee', label: 'Fee' },
     { id: 'eligibility', label: 'Eligibility' },
-    { id: 'vacancies', label: 'Vacancies' },
+    ...(admissionTest ? [] : [{ id: 'vacancies', label: 'Vacancies' }]),
     ...(form.selection_process || form.exam_pattern ? [{ id: 'selection', label: 'Selection' }] : []),
     { id: 'how-to-apply', label: 'How to apply' },
     ...(hasDocuments ? [{ id: 'documents', label: 'Documents' }] : []),
@@ -429,7 +431,9 @@ export function LiveFormDetailClient({
     { icon: CalendarCheck2, label: 'Application starts', value: displayDate(form.application_start_date), sub: status.isUpcoming ? status.timeRemainingText : 'Opened', tone: 'text-slate-900' },
     { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: !canApply ? 'Closed' : status.isUpcoming ? 'Not open yet' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
     { icon: IndianRupee, label: 'Application fee', value: fee.label, sub: fee.hint || 'Pay online', tone: 'text-emerald-700' },
-    { icon: Users, label: 'Vacancies', value: vacanciesText, sub: form.vacancies ? 'Total posts' : 'Number not given yet', tone: 'text-slate-900' },
+    admissionTest
+      ? { icon: GraduationCap, label: 'Exam date', value: displayDate(form.exam_date), sub: 'Entrance test for admission', tone: 'text-slate-900' }
+      : { icon: Users, label: 'Vacancies', value: vacanciesText, sub: form.vacancies ? 'Total posts' : 'Number not given yet', tone: 'text-slate-900' },
     { icon: GraduationCap, label: 'Age limit', value: age || 'As per notice', sub: form.age_as_on_date ? `As on ${displayDate(form.age_as_on_date)}` : relaxationRows.length ? 'Relaxation for some groups' : 'See eligibility', tone: 'text-slate-900' },
   ];
 
@@ -821,25 +825,27 @@ export function LiveFormDetailClient({
           )}
 
           {/* VACANCIES */}
-          <SectionCard id="vacancies" icon={Building2} title="Vacancies" tint="bg-purple-50 text-purple-600">
-            <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white">
-              <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
-              <div className="relative">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-white/70">Total posts</div>
-                <div className="font-display text-4xl font-extrabold">{vacanciesText}</div>
+          {!admissionTest && (
+            <SectionCard id="vacancies" icon={Building2} title="Vacancies" tint="bg-purple-50 text-purple-600">
+              <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-5 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-700 text-white">
+                <div aria-hidden className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
+                <div className="relative">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/70">Total posts</div>
+                  <div className="font-display text-4xl font-extrabold">{vacanciesText}</div>
+                </div>
+                <div className="relative flex-1 sm:border-l sm:border-white/20 sm:pl-6 space-y-3">
+                  <p className="text-sm text-white/80">
+                    {form.vacancies && !vacancies.count ? String(form.vacancies) : 'The post-wise and category-wise split (UR, OBC, SC, ST, EWS) is given in the official notification.'}
+                  </p>
+                  {safeNotificationUrl && (
+                    <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">
+                      <Download className="w-3.5 h-3.5" /> See vacancy break-up
+                    </a>
+                  )}
+                </div>
               </div>
-              <div className="relative flex-1 sm:border-l sm:border-white/20 sm:pl-6 space-y-3">
-                <p className="text-sm text-white/80">
-                  {form.vacancies && !vacancies.count ? String(form.vacancies) : 'The post-wise and category-wise split (UR, OBC, SC, ST, EWS) is given in the official notification.'}
-                </p>
-                {safeNotificationUrl && (
-                  <a href={safeNotificationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-purple-700 text-xs font-bold hover:bg-purple-50">
-                    <Download className="w-3.5 h-3.5" /> See vacancy break-up
-                  </a>
-                )}
-              </div>
-            </div>
-          </SectionCard>
+            </SectionCard>
+          )}
 
           {/* SELECTION: stage stepper + exam pattern cards */}
           {(form.selection_process || form.exam_pattern) && (
@@ -972,7 +978,7 @@ export function LiveFormDetailClient({
                 { q: 'What is the application fee?', a: feeRows.length ? feeRows.map((r) => `${r.category}: ${r.amount}`).join('. ') + '.' : (feeText || 'The fee is given in the official notification.') },
                 { q: 'What is the age limit?', a: age ? `${age.replace('yrs', 'years')}${form.age_as_on_date ? `, counted as on ${displayDate(form.age_as_on_date)}` : ''}. ${form.age_relaxation ? `Relaxation: ${form.age_relaxation}.` : ''}` : 'The age limit is given in the official notification.' },
                 { q: 'Who can apply?', a: form.qualification || form.eligibility || 'See the eligibility section of the official notification.' },
-                { q: 'How many vacancies are there?', a: vacancies.count ? `${vacancies.count.toLocaleString('en-IN')} posts in total.` : 'The number of posts is given in the official notification.' },
+                ...(admissionTest ? [] : [{ q: 'How many vacancies are there?', a: vacancies.count ? `${vacancies.count.toLocaleString('en-IN')} posts in total.` : 'The number of posts is given in the official notification.' }]),
                 ...(form.selection_process ? [{ q: 'What is the selection process?', a: form.selection_process.replace(/\s*(→|->)\s*/g, ', then ') + '.' }] : []),
               ].map((item, i) => (
                 <details key={item.q} className="group/faq bg-white" open={i === 0}>
