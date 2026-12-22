@@ -4,7 +4,7 @@ import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
 import type { LibraryExam, LibraryPaper } from '@/lib/pyq/library';
 import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
-import { resolveMarkingScheme } from '@/lib/pyq/marking';
+import { paperDurationMinutes } from '@/lib/pyq/marking';
 import { PyqLibraryClient } from '@/components/pyq/PyqLibraryClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -59,10 +59,7 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
         shift: p.shift ?? null,
         exam_date: p.exam_date ?? null,
         total_questions: p.total_questions ?? null,
-        duration_minutes:
-          p.duration_minutes ||
-          resolveMarkingScheme({ examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title })?.durationMinutes ||
-          null,
+        duration_minutes: paperDurationMinutes(p.duration_minutes, { examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title }),
         has_answer_key: Boolean(p.has_answer_key),
         pdfs: paperPdfKinds(p),
         allow_download: p.allow_download !== false,

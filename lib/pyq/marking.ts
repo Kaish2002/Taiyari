@@ -16,8 +16,10 @@ export interface MarkingScheme {
 /** DB column defaults for questions.marks / questions.negative_marks. */
 export const DB_DEFAULT_MARKS = 2;
 export const DB_DEFAULT_NEGATIVE = 0.5;
+/** DB column default for pyq_papers.duration_minutes; the app never sets the column. */
+export const DB_DEFAULT_DURATION = 60;
 
-interface PaperInfo {
+export interface PaperInfo {
   examSlug?: string | null;
   tier?: string | null;
   shift?: string | null;
@@ -26,17 +28,28 @@ interface PaperInfo {
 
 const has = (text: string, ...words: RegExp[]) => words.some((w) => w.test(text));
 
+/** Tier, shift and title as one lower-case line, for matching paper names. */
+export const paperText = (paper: PaperInfo) =>
+  [paper.tier, paper.shift, paper.title].filter(Boolean).join(' ').toLowerCase().replace(/[-_]+/g, ' ');
+
+const isUpsc = (slug: string) => slug === 'upsc' || slug.startsWith('upsc-cse');
+
+/** The UPSC Mains is written: no right/wrong marking, and not a 2-hour paper. */
+export const isWrittenPaper = (paper: PaperInfo) =>
+  isUpsc((paper.examSlug ?? '').toLowerCase().trim()) && /\bmains\b/.test(paperText(paper));
+
 /** The standard scheme for a paper, or null when the exam has none on file. */
 export function resolveMarkingScheme(paper: PaperInfo): MarkingScheme | null {
   const slug = (paper.examSlug ?? '').toLowerCase().trim();
-  const text = [paper.tier, paper.shift, paper.title].filter(Boolean).join(' ').toLowerCase().replace(/[-_]+/g, ' ');
+  const text = paperText(paper);
   const tier2 = has(text, /\btier\s*(2|ii)\b/);
 
   if (slug === 'neet' || slug === 'neet-ug') {
     return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: 180 };
   }
 
-  if (slug === 'upsc' || slug.startsWith('upsc-cse')) {
+  if (isUpsc(slug)) {
+    if (isWrittenPaper(paper)) return null;
     if (has(text, /\bcsat\b/, /\bpaper\s*(2|ii)\b/, /\bgs\s*paper\s*(2|ii)\b/)) {
       return { label: 'UPSC Prelims CSAT', marks: 2.5, negative: 0.83, durationMinutes: 120 };
     }
@@ -75,4 +88,14 @@ export function questionMarks(
   const unset = m == null || n == null || (m === DB_DEFAULT_MARKS && n === DB_DEFAULT_NEGATIVE);
   if (scheme && unset) return { marks: scheme.marks, negative: scheme.negative };
   return { marks: m ?? scheme?.marks ?? 1, negative: Math.abs(n ?? scheme?.negative ?? 0) };
+}
+
+/**
+ * How long a paper lasts. A value set on purpose wins; a missing value or the
+ * DB default gives way to the exam's scheme, so NEET is not shown as 60 minutes.
+ */
+export function paperDurationMinutes(own: number | null | undefined, paper: PaperInfo): number | null {
+  if (own && own !== DB_DEFAULT_DURATION) return own;
+  if (isWrittenPaper(paper)) return null;
+  return resolveMarkingScheme(paper)?.durationMinutes ?? own ?? null;
 }

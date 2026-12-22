@@ -8,6 +8,7 @@ import {
   type LibraryExam,
   type LibraryPaper,
 } from '../../pyq/library.ts';
+import { paperDurationMinutes } from '../../pyq/marking.ts';
 
 const cgl: LibraryExam = { id: 'e-cgl', name: 'SSC CGL', slug: 'ssc-cgl', short_code: 'CGL', category_id: 'c-ssc', category: { slug: 'ssc', name: 'SSC' } };
 const chsl: LibraryExam = { id: 'e-chsl', name: 'SSC CHSL', slug: 'ssc-chsl', category_id: 'c-ssc', category: { slug: 'ssc', name: 'SSC' } };
@@ -69,4 +70,13 @@ test('PYQLIB-6: helpers', () => {
   assert.deepEqual(groupByYear(papers).map((g) => g.year), [2025, 2024, 2023, 2022]);
   assert.equal(paperSessionLabel({ tier: 'tier-1', shift: 'shift_2' }), 'Tier 1 · Shift 2');
   assert.equal(paperSessionLabel({ tier: null, shift: null }), '');
+});
+
+test('PYQLIB-7: duration follows the exam when the paper only has the DB default', () => {
+  assert.equal(paperDurationMinutes(60, { examSlug: 'neet', title: 'NEET UG 2026 PYQ' }), 180);
+  assert.equal(paperDurationMinutes(60, { examSlug: 'upsc', title: 'Prelims 2025 CSAT Paper II' }), 120);
+  assert.equal(paperDurationMinutes(null, { examSlug: 'ssc-cgl', tier: 'tier-1' }), 60);
+  assert.equal(paperDurationMinutes(90, { examSlug: 'neet' }), 90, 'a value set on purpose wins');
+  assert.equal(paperDurationMinutes(60, { examSlug: 'unknown-exam' }), 60);
+  assert.equal(paperDurationMinutes(60, { examSlug: 'upsc', tier: 'mains', title: 'GS Paper I' }), null);
 });
