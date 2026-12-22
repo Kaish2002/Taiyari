@@ -36,6 +36,7 @@ import {
   Shuffle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { PracticeSet, Exam, Subject, Topic, Question, PracticeSetQuestion, ExamSection, ExamTopic } from '@/lib/types';
 import { getExamSections, getExamTopics, getExamTopicChildren, getTaxonomyLineage } from '@/lib/taxonomy';
 import { formatDate } from '@/lib/utils/formatters';
@@ -348,6 +349,7 @@ export default function AdminPracticeSetsClient() {
       if (editingSet) {
         const { error } = await supabase.from('practice_sets').update(payload).eq('id', editingSet.id);
         if (error) throw error;
+        if (formStatus === 'published') await publishDraftQuestions(supabase, 'practice_set', editingSet.id);
         showNotification('Practice set updated successfully!');
       } else {
         const { data: newSet, error } = await supabase
@@ -456,7 +458,8 @@ export default function AdminPracticeSetsClient() {
       };
       const { error } = await supabase.from('practice_sets').update(updates).eq('id', set.id);
       if (error) throw error;
-      showNotification(`Set marked as ${newStatus.toUpperCase()}`);
+      const live = newStatus === 'published' ? await publishDraftQuestions(supabase, 'practice_set', set.id) : 0;
+      showNotification(`Set marked as ${newStatus.toUpperCase()}${live ? `, with ${live} draft questions published` : ''}`);
       setPracticeSets((prev) => prev.map((s) => (s.id === set.id ? { ...s, ...updates } : s)));
       if (managingSet?.id === set.id) {
         setManagingSet({ ...managingSet, ...updates });

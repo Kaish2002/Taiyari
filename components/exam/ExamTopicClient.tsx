@@ -200,7 +200,7 @@ export function ExamTopicClient({
                         Q{idx + 1}
                       </span>
                       <span className="font-bold text-slate-700">
-                        {exam.name} • {q.year || '2023'} {q.shift ? `(${q.shift})` : ''}
+                        {exam.name} {q.year ? `• ${q.year}` : ''} {q.shift ? `(${q.shift})` : ''}
                       </span>
                     </div>
                     <div className="flex items-center space-x-2">

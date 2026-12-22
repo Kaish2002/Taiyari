@@ -454,7 +454,7 @@ export function validateStructuredPyqImport(
     }
 
     // Explanation
-    const explanation = (rawQ.explanation || '').toString().trim() || 'Official verified solution.';
+    const explanation = (rawQ.explanation || '').toString().trim() || '';
     const explanationHi = rawQ.explanation_hi ? String(rawQ.explanation_hi).trim() : null;
     if (!rawQ.explanation) {
       warnings.push(`Question #${qNum}: explanation is missing (using default).`);

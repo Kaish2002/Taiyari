@@ -300,7 +300,7 @@ export async function GET() {
             remainingQuestions: remaining,
             progressPercentage: Math.min(100, progressPct),
             accuracy: topicAccuracy,
-            resumeUrl: `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(topic?.name || '')}`,
+            resumeUrl: `/pyqs/practice?exam=${targetExamSlug}&topic=${latestAttempt.topic_id}`,
           };
         }
       }
@@ -309,8 +309,8 @@ export async function GET() {
     // 8. Recommended Drill: a real weak topic for the target exam, else a high-yield
     // topic from the target exam's own syllabus. Never another exam's topic.
     let recommendedDrill: UserDashboardSummary['recommendedDrill'] = null;
-    const drillUrlFor = (topicName: string) =>
-      `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(topicName)}`;
+    const drillUrlFor = (topicIdOrName: string) =>
+      `/pyqs/practice?exam=${targetExamSlug}&topic=${encodeURIComponent(topicIdOrName)}`;
 
     const weakRows: any[] = (weakTopicsRes.data as any[]) || [];
     const weak =
@@ -323,13 +323,13 @@ export async function GET() {
         topicName: weak.topic.name,
         subjectName: weak.subject?.name || undefined,
         accuracy: Math.round(Number(weak.accuracy || 0)),
-        drillUrl: drillUrlFor(weak.topic.name),
+        drillUrl: drillUrlFor(weak.topic_id || weak.topic.name),
         badgeText: `Weak topic · ${Math.round(Number(weak.accuracy || 0))}% accuracy`,
       };
     } else if (hasTargetExam && targetExamId) {
       const { data: sections } = await supabase
         .from('exam_sections')
-        .select('name, display_order, topics:exam_topics(name, is_high_yield, display_order, parent_topic_id)')
+        .select('name, display_order, topics:exam_topics(id, name, is_high_yield, display_order, parent_topic_id)')
         .eq('exam_id', targetExamId)
         .eq('is_active', true)
         .order('display_order', { ascending: true });
@@ -337,7 +337,7 @@ export async function GET() {
       const candidates = ((sections as any[]) || []).flatMap((sec) =>
         ((sec.topics as any[]) || [])
           .filter((t) => t?.name && !t.parent_topic_id)
-          .map((t) => ({ topic: t.name as string, section: sec.name as string, highYield: !!t.is_high_yield, order: Number(t.display_order || 0) }))
+          .map((t) => ({ id: t.id as string, topic: t.name as string, section: sec.name as string, highYield: !!t.is_high_yield, order: Number(t.display_order || 0) }))
       );
       const pick = candidates.find((c) => c.highYield) || candidates.sort((x, y) => x.order - y.order)[0];
 
@@ -353,7 +353,7 @@ export async function GET() {
           topicName,
           subjectName: pick?.section || syllabusSection?.name || undefined,
           accuracy: null,
-          drillUrl: drillUrlFor(topicName),
+          drillUrl: drillUrlFor(pick?.id || topicName),
           badgeText: pick?.highYield ? `High-yield for ${targetExamShortName}` : `Start with this ${targetExamShortName} topic`,
         };
       }

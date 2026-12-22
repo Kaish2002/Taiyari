@@ -35,7 +35,7 @@ import {
   ImportErrorDetail,
   parseRawInputWithMapping,
   validateImportRows, 
-  executeUniversalBatchImport, 
+  resetBankDuplicateCache,
   downloadTemplateFile,
   downloadErrorReportCsv,
   detectColumnMappings
@@ -126,8 +126,6 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   const [isChangingTaxonomy, setIsChangingTaxonomy] = useState(false);
 
   // Settings & Duplicate Strategy
-  const [fallbackYear, setFallbackYear] = useState<number>(2024);
-  const [fallbackShift, setFallbackShift] = useState('Shift 1');
   const [fallbackDifficulty, setFallbackDifficulty] = useState<'easy' | 'medium' | 'hard' | undefined>(undefined);
   const [duplicateStrategy, setDuplicateStrategy] = useState<DuplicateStrategy>('skip');
 
@@ -140,6 +138,9 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
   // Execution Progress
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [publishStatus, setPublishStatus] = useState<'draft' | 'published'>('draft');
+  // Statements typed into the preview are only looked up in the bank when the admin proceeds.
+  const [hasUncheckedEdits, setHasUncheckedEdits] = useState(false);
   const [importProgress, setImportProgress] = useState<BulkImportProgress | null>(null);
   const [completedResult, setCompletedResult] = useState<{
     successful: number;
@@ -267,8 +268,6 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
       exam_topic_id: topic?.id || undefined,
       subject_id: subId || undefined,
       topic_id: matchTop?.id || defaultTopicId || undefined,
-      year: fallbackYear,
-      shift: fallbackShift,
       difficulty: fallbackDifficulty,
     };
   };
@@ -280,6 +279,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   // Initial Parse & Column Detection
   const initiateParse = (content: string, isJson: boolean) => {
     try {
+      resetBankDuplicateCache();
       const { rows, headers } = parseRawInputWithMapping(
         content,
         isJson,
@@ -304,44 +304,93 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     }
   };
 
+  const isContainerTarget = targetType === 'practice_set' || targetType === 'mock_test';
+
+  // Duplicates are skipped by default, but a set or mock still needs the copy already in the bank.
+  const isSelectedByDefault = (row: ImportQuestionRow, strategy: DuplicateStrategy) => {
+    if (!row.is_valid) return false;
+    if (!row.is_duplicate || strategy === 'import_anyway') return true;
+    return Boolean(row.duplicate_existing_id) && (strategy === 'replace' || isContainerTarget);
+  };
+
+  const defaultSelection = (rows: ImportQuestionRow[], strategy: DuplicateStrategy) =>
+    new Set(rows.flatMap((r, idx) => (isSelectedByDefault(r, strategy) ? [idx] : [])));
+
+  const handleChangeStrategy = (strategy: DuplicateStrategy) => {
+    setDuplicateStrategy(strategy);
+    setSelectedIndices(defaultSelection(parsedRows, strategy));
+  };
+
   // Run Preflight Validation
-  const runValidation = async (
-    rows: ImportQuestionRow[],
-    overrideDefaults?: ReturnType<typeof getActiveTaxonomyDefaults>
-  ) => {
+  const runValidation = async (rows: ImportQuestionRow[], defaults = getActiveTaxonomyDefaults()) => {
     setIsValidating(true);
     try {
-      const taxDefaults = overrideDefaults || getActiveTaxonomyDefaults();
-      const validated = await validateImportRows(rows, { subjects, topics, exams }, taxDefaults);
+      const validated = await validateImportRows(rows, { subjects, topics, exams }, defaults);
       setParsedRows(validated.rows);
       setValidationSummary(validated);
-
-      // Select valid rows by default
-      const validSet = new Set<number>();
-      validated.rows.forEach((r, idx) => {
-        if (r.is_valid && (duplicateStrategy !== 'skip' || !r.is_duplicate)) {
-          validSet.add(idx);
-        }
-      });
-      setSelectedIndices(validSet);
+      setSelectedIndices(defaultSelection(validated.rows, duplicateStrategy));
+      setHasUncheckedEdits(false);
       setCurrentStep('preview');
+      return true;
     } catch (err: any) {
       alert(`Validation error: ${err.message}`);
+      return false;
     } finally {
       setIsValidating(false);
     }
   };
 
-  // Re-run validation after inline row edits
+  // Re-validate after inline edits, keeping the admin's own ticks
+  const revalidateEdited = async (rows: ImportQuestionRow[], selected: Set<number>, checkBank: boolean) => {
+    const before = rows.map((r) => isSelectedByDefault(r, duplicateStrategy));
+    const validated = await validateImportRows(
+      rows,
+      { subjects, topics, exams },
+      getActiveTaxonomyDefaults(),
+      { checkBank }
+    );
+    setParsedRows(validated.rows);
+    setValidationSummary(validated);
+    setSelectedIndices(
+      new Set(
+        validated.rows.flatMap((r, idx) =>
+          isSelectedByDefault(r, duplicateStrategy) && (!before[idx] || selected.has(idx)) ? [idx] : []
+        )
+      )
+    );
+  };
+
   const handleRowChange = (index: number, field: keyof ImportQuestionRow, value: any) => {
     const updated = [...parsedRows];
     updated[index] = { ...updated[index], [field]: value };
-    runValidation(updated);
+    setParsedRows(updated);
+    if (field === 'question_text' || field.startsWith('option_')) setHasUncheckedEdits(true);
+    revalidateEdited(updated, selectedIndices, false);
   };
 
   const handleDeleteRow = (index: number) => {
-    const updated = parsedRows.filter((_, idx) => idx !== index);
-    runValidation(updated);
+    // The table addresses rows by number, so the rows after the deleted one move up.
+    const updated = parsedRows.filter((_, idx) => idx !== index).map((r, idx) => ({ ...r, row_number: idx + 1 }));
+    const selected = new Set(
+      Array.from(selectedIndices).flatMap((i) => (i === index ? [] : [i > index ? i - 1 : i]))
+    );
+    revalidateEdited(updated, selected, false);
+  };
+
+  const handleProceed = async () => {
+    if (hasUncheckedEdits) {
+      setIsValidating(true);
+      try {
+        await revalidateEdited(parsedRows, selectedIndices, true);
+        setHasUncheckedEdits(false);
+      } catch (err: any) {
+        alert(`Validation error: ${err.message}`);
+        return;
+      } finally {
+        setIsValidating(false);
+      }
+    }
+    setIsConfirmModalOpen(true);
   };
 
   const handleToggleSelect = (index: number) => {
@@ -352,11 +401,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
   };
 
   const handleSelectAllValid = () => {
-    const validSet = new Set<number>();
-    parsedRows.forEach((r, idx) => {
-      if (r.is_valid) validSet.add(idx);
-    });
-    setSelectedIndices(validSet);
+    setSelectedIndices(defaultSelection(parsedRows, duplicateStrategy));
   };
 
   const handleDeselectAll = () => {
@@ -393,7 +438,10 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
     let failedCount = 0;
     let skippedCount = 0;
     let replacedCount = 0;
-    let resolvedTargetId = targetPracticeSetId || targetMockTestId;
+    let resolvedTargetId =
+      targetType === 'practice_set' ? targetPracticeSetId : targetType === 'mock_test' ? targetMockTestId : undefined;
+    const targetIsNew = !resolvedTargetId;
+    let sentCount = 0;
     const detailedErrorList: ImportErrorDetail[] = [];
     const errorLogs: string[] = [];
 
@@ -428,6 +476,8 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             total_chunks: totalBatches,
             target: targetType,
             target_id: resolvedTargetId,
+            target_is_new: targetIsNew,
+            status: publishStatus,
             target_config: {
               practice_set_title: practiceSetName,
               mock_test_title: mockTestName,
@@ -451,6 +501,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
           throw new Error(data.error || `HTTP ${res.status}`);
         }
 
+        sentCount += chunk.length;
         successfulCount += data.successful || 0;
         failedCount += data.failed || 0;
         skippedCount += data.skipped || 0;
@@ -466,33 +517,45 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
         }
       }
 
-      setImportProgress({
-        total: totalRows,
-        processed: totalRows,
-        successful: successfulCount,
-        failed: failedCount,
-        skipped: skippedCount,
-        replaced: replacedCount,
-        current_batch: totalBatches,
-        total_batches: totalBatches,
-        current_step: 'Import Complete',
-        status: 'completed',
-      });
-
-      setCompletedResult({
-        successful: successfulCount,
-        failed: failedCount,
-        skipped: skippedCount,
-        replaced: replacedCount,
-        errors: errorLogs,
-        detailedErrors: detailedErrorList,
-        targetId: resolvedTargetId,
-      });
     } catch (err: any) {
       console.error('Import error via /api/admin/questions/import:', err);
-      alert(`Import Failed: ${err.message || 'Unknown error during import'}`);
-      setImportProgress(null);
+      const reason = err.message || 'Unknown error during import';
+      if (sentCount === 0) {
+        alert(`Import Failed: ${reason}`);
+        setImportProgress(null);
+        return;
+      }
+      // Earlier batches are saved: report them, and say exactly where the upload stopped.
+      failedCount += totalRows - sentCount;
+      detailedErrorList.push({
+        row_number: rowsToImport[sentCount].row_number,
+        question_text: `${totalRows - sentCount} questions from this row onwards were not confirmed as saved.`,
+        error_message: `The upload stopped here: ${reason}`,
+      });
     }
+
+    resetBankDuplicateCache();
+    setImportProgress({
+      total: totalRows,
+      processed: sentCount,
+      successful: successfulCount,
+      failed: failedCount,
+      skipped: skippedCount,
+      replaced: replacedCount,
+      current_batch: totalBatches,
+      total_batches: totalBatches,
+      current_step: 'Import Complete',
+      status: 'completed',
+    });
+    setCompletedResult({
+      successful: successfulCount,
+      failed: failedCount,
+      skipped: skippedCount,
+      replaced: replacedCount,
+      errors: errorLogs,
+      detailedErrors: detailedErrorList,
+      targetId: resolvedTargetId,
+    });
   };
 
   const filteredRows = parsedRows.filter((r) => {
@@ -1130,11 +1193,11 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                   )}
                   <button
                     type="button"
-                    onClick={() => setIsConfirmModalOpen(true)}
-                    disabled={validationSummary.valid_count === 0}
+                    onClick={handleProceed}
+                    disabled={selectedIndices.size === 0 || isValidating}
                     className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-md shadow-brand-500/20 disabled:opacity-50"
                   >
-                    Import Valid Questions ({validationSummary.valid_count})
+                    Import Questions ({selectedIndices.size})
                   </button>
                 </div>
               </div>
@@ -1147,7 +1210,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 selectedCount={selectedIndices.size}
                 onSelectAllValid={handleSelectAllValid}
                 onDeselectAll={handleDeselectAll}
-                onProceedImport={() => setIsConfirmModalOpen(true)}
+                onProceedImport={handleProceed}
               />
 
               {/* Duplicate Review Banner if duplicates exist */}
@@ -1155,7 +1218,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 <DuplicateReview
                   duplicateRows={duplicateOnlyRows}
                   strategy={duplicateStrategy}
-                  onChangeStrategy={setDuplicateStrategy}
+                  onChangeStrategy={handleChangeStrategy}
                 />
               )}
 
@@ -1193,8 +1256,8 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
 
                 <button
                   type="button"
-                  disabled={selectedIndices.size === 0}
-                  onClick={() => setIsConfirmModalOpen(true)}
+                  disabled={selectedIndices.size === 0 || isValidating}
+                  onClick={handleProceed}
                   className="px-7 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-brand-500/25 flex items-center space-x-2 transition-all"
                 >
                   <Check className="w-4 h-4" />
@@ -1223,8 +1286,39 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                 <div>Target: <span className="text-brand-600 uppercase">{targetType.replace('_', ' ')}</span></div>
                 {targetType === 'practice_set' && <div>Set Name: {practiceSetName}</div>}
                 {targetType === 'mock_test' && <div>Test Name: {mockTestName}</div>}
-                <div>Duplicate Rule: <span className="text-amber-700 uppercase">{duplicateStrategy}</span></div>
+                <div>Duplicate Rule: <span className="text-amber-700 uppercase">{duplicateStrategy.replace('_', ' ')}</span></div>
               </div>
+              <fieldset className="space-y-2">
+                <legend className="font-bold text-slate-800 mb-1.5">After import</legend>
+                {([
+                  ['draft', 'Send to review', 'Saved as drafts. Students see nothing until you publish.'],
+                  ['published', 'Publish now', 'New questions go live to students immediately.'],
+                ] as const).map(([value, label, hint]) => (
+                  <label
+                    key={value}
+                    className={`flex items-start gap-2.5 p-3 rounded-2xl border cursor-pointer ${
+                      publishStatus === value ? 'border-brand-500 bg-brand-50/60' : 'border-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="publish-status"
+                      checked={publishStatus === value}
+                      onChange={() => setPublishStatus(value)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="block font-bold text-slate-900">{label}</span>
+                      <span className="block text-slate-500">{hint}</span>
+                    </span>
+                  </label>
+                ))}
+                {targetType === 'mock_test' && targetMockTestId && (
+                  <p className="text-amber-800 font-semibold">
+                    If this mock test is already live, added questions show in it straight away, even as drafts.
+                  </p>
+                )}
+              </fieldset>
             </div>
             <div className="flex justify-end space-x-2 pt-3 border-t">
               <button
@@ -1273,11 +1367,17 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
             ) : (
               <div className="space-y-4">
                 <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-8 h-8" />
+                  {completedResult?.failed ? <AlertCircle className="w-8 h-8 text-amber-600" /> : <CheckCircle2 className="w-8 h-8" />}
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-lg font-black text-slate-900">Import Complete!</h4>
-                  <p className="text-xs text-slate-500">All batch operations committed to Supabase database.</p>
+                  <h4 className="text-lg font-black text-slate-900">
+                    {completedResult?.failed ? 'Import finished with problems' : 'Import complete'}
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    {publishStatus === 'draft'
+                      ? 'New questions are drafts. Publish them from the Review Queue, under the Drafts tab.'
+                      : 'New questions are live for students.'}
+                  </p>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 font-semibold text-slate-700">
                   <div className="flex justify-between">
@@ -1285,7 +1385,7 @@ export const UniversalQuestionImporter: React.FC<UniversalQuestionImporterProps>
                     <strong className="text-emerald-700 font-bold">{completedResult?.successful || 0}</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span>Skipped (Duplicates):</span>
+                    <span>{isContainerTarget ? 'Already in Bank (linked):' : 'Skipped (Duplicates):'}</span>
                     <strong className="text-amber-700 font-bold">{completedResult?.skipped || 0}</strong>
                   </div>
                   <div className="flex justify-between">

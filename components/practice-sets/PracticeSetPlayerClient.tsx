@@ -481,8 +481,8 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                         <MathRenderer
                           text={
                             language === 'hi'
-                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Official answer verified.'
-                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Official answer verified.'
+                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Solution will be added soon.'
+                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Solution will be added soon.'
                           }
                         />
                         {q.explanation_image_path && (
@@ -687,10 +687,10 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                           language === 'hi'
                             ? currentQuestion.explanation_hi?.trim() ||
                               currentQuestion.explanation?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                             : currentQuestion.explanation?.trim() ||
                               currentQuestion.explanation_hi?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                         }
                       />
                     </div>

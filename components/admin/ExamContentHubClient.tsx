@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, useMemo } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -37,6 +37,8 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { useAdminQuestionList } from '@/lib/admin/useAdminQuestionList';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { Exam, ExamSection, ExamTopic, Question, MockTest, PracticeSet, PYQPaper, Subject, Topic } from '@/lib/types';
 import { getExamSections, getExamTopics, getPracticeEligibleCount } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
@@ -130,8 +132,6 @@ export function ExamContentHubClient() {
   const [isPending, startTransition] = useTransition();
 
   // Tab Data States
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [mockTests, setMockTests] = useState<(MockTest & { question_count?: number })[]>([]);
   const [loadingMocks, setLoadingMocks] = useState(false);
   const [practiceSets, setPracticeSets] = useState<(PracticeSet & { question_count?: number; section_name?: string })[]>([]);
@@ -145,8 +145,26 @@ export function ExamContentHubClient() {
   const [filterOrigin, setFilterOrigin] = useState('all');
   const [filterSectionId, setFilterSectionId] = useState('all');
   const [sections, setSections] = useState<ExamSection[]>([]);
-  const [questionsPage, setQuestionsPage] = useState(1);
-  const pageSize = 15;
+  const {
+    questions,
+    totalCount: questionTotal,
+    totalPages: totalQuestionPages,
+    page: questionsPage,
+    setPage: setQuestionsPage,
+    loading: loadingQuestions,
+    error: questionsError,
+    reload: loadQuestionsTab,
+  } = useAdminQuestionList(
+    {
+      examId: selectedExamId,
+      sectionId: filterSectionId,
+      difficulty: filterDifficulty,
+      source: filterOrigin,
+      search: searchQuery,
+    },
+    15,
+    Boolean(selectedExamId) && activeTab === 'questions'
+  );
 
   // Unified Upload Modal
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -215,7 +233,7 @@ export function ExamContentHubClient() {
   const handleSelectExam = (examId: string) => {
     setSelectedExamId(examId);
     setUploadTargetExamId(examId);
-    setQuestionsPage(1);
+    setFilterSectionId('all');
     startTransition(() => {
       router.replace(`/admin/content/exams?examId=${examId}&tab=${activeTab}`);
     });
@@ -397,21 +415,6 @@ export function ExamContentHubClient() {
     }
   }, [selectedExamId, activeTab]);
 
-  const loadQuestionsTab = async () => {
-    setLoadingQuestions(true);
-    try {
-      const res = await fetch(`/api/admin/questions?examId=${selectedExamId}&pageSize=100`);
-      if (res.ok) {
-        const json = await res.json();
-        setQuestions(json.questions || []);
-      }
-    } catch (e) {
-      console.error('Error loading questions:', e);
-    } finally {
-      setLoadingQuestions(false);
-    }
-  };
-
   const loadMocksTab = async () => {
     setLoadingMocks(true);
     try {
@@ -485,24 +488,6 @@ export function ExamContentHubClient() {
       setLoadingPyqs(false);
     }
   };
-
-  // Filtered Questions
-  const filteredQuestions = useMemo(() => {
-    return questions.filter((q) => {
-      const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
-      const matchOrigin = filterOrigin === 'all' || (q.origin_type || 'manual') === filterOrigin;
-      const matchSection = filterSectionId === 'all' || q.section_id === filterSectionId;
-      const matchSearch =
-        searchQuery === '' ||
-        q.admin_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchDiff && matchOrigin && matchSection && matchSearch;
-    });
-  }, [questions, filterDifficulty, filterOrigin, filterSectionId, searchQuery]);
-
-  const paginatedQuestions = filteredQuestions.slice((questionsPage - 1) * pageSize, questionsPage * pageSize);
-  const totalQuestionPages = Math.ceil(filteredQuestions.length / pageSize) || 1;
 
   // Question Save
   const handleSaveQuestion = async (
@@ -606,6 +591,13 @@ export function ExamContentHubClient() {
     if (error) {
       showNotification(error.message, true);
     } else {
+      try {
+        if (nextStatus === 'published') await publishDraftQuestions(supabase, 'mock_test', mock.id);
+      } catch (err: any) {
+        showNotification(`Published, but its draft questions are still hidden: ${err.message}`, true);
+        loadMocksTab();
+        return;
+      }
       showNotification(`Mock Test is now ${nextStatus}`);
       loadMocksTab();
     }
@@ -674,6 +666,13 @@ export function ExamContentHubClient() {
     if (error) {
       showNotification(error.message, true);
     } else {
+      try {
+        if (nextStatus === 'published') await publishDraftQuestions(supabase, 'practice_set', set.id);
+      } catch (err: any) {
+        showNotification(`Published, but its draft questions are still hidden: ${err.message}`, true);
+        loadPracticeTab();
+        return;
+      }
       showNotification(`Practice Set is now ${nextStatus}`);
       loadPracticeTab();
     }
@@ -1167,7 +1166,6 @@ export function ExamContentHubClient() {
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
-                    setQuestionsPage(1);
                   }}
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white font-medium"
                 />
@@ -1179,7 +1177,6 @@ export function ExamContentHubClient() {
                     value={filterSectionId}
                     onChange={(e) => {
                       setFilterSectionId(e.target.value);
-                      setQuestionsPage(1);
                     }}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                   >
@@ -1196,7 +1193,6 @@ export function ExamContentHubClient() {
                   value={filterDifficulty}
                   onChange={(e) => {
                     setFilterDifficulty(e.target.value);
-                    setQuestionsPage(1);
                   }}
                   className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                 >
@@ -1212,13 +1208,13 @@ export function ExamContentHubClient() {
                   value={filterOrigin}
                   onChange={(e) => {
                     setFilterOrigin(e.target.value);
-                    setQuestionsPage(1);
                   }}
                   className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                 >
                   <option value="all">All Origins</option>
-                  <option value="manual">Manual Upload</option>
-                  <option value="mock_test">Mock Test</option>
+                  <option value="manual">Added by Hand</option>
+                  <option value="mock">Mock Test</option>
+                  <option value="imported">Bulk Import</option>
                   <option value="practice_set">Practice Set</option>
                   <option value="pyq">PYQ Paper</option>
                 </select>
@@ -1230,13 +1226,18 @@ export function ExamContentHubClient() {
               <div className="py-12 text-center text-xs text-slate-500 font-semibold">
                 Loading canonical question bank...
               </div>
-            ) : filteredQuestions.length === 0 ? (
+            ) : questionsError ? (
+              <div role="alert" className="py-12 text-center text-xs text-rose-700 font-semibold">
+                {questionsError}{' '}
+                <button type="button" onClick={loadQuestionsTab} className="underline">Try again</button>
+              </div>
+            ) : questions.length === 0 ? (
               <div className="py-12 text-center text-xs text-slate-500 font-semibold">
                 No canonical questions found matching your filter criteria.
               </div>
             ) : (
               <div className="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100">
-                {paginatedQuestions.map((q) => (
+                {questions.map((q) => (
                   <div key={q.id} className="p-4 hover:bg-slate-50/60 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
@@ -1309,17 +1310,17 @@ export function ExamContentHubClient() {
             {/* Pagination */}
             {totalQuestionPages > 1 && (
               <div className="flex items-center justify-between text-xs font-bold text-slate-500 pt-2">
-                <span>Showing page {questionsPage} of {totalQuestionPages} ({filteredQuestions.length} total)</span>
+                <span>Showing page {questionsPage} of {totalQuestionPages} ({questionTotal} total)</span>
                 <div className="flex items-center space-x-2">
                   <button
-                    onClick={() => setQuestionsPage((p) => Math.max(1, p - 1))}
+                    onClick={() => setQuestionsPage(questionsPage - 1)}
                     disabled={questionsPage === 1}
                     className="p-1.5 rounded-xl border border-slate-200 disabled:opacity-40"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => setQuestionsPage((p) => Math.min(totalQuestionPages, p + 1))}
+                    onClick={() => setQuestionsPage(questionsPage + 1)}
                     disabled={questionsPage === totalQuestionPages}
                     className="p-1.5 rounded-xl border border-slate-200 disabled:opacity-40"
                   >

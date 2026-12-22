@@ -31,6 +31,7 @@ import {
   CheckSquare
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { MockTest, Exam, Question, Subject, Topic, MockTestQuestion, ExamSection } from '@/lib/types';
 import { getExamSections } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
@@ -334,7 +335,8 @@ export default function AdminMockTestsClient() {
     // 2. Append new questions to selectedEntries for this section
     setSelectedEntries((prev) => {
       const currentSectionQuestions = prev.filter((e) => e.section_name === sectionName);
-      const existingQIds = new Set(currentSectionQuestions.map((e) => e.question_id));
+      // A question can appear only once in a test, whatever its section
+      const existingQIds = new Set(prev.map((e) => e.question_id));
       
       const newEntries: SelectedQuestionEntry[] = [];
       importedQuestions.forEach((q) => {
@@ -483,13 +485,15 @@ export default function AdminMockTestsClient() {
           question_id: entry.question_id,
           section_name: entry.section_name,
           question_order: idx + 1,
-          marks: entry.marks || formPositiveMarks,
-          negative_marks: entry.negative_marks || formNegativeMarks,
+          marks: entry.marks ?? formPositiveMarks,
+          negative_marks: entry.negative_marks ?? formNegativeMarks,
         }));
 
         const { error: linkErr } = await supabase.from('mock_test_questions').insert(linkages);
         if (linkErr) throw linkErr;
       }
+
+      if (testId && formStatus === 'published') await publishDraftQuestions(supabase, 'mock_test', testId);
 
       showNotification(editingTest ? 'Mock test updated successfully!' : 'New mock examination created!');
       setIsTestModalOpen(false);
@@ -555,7 +559,8 @@ export default function AdminMockTestsClient() {
     try {
       const { error } = await supabase.from('mock_tests').update({ status: newStatus }).eq('id', test.id);
       if (error) throw error;
-      showNotification(`Mock test marked as ${newStatus.toUpperCase()}`);
+      const live = newStatus === 'published' ? await publishDraftQuestions(supabase, 'mock_test', test.id) : 0;
+      showNotification(`Mock test marked as ${newStatus.toUpperCase()}${live ? `, with ${live} draft questions published` : ''}`);
       setMockTests((prev) => prev.map((t) => (t.id === test.id ? { ...t, status: newStatus } : t)));
     } catch (err: any) {
       showNotification(err.message || 'Failed to update test status', true);
@@ -1379,7 +1384,6 @@ export default function AdminMockTestsClient() {
           defaultSubjectId={sectionsList.find((s) => s.name === targetSectionForBulkUpload)?.subject_id}
           defaultMarks={formPositiveMarks}
           defaultNegativeMarks={formNegativeMarks}
-          existingSectionQuestionsCount={selectedEntries.filter((e) => e.section_name === targetSectionForBulkUpload).length}
           subjects={subjects}
           topics={topics}
           exams={exams}

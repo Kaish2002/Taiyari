@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { 
@@ -33,6 +33,8 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { useAdminQuestionList } from '@/lib/admin/useAdminQuestionList';
+import { getNextQuestionOrder, linkQuestions } from '@/lib/questions/questionContainers';
 import { Question, Subject, Topic, Exam, ExamSection, ExamTopic, PracticeSet, MockTest } from '@/lib/types';
 import { getExamSections, getExamTopics, getQuestionBankStats, QuestionBankStats } from '@/lib/taxonomy';
 import { MathRenderer } from '@/components/ui/MathRenderer';
@@ -59,6 +61,9 @@ export default function AdminQuestionsClient() {
   const subjectParam = searchParams.get('subject') || searchParams.get('section') || '';
   const topicParam = searchParams.get('topic') || '';
   const modeParam = searchParams.get('mode') || ''; // 'unclassified' | ''
+  const searchParam = searchParams.get('search') || '';
+  // A search link without an exam looks through the whole bank
+  const isGlobalSearch = Boolean(searchParam) && !examParam && modeParam !== 'unclassified';
 
   // Global taxonomy catalogs
   const [exams, setExams] = useState<Exam[]>([]);
@@ -89,8 +94,6 @@ export default function AdminQuestionsClient() {
   }, [activeExam?.id]);
 
   // Scoped Questions Data
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [unclassifiedCount, setUnclassifiedCount] = useState<number>(0);
 
   // Notifications
@@ -112,14 +115,44 @@ export default function AdminQuestionsClient() {
   const [isActionProcessing, setIsActionProcessing] = useState(false);
 
   // Filters & Pagination
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(searchParam);
+  useEffect(() => setSearchQuery(searchParam), [searchParam]);
   const [filterDifficulty, setFilterDifficulty] = useState('all');
-  const [filterPyq, setFilterPyq] = useState<'all' | 'pyq' | 'practice'>('all');
   const [filterOrigin, setFilterOrigin] = useState<string>('all');
   const [filterSectionId, setFilterSectionId] = useState<string>('all');
   const [availableSections, setAvailableSections] = useState<ExamSection[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 20;
+  const [pageSize, setPageSize] = useState(20);
+
+  const hasScope = modeParam === 'unclassified' || isGlobalSearch || Boolean(activeExam);
+  const {
+    questions,
+    totalCount,
+    totalPages,
+    page: currentPage,
+    setPage: setCurrentPage,
+    loading: listLoading,
+    error: listError,
+    reload: reloadQuestions,
+  } = useAdminQuestionList(
+    {
+      unclassified: modeParam === 'unclassified' ? 'true' : undefined,
+      examId: activeExam?.id,
+      sectionId: filterSectionId !== 'all' ? filterSectionId : activeSection?.id,
+      topicId: activeTopic?.id,
+      difficulty: filterDifficulty,
+      source: filterOrigin,
+      search: searchQuery,
+    },
+    pageSize,
+    hasScope && !contextLoading
+  );
+  const loadingQuestions = contextLoading || listLoading;
+
+  // Questions stay selected while the admin moves between pages, so remember their content
+  const seenQuestions = useRef(new Map<string, Question>());
+  useEffect(() => {
+    questions.forEach((q) => seenQuestions.current.set(q.id, q));
+  }, [questions]);
 
   // Multi-Selection State
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(new Set());
@@ -204,7 +237,13 @@ export default function AdminQuestionsClient() {
         setActiveSection(null);
         setActiveTopic(null);
         setContextLoading(false);
-        loadQuestionsForTaxonomy(null, null, null, true);
+        return;
+      }
+      if (isGlobalSearch) {
+        setActiveExam(null);
+        setActiveSection(null);
+        setActiveTopic(null);
+        setContextLoading(false);
         return;
       }
 
@@ -214,7 +253,6 @@ export default function AdminQuestionsClient() {
         setActiveExam(null);
         setActiveSection(null);
         setActiveTopic(null);
-        setQuestions([]);
         setContextLoading(false);
         return;
       }
@@ -280,9 +318,6 @@ export default function AdminQuestionsClient() {
               topicName: foundTopic?.name || null,
             });
           }
-
-          // Fetch scoped questions for this exam
-          loadQuestionsForTaxonomy(foundExam, foundSection, foundTopic, false);
         }
       } catch (err) {
         console.error('Error resolving context:', err);
@@ -290,56 +325,26 @@ export default function AdminQuestionsClient() {
       }
     };
 
-    if (exams.length > 0 || examParam) {
+    if (exams.length > 0 || examParam || isGlobalSearch || modeParam === 'unclassified') {
       resolveContext();
     }
 
     return () => {
       isCancelled = true;
     };
-  }, [examParam, subjectParam, topicParam, modeParam, exams]);
+  }, [examParam, subjectParam, topicParam, modeParam, isGlobalSearch, exams]);
 
-  // 3. Scoped Database Query
-  const loadQuestionsForTaxonomy = async (
-    targetExam: Exam | null,
-    targetSection: ExamSection | null,
-    targetTopic: ExamTopic | null,
-    isUnclassifiedMode = false
-  ) => {
-    setLoadingQuestions(true);
+  // 3. A different scope starts with a clean selection
+  useEffect(() => {
     setSelectedQuestionIds(new Set());
-    setCurrentPage(1);
+    setFilterSectionId('all');
+  }, [activeExam?.id, activeSection?.id, activeTopic?.id, modeParam]);
 
-    try {
-      const params = new URLSearchParams();
-      if (isUnclassifiedMode) {
-        params.set('unclassified', 'true');
-      } else if (targetExam) {
-        params.set('examId', targetExam.id);
-        if (targetSection) {
-          params.set('sectionId', targetSection.id);
-        }
-        if (targetTopic) {
-          params.set('topicId', targetTopic.id);
-        }
-      } else {
-        setQuestions([]);
-        setLoadingQuestions(false);
-        return;
-      }
-
-      const res = await fetch(`/api/admin/questions?${params.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Failed to query questions');
-      }
-      const { questions: data } = await res.json();
-      setQuestions(data || []);
-    } catch (err: any) {
-      console.error('Failed to load questions:', err);
-      showNotification(err.message || 'Failed to query questions', true);
-    } finally {
-      setLoadingQuestions(false);
+  // Large selections are sent in batches: the ids travel in the request URL
+  const updateQuestionsInBatches = async (ids: string[], updates: Record<string, unknown>) => {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await supabase.from('questions').update(updates).in('id', ids.slice(i, i + 100));
+      if (error) throw error;
     }
   };
 
@@ -423,7 +428,7 @@ export default function AdminQuestionsClient() {
       setEditingQuestion(null);
       
       // Reload current scoped questions
-      loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+      reloadQuestions();
     } catch (err: any) {
       console.error('Error in handleSaveQuestion:', err);
       showNotification(err.message || 'Failed to save question', true);
@@ -432,14 +437,10 @@ export default function AdminQuestionsClient() {
   };
 
   const executeArchiveQuestions = async (ids: string[]) => {
-    const { error } = await supabase
-      .from('questions')
-      .update({ status: 'archived', updated_at: new Date().toISOString() })
-      .in('id', ids);
-    if (error) throw error;
+    await updateQuestionsInBatches(ids, { status: 'archived', updated_at: new Date().toISOString() });
 
     showNotification(`Archived ${ids.length} question(s). Historical student attempts preserved.`);
-    setQuestions((prev) => prev.filter((q) => !ids.includes(q.id)));
+    reloadQuestions();
     setSelectedQuestionIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.delete(id));
@@ -470,7 +471,7 @@ export default function AdminQuestionsClient() {
         for (const id of ids) {
           const d = data.dependencies[id];
           if (d && d.hasPublishedDependencies) {
-            const q = questions.find((item) => item.id === id);
+            const q = seenQuestions.current.get(id);
             depList.push({
               questionId: id,
               adminCode: q?.admin_code,
@@ -555,51 +556,35 @@ export default function AdminQuestionsClient() {
     });
   };
 
-  // Contextual Filtered Questions
-  const filteredQuestions = useMemo(() => {
-    return questions.filter((q) => {
-      const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
-      const matchPyq = filterPyq === 'all' || (filterPyq === 'pyq' ? q.is_pyq : !q.is_pyq);
-      const matchOrigin = filterOrigin === 'all' || (q.origin_type || 'manual') === filterOrigin;
-      const matchSection = filterSectionId === 'all' || q.section_id === filterSectionId;
-      const matchSearch =
-        searchQuery === '' ||
-        q.admin_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.question_text_hi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation_hi?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchDiff && matchPyq && matchOrigin && matchSection && matchSearch;
+  const isPageSelected = questions.length > 0 && questions.every((q) => selectedQuestionIds.has(q.id));
+  const toggleSelectPage = (select: boolean) => {
+    setSelectedQuestionIds((prev) => {
+      const next = new Set(prev);
+      questions.forEach((q) => (select ? next.add(q.id) : next.delete(q.id)));
+      return next;
     });
-  }, [questions, filterDifficulty, filterPyq, filterOrigin, filterSectionId, searchQuery]);
+  };
 
-  const totalPages = Math.ceil(filteredQuestions.length / pageSize) || 1;
-  const paginatedQuestions = filteredQuestions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const toggleSelectAllFiltered = (select: boolean) => {
-    if (select) {
-      const allIds = new Set(filteredQuestions.map((q) => q.id));
-      setSelectedQuestionIds(allIds);
-    } else {
-      setSelectedQuestionIds(new Set());
-    }
+  // Adds the selection after the questions already in the set or test, in the order it was made
+  const addSelectionTo = async (container: 'practice_set' | 'mock_test', containerId: string, sectionName?: string) => {
+    const links = Array.from(selectedQuestionIds).map((id) => ({
+      question_id: id,
+      section_name: sectionName,
+      marks: 2.0,
+      negative_marks: 0.5,
+    }));
+    const startOrder = await getNextQuestionOrder(supabase, container, containerId);
+    const added = await linkQuestions(supabase, container, containerId, links, startOrder);
+    const already = links.length - added;
+    return `Added ${added} questions${already > 0 ? ` (${already} were already there)` : ''}`;
   };
 
   // Bulk Operations
   const handleExecuteBulkAddToSet = async () => {
     if (!targetSetIdForBulk || selectedQuestionIds.size === 0) return;
     try {
-      const selectedList = Array.from(selectedQuestionIds);
-      const linkages = selectedList.map((qId, idx) => ({
-        practice_set_id: targetSetIdForBulk,
-        question_id: qId,
-        question_order: idx + 1,
-        marks: 2.0,
-        negative_marks: 0.5,
-      }));
-
-      await supabase.from('practice_set_questions').upsert(linkages);
-      showNotification(`Added ${selectedList.length} questions to practice set!`);
+      const summary = await addSelectionTo('practice_set', targetSetIdForBulk);
+      showNotification(`${summary} to practice set.`);
       setIsBulkAddToSetModalOpen(false);
       setSelectedQuestionIds(new Set());
     } catch (err: any) {
@@ -610,19 +595,8 @@ export default function AdminQuestionsClient() {
   const handleExecuteBulkAddToTest = async () => {
     if (!targetTestIdForBulk || selectedQuestionIds.size === 0) return;
     try {
-      const selectedList = Array.from(selectedQuestionIds);
-      const linkages = selectedList.map((qId, idx) => ({
-        test_id: targetTestIdForBulk,
-        question_id: qId,
-        section_name: targetSectionForBulk || 'General Section',
-        question_order: idx + 1,
-        marks: 2.0,
-        negative_marks: 0.5,
-      }));
-
-      const { error: bulkErr } = await supabase.from('mock_test_questions').upsert(linkages);
-      if (bulkErr) throw bulkErr;
-      showNotification(`Added ${selectedList.length} questions to mock test!`);
+      const summary = await addSelectionTo('mock_test', targetTestIdForBulk, targetSectionForBulk || 'General Section');
+      showNotification(`${summary} to mock test.`);
       setIsBulkAddToTestModalOpen(false);
       setSelectedQuestionIds(new Set());
     } catch (err: any) {
@@ -644,13 +618,12 @@ export default function AdminQuestionsClient() {
       updates.updated_at = new Date().toISOString();
       const ids = Array.from(selectedQuestionIds);
 
-      const { error } = await supabase.from('questions').update(updates).in('id', ids);
-      if (error) throw error;
+      await updateQuestionsInBatches(ids, updates);
 
       showNotification(`Updated metadata for ${ids.length} questions!`);
       setIsBulkEditMetadataModalOpen(false);
       setSelectedQuestionIds(new Set());
-      loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+      reloadQuestions();
     } catch (err: any) {
       showNotification(err.message || 'Failed to update metadata', true);
     }
@@ -690,8 +663,7 @@ export default function AdminQuestionsClient() {
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase.from('questions').update(updates).in('id', ids);
-      if (error) throw error;
+      await updateQuestionsInBatches(ids, updates);
 
       showNotification(`Successfully assigned ${ids.length} questions to selected taxonomy!`);
       setIsBulkAssignTaxonomyModalOpen(false);
@@ -703,7 +675,7 @@ export default function AdminQuestionsClient() {
         .select('id', { count: 'exact', head: true })
         .or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
       setUnclassifiedCount(count || 0);
-      loadQuestionsForTaxonomy(null, null, null, true);
+      reloadQuestions();
     } catch (err: any) {
       showNotification(err.message || 'Failed to bulk assign taxonomy', true);
     }
@@ -715,7 +687,7 @@ export default function AdminQuestionsClient() {
   };
 
   const handleExportSelected = (type: 'csv' | 'json') => {
-    const targetQs = questions.filter((q) => selectedQuestionIds.has(q.id));
+    const targetQs = Array.from(selectedQuestionIds).flatMap((id) => seenQuestions.current.get(id) || []);
     if (targetQs.length === 0) return;
 
     if (type === 'json') {
@@ -749,8 +721,8 @@ export default function AdminQuestionsClient() {
           escape(optD),
           q.correct_option,
           escape(q.explanation),
-          q.difficulty,
-          q.year || 2024,
+          q.difficulty || '',
+          q.year || '',
           escape(q.shift || ''),
         ].join(','));
       }
@@ -784,7 +756,7 @@ export default function AdminQuestionsClient() {
       )}
 
       {/* --- SCENARIO A: NO CONTEXT SELECTED & NOT IN UNCLASSIFIED MODE --- */}
-      {!isContextActive && !isUnclassified && (
+      {!hasScope && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
             <div>
@@ -931,7 +903,7 @@ export default function AdminQuestionsClient() {
       )}
 
       {/* --- SCENARIO C: ACTIVE CONTEXT SELECTED (OR UNCLASSIFIED LIST) --- */}
-      {(isContextActive || isUnclassified) && (
+      {hasScope && (
         <div className="space-y-5">
           
           {/* 1. Context Breadcrumbs (only when active subject context) */}
@@ -952,7 +924,7 @@ export default function AdminQuestionsClient() {
                 exam={activeExam}
                 section={activeSection}
                 topic={activeTopic}
-                questionCount={filteredQuestions.length}
+                questionCount={totalCount}
                 onAddQuestion={() => {
                   setEditingQuestion(null);
                   setIsEditorOpen(true);
@@ -985,7 +957,7 @@ export default function AdminQuestionsClient() {
                     <span className="text-xs font-bold text-slate-400">Canonical Question Bank</span>
                   </div>
                   <h2 className="text-xl font-black text-slate-900 mt-1">
-                    All Master Questions ({filteredQuestions.length})
+                    All Master Questions ({totalCount})
                   </h2>
                   <p className="text-xs text-slate-500">
                     Master question repository for {activeExam.name}. Contains all canonical questions across PYQs, mocks, practice sets, and manual uploads.
@@ -1090,7 +1062,6 @@ export default function AdminQuestionsClient() {
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
-                    setCurrentPage(1);
                   }}
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
                 />
@@ -1103,7 +1074,6 @@ export default function AdminQuestionsClient() {
                     value={filterSectionId}
                     onChange={(e) => {
                       setFilterSectionId(e.target.value);
-                      setCurrentPage(1);
                     }}
                     className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                   >
@@ -1123,7 +1093,6 @@ export default function AdminQuestionsClient() {
                   value={filterDifficulty}
                   onChange={(e) => {
                     setFilterDifficulty(e.target.value);
-                    setCurrentPage(1);
                   }}
                   className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                 >
@@ -1140,13 +1109,13 @@ export default function AdminQuestionsClient() {
                   value={filterOrigin}
                   onChange={(e) => {
                     setFilterOrigin(e.target.value);
-                    setCurrentPage(1);
                   }}
                   className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
                 >
                   <option value="all">All Origins</option>
-                  <option value="manual">Manual Upload</option>
-                  <option value="mock_test">Mock Test</option>
+                  <option value="manual">Added by Hand</option>
+                  <option value="mock">Mock Test</option>
+                  <option value="imported">Bulk Import</option>
                   <option value="practice_set">Practice Set</option>
                   <option value="pyq">PYQ Paper</option>
                 </select>
@@ -1161,11 +1130,11 @@ export default function AdminQuestionsClient() {
               <label className="flex items-center space-x-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={filteredQuestions.length > 0 && selectedQuestionIds.size === filteredQuestions.length}
-                  onChange={(e) => toggleSelectAllFiltered(e.target.checked)}
+                  checked={isPageSelected}
+                  onChange={(e) => toggleSelectPage(e.target.checked)}
                   className="rounded text-brand-600"
                 />
-                <span>Select All Filtered ({filteredQuestions.length})</span>
+                <span>Select this page ({questions.length} of {totalCount})</span>
               </label>
 
               {selectedQuestionIds.size > 0 && (
@@ -1177,12 +1146,22 @@ export default function AdminQuestionsClient() {
 
             {/* Page navigator */}
             <div className="flex items-center space-x-2">
+              <select
+                aria-label="Questions per page"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="p-1 rounded-lg border border-slate-200 bg-white"
+              >
+                {[20, 50, 100].map((n) => (
+                  <option key={n} value={n}>{n} per page</option>
+                ))}
+              </select>
               <span>Page {currentPage} of {totalPages}</span>
               <div className="flex items-center space-x-1">
                 <button
                   type="button"
                   disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setCurrentPage(currentPage - 1)}
                   className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -1190,7 +1169,7 @@ export default function AdminQuestionsClient() {
                 <button
                   type="button"
                   disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => setCurrentPage(currentPage + 1)}
                   className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -1204,9 +1183,14 @@ export default function AdminQuestionsClient() {
             <div className="text-center py-16 text-slate-400 text-xs">
               Loading questions for current context...
             </div>
-          ) : paginatedQuestions.length > 0 ? (
+          ) : listError ? (
+            <div role="alert" className="text-center py-16 text-rose-700 text-xs font-semibold">
+              {listError}{' '}
+              <button type="button" onClick={reloadQuestions} className="underline">Try again</button>
+            </div>
+          ) : questions.length > 0 ? (
             <div className="space-y-4">
-              {paginatedQuestions.map((q, idx) => {
+              {questions.map((q, idx) => {
                 const isSelected = selectedQuestionIds.has(q.id);
                 const globalIdx = (currentPage - 1) * pageSize + idx + 1;
 
@@ -1303,8 +1287,13 @@ export default function AdminQuestionsClient() {
                           q.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700' :
                           q.difficulty === 'hard' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
                         }`}>
-                          {q.difficulty}
+                          {q.difficulty || 'no difficulty'}
                         </span>
+                        {q.status && q.status !== 'published' && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
+                            {q.status.replace('_', ' ')}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center space-x-1.5">
@@ -1695,7 +1684,7 @@ export default function AdminQuestionsClient() {
           onClose={() => setIsImporterOpen(false)}
           onSuccess={() => {
             showNotification('Questions imported successfully!');
-            loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+            reloadQuestions();
             getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
           }}
           subjects={subjects}
@@ -1715,7 +1704,7 @@ export default function AdminQuestionsClient() {
         currentQuestionCount={bankStats?.totalQuestions}
         onSuccess={() => {
           showNotification('Question bank cleared successfully!');
-          loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+          reloadQuestions();
           getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
         }}
       />

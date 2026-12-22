@@ -1,3 +1,4 @@
+import { pickPracticeIds } from './questions/practiceSelection';
 import { supabase } from '@/lib/supabase/client';
 import { ExamStage, ExamSection, ExamTopic } from '@/lib/types';
 
@@ -337,6 +338,8 @@ export interface PracticeQuestionFilter {
   limit?: number;
   legacySubjectId?: string | null;
   legacyTopicId?: string | null;
+  /** Student profile id: questions they have already solved are used last. */
+  userId?: string | null;
 }
 
 const QUESTION_SELECT_FIELDS = `
@@ -361,6 +364,8 @@ const QUESTION_SELECT_FIELDS = `
  * 3. Section level (section-wide practice)
  * 4. Exam level (all sections in exam)
  * 
+ * Questions are drawn at random from everything that matches, unsolved ones first.
+ *
  * Legacy fallback is consulted ONLY when 0 new taxonomy questions exist,
  * and is strictly scoped to the exact same examId.
  */
@@ -375,143 +380,103 @@ export async function getPracticeQuestions(filter: PracticeQuestionFilter): Prom
     limit = 25,
     legacySubjectId,
     legacyTopicId,
+    userId,
   } = filter;
 
   if (!examId) return [];
 
   try {
-    // 1. SUBTOPIC LEVEL (Specific micro-concept)
+    type Scope = (query: any) => any;
+    const scopes: Scope[] = [];
+    const legacyTopicScope: Scope = (q) => q.is('exam_topic_id', null).eq('topic_id', legacyTopicId);
+
     if (subtopicId && subtopicId !== 'all') {
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .eq('exam_topic_id', subtopicId);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for subtopic (if legacyTopicId is provided)
-      if (legacyTopicId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('exam_topic_id', null)
-          .eq('topic_id', legacyTopicId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
-      }
-
-      return [];
-    }
-
-    // 2. TOPIC LEVEL (Root topic + child subtopics)
-    if (topicId && topicId !== 'all') {
+      scopes.push((q) => q.eq('exam_topic_id', subtopicId));
+      if (legacyTopicId) scopes.push(legacyTopicScope);
+    } else if (topicId && topicId !== 'all') {
       const subtopics = await getExamTopicChildren(topicId);
       const targetTopicIds = [topicId, ...subtopics.map((s) => s.id)];
-
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .in('exam_topic_id', targetTopicIds);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for topic (unmigrated questions on this exam)
-      if (legacyTopicId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('exam_topic_id', null)
-          .eq('topic_id', legacyTopicId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
+      scopes.push((q) => q.in('exam_topic_id', targetTopicIds));
+      if (legacyTopicId) scopes.push(legacyTopicScope);
+    } else if (legacyTopicId) {
+      scopes.push((q) => q.eq('topic_id', legacyTopicId));
+    } else if (sectionId) {
+      scopes.push((q) => q.eq('section_id', sectionId));
+      if (legacySubjectId) scopes.push((q) => q.is('section_id', null).eq('subject_id', legacySubjectId));
+    } else {
+      if (stageId && stageId !== 'all') {
+        const stageSecIds = (await getExamSections(examId, stageId)).map((s) => s.id);
+        if (stageSecIds.length > 0) scopes.push((q) => q.in('section_id', stageSecIds));
       }
-
-      return [];
+      scopes.push((q) => q);
     }
 
-    // 3. SECTION LEVEL (Section-wide practice)
-    if (sectionId) {
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .eq('section_id', sectionId);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for section
-      if (legacySubjectId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('section_id', null)
-          .eq('subject_id', legacySubjectId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
-      }
-
-      return [];
+    // The first scope that has questions is the pool; the drill is drawn from all of it.
+    let pool: string[] = [];
+    for (const scope of scopes) {
+      pool = await fetchAllPages<{ id: string }>((from, to) => {
+        let q = scope(supabase.from('questions').select('id').eq('exam_id', examId).eq('status', 'published'));
+        if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
+        return q.order('id', { ascending: true }).range(from, to);
+      }).then((rows) => rows.map((r) => r.id));
+      if (pool.length > 0) break;
     }
+    if (pool.length === 0) return [];
 
-    // 4. STAGE LEVEL (If stageId is provided and no specific section)
-    if (stageId && stageId !== 'all') {
-      const stageSections = await getExamSections(examId, stageId);
-      const stageSecIds = stageSections.map((s) => s.id);
-      if (stageSecIds.length > 0) {
-        let sq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .in('section_id', stageSecIds);
-
-        if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
-        const { data: sData } = await sq.order('created_at', { ascending: false }).limit(limit);
-        if (sData && sData.length > 0) return sData;
-      }
-    }
-
-    // 5. EXAM LEVEL (All sections in exam)
-    let eq = supabase
+    const picked = pickPracticeIds(pool, userId ? await getLastResults(userId) : new Map(), limit);
+    const { data, error } = await supabase
       .from('questions')
       .select(QUESTION_SELECT_FIELDS)
-      .eq('exam_id', examId)
+      .in('id', picked)
       .eq('status', 'published');
-
-    if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
-    const { data: eData } = await eq.order('created_at', { ascending: false }).limit(limit);
-    return eData || [];
-
+    if (error) throw error;
+    const byId = new Map((data || []).map((q: any) => [q.id, q]));
+    return picked.flatMap((id) => byId.get(id) || []);
   } catch (err) {
     console.error('Error in getPracticeQuestions:', err);
     return [];
   }
+}
+
+const PAGE = 1000;
+const MAX_ROWS = 10000;
+
+async function fetchAllPages<T>(page: (from: number, to: number) => any): Promise<T[]> {
+  const rows: T[] = [];
+  while (rows.length < MAX_ROWS) {
+    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
+    if (error) {
+      if (error.code === 'PGRST103') break; // past the last row
+      throw error;
+    }
+    if (!data || data.length === 0) break;
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows;
+}
+
+/** Question id -> whether the student's latest answer to it was correct. */
+async function getLastResults(userId: string): Promise<Map<string, boolean>> {
+  const results = new Map<string, boolean>();
+  try {
+    const attempts = await fetchAllPages<{ question_id: string; is_correct: boolean | null }>((from, to) =>
+      supabase
+        .from('question_attempts')
+        .select('question_id, is_correct')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(from, to)
+    );
+    for (const a of attempts) {
+      if (a.question_id && !results.has(a.question_id)) results.set(a.question_id, a.is_correct === true);
+    }
+  } catch (err) {
+    // A drill without history is better than no drill
+    console.error('Could not load past answers for the drill:', err);
+  }
+  return results;
 }
 
 /**

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { ContentStatus } from '@/lib/types';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 
 export const dynamic = 'force-dynamic';
 
@@ -415,6 +416,12 @@ export async function POST(req: NextRequest) {
         { success: false, error: `Database error updating ${table}: ${bulkUpdateErr.message}`, code: 'DB_ERROR' },
         { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
+    }
+
+    if (nextStatus === 'published' && (table === 'mock_tests' || table === 'practice_sets')) {
+      for (const id of itemIds) {
+        await publishDraftQuestions(supabase, table === 'mock_tests' ? 'mock_test' : 'practice_set', id);
+      }
     }
 
     // Insert content_reviews audit log

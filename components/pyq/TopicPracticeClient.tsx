@@ -44,6 +44,9 @@ import {
   getExamTopicChildren,
   getPracticeQuestions,
 } from '@/lib/taxonomy';
+import { findLinkedSection, findLinkedTopic } from '@/lib/questions/practiceSelection';
+import { keepPublished } from '@/lib/practice/keepPublished';
+import { isUuid } from '@/lib/utils/personalization';
 import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
 import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 
@@ -56,10 +59,21 @@ interface UserAnswerState {
   timeSpentSeconds: number;
 }
 
+/** What the drill covers, or what the page's link asked for. */
+interface DrillSelection {
+  examId: string;
+  stageId: string;
+  sectionId: string;
+  topicId: string;
+  subtopicId: string;
+  /** Older id of the same topic, still used by the personalised feed. */
+  legacyTopicId?: string | null;
+}
+
 function TopicPracticeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { profile, user, openAuthModal, incrementStreak } = useAuth();
+  const { profile, user, loading: authLoading, openAuthModal, incrementStreak } = useAuth();
 
   const paramExam = searchParams.get('exam');
   const paramStage = searchParams.get('stage');
@@ -79,6 +93,8 @@ function TopicPracticeContent() {
   const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedCount, setSelectedCount] = useState<number>(25);
+  // Selection asked for by the link, once resolved. `found` is false when it names an unknown topic or section.
+  const [linked, setLinked] = useState<(DrillSelection & { found: boolean }) | null>(null);
   const [practiceMode, setPracticeMode] = useState<'instant' | 'timed' | 'adaptive'>('instant');
 
   // Drill Session State
@@ -193,6 +209,8 @@ function TopicPracticeContent() {
   // 2. When selectedExamId changes: Fetch active stages and sections for this exam
   useEffect(() => {
     if (!selectedExamId) return;
+    let cancelled = false;
+    setLinked(null);
 
     const loadExamTaxonomy = async () => {
       try {
@@ -208,14 +226,34 @@ function TopicPracticeContent() {
         let chosenStageId = 'all';
         let chosenSectionId = '';
 
-        if (paramSection) {
-          const matchSec = sectionsData.find(
-            (s) => s.slug === paramSection || s.id === paramSection
-          );
-          if (matchSec) {
-            chosenSectionId = matchSec.id;
-            if (matchSec.stage_id) chosenStageId = matchSec.stage_id;
+        const linkedSection = findLinkedSection(sectionsData, paramSection);
+
+        // A topic link says which section to open, whether or not the section is in the link
+        let linkedTopic: ExamTopic | null = null;
+        let legacyTopicId: string | null = null;
+        if (paramTopic) {
+          const { data: examTopics } = await supabase
+            .from('exam_topics')
+            .select('*')
+            .in('section_id', sectionsData.map((s) => s.id))
+            .eq('is_active', true)
+            .order('display_order', { ascending: true });
+          const allTopics = (examTopics as ExamTopic[]) || [];
+          linkedTopic = findLinkedTopic(allTopics, paramTopic, linkedSection?.id);
+          if (!linkedTopic && isUuid(paramTopic)) {
+            // Weak-topic links carry the id from the older topic list
+            const { data: oldTopic } = await supabase.from('topics').select('id, name').eq('id', paramTopic).maybeSingle();
+            if (oldTopic) {
+              legacyTopicId = oldTopic.id;
+              linkedTopic = findLinkedTopic(allTopics, oldTopic.name, linkedSection?.id);
+            }
           }
+        }
+
+        const linkedSectionId = linkedTopic?.section_id || linkedSection?.id;
+        if (linkedSectionId) {
+          chosenSectionId = linkedSectionId;
+          chosenStageId = sectionsData.find((s) => s.id === linkedSectionId)?.stage_id || 'all';
         }
 
         if (!chosenSectionId && paramStage) {
@@ -234,17 +272,38 @@ function TopicPracticeContent() {
           if (sectionsData[0].stage_id) chosenStageId = sectionsData[0].stage_id;
         }
 
+        // A link may point straight at a subtopic
+        let topicId = linkedTopic ? linkedTopic.parent_topic_id || linkedTopic.id : 'all';
+        let subtopicId = linkedTopic?.parent_topic_id ? linkedTopic.id : 'all';
+        if (linkedTopic && subtopicId === 'all' && paramSubtopic) {
+          subtopicId = findLinkedTopic(await getExamTopicChildren(topicId), paramSubtopic)?.id || 'all';
+        }
+
+        if (cancelled) return;
+        const found = paramTopic ? Boolean(linkedTopic || legacyTopicId) : paramSection ? Boolean(linkedSection) : true;
         setSelectedStageId(chosenStageId);
         setSelectedSectionId(chosenSectionId);
-        setSelectedTopicId('all');
-        setSelectedSubtopicId('all');
+        setSelectedTopicId(topicId);
+        setSelectedSubtopicId(subtopicId);
+        setLinked({
+          examId: selectedExamId,
+          stageId: chosenStageId,
+          sectionId: chosenSectionId,
+          topicId,
+          subtopicId,
+          legacyTopicId,
+          found,
+        });
       } catch (err) {
         console.error('Error loading exam stages and sections:', err);
       }
     };
 
     loadExamTaxonomy();
-  }, [selectedExamId, paramSection, paramStage]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedExamId, paramSection, paramStage, paramTopic, paramSubtopic]);
 
   // Available sections filtered by selectedStageId (if exam has stages)
   const availableSections = useMemo(() => {
@@ -268,31 +327,16 @@ function TopicPracticeContent() {
       return;
     }
 
-    const loadTopics = async () => {
-      try {
-        const rootTopics = await getExamTopics(selectedSectionId, null);
-        setTopics(rootTopics);
-
-        if (paramTopic) {
-          const matchTop = rootTopics.find(
-            (t) => t.slug === paramTopic || t.id === paramTopic
-          );
-          if (matchTop) {
-            setSelectedTopicId(matchTop.id);
-          } else {
-            setSelectedTopicId('all');
-          }
-        } else {
-          setSelectedTopicId('all');
-        }
-        setSelectedSubtopicId('all');
-      } catch (err) {
-        console.error('Error loading topics for section:', err);
-      }
+    let cancelled = false;
+    getExamTopics(selectedSectionId, null)
+      .then((rootTopics) => {
+        if (!cancelled) setTopics(rootTopics);
+      })
+      .catch((err) => console.error('Error loading topics for section:', err));
+    return () => {
+      cancelled = true;
     };
-
-    loadTopics();
-  }, [selectedSectionId, paramTopic]);
+  }, [selectedSectionId]);
 
   // 4. When selectedTopicId changes: Fetch child subtopics
   useEffect(() => {
@@ -302,30 +346,16 @@ function TopicPracticeContent() {
       return;
     }
 
-    const loadSubtopics = async () => {
-      try {
-        const childTopics = await getExamTopicChildren(selectedTopicId);
-        setSubtopics(childTopics);
-
-        if (paramSubtopic) {
-          const matchSub = childTopics.find(
-            (s) => s.slug === paramSubtopic || s.id === paramSubtopic
-          );
-          if (matchSub) {
-            setSelectedSubtopicId(matchSub.id);
-          } else {
-            setSelectedSubtopicId('all');
-          }
-        } else {
-          setSelectedSubtopicId('all');
-        }
-      } catch (err) {
-        console.error('Error loading subtopics:', err);
-      }
+    let cancelled = false;
+    getExamTopicChildren(selectedTopicId)
+      .then((childTopics) => {
+        if (!cancelled) setSubtopics(childTopics);
+      })
+      .catch((err) => console.error('Error loading subtopics:', err));
+    return () => {
+      cancelled = true;
     };
-
-    loadSubtopics();
-  }, [selectedTopicId, paramSubtopic]);
+  }, [selectedTopicId]);
 
   // Sync mode, difficulty, count parameters
   useEffect(() => {
@@ -337,7 +367,19 @@ function TopicPracticeContent() {
   }, [paramDifficulty, paramCount, paramMode]);
 
   // Authoritative Practice Drill Launcher
-  const handleStartDrill = async () => {
+  const handleStartDrill = async (selection?: DrillSelection) => {
+    // An older topic id only belongs to the topic it was linked with
+    const chosen: DrillSelection = selection || {
+      examId: selectedExamId,
+      stageId: selectedStageId,
+      sectionId: selectedSectionId,
+      topicId: selectedTopicId,
+      subtopicId: selectedSubtopicId,
+      legacyTopicId: selectedTopicId !== 'all' && linked?.topicId === selectedTopicId ? linked.legacyTopicId : null,
+    };
+    const orNull = (id: string) => (id && id !== 'all' ? id : null);
+    const topicId = orNull(chosen.topicId);
+
     if (!profile && !user) {
       openAuthModal({
         title: 'Sign In to Start Practice Drill',
@@ -345,36 +387,43 @@ function TopicPracticeContent() {
       });
       return;
     }
-    if (!selectedExamId) return;
+    if (!chosen.examId) return;
     setLoadingQuestions(true);
     setErrorMessage(null);
     try {
       let data: any[] | null = null;
 
       // 1. ADAPTIVE FEED MODE: Fetch from get_personalized_feed RPC
-      if ((practiceMode === 'adaptive' || paramMode === 'adaptive') && profile?.id) {
+      // The feed knows topics by their older id, so a topic without one goes to the drill query below.
+      if ((practiceMode === 'adaptive' || (selection && paramMode === 'adaptive')) && profile?.id && (!topicId || chosen.legacyTopicId)) {
         const { data: feedData, error: feedErr } = await supabase.rpc('get_personalized_feed', {
           p_user_id: profile.id,
           p_limit: selectedCount,
-          p_topic_id: selectedTopicId !== 'all' ? selectedTopicId : null,
+          p_topic_id: chosen.legacyTopicId || null,
         });
 
         if (!feedErr && feedData && feedData.length > 0) {
-          data = feedData;
+          data = await keepPublished(supabase, feedData as { id: string }[]);
         }
       }
 
       // 2. TAXONOMY-AWARE DUAL-READ DRILL QUERY
-      if (!data || data.length === 0) {
-        data = await getPracticeQuestions({
-          examId: selectedExamId,
-          stageId: selectedStageId !== 'all' ? selectedStageId : null,
-          sectionId: selectedSectionId || null,
-          topicId: selectedTopicId !== 'all' ? selectedTopicId : null,
-          subtopicId: selectedSubtopicId !== 'all' ? selectedSubtopicId : null,
+      // Also fills up a feed that is shorter than the drill the student asked for.
+      if (!data || data.length < selectedCount) {
+        const more = await getPracticeQuestions({
+          examId: chosen.examId,
+          stageId: orNull(chosen.stageId),
+          sectionId: orNull(chosen.sectionId),
+          topicId,
+          subtopicId: orNull(chosen.subtopicId),
+          legacyTopicId: chosen.legacyTopicId,
+          userId: profile?.id,
           difficulty: selectedDifficulty,
           limit: selectedCount,
         });
+        const fromFeed: any[] = data || [];
+        const alreadyIn = new Set(fromFeed.map((q) => q.id));
+        data = [...fromFeed, ...more.filter((q) => !alreadyIn.has(q.id))].slice(0, selectedCount);
       }
 
       if (data && data.length > 0) {
@@ -486,13 +535,22 @@ function TopicPracticeContent() {
   // Auto-start drill if specific drill parameters were passed
   useEffect(() => {
     if (hasAutoStarted || paramQid) return;
-    if (!selectedExamId || !selectedSectionId) return;
+    // Wait for the sign-in state and for the link to be resolved to a section and topic
+    if (authLoading || !linked || linked.examId !== selectedExamId || !linked.sectionId) return;
 
     if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSection)) {
       setHasAutoStarted(true);
-      handleStartDrill();
+      if (linked.found) {
+        handleStartDrill(linked);
+      } else {
+        setErrorMessage(
+          paramTopic
+            ? 'This topic has no practice questions yet. Choose another topic below.'
+            : 'We could not find that section for this exam. Choose a section below.'
+        );
+      }
     }
-  }, [selectedExamId, selectedSectionId, selectedTopicId, paramTopic, paramMode, paramExam, paramSection, paramQid, hasAutoStarted]);
+  }, [authLoading, linked, selectedExamId, paramTopic, paramMode, paramExam, paramSection, paramQid, hasAutoStarted]);
 
   useEffect(() => {
     if (!isDrillActive || questions.length === 0 || isSessionSubmitted) return;
@@ -1061,7 +1119,7 @@ function TopicPracticeContent() {
             {/* Launch Button */}
             <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
               <button
-                onClick={handleStartDrill}
+                onClick={() => handleStartDrill()}
                 disabled={loadingQuestions}
                 className="px-8 py-4 rounded-2xl bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white font-black text-sm flex items-center space-x-2 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all"
               >
@@ -1553,7 +1611,7 @@ function TopicPracticeContent() {
                 
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-xs">
                   <span className="text-xs font-bold text-slate-500">
-                    {currentQuestion.exam?.name} ({currentQuestion.year})
+                    {currentQuestion.exam?.name} {currentQuestion.year ? `(${currentQuestion.year})` : ''}
                   </span>
                   <div className="flex items-center space-x-2">
                     <button

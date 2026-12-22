@@ -1423,7 +1423,7 @@ export function StructuredImportModal({
                             <div className="p-3 rounded-xl bg-amber-50/40 border border-amber-200/60 space-y-1">
                               <div className="text-[10px] font-extrabold uppercase text-amber-700">Explanation</div>
                               <div className="text-slate-800 font-semibold text-xs leading-relaxed">
-                                <MathRenderer content={q.explanation || 'Official verified solution.'} />
+                                <MathRenderer content={q.explanation || 'Solution will be added soon.'} />
                               </div>
                               {q.explanation_hi && (
                                 <div className="text-slate-700 font-medium text-xs pt-1 border-t border-amber-100">
