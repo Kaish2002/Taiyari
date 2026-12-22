@@ -13,6 +13,7 @@ import {
   FileText,
   ShieldCheck,
 } from 'lucide-react';
+import { postFileForm } from '@/lib/uploads/postFileForm';
 
 interface OcrQuestion {
   question_number: number;
@@ -69,10 +70,7 @@ export default function AdminOcrPage() {
       formData.append('subject', subject);
       formData.append('language', language);
 
-      const res = await fetch('/api/admin/ocr/extract', {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await postFileForm('/api/admin/ocr/extract', formData, 'ocr');
 
       const data = await res.json();
       if (!res.ok || !data.success) {

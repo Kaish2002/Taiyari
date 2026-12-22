@@ -3,6 +3,7 @@ import { buildExamGuidePdfHtml } from './examGuidePdfBuilder';
 import { ExamGuideData } from './types';
 import { getAdminStorageClient } from '../supabase/adminStorageClient';
 import { assertQrsValid } from './qrValidator';
+import { EXAM_GUIDE_STORAGE_BUCKET } from './storageBucket';
 
 export interface GeneratedPdfResult {
   pdfBuffer: Buffer;
@@ -13,7 +14,7 @@ export interface GeneratedPdfResult {
   filename: string;
 }
 
-export const EXAM_GUIDE_STORAGE_BUCKET = 'exam-guides';
+export { EXAM_GUIDE_STORAGE_BUCKET };
 
 /**
  * Compiles an ExamGuideData structure into a production A4 PDF document

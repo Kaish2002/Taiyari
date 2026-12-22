@@ -29,6 +29,8 @@ test('PAPER-PDF-3: only a file uploaded for this paper and slot can be attached'
 test('PAPER-PDF-4: a read-only paper gives no download, and drafts give nothing', () => {
   const route = fs.readFileSync('app/api/pyq/download/[paperId]/route.ts', 'utf8');
   assert.match(route, /!isView && !paper\.allow_download/);
+  // Only the reader's JSON request counts as reading; a plain link with view=1 is still a download
+  assert.match(route, /isView = Boolean\(wantsJson\) &&/);
   assert.match(route, /\.eq\('status', 'published'\)/);
 });
 

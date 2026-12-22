@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { StudyMaterial, Subject } from '@/lib/types';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
+import { studyMaterialDownloadUrl } from '@/lib/study-materials/fileLink';
 
 interface StudyMaterialSectionProps {
   examSlug: string;
@@ -153,14 +154,16 @@ export const StudyMaterialSection: React.FC<StudyMaterialSectionProps> = ({
                   <Eye className="w-3.5 h-3.5" />
                   <span>Preview</span>
                 </a>
-                <a
-                  href={mat.file_url}
-                  download
-                  className="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs text-center transition-colors shadow-2xs flex items-center justify-center space-x-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </a>
+                {mat.is_downloadable !== false && (
+                  <a
+                    href={studyMaterialDownloadUrl(mat.file_url)}
+                    download
+                    className="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs text-center transition-colors shadow-2xs flex items-center justify-center space-x-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
               </div>
             </div>
           ))}
