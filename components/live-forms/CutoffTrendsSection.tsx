@@ -209,19 +209,10 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     return Array.from(set).sort((a, b) => b - a);
   }, [filteredRecords]);
 
-  // Year Selector State (defaults dynamically to newest available year)
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
-
-  // Sync selectedYear to newest available year whenever availableYears changes
-  useEffect(() => {
-    if (availableYears.length > 0) {
-      if (selectedYear === null || !availableYears.includes(selectedYear)) {
-        setSelectedYear(availableYears[0]);
-      }
-    } else {
-      setSelectedYear(null);
-    }
-  }, [availableYears, selectedYear]);
+  // The newest year is shown until a student picks another one. Worked out while rendering,
+  // so the page that search engines read has the scores in it.
+  const [pickedYear, setSelectedYear] = useState<number | null>(null);
+  const selectedYear = pickedYear !== null && availableYears.includes(pickedYear) ? pickedYear : availableYears[0] ?? null;
 
   // Categories present in the filtered records
   const presentCategories = useMemo(() => {
@@ -330,37 +321,16 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     return groups;
   }, [selectedYearRecords]);
 
-  // CLEAN EMPTY STATE: Never return null
+  // Never hidden without a word, but one row is enough when there is nothing to show
   if (!currentDataset || activeDatasets.length === 0) {
     return (
-      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 scroll-mt-36">
-        <div className="flex items-center space-x-2.5 border-b border-slate-100 pb-4">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-tight">
-              Previous Year Cutoff Trends
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Historical qualification benchmarks and category-wise closing scores.
-            </p>
-          </div>
-        </div>
-
-        <div className="py-12 px-4 text-center space-y-3 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
-          <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center mx-auto text-slate-400">
-            <BarChart3 className="w-6 h-6" />
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm font-bold text-slate-800">
-              Cutoff trends will be available once official data is published.
-            </p>
-            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-              Official previous year cutoff archives for {form.title} will be displayed here once verified exam gazettes are released.
-            </p>
-          </div>
-        </div>
+      <section id="cutoff-trends-section" className="flex items-center gap-3 p-4 sm:px-6 rounded-2xl sm:rounded-3xl bg-white border border-dashed border-slate-300 scroll-mt-36">
+        <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+          <BarChart3 className="w-4 h-4" />
+        </span>
+        <p className="min-w-0 text-sm text-slate-500">
+          <span className="font-semibold text-slate-800">Previous year cutoffs</span> are not added for this form yet.
+        </p>
       </section>
     );
   }
@@ -371,7 +341,7 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
     const isPdf = currentDataset.source_image_url.toLowerCase().endsWith('.pdf') || currentDataset.source_image_name?.toLowerCase().endsWith('.pdf');
 
     return (
-      <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5 sm:space-y-6 scroll-mt-36 min-w-0 overflow-hidden">
+      <section id="cutoff-trends-section" className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5 sm:space-y-6 scroll-mt-36 min-w-0 overflow-hidden">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex items-center space-x-3">
@@ -539,14 +509,14 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
   }
 
   return (
-    <section id="cutoff-trends-section" className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 sm:space-y-5 scroll-mt-36 min-w-0 max-w-full overflow-hidden">
+    <section id="cutoff-trends-section" className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 sm:space-y-5 scroll-mt-36 min-w-0 max-w-full overflow-hidden">
       
       {/* 1. COMPACT HEADER & DYNAMIC YEAR/STAGE SELECTORS */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         {/* Header Left: Icon, Title, Subtitle, Verified Badge */}
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center space-x-2 flex-wrap">

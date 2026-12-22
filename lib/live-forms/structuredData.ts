@@ -50,6 +50,12 @@ function educationCategory(text: string): string | undefined {
   return undefined;
 }
 
+/** True from the first day of applications, counted from midnight in India. */
+function isStarted(startDate?: string | null): boolean {
+  const iso = toIsoDate(startDate);
+  return !iso || new Date(`${iso}T00:00:00+05:30`).getTime() <= Date.now();
+}
+
 /** True once the last date has passed (the day runs to midnight in India). */
 export function isApplicationClosed(lastDate?: string | null): boolean {
   const iso = toIsoDate(lastDate);
@@ -128,7 +134,7 @@ export function buildLiveFormFaqs(form: FormRow): { question: string; answer: st
   if (form.application_last_date) {
     faqs.push({
       question: `What is the last date to apply for ${form.title}?`,
-      answer: `The last date to apply is ${formatIndianDate(form.application_last_date)}.${form.application_start_date ? ` Applications opened on ${formatIndianDate(form.application_start_date)}.` : ''}`,
+      answer: `The last date to apply is ${formatIndianDate(form.application_last_date)}.${form.application_start_date ? ` Applications ${isStarted(form.application_start_date) ? 'opened' : 'open'} on ${formatIndianDate(form.application_start_date)}.` : ''}`,
     });
   }
   const feeRows = parseFeeRows(form.application_fee, form.fee_details);

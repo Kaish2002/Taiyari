@@ -69,30 +69,30 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ form }) => {
 
   return (
     <>
-      <div className="space-y-6">
+      <div id="documents" className="space-y-5 sm:space-y-6 scroll-mt-36">
         
         {/* ============================================================== */}
         {/* GROUP 1: OFFICIAL DOCUMENTS & GAZETTES                         */}
         {/* ============================================================== */}
         {docList.length > 0 && (
-          <div className="p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 sm:space-y-5 min-w-0 overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 min-w-0">
+          <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4 sm:space-y-5 min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
               <div className="flex items-center space-x-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
-                    Official Documents & Downloads
+                    Official documents
                   </h2>
                   <p className="text-xs text-slate-500 line-clamp-1">
-                    Verified official recruitment PDFs, detailed syllabus, and official commission gazettes.
+                    Read them here or download the PDF.
                   </p>
                 </div>
               </div>
 
-              <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 shrink-0">
-                {docList.length} {docList.length === 1 ? 'Official Document' : 'Official Documents'}
+              <span className="text-xs font-semibold text-slate-500 shrink-0">
+                {docList.length} {docList.length === 1 ? 'file' : 'files'}
               </span>
             </div>
 
