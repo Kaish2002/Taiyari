@@ -151,7 +151,7 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
     };
   });
 
-  const paperInfo = { examSlug: examObj?.slug, tier: pyqPaper.tier, shift: pyqPaper.shift, title: pyqPaper.title };
+  const paperInfo = { examSlug: examObj?.slug, tier: pyqPaper.tier, shift: pyqPaper.shift, title: pyqPaper.title, year: pyqPaper.year };
   const marking = markingLabel(paperInfo);
   const duration = paperDurationMinutes(pyqPaper.duration_minutes, paperInfo);
   const facts = [

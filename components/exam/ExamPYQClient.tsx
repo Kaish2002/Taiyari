@@ -218,7 +218,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredPapers.map((paper) => {
-                    const minutes = paperDurationMinutes(paper.duration_minutes, { examSlug: exam.slug, tier: paper.tier, shift: paper.shift, title: paper.title });
+                    const minutes = paperDurationMinutes(paper.duration_minutes, { examSlug: exam.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year });
                     return (
                       <div
                         key={paper.id}

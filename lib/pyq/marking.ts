@@ -24,6 +24,7 @@ export interface PaperInfo {
   tier?: string | null;
   shift?: string | null;
   title?: string | null;
+  year?: number | null;
 }
 
 const has = (text: string, ...words: RegExp[]) => words.some((w) => w.test(text));
@@ -45,7 +46,9 @@ export function resolveMarkingScheme(paper: PaperInfo): MarkingScheme | null {
   const tier2 = has(text, /\btier\s*(2|ii)\b/);
 
   if (slug === 'neet' || slug === 'neet-ug') {
-    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: 180 };
+    // 2022 to 2024 had optional questions and ran 3 hours 20 minutes
+    const longer = (paper.year ?? 0) >= 2022 && (paper.year ?? 0) <= 2024;
+    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: longer ? 200 : 180 };
   }
 
   if (isUpsc(slug)) {

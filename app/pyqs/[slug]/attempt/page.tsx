@@ -50,7 +50,7 @@ export default async function PyqAttemptPage({ params }: PageProps) {
       examSlug={exam?.slug ?? null}
       examName={exam?.name ?? 'Previous year paper'}
       paperSlug={paper.slug}
-      durationMinutes={paperDurationMinutes(paper.duration_minutes, { examSlug: exam?.slug, tier: paper.tier, shift: paper.shift, title: paper.title })}
+      durationMinutes={paperDurationMinutes(paper.duration_minutes, { examSlug: exam?.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year })}
       schemeLabel={scheme?.label ?? null}
       questions={questions}
     />

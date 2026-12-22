@@ -59,7 +59,7 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
         shift: p.shift ?? null,
         exam_date: p.exam_date ?? null,
         total_questions: p.total_questions ?? null,
-        duration_minutes: paperDurationMinutes(p.duration_minutes, { examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title }),
+        duration_minutes: paperDurationMinutes(p.duration_minutes, { examSlug: exam.slug, tier: p.tier, shift: p.shift, title: p.title, year: p.year }),
         has_answer_key: Boolean(p.has_answer_key),
         pdfs: paperPdfKinds(p),
         allow_download: p.allow_download !== false,
