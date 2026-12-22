@@ -93,6 +93,16 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Q146: the key says option 1 (10x), but the usual 10% rule gives option 4 (x). The solution says so, and `keyNote` prints both notes under the answer key.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
 
+## NEET (UG), 17 July 2022
+
+`taiyaribook-neet-ug-2022-full-{hall,solved}.pdf`, both made from `data/neet-ug-2022-full.json`. Figures are in `data/neet-2022-figures/`.
+
+- Questions: booklet code Q1 (200 questions, attempt 180).
+- Answers: NTA final key of September 2022, code Q1. Answers were also matched by option text against the R1, S1 and T1 keys where the text could be compared (questions with figure or formula options could not be), with no real conflicts.
+- Q93: dropped by NTA (`correctOption: "Drop"`).
+- Q17, Q128 and Q180 follow the key, but the paper itself has a flaw in each. The solution and `keyNote` say what it is.
+- Solutions, difficulty and topic tags are TaiyariBook's own.
+
 ## NEET (UG), 7 May 2023
 
 `taiyaribook-neet-ug-2023-full-{hall,solved}.pdf`, both made from `data/neet-ug-2023-full.json`. Figures are in `data/neet-2023-figures/`.

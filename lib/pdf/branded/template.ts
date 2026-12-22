@@ -194,6 +194,9 @@ function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practic
   // A list of one or two topics says little, so a longer tie group is allowed before falling back to those.
   const cut = [8, 7, 6, 5, 4, 3, 9, 10, 2, 1].find((n) => topics.length >= n && topics[n - 1][1].length > (topics[n]?.[1].length ?? 0));
   const biggest = topics.slice(0, (group === 'unit' || wholeTopics) && cut ? cut : 6);
+  // Many units or a long topic list need tighter spacing to stay on one page.
+  const crowded = biggest.length >= 7;
+  const density = sections.length > 8 || (sections.length === 8 && biggest.length >= 8) ? ' dense' : sections.length === 8 || crowded || questions.length >= 200 ? ' snug' : '';
   const tiles = LEVELS.map((l) => {
     const n = at(questions, l).length;
     return `<div><b>${n}</b><span><i class="chip ${l}"></i>${LEVEL_LABEL[l]}</span><small>${marks(n)} marks</small></div>`;
@@ -213,7 +216,7 @@ function diagnosisHtml({ meta, questions, note, attempt }: BrandedPaper, practic
         .join('')}</div>`
     )
     .join('');
-  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${sections.length > 8 ? ' dense' : sections.length === 8 || questions.length >= 200 ? ' snug' : ''}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
+  return `<div class="tail own diag${group === 'unit' ? ' units' : ''}${density}"><h2 class="big">${name ? `${esc(name)} diagnosis` : t('Paper diagnosis', '/ पेपर विश्लेषण')}</h2>
     <p class="lede">Where the ${questions.length} questions came from, and how hard they were. Difficulty is TaiyariBook’s own estimate, not data from the exam body.${note ? ` ${esc(note)}` : ''}</p>
     <div class="stats"><div><b>${questions.length}</b><span>Questions</span><small>${attempt ? `attempt ${attempt}, ${marks(attempt)} marks` : `${marks(questions.length)} marks`}</small></div>${tiles}</div>
     <h3>${t(`Difficulty by ${group}`, '/ विषयवार कठिनाई')} <small>(number of questions)</small></h3>${legend}<div class="bars">${bars}</div>
