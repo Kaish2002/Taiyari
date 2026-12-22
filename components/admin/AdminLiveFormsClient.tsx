@@ -1589,7 +1589,7 @@ export default function AdminLiveFormsClient() {
           )}
 
           {modalTab === 'quiz' && (
-            <QuizPane quiz={formQuiz} defaultSlug={draft.category.toLowerCase().replace(/\s+/g, '-')} onChange={setFormQuiz} />
+            <QuizPane quiz={formQuiz} category={draft.category} onChange={setFormQuiz} />
           )}
 
               {modalTab === 'cutoffs' && (
