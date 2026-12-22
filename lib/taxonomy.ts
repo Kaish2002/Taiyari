@@ -334,14 +334,15 @@ export interface PracticeQuestionFilter {
   topicId?: string | null;       // exam_topic_id or 'all'
   subtopicId?: string | null;    // exam_topic_id or 'all'
   difficulty?: string;           // 'all' | 'easy' | 'medium' | 'hard'
-  limit?: number;
-  legacySubjectId?: string | null;
-  legacyTopicId?: string | null;
 }
 
+/** Questions uploaded for a mock test stay out of practice, so nobody meets them before the test. */
+export const NOT_FOR_A_MOCK = 'origin_type.is.null,origin_type.neq.mock';
+
+// Without the answers: the browser asks for them once the student has answered (lib/practice/solutions)
 const QUESTION_SELECT_FIELDS = `
-  id, question_text, question_text_hi, question_image, explanation, explanation_hi, explanation_image_path,
-  correct_option, difficulty, question_type, subject_id, topic_id, exam_id, 
+  id, question_text, question_text_hi, question_image,
+  difficulty, question_type, subject_id, topic_id, exam_id, 
   section_id, exam_topic_id, year, shift, marks, negative_marks, language, 
   source, is_pyq, status, created_at,
   options:question_options(id, option_key, option_text, option_text_hi, option_image),
@@ -352,166 +353,16 @@ const QUESTION_SELECT_FIELDS = `
   exam:exams(id, name, slug)
 `;
 
-/**
- * Authoritative Practice Question Fetcher:
- * Fetches practice/PYQ questions with strict exam isolation (q.exam_id = examId)
- * and hierarchical taxonomy dual-read:
- * 1. Subtopic level (most specific)
- * 2. Topic level (includes topic and all child subtopics)
- * 3. Section level (section-wide practice)
- * 4. Exam level (all sections in exam)
- * 
- * Legacy fallback is consulted ONLY when 0 new taxonomy questions exist,
- * and is strictly scoped to the exact same examId.
- */
-export async function getPracticeQuestions(filter: PracticeQuestionFilter): Promise<any[]> {
-  const {
-    examId,
-    stageId,
-    sectionId,
-    topicId,
-    subtopicId,
-    difficulty = 'all',
-    limit = 25,
-    legacySubjectId,
-    legacyTopicId,
-  } = filter;
-
-  if (!examId) return [];
-
-  try {
-    // 1. SUBTOPIC LEVEL (Specific micro-concept)
-    if (subtopicId && subtopicId !== 'all') {
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .eq('exam_topic_id', subtopicId);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for subtopic (if legacyTopicId is provided)
-      if (legacyTopicId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('exam_topic_id', null)
-          .eq('topic_id', legacyTopicId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
-      }
-
-      return [];
-    }
-
-    // 2. TOPIC LEVEL (Root topic + child subtopics)
-    if (topicId && topicId !== 'all') {
-      const subtopics = await getExamTopicChildren(topicId);
-      const targetTopicIds = [topicId, ...subtopics.map((s) => s.id)];
-
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .in('exam_topic_id', targetTopicIds);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for topic (unmigrated questions on this exam)
-      if (legacyTopicId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('exam_topic_id', null)
-          .eq('topic_id', legacyTopicId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
-      }
-
-      return [];
-    }
-
-    // 3. SECTION LEVEL (Section-wide practice)
-    if (sectionId) {
-      let q = supabase
-        .from('questions')
-        .select(QUESTION_SELECT_FIELDS)
-        .eq('exam_id', examId)
-        .eq('status', 'published')
-        .eq('section_id', sectionId);
-
-      if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-      const { data } = await q.order('created_at', { ascending: false }).limit(limit);
-
-      if (data && data.length > 0) return data;
-
-      // Legacy fallback for section
-      if (legacySubjectId) {
-        let lq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .is('section_id', null)
-          .eq('subject_id', legacySubjectId);
-
-        if (difficulty !== 'all') lq = lq.eq('difficulty', difficulty);
-        const { data: lData } = await lq.order('created_at', { ascending: false }).limit(limit);
-        if (lData && lData.length > 0) return lData;
-      }
-
-      return [];
-    }
-
-    // 4. STAGE LEVEL (If stageId is provided and no specific section)
-    if (stageId && stageId !== 'all') {
-      const stageSections = await getExamSections(examId, stageId);
-      const stageSecIds = stageSections.map((s) => s.id);
-      if (stageSecIds.length > 0) {
-        let sq = supabase
-          .from('questions')
-          .select(QUESTION_SELECT_FIELDS)
-          .eq('exam_id', examId)
-          .eq('status', 'published')
-          .in('section_id', stageSecIds);
-
-        if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
-        const { data: sData } = await sq.order('created_at', { ascending: false }).limit(limit);
-        if (sData && sData.length > 0) return sData;
-      }
-    }
-
-    // 5. EXAM LEVEL (All sections in exam)
-    let eq = supabase
-      .from('questions')
-      .select(QUESTION_SELECT_FIELDS)
-      .eq('exam_id', examId)
-      .eq('status', 'published');
-
-    if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
-    const { data: eData } = await eq.order('created_at', { ascending: false }).limit(limit);
-    return eData || [];
-
-  } catch (err) {
-    console.error('Error in getPracticeQuestions:', err);
-    return [];
-  }
+/** Loads questions for practice, without their answers. Ones that are no longer published are left out. */
+export async function loadPracticeQuestions(ids: string[]): Promise<any[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('questions')
+    .select(QUESTION_SELECT_FIELDS)
+    .in('id', ids)
+    .eq('status', 'published');
+  if (error) throw error;
+  return data || [];
 }
 
 /**
@@ -539,6 +390,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .eq('exam_topic_id', subtopicId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -556,6 +408,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .in('exam_topic_id', targetTopicIds);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -570,6 +423,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
         .select('id', { count: 'exact', head: true })
         .eq('exam_id', examId)
         .eq('status', 'published')
+        .or(NOT_FOR_A_MOCK)
         .eq('section_id', sectionId);
 
       if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
@@ -587,6 +441,7 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
           .select('id', { count: 'exact', head: true })
           .eq('exam_id', examId)
           .eq('status', 'published')
+          .or(NOT_FOR_A_MOCK)
           .in('section_id', stageSecIds);
 
         if (difficulty !== 'all') sq = sq.eq('difficulty', difficulty);
@@ -600,7 +455,8 @@ export async function getPracticeEligibleCount(filter: PracticeQuestionFilter): 
       .from('questions')
       .select('id', { count: 'exact', head: true })
       .eq('exam_id', examId)
-      .eq('status', 'published');
+      .eq('status', 'published')
+      .or(NOT_FOR_A_MOCK);
 
     if (difficulty !== 'all') eq = eq.eq('difficulty', difficulty);
     const { count } = await eq;

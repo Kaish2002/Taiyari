@@ -47,6 +47,7 @@ export default async function PyqAttemptPage({ params }: PageProps) {
   return (
     <PyqLiveAttempt
       title={paper.title}
+      examSlug={exam?.slug ?? null}
       examName={exam?.name ?? 'Previous year paper'}
       paperSlug={paper.slug}
       durationMinutes={paper.duration_minutes || scheme?.durationMinutes || null}

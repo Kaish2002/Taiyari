@@ -28,6 +28,7 @@ import {
   Tooltip, 
   CartesianGrid 
 } from 'recharts';
+import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { formatDate } from '@/lib/utils/formatters';
@@ -204,9 +205,6 @@ export default function StudentDashboardPage() {
               question_text,
               question_text_hi,
               question_image,
-              explanation,
-              explanation_hi,
-              correct_option,
               difficulty,
               subject:subjects(id, name, slug),
               topic:topics(id, name, slug),
@@ -246,7 +244,9 @@ export default function StudentDashboardPage() {
       const masteryList = masteryRes.data || [];
       const allQaRows = allQaRes.data || [];
       setQuestionAttempts(allQaRows);
-      const wrongAnswers = mistakesRes.data || [];
+      const mistakes: any[] = mistakesRes.data || [];
+      const solved = new Map((await addSolutions(mistakes.map((m) => m.question).filter(Boolean))).map((q: any) => [q.id, q]));
+      const wrongAnswers = mistakes.map((m) => ({ ...m, question: solved.get(m.question?.id) || m.question }));
       const bmsList = bmsRes.data || [];
 
       setIncorrectAnswers(wrongAnswers);
@@ -699,7 +699,7 @@ export default function StudentDashboardPage() {
             </div>
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               {[
-                { n: '1', title: 'Solve 10 PYQs', body: 'Warm up with verified shift questions for your exam.', href: '/pyqs/practice', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
+                { n: '1', title: 'Today\'s 10 questions', body: 'Your weak topics and earlier mistakes first.', href: '/pyqs/practice?mode=today', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
                 { n: '2', title: 'Take a mock test', body: 'Real CBT timer and negative marking, then a full analysis.', href: '/mock-tests', cta: 'Browse mocks', Icon: Clock, tone: 'bg-saffron-50 text-saffron-700' },
                 { n: '3', title: 'Revise your mistakes', body: 'Wrong answers come back on a spaced schedule so they stick.', href: '/revision', cta: 'Open revision', Icon: Zap, tone: 'bg-emerald-50 text-emerald-700' },
               ].map(({ n, title, body, href, cta, Icon, tone }) => (

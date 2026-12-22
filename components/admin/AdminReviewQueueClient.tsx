@@ -34,11 +34,12 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { useAuth } from '@/lib/context/AuthContext';
 import { logAdminActivity } from '@/lib/admin/rbac';
 import { ContentStatus, ContentReview } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
-import { attachAdminCodes } from '@/lib/admin/browserColumns';
+import { attachAdminCodes, attachAnswers } from '@/lib/admin/browserColumns';
 
 export interface ReviewQueueItem {
   id: string;
@@ -170,10 +171,10 @@ export function AdminReviewQueueClient() {
           q = q.ilike(titleField, `%${searchQuery.trim()}%`);
         }
 
-        const { data: rawData, error } = await q.order('updated_at', { ascending: false }).limit(30);
+        const { data: rawData, error } = await q.order('updated_at', { ascending: false }).limit(200);
         if (error) console.error(`Review queue: could not load ${tableName}:`, error);
         const data = !error && rawData && tableName === 'questions'
-          ? await attachAdminCodes('questions', rawData as any[])
+          ? await attachAdminCodes('questions', await attachAnswers(rawData as any[]))
           : rawData;
         if (!error && data) {
           data.forEach((row: any) => {
@@ -203,7 +204,7 @@ export function AdminReviewQueueClient() {
         promises.push(queryTable('current_affairs', 'current_affairs', 'title', ', category, content, youtube_url'));
       }
       if (typeFilter === 'all' || typeFilter === 'questions') {
-        promises.push(queryTable('questions', 'questions', 'question_text', ', explanation, correct_option, difficulty, pyq_paper_id, question_number, job_id'));
+        promises.push(queryTable('questions', 'questions', 'question_text', ', difficulty, pyq_paper_id, question_number, job_id'));
       }
       if (typeFilter === 'all' || typeFilter === 'study_materials') {
         promises.push(queryTable('study_materials', 'study_materials', 'title', ', description, resource_type, file_url'));
@@ -321,23 +322,28 @@ export function AdminReviewQueueClient() {
 
     setBulkProcessing(true);
     try {
-      const res = await fetch('/api/admin/content/bulk-action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action,
-          contentType: typeFilter === 'all' ? 'questions' : typeFilter,
-          itemIds: Array.from(selectedItemIds),
-          feedback: bulkFeedbackText.trim() || undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data?.error || `Bulk action failed with status ${res.status}`);
+      // The endpoint updates one kind of content at a time
+      const groups = new Map<string, string[]>();
+      for (const item of items) {
+        if (selectedItemIds.has(item.id)) {
+          groups.set(item.contentType, [...(groups.get(item.contentType) || []), item.id]);
+        }
+      }
+      const messages: string[] = [];
+      for (const [contentType, itemIds] of groups) {
+        const res = await fetch('/api/admin/content/bulk-action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, contentType, itemIds, feedback: bulkFeedbackText.trim() || undefined }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data?.error || `Bulk action failed with status ${res.status}`);
+        }
+        messages.push(data.message);
       }
 
-      showNotification(data.message || `Successfully processed ${selectedItemIds.size} item(s)!`);
+      showNotification(messages.filter(Boolean).join(' ') || `Successfully processed ${selectedItemIds.size} item(s)!`);
       setSelectedItemIds(new Set());
       setShowFeedbackModal(false);
       setBulkFeedbackText('');
@@ -451,6 +457,13 @@ export function AdminReviewQueueClient() {
         .eq('id', selectedItem.id);
 
       if (updateErr) throw updateErr;
+
+      if (nextAction === 'published' && selectedItem.contentType === 'mock_tests') {
+        await publishDraftQuestions(supabase, 'mock_test', selectedItem.id);
+      }
+      if (nextAction === 'published' && selectedItem.contentType === 'practice_sets') {
+        await publishDraftQuestions(supabase, 'practice_set', selectedItem.id);
+      }
 
       // 2. Insert into content_reviews log
       await supabase.from('content_reviews').insert([

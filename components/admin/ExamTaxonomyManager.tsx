@@ -20,6 +20,7 @@ import {
   Loader2,
   Info
 } from 'lucide-react';
+import { isValidQuestionPrefix } from '@/lib/questions/questionCode';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, ExamStage, ExamSection, ExamTopic } from '@/lib/types';
 
@@ -78,6 +79,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
   const [sectionName, setSectionName] = useState('');
   const [sectionSlug, setSectionSlug] = useState('');
   const [sectionShortCode, setSectionShortCode] = useState('');
+  const [sectionPrefix, setSectionPrefix] = useState('');
   const [sectionStageId, setSectionStageId] = useState<string | null>(null);
   const [sectionOrder, setSectionOrder] = useState(1);
   const [sectionActive, setSectionActive] = useState(true);
@@ -400,6 +402,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
       setSectionName(sec.name);
       setSectionSlug(sec.slug);
       setSectionShortCode(sec.short_code || '');
+      setSectionPrefix(sec.question_prefix || '');
       setSectionStageId(sec.stage_id || null);
       setSectionOrder(sec.display_order);
       setSectionActive(sec.is_active);
@@ -408,6 +411,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
       setSectionName('');
       setSectionSlug('');
       setSectionShortCode('');
+      setSectionPrefix('');
       setSectionStageId(selectedStageId || null);
       setSectionOrder(sections.length + 1);
       setSectionActive(true);
@@ -418,6 +422,11 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
   const handleSaveSection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedExamId || !sectionName.trim()) return;
+    const prefix = sectionPrefix.trim().toUpperCase();
+    if (prefix && !isValidQuestionPrefix(prefix)) {
+      showNotify('The question number prefix must be 2 to 4 letters, such as AP.', true);
+      return;
+    }
     setSaving(true);
     try {
       const autoSlug = (sectionSlug.trim() || sectionName.trim())
@@ -431,6 +440,8 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
         name: sectionName.trim(),
         slug: autoSlug,
         short_code: sectionShortCode.trim() || null,
+        // Sent only when changed, so sections can still be saved before the column exists
+        ...(prefix !== (editingSection?.question_prefix || '') && { question_prefix: prefix || null }),
         display_order: Number(sectionOrder) || 1,
         is_active: sectionActive,
         updated_at: new Date().toISOString(),
@@ -450,7 +461,7 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
           .select()
           .single();
         if (error) {
-          if (error.code === '23505') {
+          if (error.code === '23505' && !error.message.includes('number prefix')) {
             throw new Error(`A section with slug "${autoSlug}" already exists in this exam/stage.`);
           }
           throw error;
@@ -1142,6 +1153,11 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
                               {sec.short_code}
                             </span>
                           )}
+                          {sec.question_prefix && (
+                            <span className="text-[10px] font-mono text-brand-700 bg-brand-50 px-1.5 rounded" title="Question number prefix">
+                              {sec.question_prefix}1...
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -1716,6 +1732,25 @@ export const ExamTaxonomyManager: React.FC<ExamTaxonomyManagerProps> = ({
                   placeholder="e.g. QA, BIO, LANG-EN"
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono"
                 />
+              </div>
+
+              <div>
+                <label htmlFor="sectionPrefix" className="font-bold text-slate-700 block mb-1">
+                  Question Number Prefix
+                </label>
+                <input
+                  id="sectionPrefix"
+                  type="text"
+                  maxLength={4}
+                  value={sectionPrefix}
+                  onChange={(e) => setSectionPrefix(e.target.value.toUpperCase())}
+                  placeholder="e.g. AP"
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-mono"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  New questions are numbered {sectionPrefix.trim() || 'AP'}1, {sectionPrefix.trim() || 'AP'}2... Only admins see these
+                  numbers. Existing questions keep theirs.
+                </p>
               </div>
 
               <div className="flex items-center space-x-2 pt-1">

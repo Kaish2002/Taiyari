@@ -17,8 +17,11 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
+import { fetchSolutions, withSolutions } from '@/lib/practice/solutions';
+import { guestCall, isGuest } from '@/lib/guest/guestClient';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { PublicPracticeSetItem } from './PracticeSetsCatalogClient';
 
 export interface PlayerQuestionOption {
@@ -38,7 +41,8 @@ export interface PlayerQuestion {
   explanation?: string | null;
   explanation_hi?: string | null;
   explanation_image_path?: string | null;
-  correct_option: string;
+  /** Missing until the student has answered. */
+  correct_option?: string;
   difficulty?: string | null;
   year?: number | null;
   shift?: string | null;
@@ -65,8 +69,14 @@ interface Props {
   questions: PlayerQuestion[];
 }
 
-export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
+export function PracticeSetPlayerClient({ practiceSet, questions: unsolved }: Props) {
   const { profile, incrementStreak } = useAuth();
+
+  // Answers are added when a question is checked or the set is finished
+  const [questions, setQuestions] = useState(unsolved);
+  const [isChecking, setIsChecking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const asGuest = () => !profile?.id && isGuest();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
@@ -125,7 +135,18 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
   };
 
   const handleCheckCurrent = async () => {
-    if (!currentAnswer.selectedOption || !currentQuestion) return;
+    if (!currentAnswer.selectedOption || !currentQuestion || isChecking) return;
+    setIsChecking(true);
+    setErrorMessage(null);
+    try {
+      const solutions = await fetchSolutions([currentQuestion.id], practiceSet.id);
+      setQuestions((prev) => withSolutions(prev, solutions));
+    } catch (err: any) {
+      setErrorMessage(err.message);
+      return;
+    } finally {
+      setIsChecking(false);
+    }
     const spentDelta = Math.max(1, elapsedSeconds - lastRecordedSecondRef.current);
     lastRecordedSecondRef.current = elapsedSeconds;
     setAnswers((prev) => ({
@@ -135,7 +156,7 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
         isSubmitted: true,
       },
     }));
-    if (profile?.id) {
+    if (profile?.id || asGuest()) {
       const res = await recordPracticeAttempts([
         {
           questionId: currentQuestion.id,
@@ -143,7 +164,7 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
           timeSpentSeconds: spentDelta,
           source: currentQuestion.is_pyq ? 'pyq' : 'practice',
         },
-      ]);
+      ], asGuest());
       if (res && res.saved > 0) incrementStreak();
     }
   };
@@ -151,7 +172,11 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
   const handleFinishSet = async () => {
     if (isSubmitting || isSubmittedAll) return;
     setIsSubmitting(true);
+    setErrorMessage(null);
     try {
+      const solutions = await fetchSolutions(questions.map((q) => q.id), practiceSet.id);
+      setQuestions((prev) => withSolutions(prev, solutions));
+
       const updated: Record<number, AnswerState> = { ...answers };
       const answersMap: Record<string, string> = {};
       const unsubmittedIndices: number[] = [];
@@ -180,18 +205,25 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
         source: questions[idx].is_pyq ? 'pyq' : 'drill',
       }));
 
-      if (profile?.id) {
+      if (profile?.id || asGuest()) {
         if (toSave.length > 0) {
-          const res = await recordPracticeAttempts(toSave);
+          const res = await recordPracticeAttempts(toSave, asGuest());
           if (res && res.saved > 0) incrementStreak();
         }
-        const { error: setErr } = await supabase.rpc('record_practice_set_attempt', {
-          p_practice_set_id: practiceSet.id,
-          p_answers: answersMap,
-          p_time_taken_seconds: Math.max(1, elapsedSeconds),
-        });
+        const timeTaken = Math.max(1, elapsedSeconds);
+        const setErr = asGuest()
+          ? await guestCall('practice_set', { practice_set_id: practiceSet.id, answers: answersMap, time_taken_seconds: timeTaken })
+              .then(() => null)
+              .catch((err: Error) => err)
+          : (
+              await supabase.rpc('record_practice_set_attempt', {
+                p_practice_set_id: practiceSet.id,
+                p_answers: answersMap,
+                p_time_taken_seconds: timeTaken,
+              })
+            ).error;
         if (setErr) {
-          console.error('record_practice_set_attempt failed:', setErr.message);
+          console.error('Practice set attempt not saved:', setErr.message);
         } else if (toSave.length === 0) {
           incrementStreak();
         }
@@ -199,6 +231,8 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
 
       setAnswers(updated);
       setIsSubmittedAll(true);
+    } catch (err: any) {
+      setErrorMessage(err.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -206,6 +240,7 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
 
   const handleRestart = () => {
     setAnswers({});
+    setQuestions(unsolved);
     setIsSubmittedAll(false);
     setIsSubmitting(false);
     setCurrentIndex(0);
@@ -310,6 +345,9 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
       </section>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+        {errorMessage && (
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">{errorMessage}</p>
+        )}
         {isSubmittedAll ? (
           <div className="space-y-6">
             {/* Scorecard Summary */}
@@ -481,8 +519,8 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                         <MathRenderer
                           text={
                             language === 'hi'
-                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Official answer verified.'
-                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Official answer verified.'
+                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Solution will be added soon.'
+                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Solution will be added soon.'
                           }
                         />
                         {q.explanation_image_path && (
@@ -537,11 +575,14 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                       </span>
                     )}
                   </div>
-                  {currentQuestion.year && (
-                    <span className="text-slate-500 font-bold">
-                      {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {currentQuestion.year && (
+                      <span className="text-slate-500 font-bold">
+                        {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
+                      </span>
+                    )}
+                    <ReportQuestionButton questionId={currentQuestion.id} position={currentIndex + 1} seenIn={practiceSet.title} />
+                  </div>
                 </div>
 
                 {language === 'hi' && (!currentQuestion.question_text_hi || !currentQuestion.question_text_hi.trim()) && (
@@ -687,10 +728,10 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                           language === 'hi'
                             ? currentQuestion.explanation_hi?.trim() ||
                               currentQuestion.explanation?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                             : currentQuestion.explanation?.trim() ||
                               currentQuestion.explanation_hi?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                         }
                       />
                     </div>

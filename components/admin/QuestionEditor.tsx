@@ -252,7 +252,7 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
         question_text: formText.trim(),
         question_text_hi: formTextHi.trim() || null,
         question_image: formImage.trim() || null,
-        explanation: formExplanation.trim() || 'Official step-by-step verified solution.',
+        explanation: formExplanation.trim(),
         explanation_hi: formExplanationHi.trim() || null,
         explanation_image_path: formExplanationImage.trim() || null,
         correct_option: formCorrectOption,

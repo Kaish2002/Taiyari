@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { ContentStatus } from '@/lib/types';
+import { isInventedAnswer } from '@/lib/pyq/guessedAnswer';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 
 export const dynamic = 'force-dynamic';
 
@@ -120,7 +122,9 @@ export async function POST(req: NextRequest) {
       // 2. Fetch all questions linked to this paper or job
       let questionsQuery = supabase
         .from('questions')
-        .select('id, question_number, admin_code, status');
+        .select('id, question_number, admin_code, status, explanation')
+        // An archived question must not come back with its paper
+        .neq('status', 'archived');
 
       if (activePaperId) {
         questionsQuery = questionsQuery.eq('pyq_paper_id', activePaperId);
@@ -185,9 +189,20 @@ export async function POST(req: NextRequest) {
       if (action === 'publish' || action === 'approve_and_publish') {
         const nextStatus: ContentStatus = 'published';
 
+        if (targetQuestionIds.length === 0) {
+          return NextResponse.json({ success: false, error: 'This paper has no questions yet. Add them before you publish it.', code: 'NO_QUESTIONS' }, { status: 400 });
+        }
+        const unchecked = (sessionQuestions || []).filter((q) => isInventedAnswer(q));
+        if (unchecked.length > 0) {
+          return NextResponse.json(
+            { success: false, error: `The old PDF import made up the answer of ${unchecked.length === 1 ? 'a question' : `${unchecked.length} questions`} in this paper. Correct it first: ${unchecked.slice(0, 10).map((q) => q.admin_code).join(', ')}`, code: 'ANSWERS_TO_CHECK' },
+            { status: 400 }
+          );
+        }
+
         // Update questions
         if (targetQuestionIds.length > 0) {
-          await supabase
+          const { error: publishErr } = await supabase
             .from('questions')
             .update({
               status: nextStatus,
@@ -198,6 +213,7 @@ export async function POST(req: NextRequest) {
               updated_at: now,
             })
             .in('id', targetQuestionIds);
+          if (publishErr) throw publishErr;
 
           // Log reviews
           const reviewLogs = targetQuestionIds.map((qId) => ({
@@ -214,7 +230,7 @@ export async function POST(req: NextRequest) {
 
         // Update paper to published
         if (activePaperId) {
-          await supabase
+          const { error: paperErr } = await supabase
             .from('pyq_papers')
             .update({
               status: 'published',
@@ -222,6 +238,7 @@ export async function POST(req: NextRequest) {
               updated_at: now,
             })
             .eq('id', activePaperId);
+          if (paperErr) throw paperErr;
         }
 
         // Update job to published
@@ -415,6 +432,12 @@ export async function POST(req: NextRequest) {
         { success: false, error: `Database error updating ${table}: ${bulkUpdateErr.message}`, code: 'DB_ERROR' },
         { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
+    }
+
+    if (nextStatus === 'published' && (table === 'mock_tests' || table === 'practice_sets')) {
+      for (const id of itemIds) {
+        await publishDraftQuestions(supabase, table === 'mock_tests' ? 'mock_test' : 'practice_set', id);
+      }
     }
 
     // Insert content_reviews audit log

@@ -271,7 +271,6 @@ export async function POST(req: NextRequest) {
     try {
       revalidatePath('/admin/pyqs');
       revalidatePath('/admin/pyqs/manage');
-      revalidatePath('/admin/content/exams');
     } catch {
       // Ignored outside Next.js request contexts
     }

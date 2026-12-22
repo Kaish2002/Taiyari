@@ -4,6 +4,7 @@ import { questionMarks, type MarkingScheme } from './marking.ts';
 export interface AttemptOption {
   key: string;
   text: string;
+  textHi: string | null;
   /** Storage path or URL until signed on the server, then a URL. */
   image: string | null;
 }
@@ -12,12 +13,19 @@ export interface AttemptQuestion {
   id: string;
   number: number;
   text: string;
+  textHi: string | null;
+  section: string;
+  sectionId: string | null;
+  topic: string | null;
+  topicId: string | null;
+  difficulty: string | null;
   image: string | null;
   options: AttemptOption[];
   correct: string | null;
   marks: number;
   negative: number;
   explanation: string | null;
+  explanationHi: string | null;
   explanationImage: string | null;
 }
 
@@ -31,11 +39,17 @@ export interface AttemptScore {
   accuracy: number;
 }
 
-type RawOption = { option_key?: string | null; option_text?: string | null; option_image?: string | null };
+type RawOption = { option_key?: string | null; option_text?: string | null; option_text_hi?: string | null; option_image?: string | null };
+type Named = { id: string; name: string | null };
 type RawQuestion = {
   id: string;
   question_number?: number | null;
   question_text?: string | null;
+  question_text_hi?: string | null;
+  explanation_hi?: string | null;
+  difficulty?: string | null;
+  section?: Named | Named[] | null;
+  exam_topic?: Named | Named[] | null;
   question_image?: string | null;
   explanation_image_path?: string | null;
   correct_option?: string | null;
@@ -50,6 +64,8 @@ const num = (v: unknown): number | null => {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : typeof v === 'number' ? v : NaN;
   return Number.isFinite(n) ? n : null;
 };
+
+const one = (v: Named | Named[] | null | undefined): Named | null => (Array.isArray(v) ? v[0] : v) ?? null;
 
 const img = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
@@ -67,18 +83,26 @@ export function toAttemptQuestions(
       id: q.id,
       number: q.question_number || i + 1,
       text: q.question_text ?? '',
+      textHi: q.question_text_hi ?? null,
+      section: one(q.section)?.name || 'All questions',
+      sectionId: one(q.section)?.id ?? null,
+      topic: one(q.exam_topic)?.name ?? null,
+      topicId: one(q.exam_topic)?.id ?? null,
+      difficulty: q.difficulty ?? null,
       image: img(q.question_image),
       options: (q.question_options ?? [])
         .filter((o) => o.option_key)
         .map((o) => ({
           key: String(o.option_key).trim().toUpperCase(),
           text: o.option_text ?? '',
+          textHi: o.option_text_hi ?? null,
           image: img(o.option_image),
         }))
         .sort((a, b) => a.key.localeCompare(b.key)),
       correct: q.correct_option ? q.correct_option.trim().toUpperCase() : null,
       ...questionMarks({ marks: num(q.marks), negative: num(q.negative_marks) }, scheme),
       explanation: q.explanation ?? null,
+      explanationHi: q.explanation_hi ?? null,
       explanationImage: img(q.explanation_image_path),
     }))
     .sort((a, b) => a.number - b.number);

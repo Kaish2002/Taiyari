@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, ChevronDown, XCircle } from 'lucide-react';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { formatDuration, formatMarks } from '@/lib/mock-tests/resultAnalysis';
+import { ReviewImage } from './ReviewImage';
 import { labelFor, type ReviewAnalysis, type ReviewQuestion } from './types';
 
 export type ReviewFilter = 'wrong' | 'skipped' | 'slow' | 'flagged' | 'correct' | 'all';
@@ -27,7 +29,8 @@ function OutcomeTag({ q }: { q: ReviewQuestion }) {
   return <span className="text-[13px] font-bold text-slate-600">Skipped · 0</span>;
 }
 
-function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean; onToggle: () => void }) {
+function QuestionCard({ q, testTitle, inHindi, open, onToggle }: { q: ReviewQuestion; testTitle: string; inHindi: boolean; open: boolean; onToggle: () => void }) {
+  const say = (en: string | null, hi?: string | null) => (inHindi && hi?.trim() ? hi : en || '');
   const tag = (
     <span className="rounded-lg bg-brand-50 px-2.5 py-0.5 text-[13px] font-bold text-brand-800">
       Q{q.number} · {q.section_name}
@@ -65,7 +68,8 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
       {open && (
         <div className="flex flex-col gap-3.5 px-4 pb-5 sm:px-5">
           <div className="text-base font-medium leading-relaxed text-slate-900">
-            <MathRenderer content={q.question_text || ''} />
+            <MathRenderer content={say(q.question_text, q.question_text_hi)} />
+            <ReviewImage src={q.question_image} alt={`Picture for question ${q.number}`} />
           </div>
           <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             {q.options.map((o) => {
@@ -81,7 +85,10 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
                 <li key={o.id || key} className={`flex items-start justify-between gap-3 rounded-xl px-3.5 py-3 ${style}`}>
                   <span className="flex gap-2">
                     <span className="font-bold">{o.display_label || o.option_key}.</span>
-                    <MathRenderer content={o.option_text || ''} />
+                    <span>
+                      <MathRenderer content={say(o.option_text, o.option_text_hi)} />
+                      <ReviewImage src={o.option_image} alt={`Option ${o.display_label || o.option_key}`} />
+                    </span>
                   </span>
                   {isCorrect && (
                     <span className="inline-flex shrink-0 items-center gap-1 text-xs"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{isMine ? 'Your answer · correct' : 'Correct'}</span>
@@ -96,11 +103,12 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
           {q.outcome === 'skipped' && q.correct_option && (
             <p className="text-[13px] text-slate-600">You skipped this. The answer is {labelFor(q, q.correct_option)}.</p>
           )}
-          {q.explanation ? (
+          {q.explanation || q.explanation_image ? (
             <div className="rounded-xl bg-slate-100 p-4">
               <p className="text-[13px] font-bold text-brand-800">Solution</p>
               <div className="mt-1 text-sm leading-relaxed text-slate-800">
-                <MathRenderer content={q.explanation} />
+                <MathRenderer content={say(q.explanation, q.explanation_hi)} />
+                <ReviewImage src={q.explanation_image} alt="Solution" />
               </div>
             </div>
           ) : (
@@ -112,6 +120,9 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
               {q.cohort_avg_correct_seconds ? ` · they took ${formatDuration(Number(q.cohort_avg_correct_seconds))} on average` : ''}
             </p>
           )}
+          <div>
+            <ReportQuestionButton questionId={q.id} position={q.number} seenIn={testTitle} />
+          </div>
         </div>
       )}
     </li>
@@ -119,12 +130,14 @@ function QuestionCard({ q, open, onToggle }: { q: ReviewQuestion; open: boolean;
 }
 
 export function AnswerReview({
+  testTitle,
   analysis,
   filter,
   onFilter,
   openIds,
   onToggle,
 }: {
+  testTitle: string;
   analysis: ReviewAnalysis;
   filter: ReviewFilter;
   onFilter: (f: ReviewFilter) => void;
@@ -132,6 +145,8 @@ export function AnswerReview({
   onToggle: (id: string) => void;
 }) {
   const { totals, questions } = analysis;
+  const [inHindi, setInHindi] = useState(false);
+  const hasHindi = questions.some((q) => q.question_text_hi?.trim());
   const tabs: { id: ReviewFilter; label: string; count: number }[] = [
     { id: 'wrong', label: 'Wrong', count: totals.wrong },
     { id: 'skipped', label: 'Skipped', count: totals.skipped },
@@ -160,6 +175,11 @@ export function AnswerReview({
               {t.label} {t.count}
             </button>
           ))}
+          {hasHindi && (
+            <button type="button" onClick={() => setInHindi(!inHindi)} className="min-h-10 rounded-full border border-slate-300 bg-white px-3.5 text-[13px] font-semibold text-slate-700">
+              {inHindi ? 'English' : 'हिंदी'}
+            </button>
+          )}
         </div>
       </div>
       {shown.length === 0 ? (
@@ -167,7 +187,7 @@ export function AnswerReview({
       ) : (
         <ul className="flex flex-col gap-2.5">
           {shown.map((q) => (
-            <QuestionCard key={q.id} q={q} open={openIds.has(q.id)} onToggle={() => onToggle(q.id)} />
+            <QuestionCard key={q.id} q={q} testTitle={testTitle} inHindi={inHindi} open={openIds.has(q.id)} onToggle={() => onToggle(q.id)} />
           ))}
         </ul>
       )}

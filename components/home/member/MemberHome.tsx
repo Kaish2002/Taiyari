@@ -205,7 +205,7 @@ export function MemberHome({
   const streak = dashboardData ? dashboardData.streak.count : profile?.streak_count || 0;
   const cont = dashboardData?.continuePractice || null;
   const rec = dashboardData?.recommendedDrill;
-  const firstDrillHref = examSlug ? `/pyqs/practice?exam=${examSlug}` : null;
+  const firstDrillHref = examSlug ? `/pyqs/practice?exam=${examSlug}&mode=today` : null;
 
   const hasPYQs = isPersonalizedMode && displayPYQs.length > 0;
   const hasMocks = isPersonalizedMode && displayMocks.length > 0;

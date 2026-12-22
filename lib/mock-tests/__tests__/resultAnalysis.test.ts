@@ -171,7 +171,8 @@ test('RESULT-9: formatters', () => {
 
 test('RESULT-10: the result page shows no made-up figures and reads the insights RPC', () => {
   const src = read('app/mock-tests/[testId]/result/[attemptId]/page.tsx');
-  assert.match(src, /get_attempt_result_insights/);
+  assert.match(src, /getAttemptResult\(/);
+  assert.match(read('lib/mock-tests/attemptApi.ts'), /get_attempt_result_insights/);
   assert.doesNotMatch(src, /84\.5|rankEstimate \|\| 24|Passing Cutoff|averageTimePerQuestion \|\| 42/);
   assert.doesNotMatch(src, /Correct \(\+2\.0\)|Incorrect \(-0\.5\)/);
   const sql = read('supabase/migrations/20261219000002_attempt_result_insights.sql');

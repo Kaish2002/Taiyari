@@ -253,7 +253,7 @@ function assembleFromProcessingJob(job: any): PdfDocumentData {
       imageUrl: q.question_image || null,
       options: optionsArray,
       correctOption: q.correct_option || 'A',
-      explanation: q.explanation || 'Official verified solution.',
+      explanation: q.explanation || 'Solution will be added soon.',
       explanationHi: q.explanation_hi || null,
       explanationImageUrl: q.explanation_image || null,
       subject: q.subject || 'General Knowledge',

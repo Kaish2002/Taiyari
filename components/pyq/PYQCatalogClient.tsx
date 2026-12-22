@@ -16,6 +16,7 @@ import {
   Zap,
   Layers
 } from 'lucide-react';
+import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { Exam, Question, PYQPaper } from '@/lib/types';
 import { MathRenderer } from '@/components/ui/MathRenderer';
@@ -260,10 +261,6 @@ function PYQCatalogContent() {
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             year,
             shift,
@@ -302,7 +299,7 @@ function PYQCatalogContent() {
         const { data, count, error } = await query;
         if (error) throw error;
 
-        setQuestions(data || []);
+        setQuestions(await addSolutions((data || []) as any[]));
         setTotalQuestionCount(count || 0);
       } catch (err) {
         console.error('Error fetching interactive questions:', err);

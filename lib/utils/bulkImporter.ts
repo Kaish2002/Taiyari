@@ -1,4 +1,5 @@
-import { supabase } from '../supabase/client';
+import { hasSameOptions, normalizeQuestionText } from '../questions/questionText';
+import type { BankMatch } from '../questions/findBankDuplicates';
 import { Subject, Topic, Exam, Question, ExamSection, ExamTopic, QuestionOriginType } from '../types';
 
 export type ImportTarget = 'bank' | 'practice_set' | 'mock_test' | 'pyq';
@@ -85,8 +86,9 @@ export interface ImportQuestionRow {
   stage?: string | null;
   subtopic?: string | null;
   difficulty?: 'easy' | 'medium' | 'hard' | null;
-  year: number;
-  shift: string;
+  /** Null when the file does not give one: never guessed. */
+  year: number | null;
+  shift: string | null;
   marks: number;
   negative_marks: number;
   is_pyq: boolean;
@@ -97,6 +99,11 @@ export interface ImportQuestionRow {
   status: 'draft' | 'published';
   pyq_paper_id?: string | null;
   question_number?: number | null;
+  /** Needs a picture that a PDF import cannot bring along. */
+  has_figure?: boolean;
+  /** Filled in by AI: shown as a suggestion until the admin changes it. */
+  ai_topic?: boolean;
+  ai_difficulty?: boolean;
   // Validation flags
   is_valid: boolean;
   is_duplicate: boolean;
@@ -177,11 +184,11 @@ export const CANONICAL_FIELDS = [
 
 // Sample Templates
 export const SAMPLE_CSV_TEMPLATE = `question_id,exam,subject,topic,question,option_a,option_b,option_c,option_d,correct_option,solution,difficulty,source,year,shift,image_url
-1,NEET,Biology,Genetics,"Which of the following is known as the powerhouse of the cell?","Ribosome","Mitochondria","Nucleus","Golgi Apparatus","B","Mitochondria generate most of the chemical energy needed to power the cell's biochemical reactions (ATP).","easy","NCERT Exemplar",2024,"Shift 1",""
+1,NEET,Biology,Genetics,"Which of the following is known as the powerhouse of the cell?","Ribosome","Mitochondria","Nucleus","Golgi Apparatus","B","Mitochondria generate most of the chemical energy needed to power the cell's biochemical reactions (ATP).","easy","NCERT Exemplar",,,""
 2,NEET,Biology,Genetics,"What phenotypic ratio is obtained in a Mendelian monohybrid cross in F2 generation?","3:1","1:2:1","9:3:3:1","1:1","A","The phenotypic ratio in the F2 generation of a monohybrid cross is 3 dominant : 1 recessive (3:1).","medium","NEET 2023 PYQ",2023,"Shift 2",""
-3,NEET,Biology,Genetics,"Down syndrome is caused due to which chromosomal abnormality?","Trisomy 21","Monosomy 21","Trisomy 18","Klinefelter syndrome","A","Down syndrome is caused by the presence of an extra copy of chromosome 21 (Trisomy 21).","medium","NCERT Class 12",2024,"Shift 1",""
+3,NEET,Biology,Genetics,"Down syndrome is caused due to which chromosomal abnormality?","Trisomy 21","Monosomy 21","Trisomy 18","Klinefelter syndrome","A","Down syndrome is caused by the presence of an extra copy of chromosome 21 (Trisomy 21).","medium","NCERT Class 12",,,""
 4,NEET,Biology,Genetics,"DNA replication occurs in which phase of the cell cycle?","G1 phase","S phase","G2 phase","M phase","B","DNA replication and synthesis of histones occur during the S (Synthesis) phase of the cell cycle.","easy","NEET 2024",2024,"Shift 1",""
-5,NEET,Biology,Genetics,"Which nitrogenous base is present in RNA but absent in DNA?","Thymine","Uracil","Cytosine","Guanine","B","Uracil is present in RNA instead of Thymine. DNA contains Adenine, Guanine, Cytosine, and Thymine.","easy","NCERT",2024,"Shift 3",""`;
+5,NEET,Biology,Genetics,"Which nitrogenous base is present in RNA but absent in DNA?","Thymine","Uracil","Cytosine","Guanine","B","Uracil is present in RNA instead of Thymine. DNA contains Adenine, Guanine, Cytosine, and Thymine.","easy","NCERT",,,""`;
 
 export const SAMPLE_MOCK_TEST_CSV_TEMPLATE = `section,question,option_a,option_b,option_c,option_d,correct_option,solution,subject,topic,difficulty
 "General Intelligence & Reasoning","In a code language, if CAT = 24 and DOG = 26, what is ELEPHANT?","87","92","78","84","B","Positional letter sum with length offset = 92.","General Intelligence","Coding-Decoding","medium"
@@ -323,15 +330,6 @@ export function parseRawCSV(text: string): string[][] {
   }
 
   return rows.filter((r) => r.length > 0 && r.some((field) => field.trim() !== ''));
-}
-
-// Normalize strings for duplicate comparison
-export function normalizeQuestionText(text: string): string {
-  return (text || '')
-    .toLowerCase()
-    .replace(/<[^>]*>/g, '') // remove html tags
-    .replace(/[^a-z0-9]/g, '') // remove punctuation and whitespace
-    .trim();
 }
 
 // Auto-detect column mappings from raw headers
@@ -666,7 +664,7 @@ export function normalizeRowObject(
   }
 
   // Year & Shift
-  let year = defaults.year || 2024;
+  let year: number | null = defaults.year ?? null;
   if (item.year !== undefined && item.year !== null && item.year !== '') {
     const parsedYear = parseInt(String(item.year).trim(), 10);
     if (!isNaN(parsedYear) && parsedYear > 1990 && parsedYear < 2050) {
@@ -674,14 +672,18 @@ export function normalizeRowObject(
     }
   }
 
-  const shift = (item.shift ? String(item.shift) : (defaults.shift || 'Shift 1')).trim() || 'Shift 1';
-  const marks = (item.marks !== undefined && item.marks !== null && item.marks !== '')
-    ? (typeof item.marks === 'number' ? item.marks : parseFloat(item.marks) || defaults.marks || 2.0)
-    : (defaults.marks || 2.0);
-  const negMarks = (item.negative_marks !== undefined && item.negative_marks !== null && item.negative_marks !== '')
-    ? (typeof item.negative_marks === 'number' ? item.negative_marks : parseFloat(item.negative_marks) || defaults.negative_marks || 0.5)
-    : (defaults.negative_marks || 0.5);
-  const isPyq = item.is_pyq !== undefined ? String(item.is_pyq).toLowerCase() === 'true' || item.is_pyq === 1 || item.is_pyq === true : true;
+  const shift = (item.shift ? String(item.shift) : (defaults.shift || '')).trim() || null;
+  // 0 is a real value here (many exams have no negative marking), so only blanks fall back.
+  const toMarks = (value: any, fallback: number) => {
+    const parsed = value === undefined || value === null || value === '' ? NaN : parseFloat(String(value));
+    return Number.isNaN(parsed) ? fallback : parsed;
+  };
+  const marks = toMarks(item.marks, defaults.marks ?? 2.0);
+  const negMarks = Math.abs(toMarks(item.negative_marks, defaults.negative_marks ?? 0.5));
+  // Without an explicit flag, only a question that names both its year and shift is a PYQ.
+  const isPyq = item.is_pyq !== undefined && item.is_pyq !== null && item.is_pyq !== ''
+    ? ['true', '1', 'yes'].includes(String(item.is_pyq).trim().toLowerCase())
+    : Boolean(isValidUuid(item.pyq_paper_id) || (year && shift));
   const sectionName = (item.section || item.section_name || defaults.section_name || 'General Section').trim();
   const stageName = (item.stage || item.tier || '').toString().trim() || null;
   const tierName = (item.tier || item.stage || '').toString().trim() || null;
@@ -762,6 +764,33 @@ export function normalizeRowObject(
   };
 }
 
+const rowOptions = (r: ImportQuestionRow) => [r.option_a, r.option_b, r.option_c, r.option_d, r.option_e];
+
+// Bank lookups already made for the current upload, keyed by normalized statement.
+const bankMatchCache = new Map<string, BankMatch[]>();
+
+/** Forget earlier bank lookups. Call when a new file is read and after an import. */
+export function resetBankDuplicateCache() {
+  bankMatchCache.clear();
+}
+
+async function loadBankMatches(texts: string[]) {
+  const missing = texts.filter((t) => t && !bankMatchCache.has(t));
+  for (let i = 0; i < missing.length; i += 500) {
+    const batch = missing.slice(i, i + 500);
+    const res = await fetch('/api/admin/questions/duplicates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts: batch }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      throw new Error(data.error || 'Could not check the question bank for duplicates.');
+    }
+    batch.forEach((t) => bankMatchCache.set(t, data.matches?.[t] || []));
+  }
+}
+
 // Perform preflight verification, duplicate checks, and taxonomy resolution
 export async function validateImportRows(
   rows: ImportQuestionRow[],
@@ -778,17 +807,22 @@ export async function validateImportRows(
     exam_topic_id?: string;
     subject_id?: string;
     topic_id?: string;
-  }
+  },
+  /** Pass false while a row is being typed in: only statements already looked up are compared. */
+  { checkBank = true, askTaxonomy = false }: { checkBank?: boolean; /** The exam has subjects: every question needs one. */ askTaxonomy?: boolean } = {}
 ): Promise<BulkValidationResult> {
-  const seenTexts = new Map<string, number>(); // Normalized text -> first row number
+  const seenTexts = new Map<string, ImportQuestionRow[]>(); // Normalized text -> distinct rows so far
   const seenQNumbers = new Map<number, number>(); // question_number -> first row number
-  const questionTextsToCheck: string[] = [];
   const norm = (s?: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
   // 1. Initial field and answer key validation
   for (const row of rows) {
     row.errors = [];
-    row.warnings = Array.isArray(row.warnings) ? [...row.warnings] : [];
+    // Rows are validated again after every edit: keep only what parsing reported.
+    row.warnings = (row.warnings || []).filter((w) => /^(Invalid difficulty|The file says)/.test(w));
+    row.is_duplicate = false;
+    row.duplicate_existing_id = undefined;
+    row.duplicate_matched_text = undefined;
 
     // Sanitize any non-UUID values in ID fields
     if (row.subject_id && !isValidUuid(row.subject_id)) {
@@ -823,7 +857,9 @@ export async function validateImportRows(
 
     // Correct Answer Key Validation
     const validKeys = row.option_e ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
-    if (!validKeys.includes(row.correct_option)) {
+    if (!row.correct_option) {
+      row.errors.push('The correct answer is missing.');
+    } else if (!validKeys.includes(row.correct_option)) {
       row.errors.push(`Invalid answer key '${row.correct_option}'. Must be one of [${validKeys.join(', ')}].`);
     } else {
       const targetOptionText =
@@ -841,8 +877,8 @@ export async function validateImportRows(
     const trimmedExp = (row.explanation || '').trim();
     const trimmedExpHi = (row.explanation_hi || '').trim();
     if (!trimmedExp && !trimmedExpHi) {
-      row.warnings.push('Explanation is empty; a default solution note will be used.');
-      row.explanation = 'Official step-by-step verified solution.';
+      row.warnings.push('Explanation is empty; students will see that the solution is coming soon.');
+      row.explanation = '';
     } else if (!trimmedExp && trimmedExpHi) {
       row.explanation = trimmedExpHi;
       row.explanation_hi = trimmedExpHi;
@@ -854,12 +890,13 @@ export async function validateImportRows(
     // Intra-file duplicate check
     if (row.question_text) {
       const normalized = normalizeQuestionText(row.question_text);
-      if (seenTexts.has(normalized)) {
+      const earlierRows = seenTexts.get(normalized) || [];
+      const twin = earlierRows.find((other) => hasSameOptions(rowOptions(other), rowOptions(row)));
+      if (twin) {
         row.is_duplicate = true;
-        row.warnings.push(`Duplicate statement in upload (matches Row #${seenTexts.get(normalized)}).`);
+        row.warnings.push(`Duplicate question in upload (matches Row #${twin.row_number}).`);
       } else {
-        seenTexts.set(normalized, row.row_number);
-        questionTextsToCheck.push(row.question_text);
+        seenTexts.set(normalized, [...earlierRows, row]);
       }
     }
 
@@ -956,38 +993,35 @@ export async function validateImportRows(
       row.exam_topic_id = contextDefaults.exam_topic_id;
     }
 
+    if (askTaxonomy && !row.section_id) row.errors.push('Choose the subject.');
+    if (askTaxonomy && row.section_id && !row.exam_topic_id) row.warnings.push('Topic is not set.');
+    if (row.has_figure && !row.question_image) {
+      row.warnings.push('Has a diagram: add the picture in the question editor before publishing.');
+    }
+
     row.is_valid = row.errors.length === 0;
   }
 
-  // 2. Database duplicate check (check against existing live questions in Supabase)
-  if (questionTextsToCheck.length > 0) {
-    try {
-      const sampleQueries = questionTextsToCheck.slice(0, 150);
-      const { data: existingQ } = await supabase
-        .from('questions')
-        .select('id, question_text')
-        .in('question_text', sampleQueries);
-
-      if (existingQ && existingQ.length > 0) {
-        const existingMap = new Map<string, string>();
-        existingQ.forEach((q) => {
-          existingMap.set(normalizeQuestionText(q.question_text), q.id);
-        });
-
-        for (const row of rows) {
-          if (row.question_text) {
-            const normalized = normalizeQuestionText(row.question_text);
-            if (existingMap.has(normalized)) {
-              row.is_duplicate = true;
-              row.duplicate_existing_id = existingMap.get(normalized);
-              row.duplicate_matched_text = row.question_text;
-              row.warnings.push('Duplicate found in live Question Bank database.');
-            }
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('DB duplicate check warning:', err);
+  // 2. Bank duplicate check: every row, against the whole bank. A failed check stops the
+  // upload instead of letting duplicates through unnoticed.
+  if (checkBank) await loadBankMatches(Array.from(seenTexts.keys()));
+  for (const row of rows) {
+    const matches = bankMatchCache.get(normalizeQuestionText(row.question_text)) || [];
+    if (matches.length === 0) continue;
+    const sameQuestion = matches.filter((m) => m.options.length === 0 || hasSameOptions(m.options, rowOptions(row)));
+    // Each exam keeps its own copy: sets, mocks and drills only use questions of their exam.
+    const match =
+      sameQuestion.find((m) => m.exam_id === (row.exam_id || null)) ||
+      sameQuestion.find((m) => !m.exam_id || !row.exam_id);
+    if (match) {
+      row.is_duplicate = true;
+      row.duplicate_existing_id = match.id;
+      row.duplicate_matched_text = row.question_text;
+      row.warnings.push('Duplicate found in live Question Bank database.');
+    } else if (sameQuestion.length > 0) {
+      row.warnings.push('Another exam already has this question; a separate copy will be made for this one.');
+    } else {
+      row.warnings.push('The bank has a question with the same statement but different options.');
     }
   }
 
@@ -1060,6 +1094,7 @@ export function buildQuestionDbPayload(
     subject_id?: string;
     topic_id?: string;
     origin_type?: 'manual' | 'pyq' | 'mock' | 'practice_set' | 'imported';
+    status?: 'draft' | 'published';
     section_resolver?: (nameOrSlug?: string) => string | null;
   }
 ) {
@@ -1083,7 +1118,7 @@ export function buildQuestionDbPayload(
     question_text: r.question_text,
     question_text_hi: r.question_text_hi || null,
     question_image: r.question_image || null,
-    explanation: (r.explanation || '').trim() || (r.explanation_hi || '').trim() || 'Official step-by-step verified solution.',
+    explanation: (r.explanation || '').trim() || (r.explanation_hi || '').trim(),
     explanation_hi: (r.explanation_hi || '').trim() || null,
     explanation_image_path: r.explanation_image || null,
     correct_option: r.correct_option,
@@ -1094,19 +1129,34 @@ export function buildQuestionDbPayload(
     section_id: sectionId,
     exam_topic_id: examTopicId,
     origin_type: originType,
-    year: r.year || 2024,
-    shift: r.shift || 'Shift 1',
-    marks: r.marks || 2.0,
-    negative_marks: r.negative_marks || 0.5,
-    is_pyq: r.is_pyq !== false,
+    year: r.year ?? null,
+    shift: r.shift || null,
+    marks: r.marks ?? 2.0,
+    negative_marks: r.negative_marks ?? 0.5,
+    is_pyq: r.is_pyq === true || Boolean(r.pyq_paper_id),
     source: r.source || null,
     pyq_paper_id: r.pyq_paper_id || null,
     question_number: r.question_number || null,
     question_type: 'single_choice' as const,
-    status: 'published' as const,
+    status: taxDefaults?.status || ('draft' as const),
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
+}
+
+/**
+ * Update for a question that already exists. Text fields the file leaves blank keep their
+ * current value, and the question keeps its status, origin and place in its paper.
+ */
+export function buildQuestionUpdatePayload(
+  r: ImportQuestionRow,
+  taxDefaults?: Parameters<typeof buildQuestionDbPayload>[1]
+): Record<string, unknown> {
+  const { created_at, status, origin_type, question_number, pyq_paper_id, is_pyq, ...fields } =
+    buildQuestionDbPayload(r, taxDefaults);
+  return Object.fromEntries(
+    Object.entries({ ...fields, is_pyq: is_pyq || null }).filter(([, v]) => v !== null && v !== '')
+  );
 }
 
 export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
@@ -1117,528 +1167,24 @@ export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
       const text = opt.option_text || opt.text || opt.value || '';
       const textHi = opt.option_text_hi || opt.text_hi || null;
       const img = opt.option_image || opt.image || null;
-      const isCorrect = opt.is_correct !== undefined ? Boolean(opt.is_correct) : (r.correct_option === key);
       return {
         question_id: qId,
         option_key: key,
         option_text: text,
         option_text_hi: textHi,
         option_image: img,
-        is_correct: isCorrect,
       };
     });
   }
 
   const opts = [
-    { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, option_image: r.option_a_image || null, is_correct: r.correct_option === 'A' },
-    { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, option_image: r.option_b_image || null, is_correct: r.correct_option === 'B' },
-    { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, option_image: r.option_c_image || null, is_correct: r.correct_option === 'C' },
-    { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, option_image: r.option_d_image || null, is_correct: r.correct_option === 'D' },
+    { question_id: qId, option_key: 'A', option_text: r.option_a, option_text_hi: r.option_a_hi || null, option_image: r.option_a_image || null },
+    { question_id: qId, option_key: 'B', option_text: r.option_b, option_text_hi: r.option_b_hi || null, option_image: r.option_b_image || null },
+    { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, option_image: r.option_c_image || null },
+    { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, option_image: r.option_d_image || null },
   ];
   if (r.option_e) {
-    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, option_image: r.option_e_image || null, is_correct: r.correct_option === 'E' });
+    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, option_image: r.option_e_image || null });
   }
   return opts;
-}
-
-// Transaction-safe Chunked Batch Importer
-export async function executeUniversalBatchImport(
-  validRows: ImportQuestionRow[],
-  target: ImportTarget,
-  targetConfig: {
-    practice_set_id?: string;
-    practice_set_title?: string;
-    practice_set_exam_id?: string;
-    practice_set_section_id?: string;
-    practice_set_exam_topic_id?: string;
-    practice_set_subject_id?: string;
-    practice_set_topic_id?: string;
-    mock_test_id?: string;
-    mock_test_title?: string;
-    mock_test_exam_id?: string;
-    duplicate_strategy?: DuplicateStrategy;
-    taxonomy_defaults?: {
-      exam_id?: string;
-      section_id?: string;
-      exam_topic_id?: string;
-      subject_id?: string;
-      topic_id?: string;
-    };
-  } = {},
-  onProgress?: (progress: BulkImportProgress) => void
-): Promise<{
-  successfulCount: number;
-  failedCount: number;
-  skippedCount: number;
-  replacedCount: number;
-  createdTargetId?: string;
-  createdQuestionIds: string[];
-  errors: string[];
-  detailedErrors: ImportErrorDetail[];
-}> {
-  const BATCH_SIZE = 50;
-  const totalRows = validRows.length;
-  const totalBatches = Math.ceil(totalRows / BATCH_SIZE);
-  let successfulCount = 0;
-  let failedCount = 0;
-  let skippedCount = 0;
-  let replacedCount = 0;
-  const createdQuestionIds: string[] = [];
-  const errorLogs: string[] = [];
-  const detailedErrorList: ImportErrorDetail[] = [];
-  const strategy = targetConfig.duplicate_strategy || 'skip';
-
-  // In client browser, delegate directly to privileged /api/admin/questions/import to prevent RLS blocks
-  if (typeof window !== 'undefined') {
-    let resolvedTargetId = targetConfig.practice_set_id || targetConfig.mock_test_id;
-
-    for (let b = 0; b < totalBatches; b++) {
-      const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-      const processedBefore = b * BATCH_SIZE;
-
-      if (onProgress) {
-        onProgress({
-          total: totalRows,
-          processed: processedBefore,
-          successful: successfulCount,
-          failed: failedCount,
-          skipped: skippedCount,
-          replaced: replacedCount,
-          current_batch: b + 1,
-          total_batches: totalBatches,
-          current_step: `Importing batch ${b + 1} of ${totalBatches}...`,
-          status: 'saving',
-        });
-      }
-
-      const res = await fetch('/api/admin/questions/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'import-chunk',
-          chunk,
-          chunk_index: b,
-          total_chunks: totalBatches,
-          target,
-          target_id: resolvedTargetId,
-          target_config: {
-            practice_set_title: targetConfig.practice_set_title,
-            mock_test_title: targetConfig.mock_test_title,
-            exam_id: targetConfig.practice_set_exam_id || targetConfig.mock_test_exam_id || targetConfig.taxonomy_defaults?.exam_id,
-            section_id: targetConfig.practice_set_section_id || targetConfig.taxonomy_defaults?.section_id,
-            exam_topic_id: targetConfig.practice_set_exam_topic_id || targetConfig.taxonomy_defaults?.exam_topic_id,
-            subject_id: targetConfig.practice_set_subject_id || targetConfig.taxonomy_defaults?.subject_id,
-            topic_id: targetConfig.practice_set_topic_id || targetConfig.taxonomy_defaults?.topic_id,
-            total_questions: totalRows,
-          },
-          duplicate_strategy: strategy,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-
-      successfulCount += data.successful || 0;
-      failedCount += data.failed || 0;
-      skippedCount += data.skipped || 0;
-      replacedCount += data.replaced || 0;
-      if (data.createdTargetId && !resolvedTargetId) {
-        resolvedTargetId = data.createdTargetId;
-      }
-      if (data.createdQuestionIds) {
-        createdQuestionIds.push(...data.createdQuestionIds);
-      }
-      if (data.detailedErrors) {
-        detailedErrorList.push(...data.detailedErrors);
-      }
-      if (data.errors) {
-        errorLogs.push(...data.errors);
-      }
-    }
-
-    if (onProgress) {
-      onProgress({
-        total: totalRows,
-        processed: totalRows,
-        successful: successfulCount,
-        failed: failedCount,
-        skipped: skippedCount,
-        replaced: replacedCount,
-        current_batch: totalBatches,
-        total_batches: totalBatches,
-        current_step: 'Import Complete',
-        status: 'completed',
-      });
-    }
-
-    return {
-      successfulCount,
-      failedCount,
-      skippedCount,
-      replacedCount,
-      createdTargetId: resolvedTargetId,
-      createdQuestionIds,
-      errors: errorLogs,
-      detailedErrors: detailedErrorList,
-    };
-  }
-  const taxDefaults = targetConfig.taxonomy_defaults || {
-    exam_id: targetConfig.practice_set_exam_id || targetConfig.mock_test_exam_id,
-    section_id: targetConfig.practice_set_section_id,
-    exam_topic_id: targetConfig.practice_set_exam_topic_id,
-    subject_id: targetConfig.practice_set_subject_id,
-    topic_id: targetConfig.practice_set_topic_id,
-  };
-
-  // If Target is Practice Set and no existing ID provided, create Practice Set record first
-  let resolvedPracticeSetId = targetConfig.practice_set_id;
-  if (target === 'practice_set' && !resolvedPracticeSetId && targetConfig.practice_set_title) {
-    const slug = `${targetConfig.practice_set_title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now()}`;
-    const { data: newSet, error: setErr } = await supabase
-      .from('practice_sets')
-      .insert({
-        title: targetConfig.practice_set_title,
-        slug,
-        exam_id: taxDefaults.exam_id || null,
-        section_id: taxDefaults.section_id || null,
-        exam_topic_id: taxDefaults.exam_topic_id || null,
-        subject_id: taxDefaults.subject_id || null,
-        topic_id: taxDefaults.topic_id || null,
-        total_questions: totalRows,
-        duration_minutes: Math.max(10, Math.round(totalRows * 1.5)),
-        total_marks: totalRows * 2.0,
-        marks_per_question: 2.0,
-        negative_marks: 0.5,
-        status: 'published',
-      })
-      .select('id')
-      .single();
-
-    if (setErr) {
-      throw new Error(`Failed to create Practice Set: ${setErr.message}`);
-    }
-    resolvedPracticeSetId = newSet.id;
-  }
-
-  // If Target is Mock Test and no existing ID provided, create Mock Test record first
-  let resolvedMockTestId = targetConfig.mock_test_id;
-  if (target === 'mock_test' && !resolvedMockTestId && targetConfig.mock_test_title) {
-    // Extract unique sections from rows
-    const uniqueSections = Array.from(new Set(validRows.map((r) => r.section_name || 'General Section')));
-    const sectionsConfig = uniqueSections.map((sName) => ({
-      name: sName,
-      questions_count: validRows.filter((r) => (r.section_name || 'General Section') === sName).length,
-      marks: validRows.filter((r) => (r.section_name || 'General Section') === sName).length * 2.0,
-    }));
-
-    const slug = `${targetConfig.mock_test_title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now()}`;
-    const { data: newTest, error: testErr } = await supabase
-      .from('mock_tests')
-      .insert({
-        title: targetConfig.mock_test_title,
-        slug,
-        exam_id: taxDefaults.exam_id || null,
-        duration_minutes: Math.max(30, totalRows * 1.2),
-        total_marks: totalRows * 2.0,
-        default_positive_marks: 2.0,
-        default_negative_marks: 0.5,
-        test_type: uniqueSections.length > 1 ? 'full_length' : 'sectional',
-        difficulty: 'moderate',
-        status: 'published',
-        sections_config: sectionsConfig,
-      })
-      .select('id')
-      .single();
-
-    if (testErr) {
-      throw new Error(`Failed to create Mock Test: ${testErr.message}`);
-    }
-    resolvedMockTestId = newTest.id;
-  }
-
-  // Process rows in batches
-  for (let b = 0; b < totalBatches; b++) {
-    const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-
-    if (onProgress) {
-      onProgress({
-        total: totalRows,
-        processed: b * BATCH_SIZE,
-        successful: successfulCount,
-        failed: failedCount,
-        skipped: skippedCount,
-        replaced: replacedCount,
-        current_batch: b + 1,
-        total_batches: totalBatches,
-        current_step: `Saving batch ${b + 1} of ${totalBatches}...`,
-        status: 'saving',
-      });
-    }
-
-    const rowsToInsert: ImportQuestionRow[] = [];
-
-    for (const row of chunk) {
-      // 0. PYQ In-Place Reconciliation (match existing question by pyq_paper_id & question_number)
-      if (row.pyq_paper_id && row.question_number) {
-        try {
-          const { data: existingPyq } = await supabase
-            .from('questions')
-            .select('id, admin_code')
-            .eq('pyq_paper_id', row.pyq_paper_id)
-            .eq('question_number', row.question_number)
-            .maybeSingle();
-
-          if (existingPyq) {
-            const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
-            delete updatePayload.created_at;
-            delete updatePayload.admin_code;
-            delete updatePayload.id;
-
-            const { error: updErr } = await supabase
-              .from('questions')
-              .update(updatePayload)
-              .eq('id', existingPyq.id);
-
-            if (updErr) throw updErr;
-
-            await supabase.from('question_options').delete().eq('question_id', existingPyq.id);
-            const opts = buildOptionsDbPayload(existingPyq.id, row);
-            const { error: optErr } = await supabase.from('question_options').insert(opts);
-            if (optErr) throw optErr;
-
-            replacedCount++;
-            createdQuestionIds.push(existingPyq.id);
-            continue;
-          }
-        } catch (pyqErr: any) {
-          console.warn(`PYQ reconciliation error for Q#${row.question_number}:`, pyqErr);
-        }
-      }
-
-      if (row.is_duplicate) {
-        if (strategy === 'skip') {
-          skippedCount++;
-          // If attaching to Practice Set / Mock Test, link the existing question
-          if (row.duplicate_existing_id) {
-            if (target === 'practice_set' && resolvedPracticeSetId) {
-              await supabase.from('practice_set_questions').upsert([
-                {
-                  practice_set_id: resolvedPracticeSetId,
-                  question_id: row.duplicate_existing_id,
-                  question_order: createdQuestionIds.length + 1,
-                  marks: row.marks || 2.0,
-                  negative_marks: row.negative_marks || 0.5,
-                },
-              ]);
-            } else if (target === 'mock_test' && resolvedMockTestId) {
-              await supabase.from('mock_test_questions').upsert([
-                {
-                  test_id: resolvedMockTestId,
-                  question_id: row.duplicate_existing_id,
-                  section_name: row.section_name || 'General Section',
-                  question_order: createdQuestionIds.length + 1,
-                  marks: row.marks || 2.0,
-                  negative_marks: row.negative_marks || 0.5,
-                },
-              ]);
-            }
-            createdQuestionIds.push(row.duplicate_existing_id);
-          }
-          continue;
-        } else if (strategy === 'replace' && row.duplicate_existing_id) {
-          try {
-            // Update existing question in DB
-            const updatePayload: any = buildQuestionDbPayload(row, taxDefaults);
-            delete updatePayload.created_at;
-            delete updatePayload.admin_code;
-            delete updatePayload.id;
-
-            const { error: updErr } = await supabase
-              .from('questions')
-              .update(updatePayload)
-              .eq('id', row.duplicate_existing_id);
-
-            if (updErr) throw updErr;
-
-            // Re-insert options
-            await supabase.from('question_options').delete().eq('question_id', row.duplicate_existing_id);
-            const opts = buildOptionsDbPayload(row.duplicate_existing_id, row);
-            const { error: optErr } = await supabase.from('question_options').insert(opts);
-            if (optErr) throw optErr;
-
-            replacedCount++;
-            createdQuestionIds.push(row.duplicate_existing_id);
-            continue;
-          } catch (updFail: any) {
-            console.error(`Failed to replace duplicate row #${row.row_number}:`, updFail);
-            failedCount++;
-            const field = extractFieldFromDbError(updFail);
-            detailedErrorList.push({
-              row_number: row.row_number,
-              question_text: row.question_text.slice(0, 100),
-              error_message: updFail.message || 'Failed to replace duplicate question',
-              error_code: updFail.code,
-              error_details: updFail.details,
-              field,
-            });
-            errorLogs.push(`Row #${row.row_number} (Replace Error): ${updFail.message || 'Database error'}`);
-            continue;
-          }
-        }
-      }
-      rowsToInsert.push(row);
-    }
-
-    if (rowsToInsert.length > 0) {
-      const questionPayloads = rowsToInsert.map((r) => buildQuestionDbPayload(r, taxDefaults));
-
-      try {
-        // Fast path: bulk batch insert
-        const { data: createdQuestions, error: qErr } = await supabase
-          .from('questions')
-          .insert(questionPayloads)
-          .select('id, question_text');
-
-        if (qErr) throw qErr;
-
-        if (createdQuestions && createdQuestions.length > 0) {
-          const allOptionsToInsert: any[] = [];
-          for (let i = 0; i < createdQuestions.length; i++) {
-            const qId = createdQuestions[i].id;
-            const originalRow = rowsToInsert[i];
-            allOptionsToInsert.push(...buildOptionsDbPayload(qId, originalRow));
-            createdQuestionIds.push(qId);
-          }
-
-          const { error: optErr } = await supabase.from('question_options').insert(allOptionsToInsert);
-          if (optErr) {
-            console.error('Error inserting options batch:', optErr);
-            throw optErr;
-          }
-
-          // Link to Practice Set if applicable
-          if (target === 'practice_set' && resolvedPracticeSetId) {
-            const setLinkages = createdQuestions.map((cq, idx) => ({
-              practice_set_id: resolvedPracticeSetId,
-              question_id: cq.id,
-              question_order: createdQuestionIds.length - createdQuestions.length + idx + 1,
-              marks: 2.0,
-              negative_marks: 0.5,
-            }));
-            await supabase.from('practice_set_questions').insert(setLinkages);
-          }
-
-          // Link to Mock Test if applicable
-          if (target === 'mock_test' && resolvedMockTestId) {
-            const testLinkages = createdQuestions.map((cq, idx) => {
-              const orig = rowsToInsert[idx];
-              return {
-                test_id: resolvedMockTestId,
-                question_id: cq.id,
-                section_name: orig.section_name || 'General Section',
-                question_order: createdQuestionIds.length - createdQuestions.length + idx + 1,
-                marks: orig.marks || 2.0,
-                negative_marks: orig.negative_marks || 0.5,
-              };
-            });
-            await supabase.from('mock_test_questions').insert(testLinkages);
-          }
-
-          successfulCount += createdQuestions.length;
-        }
-      } catch (batchErr: any) {
-        console.warn(`Batch #${b + 1} insert encountered an issue, falling back to per-row execution for resilience:`, batchErr);
-
-        // Resilient path: Row-by-row fallback so valid questions succeed and only invalid ones fail
-        for (let i = 0; i < rowsToInsert.length; i++) {
-          const singleRow = rowsToInsert[i];
-          const singlePayload = questionPayloads[i];
-
-          try {
-            const { data: createdQ, error: singleQErr } = await supabase
-              .from('questions')
-              .insert([singlePayload])
-              .select('id, question_text')
-              .single();
-
-            if (singleQErr) throw singleQErr;
-
-            const singleOpts = buildOptionsDbPayload(createdQ.id, singleRow);
-            const { error: singleOptErr } = await supabase.from('question_options').insert(singleOpts);
-            if (singleOptErr) throw singleOptErr;
-
-            if (target === 'practice_set' && resolvedPracticeSetId) {
-              await supabase.from('practice_set_questions').insert([{
-                practice_set_id: resolvedPracticeSetId,
-                question_id: createdQ.id,
-                question_order: createdQuestionIds.length + 1,
-                marks: singleRow.marks || 2.0,
-                negative_marks: singleRow.negative_marks || 0.5,
-              }]);
-            } else if (target === 'mock_test' && resolvedMockTestId) {
-              await supabase.from('mock_test_questions').insert([{
-                test_id: resolvedMockTestId,
-                question_id: createdQ.id,
-                section_name: singleRow.section_name || 'General Section',
-                question_order: createdQuestionIds.length + 1,
-                marks: singleRow.marks || 2.0,
-                negative_marks: singleRow.negative_marks || 0.5,
-              }]);
-            }
-
-            createdQuestionIds.push(createdQ.id);
-            successfulCount++;
-          } catch (rowErr: any) {
-            failedCount++;
-            const field = extractFieldFromDbError(rowErr);
-            detailedErrorList.push({
-              row_number: singleRow.row_number,
-              question_text: singleRow.question_text.slice(0, 100) + (singleRow.question_text.length > 100 ? '...' : ''),
-              error_message: rowErr.message || 'Database error',
-              error_code: rowErr.code,
-              error_details: rowErr.details,
-              field,
-            });
-            errorLogs.push(`Row #${singleRow.row_number}: ${rowErr.message || 'Database error'}${field ? ` (Field: ${field})` : ''}`);
-          }
-        }
-      }
-    }
-  }
-
-  if (onProgress) {
-    onProgress({
-      total: totalRows,
-      processed: totalRows,
-      successful: successfulCount,
-      failed: failedCount,
-      skipped: skippedCount,
-      replaced: replacedCount,
-      current_batch: totalBatches,
-      total_batches: totalBatches,
-      current_step: 'Completed import',
-      status: 'completed',
-    });
-  }
-
-  return {
-    successfulCount,
-    failedCount,
-    skippedCount,
-    replacedCount,
-    createdTargetId: resolvedPracticeSetId || resolvedMockTestId,
-    createdQuestionIds,
-    errors: errorLogs,
-    detailedErrors: detailedErrorList,
-  };
-}
-
-// Backward-compatible executeBatchImport
-export async function executeBatchImport(
-  validRows: ImportQuestionRow[],
-  onProgress?: (progress: BulkImportProgress) => void
-) {
-  return executeUniversalBatchImport(validRows, 'bank', {}, onProgress);
 }

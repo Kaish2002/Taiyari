@@ -27,13 +27,11 @@ export async function structurePyqContent(
     const parsed = parseChunkToQuestion(chunk, context);
     
     // Deterministic validation step for math/reasoning questions
-    const mathCheck = verifyQuestionWithDeterministicSolver(
-      parsed.question_text,
-      parsed.options,
-      parsed.correct_option
-    );
+    const mathCheck = parsed.correct_option
+      ? verifyQuestionWithDeterministicSolver(parsed.question_text, parsed.options, parsed.correct_option)
+      : null;
 
-    if (mathCheck.computedAnswer !== undefined && mathCheck.explanationNote) {
+    if (mathCheck && mathCheck.computedAnswer !== undefined && mathCheck.explanationNote) {
       parsed.explanation = `${parsed.explanation}\n\n**Deterministic Verification**: ${mathCheck.explanationNote}`;
       if (!mathCheck.verified) {
         parsed.confidence = Math.min(parsed.confidence, 0.75);
@@ -117,14 +115,12 @@ function parseChunkToQuestion(
   }
 
   // Answer and Explanation
-  const correctOption: 'A' | 'B' | 'C' | 'D' | 'E' = attachedAnswer || 'A';
-  let explanation = attachedExplanation;
-  if (!explanation) {
-    explanation = `Official SSC CGL answer key: Option (${correctOption}). Refer to standard reference material for topic '${topic}'.`;
-  }
+  // Never filled in when the paper does not print it: validation then asks the admin
+  const correctOption = attachedAnswer || '';
+  const explanation = attachedExplanation || '';
 
   const hasFourOptions = Object.keys(options).length >= 4;
-  const confidence = attachedAnswer && hasFourOptions ? 0.95 : 0.85;
+  const confidence = attachedAnswer && hasFourOptions ? 0.95 : 0.5;
 
   return {
     exam: context.exam,
@@ -135,17 +131,12 @@ function parseChunkToQuestion(
     subject,
     section,
     question_number: qNum,
-    question_text: questionText || `Question #${qNum}`,
-    options: Object.keys(options).length >= 2 ? options : {
-      A: options['A'] || 'Option A',
-      B: options['B'] || 'Option B',
-      C: options['C'] || 'Option C',
-      D: options['D'] || 'Option D'
-    },
+    question_text: questionText,
+    options,
     correct_option: correctOption,
     explanation,
     topic,
-    difficulty: 'medium',
+    difficulty: null,
     source_page: sourcePage,
     confidence,
     requires_review: !hasFourOptions || !attachedAnswer,
