@@ -5,12 +5,18 @@ import Link from 'next/link';
 import { Download, PlayCircle } from 'lucide-react';
 import { PdfPages } from '@/components/pdf/PdfPages';
 import { PAPER_PDFS, type PaperPdfKind, type PaperView } from '@/lib/pyq/paperPdfs';
+import { EXAM_THEMES, type ExamThemeKey } from '@/lib/pyq/examTheme';
+import { EXAM_ICONS, ExamMotif } from './ExamCover';
 
 interface PyqPaperPageProps {
   paperId: string;
   slug: string;
   title: string;
   examName: string;
+  theme: ExamThemeKey;
+  year: number;
+  /** Short facts under the title, e.g. "Tier 1 · Shift 1", "+2 / −0.5 marking". */
+  facts: string[];
   kinds: PaperPdfKind[];
   hasQuestions: boolean;
   allowDownload: boolean;
@@ -20,7 +26,8 @@ interface PyqPaperPageProps {
 }
 
 /** One PYQ paper: the student chooses the PDF without or with solutions, the questions, or a timed test. */
-export function PyqPaperPage({ paperId, slug, title, examName, kinds, hasQuestions, allowDownload, initialView, children }: PyqPaperPageProps) {
+export function PyqPaperPage({ paperId, slug, title, examName, theme, year, facts, kinds, hasQuestions, allowDownload, initialView, children }: PyqPaperPageProps) {
+  const Icon = EXAM_ICONS[theme];
   const [view, setView] = useState<PaperView>(initialView);
   const views: Array<{ id: PaperView; label: string }> = [
     ...kinds.map((k) => ({ id: k, label: PAPER_PDFS[k].label })),
@@ -43,12 +50,30 @@ export function PyqPaperPage({ paperId, slug, title, examName, kinds, hasQuestio
   return (
     <div className="bg-slate-50">
       <div className="mx-auto max-w-5xl space-y-4 px-4 pt-6 sm:px-6 print:hidden">
-        <div>
-          <p className="text-sm font-semibold text-slate-600">
-            <Link href="/pyqs" className="underline">PYQ papers</Link>, {examName}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold text-slate-900">{title}</h1>
-        </div>
+        <header className={`relative overflow-hidden rounded-3xl px-5 py-5 text-white sm:px-7 ${EXAM_THEMES[theme].cover}`}>
+          <ExamMotif theme={theme} className="hidden sm:block" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-white/85">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>
+                  <Link href="/pyqs" className="underline">PYQ papers</Link>, {examName}
+                </span>
+              </p>
+              <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{title}</h1>
+              {facts.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {facts.map((f) => (
+                    <li key={f} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold ring-1 ring-white/20">
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <span className={`hidden font-display text-5xl font-extrabold leading-none drop-shadow sm:block ${EXAM_THEMES[theme].accent}`}>{year}</span>
+          </div>
+        </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {views.length > 1 ? (
             <div role="group" aria-label="How to view this paper" className="flex flex-wrap gap-2">

@@ -19,6 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Exam, PYQPaper, Question, Subject } from '@/lib/types';
+import { paperDurationMinutes } from '@/lib/pyq/marking';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
@@ -217,6 +218,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredPapers.map((paper) => {
+                    const minutes = paperDurationMinutes(paper.duration_minutes, { examSlug: exam.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year });
                     return (
                       <div
                         key={paper.id}
@@ -251,7 +253,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                               </div>
                             )}
                             <div className="text-[11px] text-slate-400">
-                              {paper.total_questions ? `${paper.total_questions} Questions` : 'Official Length'} • {paper.duration_minutes ? `${paper.duration_minutes} Mins` : '60 Mins'}
+                              {paper.total_questions ? `${paper.total_questions} Questions` : 'Official Length'}{minutes ? ` • ${minutes} Mins` : ''}
                             </div>
                           </div>
                         </div>
