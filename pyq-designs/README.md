@@ -64,3 +64,12 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - JSON text can hold LaTeX in `$...$` (with `\ce{}` for chemistry). `unit` groups the diagnosis page.
 - `-hall.pdf` files are the question papers without solutions: pass `hall` instead of `solved`. The key is on the last page; set `"answerKey": false` to drop it.
 - `data/neet-ug-2025-full.json` joins the three subjects (Q1 to Q180) into one question paper with one key, and one solved paper with an overall diagnosis, one per subject, and topic maps. Fix a question in both its subject file and this one.
+
+## NEET (UG) re-exam, 21 June 2026
+
+`taiyaribook-neet-ug-2026-reexam-full-{hall,solved}.pdf`, both made from `data/neet-ug-2026-reexam-full.json`. Figures are in `data/neet-2026-reexam-figures/`.
+
+- Questions: booklet code 50. Q160 option 4 and Q163 were misprinted in the source copy and are corrected from codes 60, 70 and 80.
+- Answers: NTA final answer key, code 50, checked against code 70 question by question.
+- Q26 was dropped by NTA: use `"correctOption": "Drop"`. Q38 has two accepted answers (`"2,3"`). A line under the answer key explains both.
+- Solutions, difficulty and topic tags are TaiyariBook's own.

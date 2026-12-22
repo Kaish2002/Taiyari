@@ -140,7 +140,7 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
       }
       ${fig ? `<img class="fig" style="max-height:${figMm ?? 18}mm" src="${fig}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
       <div class="opts c${cols}">${options}</div>
-      ${wide ? `<div class="sol"><b>Answer ${esc(accepted.join(' or '))}.</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
+      ${wide ? `<div class="sol"><b>${q.correctOption === 'Drop' ? 'Dropped by NTA.' : `Answer ${esc(accepted.join(' or '))}.`}</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
       ${q.hindiByUs ? '<div class="tr">* हिन्दी अनुवाद (पूरा या आंशिक): TaiyariBook</div>' : ''}
     </div>
   </article></div>`;
@@ -328,13 +328,19 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
       <div><h2>Get new papers first</h2><p>Papers and exam updates on our WhatsApp channel.</p>
         <a class="btn wab" href="${BRAND.whatsapp}">${WA_ICON}Join WhatsApp channel</a></div>
       <a class="qr" href="${BRAND.whatsapp}">${waQr}</a></div>`;
+  const keyNotes = [
+    ...questions.filter((q) => q.correctOption === 'Drop').map((q) => `Question ${q.questionNumber} was dropped by the exam body.`),
+    ...questions
+      .filter((q) => q.correctOption.includes(','))
+      .map((q) => `Question ${q.questionNumber} accepts either ${esc(q.correctOption.split(',').join(' or '))}.`),
+  ].join(' ');
   const tail =
     design === 'hall'
       ? paper.answerKey === false
         ? `<div class="tail">${cta('Finished the paper?')}</div>`
         : `<div class="tail"><div class="keybox"><h2>Answer key</h2>${keyGroups.map(([name, qs]) => `${name ? `<h3>${esc(name)}</h3>` : ''}<div class="keys">${qs
           .map((q) => `<span>${q.questionNumber}<b>${esc(q.correctOption)}</b></span>`)
-          .join('')}</div>`).join('')}</div>${cta('Checked your answers?')}</div>`
+          .join('')}</div>`).join('')}${keyNotes ? `<p class="kn">${keyNotes}</p>` : ''}</div>${cta('Checked your answers?')}</div>`
       : keyGroups.length > 1
         ? multiSubjectTail(paper, keyGroups, practiceLink, cta('Work on your weak topics'))
         : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
@@ -414,7 +420,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .hall .num{width:7mm;letter-spacing:-.04em;font-size:10pt;line-height:1.300}
 .tail{border-top:.6mm solid var(--ink);padding:3mm 0 3.500mm}
 .tail h2{font-size:10.500pt}
-.keybox h2{font-size:14pt;margin-bottom:3mm}.keybox h3{font:700 10.5pt Jakarta;color:var(--d);margin:5mm 0 2mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
+.keybox h2{font-size:14pt;margin-bottom:3mm}.kn{margin-top:4mm;font-size:8.5pt;color:var(--mute)}.keybox h3{font:700 10.5pt Jakarta;color:var(--d);margin:5mm 0 2mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
 .keys span{text-align:center}.keys b{display:block;color:var(--ink);font-size:9.500pt}
 .cta{display:flex;align-items:center;gap:5mm;background:var(--t);margin-top:14mm;padding:4mm}
 .cta .qr svg{width:25mm;height:25mm;outline:1.200mm solid #fff}.cta>div{flex:1}.cta>div+div{border-left:.2mm solid #b9d3e1;padding-left:5mm}.cta p{margin:.6mm 0 2mm;font-size:8.500pt;line-height:1.350}.cta .more{display:flex;gap:4mm;margin:2mm 0 0}
