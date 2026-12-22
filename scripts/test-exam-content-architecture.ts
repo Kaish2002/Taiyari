@@ -248,64 +248,30 @@ async function runExamContentArchitectureTests() {
   }
 
   // =========================================================================
-  // 17. EXAM CONTENT HUB - ROUTE & PAGE (CRITERION 17)
+  // 17. ONE PAGE PER KIND OF CONTENT (the Exam Content Hub was split up)
   // =========================================================================
-  console.log('\n--- 17. EXAM CONTENT HUB - ROUTE & COMPONENT ---');
+  console.log('\n--- 17. ONE PAGE PER KIND OF CONTENT ---');
   {
-    const pagePath = path.join(process.cwd(), 'app/admin/content/exams/page.tsx');
-    const clientPath = path.join(process.cwd(), 'components/admin/ExamContentHubClient.tsx');
+    const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), 'utf-8');
+    const menu = read('lib/admin/adminMenu.ts');
+    for (const href of ['/admin/questions', '/admin/questions/import', '/admin/content/review', '/admin/mock-tests', '/admin/practice-sets', '/admin/pyqs']) {
+      assert(menu.includes(`href: '${href}'`) && fs.existsSync(path.join(process.cwd(), `app${href}/page.tsx`)), `17. ${href} exists and is in the menu`);
+    }
+    const oldHub = read('app/admin/content/exams/page.tsx');
+    assert(oldHub.includes('redirect('), '17. Old hub addresses lead to the new pages');
 
-    assert(fs.existsSync(pagePath), '17.1 /admin/content/exams/page.tsx route exists');
-    assert(fs.existsSync(clientPath), '17.2 ExamContentHubClient component exists');
+    const bank = read('components/admin/AdminQuestionsClient.tsx');
+    assert(bank.includes('QuestionBankFilters') && bank.includes('/api/admin/questions/counts'), '18. One question bank with exam filter and counts');
 
-    const layoutPath = path.join(process.cwd(), 'components/admin/AdminLayoutClient.tsx');
-    const layoutContent = fs.readFileSync(layoutPath, 'utf-8');
-    assert(layoutContent.includes("href: '/admin/content/exams'"), '17.3 Exam Content Hub registered in Admin Navigation');
+    const papers = read('components/admin/AdminPyqPapersClient.tsx');
+    assert(papers.includes("'publish' : 'unpublish'"), '19. PYQ papers can be published and taken offline');
   }
 
   // =========================================================================
-  // 18. EXAM CONTENT HUB - EXAM SELECTOR DROPDOWN (CRITERION 18)
+  // 20. SAFE SOURCE REMOVAL (CRITERION 20)
   // =========================================================================
-  console.log('\n--- 18. EXAM CONTENT HUB - EXAM SELECTOR ---');
+  console.log('\n--- 20. SAFE SOURCE REMOVAL ---');
   {
-    const clientPath = path.join(process.cwd(), 'components/admin/ExamContentHubClient.tsx');
-    const clientContent = fs.readFileSync(clientPath, 'utf-8');
-
-    assert(clientContent.includes('selectedExamId'), '18.1 Active exam state managed');
-    assert(clientContent.includes('handleSelectExam'), '18.2 handleSelectExam updates URL and fetches scoped metrics');
-    assert(clientContent.includes('Active Exam Workspace'), '18.3 Visual exam selector banner displayed');
-  }
-
-  // =========================================================================
-  // 19. EXAM CONTENT HUB - 4 TOP-LEVEL PANELS (CRITERION 19)
-  // =========================================================================
-  console.log('\n--- 19. EXAM CONTENT HUB - 4 TOP-LEVEL PANELS ---');
-  {
-    const clientPath = path.join(process.cwd(), 'components/admin/ExamContentHubClient.tsx');
-    const clientContent = fs.readFileSync(clientPath, 'utf-8');
-
-    assert(clientContent.includes('1. General Question Bank'), '19.1 Panel 1: General Question Bank (Master Repository)');
-    assert(clientContent.includes('2. Mock Tests'), '19.2 Panel 2: Mock Tests (Timed Assessment Containers)');
-    assert(clientContent.includes('3. Practice Sets'), '19.3 Panel 3: Practice Sets (Topic & Section Containers)');
-    assert(clientContent.includes('4. PYQ Papers & PDFs'), '19.4 Panel 4: PYQ Papers & PDFs (Official Exam Archives)');
-    assert(clientContent.includes('Manage Questions'), '19.5 Direct link to Question Bank with exam filter');
-    assert(clientContent.includes('Manage Mock Tests'), '19.6 Direct link to Mock Tests with exam filter');
-    assert(clientContent.includes('Manage Practice Sets'), '19.7 Direct link to Practice Sets with exam filter');
-    assert(clientContent.includes('Manage PYQs'), '19.8 Direct link to PYQ management with exam filter');
-  }
-
-  // =========================================================================
-  // 20. EXAM CONTENT HUB - UNIFIED UPLOAD MODAL & SOURCE REMOVAL (CRITERION 20)
-  // =========================================================================
-  console.log('\n--- 20. UNIFIED UPLOAD MODAL & SAFE SOURCE REMOVAL ---');
-  {
-    const clientPath = path.join(process.cwd(), 'components/admin/ExamContentHubClient.tsx');
-    const clientContent = fs.readFileSync(clientPath, 'utf-8');
-
-    assert(clientContent.includes('Upload & Content Ingestion Hub'), '20.1 Unified upload modal rendered');
-    assert(clientContent.includes('uploadTargetExamId'), '20.2 Step 1: Target Exam confirmation');
-    assert(clientContent.includes('Select Content Type'), '20.3 Step 2: Content destination choices');
-
     const removeApiPath = path.join(process.cwd(), 'app/api/admin/pyq/remove-source/route.ts');
     const removeApiContent = fs.readFileSync(removeApiPath, 'utf-8');
     assert(removeApiContent.includes('alreadyRemoved'), '20.4 Idempotent handling for already removed source sessions');

@@ -17,6 +17,7 @@ import { CUETScoreExplanation } from './CUETScoreExplanation';
 import { CUETAdmissionTrends } from './CUETAdmissionTrends';
 import { CUETResources } from './CUETResources';
 import { CUETOfficialUpdates } from './CUETOfficialUpdates';
+import { addSolutions } from '@/lib/practice/solutions';
 import { CUETFAQs } from './CUETFAQs';
 import { CUETCTA } from './CUETCTA';
 
@@ -33,10 +34,6 @@ export const CUETExamContainer: React.FC = () => {
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             subject:subjects(id, name, slug),
             options:question_options(id, option_key, option_text, option_text_hi, option_image)
@@ -46,7 +43,7 @@ export const CUETExamContainer: React.FC = () => {
           .limit(10);
 
         if (data && data.length > 0) {
-          setPyqs(data);
+          setPyqs(await addSolutions(data as unknown as Question[]));
         }
       } catch (err) {
         console.error('Error fetching CUET PYQs:', err);

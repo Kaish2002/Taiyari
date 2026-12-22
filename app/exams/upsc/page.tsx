@@ -1,10 +1,17 @@
 import type { Metadata } from 'next';
-import { Fraunces } from 'next/font/google';
+import localFont from 'next/font/local';
 import { UPSCExamContainer } from '@/components/exam/upsc/UPSCExamContainer';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
 
 // Classic serif for the UPSC hub's headings (loaded on this page only).
-const upscSerif = Fraunces({ subsets: ['latin'], variable: '--font-upsc-serif', display: 'swap', weight: ['600', '700'], style: ['normal', 'italic'] });
+const upscSerif = localFont({
+  src: [
+    { path: '../../fonts/Fraunces-latin.woff2', weight: '400 900', style: 'normal' },
+    { path: '../../fonts/Fraunces-italic-latin.woff2', weight: '400 900', style: 'italic' },
+  ],
+  variable: '--font-upsc-serif',
+  display: 'swap',
+});
 
 export const metadata: Metadata = constructMetadata({
   title: 'UPSC Civil Services (CSE) 2026 Preparation — Prelims GS & CSAT PYQs',

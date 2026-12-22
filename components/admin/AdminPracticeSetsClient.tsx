@@ -35,7 +35,9 @@ import {
   GraduationCap,
   Shuffle
 } from 'lucide-react';
+import { attachAnswers } from '@/lib/admin/browserColumns';
 import { supabase } from '@/lib/supabase/client';
+import { publishDraftQuestions } from '@/lib/questions/questionContainers';
 import { PracticeSet, Exam, Subject, Topic, Question, PracticeSetQuestion, ExamSection, ExamTopic } from '@/lib/types';
 import { getExamSections, getExamTopics, getExamTopicChildren, getTaxonomyLineage } from '@/lib/taxonomy';
 import { formatDate } from '@/lib/utils/formatters';
@@ -163,7 +165,7 @@ export default function AdminPracticeSetsClient() {
         supabase
           .from('practice_sets')
           .select(
-            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks))'
+            '*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), subject:subjects(*), topic:topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, difficulty, marks, negative_marks))'
           )
           .order('created_at', { ascending: false }),
         supabase.from('exams').select('*').order('name', { ascending: true }),
@@ -171,10 +173,12 @@ export default function AdminPracticeSetsClient() {
         supabase.from('topics').select('*').order('name', { ascending: true }),
         supabase
           .from('questions')
-          .select('id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks, is_pyq, origin_type, status, exam_id, section_id, exam_topic_id, subject_id, topic_id, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*), exam:exams(*)')
+          .select('id, question_text, question_text_hi, difficulty, marks, negative_marks, is_pyq, origin_type, status, exam_id, section_id, exam_topic_id, subject_id, topic_id, section:exam_sections(id, name), exam_topic:exam_topics(id, name), subject:subjects(*), topic:topics(*), exam:exams(*)')
           .neq('status', 'archived')
           .order('created_at', { ascending: false }),
       ]);
+
+      await attachAnswers([...(setsRes.data || []).flatMap((s: any) => (s.practice_set_questions || []).map((l: any) => l.question)), ...((qRes.data as any[]) || [])]);
 
       if (setsRes.data) setPracticeSets(setsRes.data);
       if (eRes.data) setExams(launchedExamsOnly(eRes.data));
@@ -349,12 +353,13 @@ export default function AdminPracticeSetsClient() {
       if (editingSet) {
         const { error } = await supabase.from('practice_sets').update(payload).eq('id', editingSet.id);
         if (error) throw error;
+        if (formStatus === 'published') await publishDraftQuestions(supabase, 'practice_set', editingSet.id);
         showNotification('Practice set updated successfully!');
       } else {
         const { data: newSet, error } = await supabase
           .from('practice_sets')
           .insert(payload)
-          .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks))')
+          .select('*, exam:exams(*), section:exam_sections(*, stage:exam_stages(*)), exam_topic:exam_topics(*), practice_set_questions(*, question:questions(id, question_text, question_text_hi, difficulty, marks, negative_marks))')
           .single();
         if (error) throw error;
         showNotification('Practice set created successfully! Now manage questions.');
@@ -441,7 +446,7 @@ export default function AdminPracticeSetsClient() {
   // Toggle Publish / Unpublish
   const handleTogglePublish = async (set: PracticeSet) => {
     const questionCount = set.practice_set_questions?.length || 0;
-    const newStatus = set.status === 'published' ? 'draft' : 'published';
+    const newStatus: PracticeSet['status'] = set.status === 'published' ? 'draft' : 'published';
 
     if (newStatus === 'published' && questionCount < set.total_questions) {
       if (!confirm(`This practice set only has ${questionCount}/${set.total_questions} questions. Publish anyway?`)) {
@@ -450,14 +455,15 @@ export default function AdminPracticeSetsClient() {
     }
 
     try {
-      const updates: { status: string; published_at?: string | null; updated_at: string } = {
+      const updates: { status: PracticeSet['status']; published_at?: string | null; updated_at: string } = {
         status: newStatus,
         updated_at: new Date().toISOString(),
         published_at: newStatus === 'published' ? new Date().toISOString() : null,
       };
       const { error } = await supabase.from('practice_sets').update(updates).eq('id', set.id);
       if (error) throw error;
-      showNotification(`Set marked as ${newStatus.toUpperCase()}`);
+      const live = newStatus === 'published' ? await publishDraftQuestions(supabase, 'practice_set', set.id) : 0;
+      showNotification(`Set marked as ${newStatus.toUpperCase()}${live ? `, with ${live} draft questions published` : ''}`);
       setPracticeSets((prev) => prev.map((s) => (s.id === set.id ? { ...s, ...updates } : s)));
       if (managingSet?.id === set.id) {
         setManagingSet({ ...managingSet, ...updates });
@@ -538,8 +544,9 @@ export default function AdminPracticeSetsClient() {
         const { data, error } = await supabase
           .from('practice_set_questions')
           .insert(linkages)
-          .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks)');
+          .select('*, question:questions(id, question_text, question_text_hi, difficulty, marks, negative_marks)');
         if (error) throw error;
+        await attachAnswers((data || []).map((l: any) => l.question));
 
         const merged = [...(managingSet.practice_set_questions || []), ...(data || [])];
         const updatedSet = { ...managingSet, practice_set_questions: merged };
@@ -568,7 +575,7 @@ export default function AdminPracticeSetsClient() {
     try {
       const existingIds = new Set((managingSet.practice_set_questions || []).map((q) => q.question_id));
       const baseFields =
-        'id, question_text, question_text_hi, difficulty, marks, negative_marks, correct_option, exam_id, section_id, exam_topic_id, subject_id, topic_id';
+        'id, question_text, question_text_hi, difficulty, marks, negative_marks, exam_id, section_id, exam_topic_id, subject_id, topic_id';
 
       // Tier 1: Exact taxonomy scope (including child subtopics if exam_topic_id is a parent topic)
       let topicFilterIds: string[] = [];
@@ -653,9 +660,10 @@ export default function AdminPracticeSetsClient() {
       const { data: inserted, error: insErr } = await supabase
         .from('practice_set_questions')
         .insert(linkages)
-        .select('*, question:questions(id, question_text, question_text_hi, explanation, explanation_hi, correct_option, difficulty, marks, negative_marks)');
+        .select('*, question:questions(id, question_text, question_text_hi, difficulty, marks, negative_marks)');
 
       if (insErr) throw insErr;
+      await attachAnswers((inserted || []).map((l: any) => l.question));
 
       const merged = [...(managingSet.practice_set_questions || []), ...(inserted || [])];
       const updatedSet = { ...managingSet, practice_set_questions: merged };

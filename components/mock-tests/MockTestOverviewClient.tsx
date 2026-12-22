@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { MockTest } from '@/lib/types';
+import { GuestStartDialog } from '@/components/guest/GuestStartDialog';
+import { forgetGuest, guestName, isGuest } from '@/lib/guest/guestClient';
 import { useAuth } from '@/lib/context/AuthContext';
 
 export function MockTestOverviewClient({ testId, initialTest }: { testId: string; initialTest?: MockTest | null }) {
@@ -24,6 +26,10 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
   const [agreed, setAgreed] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState('English');
   const [loading, setLoading] = useState(!initialTest);
+  const [isGuestDialogOpen, setIsGuestDialogOpen] = useState(false);
+  // Read after loading: the server does not know it
+  const [continuingAs, setContinuingAs] = useState<string | null>(null);
+  useEffect(() => setContinuingAs(guestName()), []);
 
   const isAuthenticated = Boolean(user?.id || profile?.id);
 
@@ -68,24 +74,32 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
   }
 
   const handleStartAttempt = () => {
-    if (!isAuthenticated) {
-      openAuthModal({
-        title: 'Sign In to Attempt CBT Mock',
-        subtitle: 'Simulate official exam conditions with timers, negative marking, and All-India percentile.',
-        redirectUrl: `/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`,
-      });
+    if (!agreed) return;
+    if (!isAuthenticated && !isGuest()) {
+      setIsGuestDialogOpen(true);
       return;
     }
     if (profile && !profile.onboarding_completed) {
       router.push('/onboarding');
       return;
     }
-    if (!agreed) return;
     router.push(`/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`);
   };
 
+  const attemptUrl = `/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`;
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <GuestStartDialog
+        open={isGuestDialogOpen}
+        title="Start the test"
+        onClose={() => setIsGuestDialogOpen(false)}
+        onStart={() => router.push(attemptUrl)}
+        onSignIn={() => {
+          setIsGuestDialogOpen(false);
+          openAuthModal({ title: 'Sign in to start the test', subtitle: 'Your result is saved to your account.', redirectUrl: attemptUrl });
+        }}
+      />
       
       {/* Back Link */}
       <Link
@@ -233,13 +247,29 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
           </span>
         </label>
 
+        {continuingAs && !isAuthenticated && (
+          <p className="text-sm text-slate-600">
+            You are continuing as <strong className="text-slate-900">{continuingAs}</strong>.{' '}
+            <button
+              type="button"
+              onClick={() => {
+                forgetGuest();
+                setContinuingAs(null);
+              }}
+              className="font-semibold text-brand-700 underline"
+            >
+              Not you?
+            </button>
+          </p>
+        )}
+
         <div className="pt-2 flex justify-end">
           <button
             onClick={handleStartAttempt}
-            disabled={isAuthenticated && !agreed}
+            disabled={!agreed}
             className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
           >
-            <span>{!isAuthenticated ? 'Sign In to Start Test' : (profile && !profile.onboarding_completed) ? 'Complete Onboarding to Start Test' : 'I am Ready to Begin'}</span>
+            <span>{(profile && !profile.onboarding_completed) ? 'Complete Onboarding to Start Test' : 'I am Ready to Begin'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

@@ -10,6 +10,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { Question, PYQPaper } from '@/lib/types';
+import { addSolutions } from '@/lib/practice/solutions';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 
@@ -30,10 +31,6 @@ export async function fetchExamHubPyqData(
         question_text,
         question_text_hi,
         question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
         difficulty,
         year,
         shift,
@@ -64,7 +61,7 @@ export async function fetchExamHubPyqData(
   ]);
 
   return {
-    questions: (questionsRes.data || []) as Question[],
+    questions: await addSolutions((questionsRes.data || []) as Question[]),
     papers: (papersRes.data || []) as PYQPaper[],
   };
 }

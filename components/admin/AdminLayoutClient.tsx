@@ -3,130 +3,17 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  ShieldCheck, 
-  BarChart3, 
-  Layers, 
-  FileQuestion, 
-  Clock, 
-  Sparkles, 
-  BookOpen, 
-  HelpCircle, 
-  ArrowLeft,
-  FolderPlus,
-  UploadCloud,
-  FileCheck,
-  LogOut,
-  Globe,
-  ExternalLink,
-  Users,
-  Shield,
-  Sliders,
-  History,
-  LayoutTemplate,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  X,
-  Crown,
-  Lock,
-  CheckSquare,
-  FileText,
-  Bell,
-  Image as ImageIcon
-} from 'lucide-react';
+import { findActiveNavHref } from '@/lib/admin/adminNavActive';
+import { ChevronDown, ShieldCheck, ArrowLeft, LogOut, Globe, ExternalLink, Search, Menu, X, Crown } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
-import { AdminPermissionId } from '@/lib/types';
+import { ADMIN_MENU, type AdminMenuItem } from '@/lib/admin/adminMenu';
 
-interface NavItem {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-  requiredPermission?: AdminPermissionId;
-  superAdminOnly?: boolean;
-}
-
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
 
 export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile, user, adminUser, isSuperAdmin, isModerator, isAdmin, can, loading, logout } = useAuth();
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-
-  const navGroups: NavGroup[] = [
-    {
-      label: 'Dashboard',
-      items: [
-        { name: 'Overview & KPIs', href: '/admin', icon: BarChart3 },
-      ],
-    },
-    {
-      label: 'Content Management',
-      items: [
-        { name: 'Question Bank', href: '/admin/content/exams?tab=questions', icon: FileQuestion, requiredPermission: 'manage_questions' },
-        { name: 'Upload Questions', href: '/admin/questions/import', icon: UploadCloud, badge: 'Universal', requiredPermission: 'manage_questions' },
-        { name: 'PDF OCR & Digitizer', href: '/admin/ocr', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_questions' },
-        { name: 'Practice Sets', href: '/admin/content/exams?tab=practice', icon: FolderPlus, requiredPermission: 'manage_content' },
-        { name: 'Mock Tests', href: '/admin/content/exams?tab=mocks', icon: Clock, requiredPermission: 'manage_content' },
-        { name: 'PYQ Papers & PDFs', href: '/admin/content/exams?tab=pyqs', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'Study Materials', href: '/admin/study-material', icon: BookOpen, requiredPermission: 'manage_content' },
-        { name: 'Current Affairs', href: '/admin/current-affairs', icon: Sparkles, requiredPermission: 'manage_content' },
-      ],
-    },
-    {
-      label: 'Advanced & Specialized Tools',
-      items: [
-        { name: 'Exam Content Hub', href: '/admin/content/exams', icon: Layers, badge: 'Hub', requiredPermission: 'manage_content' },
-        { name: 'Review Queue', href: '/admin/content/review', icon: CheckSquare, badge: 'Queue', requiredPermission: 'manage_content' },
-        { name: 'PYQ AI Ingestion', href: '/admin/pyqs', icon: Sparkles, badge: 'AI', requiredPermission: 'manage_content' },
-        { name: 'PYQ Content Management', href: '/admin/pyqs/manage', icon: FileText, requiredPermission: 'manage_content' },
-        { name: 'Media Library', href: '/admin/media', icon: ImageIcon, badge: 'Media', requiredPermission: 'manage_hero' },
-        { name: 'Activity Log', href: '/admin/activity', icon: History, requiredPermission: 'view_analytics' },
-      ],
-    },
-    {
-      label: 'Exam & Recruitment',
-      items: [
-        { name: 'Exams & Taxonomy', href: '/admin/exams', icon: Layers, requiredPermission: 'manage_exams' },
-        { name: 'Live Govt Forms', href: '/admin/live-forms', icon: FileCheck, badge: 'Live', requiredPermission: 'manage_recruitments' },
-        { name: 'Exam Intelligence Guides', href: '/admin/exam-guides', icon: BookOpen, badge: 'New', requiredPermission: 'manage_exams' },
-      ],
-    },
-    {
-      label: 'Website & Home CMS',
-      items: [
-        { name: 'Hero Section CMS', href: '/admin/website/hero', icon: LayoutTemplate, badge: 'CMS', requiredPermission: 'manage_hero' },
-        { name: 'Live Notifications', href: '/admin/website/notifications', icon: Bell, badge: 'Live', requiredPermission: 'manage_hero' },
-        { name: 'Site Customization', href: '/admin/website/settings', icon: Sliders, requiredPermission: 'manage_settings' },
-      ],
-    },
-    {
-      label: 'User Management',
-      items: [
-        { name: 'Student Accounts', href: '/admin/users', icon: Users, requiredPermission: 'manage_users' },
-      ],
-    },
-    {
-      label: 'Access Control (RBAC)',
-      items: [
-        { name: 'Admins & Moderators', href: '/admin/access/admins', icon: Shield, superAdminOnly: true },
-        { name: 'Roles & Permissions', href: '/admin/access/roles', icon: Lock, superAdminOnly: true },
-      ],
-    },
-    {
-      label: 'Operations & Inquiries',
-      items: [
-        { name: 'Support & Question Reports', href: '/admin/support', icon: HelpCircle, requiredPermission: 'manage_support' },
-      ],
-    },
-  ];
 
   const handleLogout = async () => {
     await logout();
@@ -140,21 +27,10 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
 
   const isDevBypass = process.env.NEXT_PUBLIC_ADMIN_DEV_BYPASS === 'true';
 
-  // Filter navigation items by role and permissions
-  const filteredNavGroups = navGroups.map((group) => {
-    const visibleItems = group.items.filter((item) => {
-      if (isDevBypass || isSuperAdmin) return true;
-      if (item.superAdminOnly) return false;
-      if (item.requiredPermission) {
-        return can(item.requiredPermission);
-      }
-      return true;
-    });
-    return {
-      ...group,
-      items: visibleItems,
-    };
-  }).filter((group) => group.items.length > 0);
+  const isVisible = (item: AdminMenuItem) =>
+    isDevBypass || isSuperAdmin || (!item.superAdminOnly && (!item.permission || can(item.permission)));
+  const menu = ADMIN_MENU.map((group) => ({ ...group, items: group.items.filter(isVisible) })).filter((group) => group.items.length > 0);
+  const activeHref = findActiveNavHref(menu.flatMap((g) => g.items.map((i) => i.href)), pathname || '');
 
   if (loading && !isDevBypass) {
     return (
@@ -219,14 +95,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
     : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
 
-  // Compute breadcrumbs from pathname
-  const pathSegments = pathname.split('/').filter(Boolean);
-  const breadcrumbs = pathSegments.map((segment, idx) => {
-    const href = '/' + pathSegments.slice(0, idx + 1).join('/');
-    const title = segment.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-    return { title, href };
-  });
-
   return (
     <div className="min-h-screen bg-slate-100/80 flex flex-col font-sans antialiased text-slate-800">
       
@@ -238,7 +106,8 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
             className="md:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            aria-label="Toggle Navigation Menu"
+            aria-label="Menu"
+            aria-expanded={isMobileOpen}
           >
             {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -320,140 +189,60 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       {/* Main Admin Body */}
       <div className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row gap-6">
         
-        {/* SIDEBAR NAVIGATION (Desktop + Mobile Drawer) */}
+        {isMobileOpen && (
+          <div aria-hidden="true" onClick={() => setIsMobileOpen(false)} className="fixed inset-0 top-16 z-30 bg-slate-900/60 md:hidden" />
+        )}
         <aside
-          className={`
-            fixed md:static inset-y-0 left-0 z-30
-            ${isMobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-            transition-transform duration-300 ease-in-out
-            w-72 ${isCollapsed ? 'md:w-20' : 'md:w-72'} shrink-0
-            bg-slate-900 md:bg-transparent
-            p-4 md:p-0 overflow-y-auto md:overflow-visible
-          `}
+          className={`fixed bottom-0 left-0 top-16 z-30 w-72 shrink-0 overflow-y-auto bg-white p-4 md:static md:block md:w-60 md:overflow-visible md:bg-transparent md:p-0 ${isMobileOpen ? 'block' : 'hidden'}`}
         >
-          {/* Mobile backdrop */}
-          {isMobileOpen && (
-            <div
-              onClick={() => setIsMobileOpen(false)}
-              className="fixed inset-0 bg-black/50 md:hidden -z-10"
-            />
-          )}
-
-          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs space-y-4 relative">
-            
-            {/* Collapse/Expand Toggle on Desktop */}
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="hidden md:flex absolute -right-3 top-6 w-6 h-6 rounded-full bg-white border border-slate-300 text-slate-600 hover:text-brand-600 items-center justify-center shadow-xs transition-transform hover:scale-110"
-              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-            >
-              {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-            </button>
-
-            {/* Nav Groups */}
-            {filteredNavGroups.map((group, gIdx) => (
-              <div key={group.label} className="space-y-1">
-                {!isCollapsed && (
-                  <div className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+          <nav aria-label="Admin menu" className="space-y-5 md:sticky md:top-20 md:rounded-3xl md:border md:border-slate-200 md:bg-white md:p-4">
+            {menu.map((group) => {
+              const links = (
+                <ul className="space-y-0.5">
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={item.href === activeHref ? 'page' : undefined}
+                        onClick={() => setIsMobileOpen(false)}
+                        className={`flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold ${
+                          item.href === activeHref ? 'bg-brand-600 text-white' : 'text-slate-800 hover:bg-slate-100'
+                        }`}
+                      >
+                        {item.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              );
+              if (!group.isFolded) {
+                return (
+                  <div key={group.label}>
+                    {group.label && <p className="px-3 pb-1 text-sm font-bold text-slate-500">{group.label}</p>}
+                    {links}
+                  </div>
+                );
+              }
+              const isHere = group.items.some((i) => i.href === activeHref);
+              return (
+                // The key opens the group when the admin arrives on one of its pages
+                <details key={`${group.label}-${isHere}`} open={isHere} className="group">
+                  <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-sm font-bold text-slate-500 hover:bg-slate-100 [&::-webkit-details-marker]:hidden">
                     {group.label}
-                  </div>
-                )}
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setIsMobileOpen(false)}
-                      title={isCollapsed ? item.name : undefined}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-                        isActive
-                          ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/20'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      } ${isCollapsed ? 'justify-center px-2' : ''}`}
-                    >
-                      <div className="flex items-center space-x-2.5 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        {!isCollapsed && <span className="truncate">{item.name}</span>}
-                      </div>
-                      {!isCollapsed && item.badge && (
-                        <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-extrabold ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-600'
-                        }`}>
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-                {gIdx < filteredNavGroups.length - 1 && <div className="border-t border-slate-100 my-2 pt-1" />}
-              </div>
-            ))}
-
-            {/* Quick Live Preview Box */}
-            {!isCollapsed && (
-              <div className="pt-2 border-t border-slate-100 space-y-1 text-xs">
-                <div className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Quick Live Links
-                </div>
-                <a
-                  href="/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-purple-50 hover:text-purple-700 transition-colors"
-                >
-                  <div className="flex items-center space-x-2">
-                    <Globe className="w-3.5 h-3.5 text-purple-500" />
-                    <span>Home Page</span>
-                  </div>
-                  <ExternalLink className="w-3 h-3 text-slate-400" />
-                </a>
-                <a
-                  href="/live-forms"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
-                >
-                  <div className="flex items-center space-x-2">
-                    <FileCheck className="w-3.5 h-3.5 text-blue-500" />
-                    <span>Live Forms Portal</span>
-                  </div>
-                  <ExternalLink className="w-3 h-3 text-slate-400" />
-                </a>
-              </div>
-            )}
-
-          </div>
+                    <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  {links}
+                </details>
+              );
+            })}
+          </nav>
         </aside>
 
-        {/* WORKSPACE AREA WITH BREADCRUMBS */}
-        <div className="flex-1 flex flex-col min-w-0 space-y-4">
-          
-          {/* Breadcrumb Navigation Bar */}
-          <div className="flex items-center justify-between px-1 text-xs text-slate-500">
-            <div className="flex items-center space-x-1.5 overflow-x-auto py-1">
-              <Link href="/admin" className="hover:text-brand-600 font-bold">Admin</Link>
-              {breadcrumbs.slice(1).map((b, idx) => (
-                <React.Fragment key={b.href}>
-                  <span className="text-slate-300">/</span>
-                  {idx === breadcrumbs.length - 2 ? (
-                    <span className="font-extrabold text-slate-900">{b.title}</span>
-                  ) : (
-                    <Link href={b.href} className="hover:text-brand-600 font-medium">
-                      {b.title}
-                    </Link>
-                  )}
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
-
+        <div className="flex min-w-0 flex-1 flex-col">
           {/* Dynamic Admin View Container */}
-          <main className="flex-1 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs min-h-[650px]">
+          <div className="flex-1 bg-white p-4 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs min-h-[650px]">
             {children}
-          </main>
+          </div>
         </div>
 
       </div>

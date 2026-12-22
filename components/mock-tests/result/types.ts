@@ -8,6 +8,7 @@ export interface DisplayOption {
   display_label?: string;
   option_text: string | null;
   option_text_hi?: string | null;
+  option_image?: string | null;
 }
 
 export type ReviewQuestion = Omit<ResultQuestion, 'options'> & { options: DisplayOption[] };

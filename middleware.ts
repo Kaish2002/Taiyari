@@ -387,6 +387,8 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
   // 4. Guard protected student routes requiring completed onboarding
   if (requiresOnboarding) {
     if (!isAuthenticated) {
+      // Tests can be taken without an account; the page asks for a name
+      if (path.includes('/attempt')) return response;
       const loginUrl = new URL('/auth/login', request.url);
       loginUrl.searchParams.set('redirect', path);
       return createRedirect(loginUrl, response);

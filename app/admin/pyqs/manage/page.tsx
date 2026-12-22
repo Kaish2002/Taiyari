@@ -462,7 +462,7 @@ function AdminPyqContentManagementInner() {
             <span>Content Session Management</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            PYQ Content Management
+            Earlier PDF imports
           </h1>
           <p className="text-xs text-slate-500">
             Organized exam-wise and upload-session-wise. Manage import sessions, inspect published question papers, and safely remove source assets.
@@ -480,7 +480,7 @@ function AdminPyqContentManagementInner() {
           </button>
 
           <Link
-            href="/admin/pyqs"
+            href="/admin/questions/import?type=pyq"
             className="px-4 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/25 flex items-center space-x-2 transition-all"
           >
             <Plus className="w-4 h-4" />

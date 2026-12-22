@@ -22,6 +22,7 @@ import {
   Calculator,
   GraduationCap,
 } from 'lucide-react';
+import { parseQuestionCode } from '@/lib/questions/questionCode';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
@@ -274,11 +275,10 @@ export function GlobalCommandPalette() {
           })));
         }
 
-        // Admin-only A-code and B-code instant lookup via secure server-side endpoint
+        // Admin-only question number (AP11, A308) and paper code (B004) lookup via secure server-side endpoint
         let adminHits: PaletteItem[] = [];
         if (isAdmin || isSuperAdmin) {
-          const isCodePattern = /^([AaBb])\s*(\d+)$/.test(q);
-          if (isCodePattern) {
+          if (parseQuestionCode(q)) {
             try {
               const res = await fetch(`/api/admin/lookup?q=${encodeURIComponent(q)}`);
               if (res.ok) {
@@ -292,7 +292,7 @@ export function GlobalCommandPalette() {
                       title: `Question [${item.admin_code}]`,
                       subtitle: item.question_text ? item.question_text.substring(0, 75) + '...' : 'Open in Admin Question Bank',
                       url: `/admin/questions?search=${encodeURIComponent(item.admin_code)}`,
-                      badge: 'A-Code',
+                      badge: 'Question',
                       icon: ShieldCheck,
                     }))
                   );
@@ -305,8 +305,8 @@ export function GlobalCommandPalette() {
                       category: 'Admin Control Center' as const,
                       title: `PYQ Paper [${item.admin_code}]: ${item.title || ''}`,
                       subtitle: `${item.year || ''} ${item.shift || ''}`.trim() || 'Open in Admin PYQ Manager',
-                      url: `/admin/pyqs`,
-                      badge: 'B-Code',
+                      url: `/admin/pyqs?search=${encodeURIComponent(item.admin_code)}`,
+                      badge: 'Paper',
                       icon: ShieldCheck,
                     }))
                   );

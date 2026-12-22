@@ -27,8 +27,11 @@ export default function BulkImportPage() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
+  const [link, setLink] = useState<{ examId?: string; type?: string }>({});
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setLink({ examId: params.get('examId') || undefined, type: params.get('type') || undefined });
     async function loadData() {
       const [sRes, tRes, eRes] = await Promise.all([
         supabase.from('subjects').select('*').order('name', { ascending: true }),
@@ -60,6 +63,8 @@ export default function BulkImportPage() {
       subjects={subjects}
       topics={topics}
       exams={exams}
+      defaultExamId={link.examId}
+      defaultTarget={link.type === 'pyq' ? 'pyq' : 'bank'}
     />
   );
 }

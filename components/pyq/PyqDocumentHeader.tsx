@@ -69,9 +69,11 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
           <span className="px-3 py-1 rounded-lg bg-slate-900 text-white font-extrabold text-xs uppercase tracking-wider">
             {examName}
           </span>
-          <span className="px-3 py-1 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 font-bold text-xs">
-            {tier}
-          </span>
+          {tier && (
+            <span className="px-3 py-1 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 font-bold text-xs">
+              {tier}
+            </span>
+          )}
           <span className="px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs">
             {year} Session
           </span>
@@ -83,7 +85,7 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug print:text-xl">
-          {examName} {year} ({tier}) Official Solved Question Paper
+          {examName} {year} {tier ? `(${tier}) ` : ''}Official Solved Question Paper
         </h1>
 
         {/* Exam Metadata Info Pills */}

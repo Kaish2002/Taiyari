@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { RotateCcw } from 'lucide-react';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { formatDuration, SLOW_SECONDS } from '@/lib/mock-tests/resultAnalysis';
+import { drillHref } from '@/lib/mock-tests/deepAnalysis';
+import { ReviewImage } from './ReviewImage';
 import type { ReviewAnalysis, ReviewQuestion } from './types';
 
 function RetryDrill({ items, onExit }: { items: ReviewQuestion[]; onExit: () => void }) {
@@ -52,6 +54,7 @@ function RetryDrill({ items, onExit }: { items: ReviewQuestion[]; onExit: () => 
       </div>
       <div className="text-base font-medium text-slate-900">
         <MathRenderer content={q.question_text || ''} />
+        <ReviewImage src={q.question_image} alt={`Picture for question ${q.number}`} />
       </div>
       <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Options">
         {q.options.map((o) => {
@@ -73,7 +76,7 @@ function RetryDrill({ items, onExit }: { items: ReviewQuestion[]; onExit: () => 
               className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left text-sm transition-colors ${style}`}
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 font-bold">{o.display_label || o.option_key}</span>
-              <span className="flex-1 pt-0.5"><MathRenderer content={o.option_text || ''} /></span>
+              <span className="flex-1 pt-0.5"><MathRenderer content={o.option_text || ''} /><ReviewImage src={o.option_image} alt={`Option ${o.display_label || o.option_key}`} /></span>
             </button>
           );
         })}
@@ -95,10 +98,11 @@ function RetryDrill({ items, onExit }: { items: ReviewQuestion[]; onExit: () => 
           <p className={`text-sm font-bold ${choice === q.correct_option ? 'text-emerald-700' : 'text-orange-700'}`}>
             {choice === q.correct_option ? 'Right this time.' : 'Still wrong. Read the solution below.'}
           </p>
-          {q.explanation && (
+          {(q.explanation || q.explanation_image) && (
             <div className="rounded-xl bg-slate-100 p-4 text-sm text-slate-800">
               <p className="mb-1 text-[13px] font-bold text-brand-800">Solution</p>
-              <MathRenderer content={q.explanation} />
+              <MathRenderer content={q.explanation || ''} />
+              <ReviewImage src={q.explanation_image} alt="Solution" />
             </div>
           )}
           <button type="button" onClick={next} className="min-h-11 self-end rounded-xl bg-brand-600 px-6 text-sm font-bold text-white">
@@ -137,8 +141,8 @@ export function NextSteps({ analysis, examSlug }: { analysis: ReviewAnalysis; ex
                     {' · '}avg {formatDuration(t.avgSeconds)} per question
                   </p>
                 </div>
-                <Link href={practiceHref} className="inline-flex min-h-11 items-center rounded-xl bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 hover:bg-brand-100">
-                  Practise PYQs
+                <Link href={drillHref(examSlug, t) || practiceHref} aria-label={`Practise ${t.topicName}`} className="inline-flex min-h-11 items-center rounded-xl bg-brand-50 px-3.5 text-sm font-semibold text-brand-800 hover:bg-brand-100">
+                  {drillHref(examSlug, t) ? 'Start a 10-question drill' : 'Practise'}
                 </Link>
               </li>
             ))}

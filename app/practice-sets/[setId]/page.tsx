@@ -55,10 +55,6 @@ async function getPublishedPracticeSet(setIdOrSlug: string) {
           question_text,
           question_text_hi,
           question_image,
-          explanation,
-          explanation_hi,
-          explanation_image_path,
-          correct_option,
           difficulty,
           year,
           shift,
@@ -84,24 +80,37 @@ async function getPublishedPracticeSet(setIdOrSlug: string) {
   const { data } = await query.maybeSingle();
   if (!data) return null;
 
-  const rawItems = Array.isArray((data as { practice_set_questions?: unknown[] }).practice_set_questions)
-    ? ((data as { practice_set_questions: Array<{ question_order?: number; question?: PlayerQuestion }> }).practice_set_questions)
+  const one = <T,>(v: T | T[] | null | undefined): T | null =>
+    Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
+
+  const rowData = data as unknown as Record<string, unknown>;
+  const rawItems = Array.isArray(rowData.practice_set_questions)
+    ? (rowData.practice_set_questions as Array<{ question_order?: number; question?: unknown }>)
     : [];
 
   rawItems.sort((a, b) => (a.question_order || 0) - (b.question_order || 0));
 
   const questions: PlayerQuestion[] = rawItems
-    .map((item) => item.question)
-    .filter((q): q is PlayerQuestion & { status?: string } => Boolean(q && (q as { status?: string }).status === 'published'))
+    .map((item) => one(item.question) as (PlayerQuestion & { status?: string }) | null)
+    .filter((q): q is PlayerQuestion & { status?: string } => Boolean(q && q.status === 'published'))
     .map((q) => ({
       ...q,
+      section: one(q.section as { id: string; name: string } | { id: string; name: string }[] | null),
+      exam_topic: one(q.exam_topic as { id: string; name: string } | { id: string; name: string }[] | null),
       options: [...(q.options || [])].sort((a, b) =>
         (a.option_key || '').localeCompare(b.option_key || '')
       ),
     }));
 
+  const normalizedSet: PublicPracticeSetItem = {
+    ...(rowData as unknown as PublicPracticeSetItem),
+    exam: one(rowData.exam as PublicPracticeSetItem['exam']),
+    section: one(rowData.section as PublicPracticeSetItem['section']),
+    exam_topic: one(rowData.exam_topic as PublicPracticeSetItem['exam_topic']),
+  };
+
   return {
-    practiceSet: data as unknown as PublicPracticeSetItem,
+    practiceSet: normalizedSet,
     questions,
   };
 }

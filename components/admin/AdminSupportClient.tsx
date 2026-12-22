@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { HelpCircle, CheckCircle2, Clock, Mail, Flag, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { QuestionReportsList } from '@/components/admin/QuestionReportsList';
 import { formatDate } from '@/lib/utils/formatters';
 
 export default function AdminSupportClient() {
@@ -45,6 +46,10 @@ export default function AdminSupportClient() {
         <h1 className="text-2xl font-black text-slate-900">Support Inquiries & Question Reports</h1>
         <p className="text-xs text-slate-500">Review student inquiries and verify reported questions.</p>
       </div>
+
+      <QuestionReportsList />
+
+      <h2 id="messages" className="scroll-mt-20 text-lg font-extrabold text-slate-900">Support inquiries</h2>
 
       {/* List */}
       {loading ? (
@@ -103,7 +108,7 @@ export default function AdminSupportClient() {
         </div>
       ) : (
         <div className="text-center py-12 bg-slate-50 rounded-2xl text-xs text-slate-400">
-          No support inquiries or question reports right now.
+          No support inquiries right now.
         </div>
       )}
 

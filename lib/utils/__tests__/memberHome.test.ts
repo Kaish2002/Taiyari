@@ -30,12 +30,12 @@ test('MEMBER-HOME-3: member links point at routes that exist', () => {
 });
 
 test('MEMBER-HOME-4: practice answers are saved through record_practice_attempts, not direct inserts', () => {
-  for (const f of ['components/pyq/TopicPracticeClient.tsx', 'components/current-affairs/CurrentAffairsQuizClient.tsx']) {
+  for (const f of ['components/practice/PracticeSession.tsx', 'components/current-affairs/CurrentAffairsQuizClient.tsx']) {
     const src = read(f);
     assert.doesNotMatch(src, /from\('question_attempts'\)\.insert/, f);
     assert.match(src, /recordPracticeAttempts\(/, f);
     // The streak only moves when something was actually saved.
-    assert.match(src, /result && result\.saved > 0/, f);
+    assert.match(src, /result && result\.saved > 0|result\.saved > 0 && !hasSaved/, f);
   }
   const sql = read('supabase/migrations/20261219000001_record_practice_attempts.sql');
   assert.match(sql, /current_user_profile_id\(\)/);

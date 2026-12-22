@@ -6,6 +6,7 @@ import {
   AlertCircle, 
   RotateCcw
 } from 'lucide-react';
+import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { 
   Exam, 
@@ -452,10 +453,6 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
             question_text,
             question_text_hi,
             question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
             difficulty,
             marks,
             negative_marks,
@@ -549,7 +546,7 @@ export const ExamHubContainer: React.FC<ExamHubContainerProps> = ({ slug }) => {
 
       if (mockRes.data) setMockTests(mockRes.data);
       if (studyRes.data) setStudyMaterials(studyRes.data);
-      if (pyqRes.data) setPyqs(pyqRes.data);
+      if (pyqRes.data) setPyqs(await addSolutions(pyqRes.data as unknown as Question[]));
       if (updateRes.data) setUpdates(updateRes.data);
       if (qualCutoffRes.data && qualCutoffRes.data.length > 0) setQualifyingCutoffs(qualCutoffRes.data);
       if (admCutoffRes.data && admCutoffRes.data.length > 0) setAdmissionCutoffs(admCutoffRes.data);

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
+import { guestCall } from '@/lib/guest/guestClient';
 
 export type PracticeSource = 'practice' | 'pyq' | 'quiz' | 'drill';
 
@@ -21,18 +22,23 @@ export interface PracticeAttemptResult {
  * progress for answers that were not stored.
  */
 export async function recordPracticeAttempts(
-  attempts: PracticeAttemptInput[]
+  attempts: PracticeAttemptInput[],
+  /** Save as the guest of this browser instead of the signed-in student. */
+  asGuest = false
 ): Promise<PracticeAttemptResult | null> {
   if (attempts.length === 0) return { saved: 0, correct: 0 };
   try {
-    const { data, error } = await supabase.rpc('record_practice_attempts', {
-      p_attempts: attempts.map((a) => ({
-        question_id: a.questionId,
-        selected_option: a.selectedOption,
-        time_spent_seconds: Math.max(1, Math.round(a.timeSpentSeconds || 1)),
-        source: a.source,
-      })),
-    });
+    const rows = attempts.map((a) => ({
+      question_id: a.questionId,
+      selected_option: a.selectedOption,
+      time_spent_seconds: Math.max(1, Math.round(a.timeSpentSeconds || 1)),
+      source: a.source,
+    }));
+    if (asGuest) {
+      const saved = await guestCall('practice', { attempts: rows });
+      return { saved: Number(saved?.saved || 0), correct: Number(saved?.correct || 0) };
+    }
+    const { data, error } = await supabase.rpc('record_practice_attempts', { p_attempts: rows });
     if (error) {
       console.error('record_practice_attempts failed:', error.message);
       return null;

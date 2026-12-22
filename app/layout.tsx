@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 import { AuthProvider } from '@/lib/context/AuthContext';
@@ -8,11 +8,24 @@ import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
+import { GuestClaim } from '@/components/guest/GuestClaim';
 import { ClerkProvider } from '@clerk/nextjs';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-display', display: 'swap', weight: ['500', '600', '700', '800'] });
+const inter = localFont({
+  src: './fonts/Inter-latin.woff2',
+  weight: '100 900',
+  style: 'normal',
+  variable: '--font-inter',
+  display: 'swap',
+});
+const jakarta = localFont({
+  src: './fonts/PlusJakartaSans-latin.woff2',
+  weight: '200 800',
+  style: 'normal',
+  variable: '--font-display',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -116,6 +129,7 @@ export default function RootLayout({
             >
               Skip to main content
             </a>
+            <GuestClaim />
             <Header />
             <main id="main-content" className="flex-1 w-full pb-16 lg:pb-0">
               {children}

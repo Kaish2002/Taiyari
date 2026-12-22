@@ -1,65 +1,40 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { 
-  FileQuestion, 
-  Plus, 
-  Search, 
-  Trash2, 
-  Edit3, 
-  CheckCircle2, 
-  Sparkles, 
-  X,
-  Layers, 
-  HelpCircle,
-  Zap, 
-  Upload, 
-  Download, 
-  FileSpreadsheet, 
-  AlertCircle,
-  AlertTriangle,
-  Eye, 
-  Filter, 
-  Check, 
-  ChevronLeft, 
-  ChevronRight, 
-  FolderPlus, 
-  Clock,
-  RotateCcw,
-  ArrowRight,
-  BookOpen,
-  GraduationCap
-} from 'lucide-react';
+import { FileQuestion, Plus, Trash2, Edit3, CheckCircle2, Sparkles, Upload, AlertCircle, AlertTriangle, ChevronLeft, ChevronRight, FolderPlus, Clock, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { useAdminQuestionList } from '@/lib/admin/useAdminQuestionList';
+import { getNextQuestionOrder, linkQuestions } from '@/lib/questions/questionContainers';
 import { Question, Subject, Topic, Exam, ExamSection, ExamTopic, PracticeSet, MockTest } from '@/lib/types';
-import { getExamSections, getExamTopics, getQuestionBankStats, QuestionBankStats } from '@/lib/taxonomy';
+import { getExamSections, getExamTopics } from '@/lib/taxonomy';
+import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { BulkActionToolbar } from '@/components/admin/BulkActionToolbar';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
-import { UniversalQuestionImporter } from '@/components/admin/UniversalQuestionImporter';
 import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
-import { TaxonomyStepSelector } from '@/components/admin/taxonomy/TaxonomyStepSelector';
-import { TaxonomyBreadcrumbs } from '@/components/admin/taxonomy/TaxonomyBreadcrumbs';
-import { TaxonomyContextHeader } from '@/components/admin/taxonomy/TaxonomyContextHeader';
-import { 
-  saveLastUsedTaxonomyContext, 
-  getLastUsedTaxonomyContext, 
-  clearLastUsedTaxonomyContext 
-} from '@/components/admin/taxonomy/TaxonomyContextTypes';
+import { QuestionBankFilters, type BankFilterChange } from '@/components/admin/QuestionBankFilters';
 import { launchedExamsOnly } from '@/lib/exams/launchedExams';
+import { isQuestionCheck } from '@/lib/admin/questionChecks';
+import type { QuestionCounts } from '@/lib/admin/overview';
 
 export default function AdminQuestionsClient() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { isSuperAdmin } = useAuth();
 
   // URL Query Parameters
   const examParam = searchParams.get('exam') || searchParams.get('examId') || '';
   const subjectParam = searchParams.get('subject') || searchParams.get('section') || '';
   const topicParam = searchParams.get('topic') || '';
-  const modeParam = searchParams.get('mode') || ''; // 'unclassified' | ''
+  const searchParam = searchParams.get('search') || '';
+  const difficulty = searchParams.get('difficulty') || '';
+  const source = searchParams.get('source') || '';
+  const paperId = searchParams.get('paper') || '';
+  // Old links use ?mode=unclassified
+  const show = searchParams.get('check') || searchParams.get('status') || (searchParams.get('mode') === 'unclassified' ? 'topic' : '');
 
   // Global taxonomy catalogs
   const [exams, setExams] = useState<Exam[]>([]);
@@ -74,25 +49,15 @@ export default function AdminQuestionsClient() {
   const [activeTopic, setActiveTopic] = useState<ExamTopic | null>(null);
   const [contextLoading, setContextLoading] = useState(true);
 
-  // Question Bank Stats
-  const [bankStats, setBankStats] = useState<QuestionBankStats | null>(null);
+  const [counts, setCounts] = useState<QuestionCounts | null>(null);
+  const [catalogsLoaded, setCatalogsLoaded] = useState(false);
+  const [paperTitle, setPaperTitle] = useState('');
 
   useEffect(() => {
-    async function loadStats() {
-      try {
-        const stats = await getQuestionBankStats(activeExam?.id);
-        setBankStats(stats);
-      } catch (err) {
-        console.error('Failed to load bank stats:', err);
-      }
-    }
-    loadStats();
-  }, [activeExam?.id]);
-
-  // Scoped Questions Data
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
-  const [unclassifiedCount, setUnclassifiedCount] = useState<number>(0);
+    setPaperTitle('');
+    if (!paperId) return;
+    supabase.from('pyq_papers').select('title').eq('id', paperId).maybeSingle().then(({ data }) => setPaperTitle(data?.title || ''));
+  }, [paperId]);
 
   // Notifications
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -113,14 +78,56 @@ export default function AdminQuestionsClient() {
   const [isActionProcessing, setIsActionProcessing] = useState(false);
 
   // Filters & Pagination
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterDifficulty, setFilterDifficulty] = useState('all');
-  const [filterPyq, setFilterPyq] = useState<'all' | 'pyq' | 'practice'>('all');
-  const [filterOrigin, setFilterOrigin] = useState<string>('all');
-  const [filterSectionId, setFilterSectionId] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState(searchParam);
+  useEffect(() => setSearchQuery(searchParam), [searchParam]);
   const [availableSections, setAvailableSections] = useState<ExamSection[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 20;
+  const [availableTopics, setAvailableTopics] = useState<ExamTopic[]>([]);
+  const [pageSize, setPageSize] = useState(20);
+
+  const {
+    questions,
+    totalCount,
+    totalPages,
+    page: currentPage,
+    setPage: setCurrentPage,
+    loading: listLoading,
+    error: listError,
+    reload: reloadList,
+  } = useAdminQuestionList(
+    {
+      check: isQuestionCheck(show) ? show : undefined,
+      status: show === 'published' ? show : undefined,
+      paperId,
+      examId: activeExam?.id,
+      sectionId: activeSection?.id,
+      topicId: activeTopic?.id,
+      difficulty,
+      source,
+      search: searchQuery,
+    },
+    pageSize,
+    !contextLoading
+  );
+  const loadCounts = useCallback(async () => {
+    const res = await fetch(`/api/admin/questions/counts${activeExam ? `?examId=${activeExam.id}` : ''}`).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    setCounts(data?.success ? data.counts : null);
+  }, [activeExam]);
+  useEffect(() => {
+    if (!contextLoading) loadCounts();
+  }, [loadCounts, contextLoading]);
+  const reloadQuestions = () => {
+    reloadList();
+    loadCounts();
+  };
+
+  const loadingQuestions = contextLoading || listLoading;
+
+  // Questions stay selected while the admin moves between pages, so remember their content
+  const seenQuestions = useRef(new Map<string, Question>());
+  useEffect(() => {
+    questions.forEach((q) => seenQuestions.current.set(q.id, q));
+  }, [questions]);
 
   // Multi-Selection State
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(new Set());
@@ -128,7 +135,6 @@ export default function AdminQuestionsClient() {
   // Modals
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
-  const [isImporterOpen, setIsImporterOpen] = useState(false);
   const [isBulkAddToSetModalOpen, setIsBulkAddToSetModalOpen] = useState(false);
   const [isBulkAddToTestModalOpen, setIsBulkAddToTestModalOpen] = useState(false);
   const [isBulkEditMetadataModalOpen, setIsBulkEditMetadataModalOpen] = useState(false);
@@ -161,16 +167,12 @@ export default function AdminQuestionsClient() {
   useEffect(() => {
     const loadCatalogs = async () => {
       try {
-        const [eRes, sRes, tRes, pRes, mRes, unclassRes] = await Promise.all([
+        const [eRes, sRes, tRes, pRes, mRes] = await Promise.all([
           supabase.from('exams').select('*').order('name', { ascending: true }),
           supabase.from('subjects').select('*').order('name', { ascending: true }),
           supabase.from('topics').select('*').order('name', { ascending: true }),
           supabase.from('practice_sets').select('id, title').order('title', { ascending: true }),
           supabase.from('mock_tests').select('id, title, sections_config').order('title', { ascending: true }),
-          supabase
-            .from('questions')
-            .select('id', { count: 'exact', head: true })
-            .or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null'),
         ]);
 
         if (eRes.data) setExams(launchedExamsOnly(eRes.data));
@@ -184,205 +186,70 @@ export default function AdminQuestionsClient() {
           setMockTests(mRes.data as any);
           if (mRes.data.length > 0) setTargetTestIdForBulk(mRes.data[0].id);
         }
-        if (unclassRes.count !== null) {
-          setUnclassifiedCount(unclassRes.count);
-        }
       } catch (err: any) {
         console.error('Failed to load catalogs:', err);
+      } finally {
+        setCatalogsLoaded(true);
       }
     };
 
     loadCatalogs();
   }, []);
 
-  // 2. Resolve Active Context from URL params or load questions
+  // 2. The exam, subject and topic named in the address
   useEffect(() => {
+    if (!catalogsLoaded) return;
     let isCancelled = false;
+    const same = (item: { id: string; slug?: string | null; name: string }, param: string) =>
+      item.id === param || item.slug === param || item.name.toLowerCase() === param.toLowerCase();
 
-    const resolveContext = async () => {
-      if (modeParam === 'unclassified') {
-        setActiveExam(null);
-        setActiveSection(null);
-        setActiveTopic(null);
-        setContextLoading(false);
-        loadQuestionsForTaxonomy(null, null, null, true);
-        return;
-      }
-
-      const targetExamParam = examParam || (exams.length > 0 ? exams[0].id : null);
-      if (!targetExamParam) {
-        // No exam in URL and no exams loaded
-        setActiveExam(null);
-        setActiveSection(null);
-        setActiveTopic(null);
-        setQuestions([]);
-        setContextLoading(false);
-        return;
-      }
-
-      setContextLoading(true);
+    (async () => {
+      const exam = (examParam && exams.find((e) => same(e, examParam))) || null;
+      let sections: ExamSection[] = [];
+      let topicList: ExamTopic[] = [];
+      let section: ExamSection | null = null;
       try {
-        // Find exam by ID or slug/name
-        let foundExam = exams.find(
-          (e) => e.id === targetExamParam || e.slug === targetExamParam || e.name.toLowerCase() === targetExamParam.toLowerCase()
-        );
-
-        if (!foundExam && exams.length > 0) {
-          // Fallback fetch if not yet in state
-          const { data } = await supabase
-            .from('exams')
-            .select('*')
-            .or(`id.eq.${targetExamParam},slug.eq.${targetExamParam}`)
-            .maybeSingle();
-          foundExam = data || null;
-        }
-
-        if (!foundExam) {
-          if (!isCancelled) {
-            setActiveExam(null);
-            setContextLoading(false);
-          }
-          return;
-        }
-
-        // Fetch sections for this exam
-        const loadedSections = await getExamSections(foundExam.id);
-        let foundSection: ExamSection | null = null;
-        if (subjectParam && subjectParam !== 'all') {
-          foundSection = loadedSections.find(
-            (s) => s.id === subjectParam || s.name.toLowerCase() === subjectParam.toLowerCase()
-          ) || null;
-        }
-
-        // Fetch topics for this section
-        let foundTopic: ExamTopic | null = null;
-        if (foundSection && topicParam && topicParam !== 'all') {
-          const loadedTopics = await getExamTopics(foundSection.id);
-          foundTopic = loadedTopics.find(
-            (t) => t.id === topicParam || t.name.toLowerCase() === topicParam.toLowerCase()
-          ) || null;
-        }
-
-        if (!isCancelled) {
-          setActiveExam(foundExam);
-          setAvailableSections(loadedSections);
-          setActiveSection(foundSection);
-          setActiveTopic(foundTopic);
-          setContextLoading(false);
-
-          // Save to local storage for quick resume
-          if (foundSection) {
-            saveLastUsedTaxonomyContext({
-              examId: foundExam.id,
-              examName: foundExam.name,
-              sectionId: foundSection.id,
-              sectionName: foundSection.name,
-              topicId: foundTopic?.id || null,
-              topicName: foundTopic?.name || null,
-            });
-          }
-
-          // Fetch scoped questions for this exam
-          loadQuestionsForTaxonomy(foundExam, foundSection, foundTopic, false);
-        }
+        if (exam) sections = await getExamSections(exam.id);
+        section = (subjectParam && sections.find((s) => same(s, subjectParam))) || null;
+        if (section) topicList = await getExamTopics(section.id);
       } catch (err) {
-        console.error('Error resolving context:', err);
-        if (!isCancelled) setContextLoading(false);
+        console.error('Could not load subjects or topics:', err);
       }
-    };
-
-    if (exams.length > 0 || examParam) {
-      resolveContext();
-    }
+      if (isCancelled) return;
+      setActiveExam(exam);
+      setAvailableSections(sections);
+      setActiveSection(section);
+      setAvailableTopics(topicList);
+      setActiveTopic((topicParam && topicList.find((t) => same(t, topicParam))) || null);
+      setContextLoading(false);
+    })();
 
     return () => {
       isCancelled = true;
     };
-  }, [examParam, subjectParam, topicParam, modeParam, exams]);
+  }, [examParam, subjectParam, topicParam, exams, catalogsLoaded]);
 
-  // 3. Scoped Database Query
-  const loadQuestionsForTaxonomy = async (
-    targetExam: Exam | null,
-    targetSection: ExamSection | null,
-    targetTopic: ExamTopic | null,
-    isUnclassifiedMode = false
-  ) => {
-    setLoadingQuestions(true);
+  // 3. A different list starts with a clean selection
+  useEffect(() => {
     setSelectedQuestionIds(new Set());
-    setCurrentPage(1);
+  }, [examParam, subjectParam, topicParam, show, paperId]);
 
-    try {
-      const params = new URLSearchParams();
-      if (isUnclassifiedMode) {
-        params.set('unclassified', 'true');
-      } else if (targetExam) {
-        params.set('examId', targetExam.id);
-        if (targetSection) {
-          params.set('sectionId', targetSection.id);
-        }
-        if (targetTopic) {
-          params.set('topicId', targetTopic.id);
-        }
-      } else {
-        setQuestions([]);
-        setLoadingQuestions(false);
-        return;
-      }
-
-      const res = await fetch(`/api/admin/questions?${params.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Failed to query questions');
-      }
-      const { questions: data } = await res.json();
-      setQuestions(data || []);
-    } catch (err: any) {
-      console.error('Failed to load questions:', err);
-      showNotification(err.message || 'Failed to query questions', true);
-    } finally {
-      setLoadingQuestions(false);
+  // Large selections are sent in batches: the ids travel in the request URL
+  const updateQuestionsInBatches = async (ids: string[], updates: Record<string, unknown>) => {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { error } = await supabase.from('questions').update(updates).in('id', ids.slice(i, i + 100));
+      if (error) throw error;
     }
   };
 
-  // URL updating helper
-  const navigateToTaxonomy = (examId?: string, sectionId?: string, topicId?: string | null, mode?: string) => {
-    if (mode === 'unclassified') {
-      router.push('/admin/questions?mode=unclassified');
-      return;
-    }
-    if (!examId || !sectionId) {
-      router.push('/admin/questions');
-      return;
-    }
-    const topicQuery = topicId ? `&topic=${encodeURIComponent(topicId)}` : '';
-    router.push(`/admin/questions?exam=${encodeURIComponent(examId)}&subject=${encodeURIComponent(sectionId)}${topicQuery}`);
-  };
-
-  // Handle selection from TaxonomyStepSelector
-  const handleTaxonomySelect = (selection: {
-    exam: Exam;
-    section: ExamSection;
-    topic: ExamTopic | null;
-  }) => {
-    navigateToTaxonomy(selection.exam.id, selection.section.id, selection.topic?.id || null);
-  };
-
-  // Reset breadcrumbs
-  const handleResetToAll = () => {
-    navigateToTaxonomy();
-  };
-
-  const handleResetSubject = () => {
-    if (activeExam) {
-      // Clear section/topic, stay on exam selection
-      router.push(`/admin/questions`);
-    }
-  };
-
-  const handleResetTopic = () => {
-    if (activeExam && activeSection) {
-      navigateToTaxonomy(activeExam.id, activeSection.id, null);
-    }
+  /** The filters live in the address, so a list can be bookmarked and Back works. */
+  const changeFilters = (change: BankFilterChange & { paper?: string }) => {
+    const next = { exam: examParam, subject: subjectParam, topic: topicParam, difficulty, source, show, paper: paperId, ...change };
+    const params = new URLSearchParams();
+    for (const key of ['exam', 'subject', 'topic', 'difficulty', 'source', 'paper'] as const) if (next[key]) params.set(key, next[key]!);
+    if (next.show) params.set(isQuestionCheck(next.show) ? 'check' : 'status', next.show);
+    if (searchQuery.trim()) params.set('search', searchQuery.trim());
+    router.push(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
   };
 
   // Save / Update Single Question via QuestionEditor
@@ -424,7 +291,7 @@ export default function AdminQuestionsClient() {
       setEditingQuestion(null);
       
       // Reload current scoped questions
-      loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+      reloadQuestions();
     } catch (err: any) {
       console.error('Error in handleSaveQuestion:', err);
       showNotification(err.message || 'Failed to save question', true);
@@ -433,14 +300,10 @@ export default function AdminQuestionsClient() {
   };
 
   const executeArchiveQuestions = async (ids: string[]) => {
-    const { error } = await supabase
-      .from('questions')
-      .update({ status: 'archived', updated_at: new Date().toISOString() })
-      .in('id', ids);
-    if (error) throw error;
+    await updateQuestionsInBatches(ids, { status: 'archived', updated_at: new Date().toISOString() });
 
     showNotification(`Archived ${ids.length} question(s). Historical student attempts preserved.`);
-    setQuestions((prev) => prev.filter((q) => !ids.includes(q.id)));
+    reloadQuestions();
     setSelectedQuestionIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.delete(id));
@@ -471,7 +334,7 @@ export default function AdminQuestionsClient() {
         for (const id of ids) {
           const d = data.dependencies[id];
           if (d && d.hasPublishedDependencies) {
-            const q = questions.find((item) => item.id === id);
+            const q = seenQuestions.current.get(id);
             depList.push({
               questionId: id,
               adminCode: q?.admin_code,
@@ -556,51 +419,35 @@ export default function AdminQuestionsClient() {
     });
   };
 
-  // Contextual Filtered Questions
-  const filteredQuestions = useMemo(() => {
-    return questions.filter((q) => {
-      const matchDiff = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
-      const matchPyq = filterPyq === 'all' || (filterPyq === 'pyq' ? q.is_pyq : !q.is_pyq);
-      const matchOrigin = filterOrigin === 'all' || (q.origin_type || 'manual') === filterOrigin;
-      const matchSection = filterSectionId === 'all' || q.section_id === filterSectionId;
-      const matchSearch =
-        searchQuery === '' ||
-        q.admin_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.question_text?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.question_text_hi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        q.explanation_hi?.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchDiff && matchPyq && matchOrigin && matchSection && matchSearch;
+  const isPageSelected = questions.length > 0 && questions.every((q) => selectedQuestionIds.has(q.id));
+  const toggleSelectPage = (select: boolean) => {
+    setSelectedQuestionIds((prev) => {
+      const next = new Set(prev);
+      questions.forEach((q) => (select ? next.add(q.id) : next.delete(q.id)));
+      return next;
     });
-  }, [questions, filterDifficulty, filterPyq, filterOrigin, filterSectionId, searchQuery]);
+  };
 
-  const totalPages = Math.ceil(filteredQuestions.length / pageSize) || 1;
-  const paginatedQuestions = filteredQuestions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const toggleSelectAllFiltered = (select: boolean) => {
-    if (select) {
-      const allIds = new Set(filteredQuestions.map((q) => q.id));
-      setSelectedQuestionIds(allIds);
-    } else {
-      setSelectedQuestionIds(new Set());
-    }
+  // Adds the selection after the questions already in the set or test, in the order it was made
+  const addSelectionTo = async (container: 'practice_set' | 'mock_test', containerId: string, sectionName?: string) => {
+    const links = Array.from(selectedQuestionIds).map((id) => ({
+      question_id: id,
+      section_name: sectionName,
+      marks: 2.0,
+      negative_marks: 0.5,
+    }));
+    const startOrder = await getNextQuestionOrder(supabase, container, containerId);
+    const added = await linkQuestions(supabase, container, containerId, links, startOrder);
+    const already = links.length - added;
+    return `Added ${added} questions${already > 0 ? ` (${already} were already there)` : ''}`;
   };
 
   // Bulk Operations
   const handleExecuteBulkAddToSet = async () => {
     if (!targetSetIdForBulk || selectedQuestionIds.size === 0) return;
     try {
-      const selectedList = Array.from(selectedQuestionIds);
-      const linkages = selectedList.map((qId, idx) => ({
-        practice_set_id: targetSetIdForBulk,
-        question_id: qId,
-        question_order: idx + 1,
-        marks: 2.0,
-        negative_marks: 0.5,
-      }));
-
-      await supabase.from('practice_set_questions').upsert(linkages);
-      showNotification(`Added ${selectedList.length} questions to practice set!`);
+      const summary = await addSelectionTo('practice_set', targetSetIdForBulk);
+      showNotification(`${summary} to practice set.`);
       setIsBulkAddToSetModalOpen(false);
       setSelectedQuestionIds(new Set());
     } catch (err: any) {
@@ -611,19 +458,8 @@ export default function AdminQuestionsClient() {
   const handleExecuteBulkAddToTest = async () => {
     if (!targetTestIdForBulk || selectedQuestionIds.size === 0) return;
     try {
-      const selectedList = Array.from(selectedQuestionIds);
-      const linkages = selectedList.map((qId, idx) => ({
-        test_id: targetTestIdForBulk,
-        question_id: qId,
-        section_name: targetSectionForBulk || 'General Section',
-        question_order: idx + 1,
-        marks: 2.0,
-        negative_marks: 0.5,
-      }));
-
-      const { error: bulkErr } = await supabase.from('mock_test_questions').upsert(linkages);
-      if (bulkErr) throw bulkErr;
-      showNotification(`Added ${selectedList.length} questions to mock test!`);
+      const summary = await addSelectionTo('mock_test', targetTestIdForBulk, targetSectionForBulk || 'General Section');
+      showNotification(`${summary} to mock test.`);
       setIsBulkAddToTestModalOpen(false);
       setSelectedQuestionIds(new Set());
     } catch (err: any) {
@@ -645,13 +481,12 @@ export default function AdminQuestionsClient() {
       updates.updated_at = new Date().toISOString();
       const ids = Array.from(selectedQuestionIds);
 
-      const { error } = await supabase.from('questions').update(updates).in('id', ids);
-      if (error) throw error;
+      await updateQuestionsInBatches(ids, updates);
 
       showNotification(`Updated metadata for ${ids.length} questions!`);
       setIsBulkEditMetadataModalOpen(false);
       setSelectedQuestionIds(new Set());
-      loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
+      reloadQuestions();
     } catch (err: any) {
       showNotification(err.message || 'Failed to update metadata', true);
     }
@@ -663,16 +498,12 @@ export default function AdminQuestionsClient() {
       showNotification('Please select questions first to assign taxonomy.', true);
       return;
     }
-    setAssignExamId(exams[0]?.id || '');
-    if (exams[0]) {
-      getExamSections(exams[0].id).then((secs) => {
-        setAssignSectionsList(secs);
-        if (secs.length > 0) {
-          setAssignSectionId(secs[0].id);
-          getExamTopics(secs[0].id).then(setAssignTopicsList);
-        }
-      });
-    }
+    // Starts from the exam on screen; the subject is always chosen on purpose
+    setAssignExamId(activeExam?.id || '');
+    setAssignSectionId('');
+    setAssignTopicId('');
+    setAssignSectionsList(availableSections);
+    setAssignTopicsList([]);
     setIsBulkAssignTaxonomyModalOpen(true);
   };
 
@@ -691,20 +522,13 @@ export default function AdminQuestionsClient() {
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase.from('questions').update(updates).in('id', ids);
-      if (error) throw error;
+      await updateQuestionsInBatches(ids, updates);
 
-      showNotification(`Successfully assigned ${ids.length} questions to selected taxonomy!`);
+      showNotification(`Changed ${ids.length} questions.`);
       setIsBulkAssignTaxonomyModalOpen(false);
       setSelectedQuestionIds(new Set());
       
-      // Refresh unclassified list and count
-      const { count } = await supabase
-        .from('questions')
-        .select('id', { count: 'exact', head: true })
-        .or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
-      setUnclassifiedCount(count || 0);
-      loadQuestionsForTaxonomy(null, null, null, true);
+      reloadQuestions();
     } catch (err: any) {
       showNotification(err.message || 'Failed to bulk assign taxonomy', true);
     }
@@ -716,7 +540,7 @@ export default function AdminQuestionsClient() {
   };
 
   const handleExportSelected = (type: 'csv' | 'json') => {
-    const targetQs = questions.filter((q) => selectedQuestionIds.has(q.id));
+    const targetQs = Array.from(selectedQuestionIds).flatMap((id) => seenQuestions.current.get(id) || []);
     if (targetQs.length === 0) return;
 
     if (type === 'json') {
@@ -750,8 +574,8 @@ export default function AdminQuestionsClient() {
           escape(optD),
           q.correct_option,
           escape(q.explanation),
-          q.difficulty,
-          q.year || 2024,
+          q.difficulty || '',
+          q.year || '',
           escape(q.shift || ''),
         ].join(','));
       }
@@ -764,9 +588,6 @@ export default function AdminQuestionsClient() {
       a.click();
     }
   };
-
-  const isContextActive = !!activeExam;
-  const isUnclassified = modeParam === 'unclassified';
 
   return (
     <div className="space-y-6 pb-24">
@@ -784,377 +605,52 @@ export default function AdminQuestionsClient() {
         </div>
       )}
 
-      {/* --- SCENARIO A: NO CONTEXT SELECTED & NOT IN UNCLASSIFIED MODE --- */}
-      {!isContextActive && !isUnclassified && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900 tracking-tight">Question Bank Manager</h1>
-              <p className="text-xs text-slate-500">
-                Select an examination and subject to view, edit, and organize questions in your curriculum hierarchy.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Link
-                href="/admin/questions/import"
-                className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload Questions</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingQuestion(null);
-                  setIsEditorOpen(true);
-                }}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Question</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateToTaxonomy(undefined, undefined, undefined, 'unclassified')}
-                className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs flex items-center space-x-1.5 transition-all"
-              >
-                <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>Unclassified Backlog ({unclassifiedCount})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsClearBankModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center space-x-1.5 transition-all shadow-2xs"
-                title="Clear all question content across all exams"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span>Clear Bank</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Question Bank Diagnostic Metrics Bar (Overview) */}
-          {bankStats && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Pool</p>
-                <p className="text-xl font-black text-slate-900 mt-0.5">{bankStats.totalQuestions}</p>
-                <p className="text-[10px] text-slate-500 font-medium">Canonical questions</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Published</p>
-                <p className="text-xl font-black text-emerald-700 mt-0.5">{bankStats.publishedQuestions}</p>
-                <p className="text-[10px] text-emerald-600/80 font-medium">Active for tests</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-brand-100 bg-brand-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-brand-600">Practice Ready</p>
-                <p className="text-xl font-black text-brand-700 mt-0.5">{bankStats.practiceEligible}</p>
-                <p className="text-[10px] text-brand-600/80 font-medium">Student discoverable</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-blue-100 bg-blue-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600">PYQ Sourced</p>
-                <p className="text-xl font-black text-blue-700 mt-0.5">{bankStats.pyqQuestions}</p>
-                <p className="text-[10px] text-blue-600/80 font-medium">From past papers</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-amber-100 bg-amber-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">With Images</p>
-                <p className="text-xl font-black text-amber-700 mt-0.5">{bankStats.questionsWithImages}</p>
-                <p className="text-[10px] text-amber-600/80 font-medium">Diagrams / figures</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Drafts</p>
-                <p className="text-xl font-black text-slate-600 mt-0.5">{bankStats.draftQuestions}</p>
-                <p className="text-[10px] text-slate-400 font-medium">Unpublished</p>
-              </div>
-
-              <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Needs Review</p>
-                <p className="text-xl font-black text-slate-600 mt-0.5">{bankStats.needsReview}</p>
-                <p className="text-[10px] text-slate-400 font-medium">Flagged items</p>
-              </div>
-            </div>
-          )}
-
-          {/* Hierarchical Step Selector */}
-          <TaxonomyStepSelector
-            exams={exams}
-            onSelect={handleTaxonomySelect}
-            title="Choose Examination & Subject to Browse"
-            subtitle="All questions, practice sets, and mock tests follow this hierarchy."
-            allowAllTopics={true}
-          />
-        </div>
-      )}
-
-      {/* --- SCENARIO B: UNCLASSIFIED QUESTIONS BACKLOG --- */}
-      {isUnclassified && (
-        <div className="space-y-5">
-          {/* Breadcrumb / Return */}
-          <div className="flex items-center justify-between">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-bold text-slate-900">Question bank</h1>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={handleResetToAll}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
+              onClick={() => {
+                setEditingQuestion(null);
+                setIsEditorOpen(true);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-50"
             >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Back to Taxonomy Browser</span>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Add one question
             </button>
-
-            {selectedQuestionIds.size > 0 && (
-              <button
-                type="button"
-                onClick={handleOpenBulkAssignModal}
-                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-md shadow-brand-500/20"
-              >
-                <FolderPlus className="w-4 h-4" />
-                <span>Assign {selectedQuestionIds.size} Selected to Taxonomy</span>
-              </button>
-            )}
-          </div>
-
-          {/* Unclassified Banner */}
-          <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
-            <div className="flex items-center space-x-2 font-black text-base">
-              <AlertCircle className="w-5 h-5 text-amber-600" />
-              <span>Unclassified Questions Backlog</span>
-            </div>
-            <p className="text-xs text-amber-800">
-              These questions are missing an Exam, Subject/Section, or Topic assignment. Select questions below and click <strong>&quot;Assign Selected to Taxonomy&quot;</strong> to classify them into the structured curriculum.
-            </p>
+            <Link
+              href={`/admin/questions/import${activeExam ? `?examId=${activeExam.id}` : ''}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white hover:bg-brand-700"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" /> Upload questions
+            </Link>
           </div>
         </div>
-      )}
 
-      {/* --- SCENARIO C: ACTIVE CONTEXT SELECTED (OR UNCLASSIFIED LIST) --- */}
-      {(isContextActive || isUnclassified) && (
         <div className="space-y-5">
-          
-          {/* 1. Context Breadcrumbs (only when active subject context) */}
-          {isContextActive && activeExam && activeSection && (
-            <>
-              <TaxonomyBreadcrumbs
-                rootLabel="Question Bank"
-                examName={activeExam.name}
-                subjectName={activeSection.name}
-                topicName={activeTopic?.name || null}
-                onResetExam={handleResetToAll}
-                onResetSubject={handleResetSubject}
-                onResetTopic={handleResetTopic}
-              />
+          <QuestionBankFilters
+            exams={exams}
+            sections={availableSections}
+            topics={availableTopics}
+            examId={activeExam?.id || ''}
+            sectionId={activeSection?.id || ''}
+            topicId={activeTopic?.id || ''}
+            difficulty={difficulty}
+            source={source}
+            show={show}
+            search={searchQuery}
+            counts={counts}
+            onChange={changeFilters}
+            onSearch={setSearchQuery}
+          />
 
-              {/* 2. Taxonomy Context Header */}
-              <TaxonomyContextHeader
-                exam={activeExam}
-                section={activeSection}
-                topic={activeTopic}
-                questionCount={filteredQuestions.length}
-                onAddQuestion={() => {
-                  setEditingQuestion(null);
-                  setIsEditorOpen(true);
-                }}
-                onBulkImport={() => setIsImporterOpen(true)}
-                onCreatePracticeSet={() => {
-                  router.push(`/admin/practice-sets?exam=${activeExam.id}&subject=${activeSection.id}&topic=${activeTopic?.id || ''}`);
-                }}
-                onAddToMockTest={() => {
-                  if (selectedQuestionIds.size > 0) {
-                    setIsBulkAddToTestModalOpen(true);
-                  } else {
-                    router.push(`/admin/mock-tests?exam=${activeExam.id}`);
-                  }
-                }}
-                onChangeContext={handleResetToAll}
-              />
-            </>
+          {paperId && (
+            <p className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-900">
+              Only questions of {paperTitle || 'one PYQ paper'}
+              <button type="button" onClick={() => changeFilters({ paper: '' })} className="min-h-10 underline">Show all questions</button>
+            </p>
           )}
-
-          {/* 1b. Exam-Level Header (When browsing all canonical questions for exam without subject drilldown) */}
-          {isContextActive && activeExam && !activeSection && (
-            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-brand-50 text-brand-700 border border-brand-200">
-                      {activeExam.name}
-                    </span>
-                    <span className="text-xs font-bold text-slate-400">Canonical Question Bank</span>
-                  </div>
-                  <h2 className="text-xl font-black text-slate-900 mt-1">
-                    All Master Questions ({filteredQuestions.length})
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Master question repository for {activeExam.name}. Contains all canonical questions across PYQs, mocks, practice sets, and manual uploads.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsImporterOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Upload Questions</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingQuestion(null);
-                      setIsEditorOpen(true);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 shadow-xs transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Question</span>
-                  </button>
-                  <Link
-                    href={`/admin/content/exams?exam=${activeExam.id}`}
-                    className="px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs flex items-center space-x-1 transition-all"
-                  >
-                    <span>Back to Hub</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleResetToAll}
-                    className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center space-x-1 transition-all"
-                  >
-                    <span>Change Exam</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Question Bank Diagnostic Metrics Bar (Active Exam / Scope) */}
-          {bankStats && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Pool</p>
-                <p className="text-lg font-black text-slate-900 mt-0.5">{bankStats.totalQuestions}</p>
-                <p className="text-[10px] text-slate-500 font-medium truncate">{activeExam?.name ? activeExam.name : 'All exams'}</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-emerald-100 bg-emerald-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Published</p>
-                <p className="text-lg font-black text-emerald-700 mt-0.5">{bankStats.publishedQuestions}</p>
-                <p className="text-[10px] text-emerald-600/80 font-medium">Active for tests</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-brand-100 bg-brand-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-brand-600">Practice Ready</p>
-                <p className="text-lg font-black text-brand-700 mt-0.5">{bankStats.practiceEligible}</p>
-                <p className="text-[10px] text-brand-600/80 font-medium">Student discoverable</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-blue-100 bg-blue-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-blue-600">PYQ Sourced</p>
-                <p className="text-lg font-black text-blue-700 mt-0.5">{bankStats.pyqQuestions}</p>
-                <p className="text-[10px] text-blue-600/80 font-medium">From past papers</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-amber-100 bg-amber-50/20 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">With Images</p>
-                <p className="text-lg font-black text-amber-700 mt-0.5">{bankStats.questionsWithImages}</p>
-                <p className="text-[10px] text-amber-600/80 font-medium">Diagrams / figures</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Drafts</p>
-                <p className="text-lg font-black text-slate-600 mt-0.5">{bankStats.draftQuestions}</p>
-                <p className="text-[10px] text-slate-400 font-medium">Unpublished</p>
-              </div>
-
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Needs Review</p>
-                <p className="text-lg font-black text-slate-600 mt-0.5">{bankStats.needsReview}</p>
-                <p className="text-[10px] text-slate-400 font-medium">Flagged items</p>
-              </div>
-            </div>
-          )}
-
-          {/* 3. Clean Contextual Filter Bar */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
-              
-              {/* Search Box */}
-              <div className="md:col-span-2 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search statement, formulas, A-code..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
-                />
-              </div>
-
-              {/* Subject / Section Filter */}
-              {availableSections.length > 0 && (
-                <div>
-                  <select
-                    value={filterSectionId}
-                    onChange={(e) => {
-                      setFilterSectionId(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
-                  >
-                    <option value="all">All Sections ({availableSections.length})</option>
-                    {availableSections.map((sec) => (
-                      <option key={sec.id} value={sec.id}>
-                        {sec.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Difficulty Filter */}
-              <div>
-                <select
-                  value={filterDifficulty}
-                  onChange={(e) => {
-                    setFilterDifficulty(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
-                >
-                  <option value="all">All Difficulties</option>
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
-              </div>
-
-              {/* Origin / Type Filter */}
-              <div>
-                <select
-                  value={filterOrigin}
-                  onChange={(e) => {
-                    setFilterOrigin(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full p-2 rounded-xl border border-slate-200 bg-white font-semibold"
-                >
-                  <option value="all">All Origins</option>
-                  <option value="manual">Manual Upload</option>
-                  <option value="mock_test">Mock Test</option>
-                  <option value="practice_set">Practice Set</option>
-                  <option value="pyq">PYQ Paper</option>
-                </select>
-              </div>
-
-            </div>
-          </div>
 
           {/* 4. Select All & Pagination Ribbon */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-bold text-slate-500 px-1">
@@ -1162,11 +658,11 @@ export default function AdminQuestionsClient() {
               <label className="flex items-center space-x-2 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={filteredQuestions.length > 0 && selectedQuestionIds.size === filteredQuestions.length}
-                  onChange={(e) => toggleSelectAllFiltered(e.target.checked)}
+                  checked={isPageSelected}
+                  onChange={(e) => toggleSelectPage(e.target.checked)}
                   className="rounded text-brand-600"
                 />
-                <span>Select All Filtered ({filteredQuestions.length})</span>
+                <span>Select this page ({questions.length} of {totalCount})</span>
               </label>
 
               {selectedQuestionIds.size > 0 && (
@@ -1174,16 +670,31 @@ export default function AdminQuestionsClient() {
                   {selectedQuestionIds.size} Selected
                 </span>
               )}
+              {selectedQuestionIds.size > 0 && (
+                <button type="button" onClick={handleOpenBulkAssignModal} className="min-h-10 rounded-xl border border-brand-300 bg-brand-50 px-3 text-brand-800">
+                  Set exam, subject and topic
+                </button>
+              )}
             </div>
 
             {/* Page navigator */}
             <div className="flex items-center space-x-2">
+              <select
+                aria-label="Questions per page"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="p-1 rounded-lg border border-slate-200 bg-white"
+              >
+                {[20, 50, 100].map((n) => (
+                  <option key={n} value={n}>{n} per page</option>
+                ))}
+              </select>
               <span>Page {currentPage} of {totalPages}</span>
               <div className="flex items-center space-x-1">
                 <button
                   type="button"
                   disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setCurrentPage(currentPage - 1)}
                   className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -1191,7 +702,7 @@ export default function AdminQuestionsClient() {
                 <button
                   type="button"
                   disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => setCurrentPage(currentPage + 1)}
                   className="p-1 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -1203,11 +714,16 @@ export default function AdminQuestionsClient() {
           {/* 5. Questions List */}
           {loadingQuestions ? (
             <div className="text-center py-16 text-slate-400 text-xs">
-              Loading questions for current context...
+              Loading questions...
             </div>
-          ) : paginatedQuestions.length > 0 ? (
+          ) : listError ? (
+            <div role="alert" className="text-center py-16 text-rose-700 text-xs font-semibold">
+              {listError}{' '}
+              <button type="button" onClick={reloadQuestions} className="underline">Try again</button>
+            </div>
+          ) : questions.length > 0 ? (
             <div className="space-y-4">
-              {paginatedQuestions.map((q, idx) => {
+              {questions.map((q, idx) => {
                 const isSelected = selectedQuestionIds.has(q.id);
                 const globalIdx = (currentPage - 1) * pageSize + idx + 1;
 
@@ -1288,7 +804,7 @@ export default function AdminQuestionsClient() {
                             )}
                             {(!q.exam_id || !q.section_id || !q.exam_topic_id) && (
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold border bg-amber-100 text-amber-900 border-amber-300">
-                                ⚠️ Unclassified
+                                No topic
                               </span>
                             )}
                           </>
@@ -1304,8 +820,13 @@ export default function AdminQuestionsClient() {
                           q.difficulty === 'easy' ? 'bg-emerald-50 text-emerald-700' :
                           q.difficulty === 'hard' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
                         }`}>
-                          {q.difficulty}
+                          {q.difficulty || 'no difficulty'}
                         </span>
+                        {q.status && q.status !== 'published' && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900">
+                            {q.status.replace('_', ' ')}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex items-center space-x-1.5">
@@ -1393,7 +914,7 @@ export default function AdminQuestionsClient() {
                         <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                         <span>Step-by-Step Solution:</span>
                       </div>
-                      <MathRenderer content={q.explanation || 'Solution provided.'} />
+                      <MathRenderer content={q.explanation || 'No solution yet.'} />
                       {q.explanation_hi && (
                         <div className="pt-2 border-t border-slate-200">
                           <span className="font-black text-teal-700 text-[10px] uppercase block mb-0.5">हिंदी हल:</span>
@@ -1409,7 +930,7 @@ export default function AdminQuestionsClient() {
           ) : (
             <div className="text-center py-16 bg-slate-50 rounded-2xl text-xs text-slate-400 space-y-2">
               <FileQuestion className="w-8 h-8 mx-auto text-slate-300" />
-              <p>No questions found matching your filter criteria in this context.</p>
+              <p>No questions here. Change the filters or the search.</p>
             </div>
           )}
 
@@ -1424,7 +945,7 @@ export default function AdminQuestionsClient() {
             onExportSelected={handleExportSelected}
           />
         </div>
-      )}
+      </div>
 
       {/* --- BULK ADD TO PRACTICE SET MODAL --- */}
       {isBulkAddToSetModalOpen && (
@@ -1570,18 +1091,14 @@ export default function AdminQuestionsClient() {
         </div>
       )}
 
-      {/* --- BULK ASSIGN TAXONOMY MODAL (FOR UNCLASSIFIED BACKLOG) --- */}
+      {/* --- BULK ASSIGN TAXONOMY MODAL --- */}
       {isBulkAssignTaxonomyModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-4 text-xs">
             <h3 className="text-base font-black text-slate-900 border-b pb-3 flex items-center space-x-2">
               <FolderPlus className="w-5 h-5 text-brand-600" />
-              <span>Assign Taxonomy ({selectedQuestionIds.size} Questions)</span>
+              <span>Set exam, subject and topic ({selectedQuestionIds.size} questions)</span>
             </h3>
-            <p className="text-slate-500">
-              Select the destination Exam, Subject, and Topic to organize the chosen unclassified questions.
-            </p>
-
             <div className="space-y-3">
               {/* Exam */}
               <div>
@@ -1596,15 +1113,12 @@ export default function AdminQuestionsClient() {
                     if (newExamId) {
                       getExamSections(newExamId).then((secs) => {
                         setAssignSectionsList(secs);
-                        if (secs.length > 0) {
-                          setAssignSectionId(secs[0].id);
-                          getExamTopics(secs[0].id).then(setAssignTopicsList);
-                        }
                       });
                     }
                   }}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                 >
+                  <option value="">Choose an exam</option>
                   {exams.map((e) => (
                     <option key={e.id} value={e.id}>{e.name}</option>
                   ))}
@@ -1626,6 +1140,7 @@ export default function AdminQuestionsClient() {
                   }}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                 >
+                  <option value="">Choose a subject</option>
                   {assignSectionsList.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.stage ? `${s.stage.name} • ${s.name}` : s.name}
@@ -1642,7 +1157,7 @@ export default function AdminQuestionsClient() {
                   onChange={(e) => setAssignTopicId(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold"
                 >
-                  <option value="">— Assign to Entire Subject / Section —</option>
+                  <option value="">No topic</option>
                   {assignTopicsList.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
@@ -1663,7 +1178,7 @@ export default function AdminQuestionsClient() {
                 onClick={handleExecuteBulkAssignTaxonomy}
                 className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold"
               >
-                Assign Taxonomy
+                Save
               </button>
             </div>
           </div>
@@ -1689,35 +1204,22 @@ export default function AdminQuestionsClient() {
         />
       )}
 
-      {/* --- UNIVERSAL BULK IMPORTER WIZARD --- */}
-      {isImporterOpen && (
-        <UniversalQuestionImporter
-          isOpen={isImporterOpen}
-          onClose={() => setIsImporterOpen(false)}
-          onSuccess={() => {
-            showNotification('Questions imported successfully!');
-            loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
-            getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
-          }}
-          subjects={subjects}
-          topics={topics}
-          exams={exams}
-          defaultTarget="bank"
-          contextExam={activeExam || undefined}
-          contextSection={activeSection || undefined}
-          contextTopic={activeTopic || undefined}
-        />
+      {isSuperAdmin && (
+        <p className="border-t border-slate-200 pt-6 text-right">
+          <button type="button" onClick={() => setIsClearBankModalOpen(true)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50">
+            Delete the whole question bank...
+          </button>
+        </p>
       )}
 
       {/* --- CLEAR QUESTION BANK MODAL --- */}
       <ClearQuestionBankModal
         isOpen={isClearBankModalOpen}
         onClose={() => setIsClearBankModalOpen(false)}
-        currentQuestionCount={bankStats?.totalQuestions}
+        currentQuestionCount={counts?.all}
         onSuccess={() => {
           showNotification('Question bank cleared successfully!');
-          loadQuestionsForTaxonomy(activeExam, activeSection, activeTopic, modeParam === 'unclassified');
-          getQuestionBankStats(activeExam?.id).then(setBankStats).catch(() => {});
+          reloadQuestions();
         }}
       />
 

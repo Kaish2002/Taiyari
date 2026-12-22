@@ -6,16 +6,17 @@ import { supabase } from '@/lib/supabase/client';
  * stays hidden from students, which means select('*') — including the implicit
  * RETURNING of insert(...).select() — fails with "permission denied".
  * Admin browser code must list columns explicitly and fetch admin codes via
- * attachAdminCodes().
+ * attachAdminCodes(). The correct option and the solution are closed as well: read them
+ * with attachAnswers().
  */
 export const QUESTION_BROWSER_COLUMNS = [
-  'id', 'question_text', 'question_image', 'explanation', 'correct_option', 'difficulty',
+  'id', 'question_text', 'question_image', 'difficulty',
   'question_type', 'subject_id', 'topic_id', 'exam_id', 'is_pyq', 'year', 'shift', 'marks',
   'negative_marks', 'language', 'source', 'status', 'created_at', 'updated_at', 'section_id',
   'exam_topic_id', 'pyq_paper_id', 'question_number', 'source_page', 'ai_confidence',
   'requires_review', 'created_by', 'updated_by', 'reviewed_by', 'published_by',
-  'reviewed_at', 'published_at', 'review_feedback', 'explanation_image_path',
-  'question_text_hi', 'explanation_hi', 'origin_type', 'job_id',
+  'reviewed_at', 'published_at', 'review_feedback',
+  'question_text_hi', 'origin_type', 'job_id',
 ].join(', ');
 
 export const PYQ_PAPER_BROWSER_COLUMNS = [
@@ -49,5 +50,15 @@ export async function attachAdminCodes<T extends { id: string; admin_code?: stri
   } catch (err: any) {
     console.warn(`[attachAdminCodes] Could not load admin codes for ${table}:`, err?.message || err);
   }
+  return list;
+}
+
+/** Adds correct_option and the explanation to question rows (in place and returned). Only works for a verified admin. */
+export async function attachAnswers<T extends { id: string }>(rows: Array<T | null | undefined> | null | undefined): Promise<T[]> {
+  const list = (rows || []).filter((r): r is T => Boolean(r?.id));
+  if (list.length === 0) return list;
+  const { data, error } = await supabase.rpc('admin_get_question_answers', { p_ids: Array.from(new Set(list.map((r) => r.id))) });
+  if (error) throw error;
+  list.forEach((row) => Object.assign(row, data?.[row.id]));
   return list;
 }

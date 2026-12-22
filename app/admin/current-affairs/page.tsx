@@ -29,6 +29,10 @@ import {
 import { supabase } from '@/lib/supabase/client';
 import { CurrentAffairsItem, CurrentAffairsDay } from '@/lib/types';
 import { formatDate } from '@/lib/utils/formatters';
+import { attachAnswers, QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+
+// Typed as '*' so the (untyped) Supabase client returns rows as any.
+const QUIZ_WITH_QUESTIONS_SELECT = `*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(${QUESTION_BROWSER_COLUMNS}, options:question_options(*)))` as '*';
 
 interface QuizQuestionItem {
   id?: string;
@@ -95,7 +99,7 @@ export default function AdminCurrentAffairsPage() {
   const [artContent, setArtContent] = useState('');
   const [artImportance, setArtImportance] = useState('');
   const [artSource, setArtSource] = useState('PIB New Delhi');
-  const [artExamTags, setArtExamTags] = useState<string[]>(['UPSC', 'SSC', 'NEET']);
+  const [artExamTags, setArtExamTags] = useState<string[]>(['UPSC', 'SSC', 'CUET', 'NEET']);
   const [artVideoUrl, setArtVideoUrl] = useState('');
 
   // Daily Quiz Manager Modal & State
@@ -272,7 +276,7 @@ export default function AdminCurrentAffairsPage() {
       setArtContent(art.content);
       setArtImportance(art.importance || '');
       setArtSource(art.source || 'PIB / The Hindu');
-      setArtExamTags(art.exam_tags || ['UPSC', 'SSC', 'NEET']);
+      setArtExamTags(art.exam_tags || ['UPSC', 'SSC', 'CUET', 'NEET']);
       setArtVideoUrl(art.youtube_url || '');
     } else {
       setEditingArticle(null);
@@ -284,7 +288,7 @@ export default function AdminCurrentAffairsPage() {
       setArtContent('');
       setArtImportance('Crucial for General Awareness & Mains analytical questions.');
       setArtSource('PIB New Delhi');
-      setArtExamTags(['UPSC', 'SSC', 'NEET']);
+      setArtExamTags(['UPSC', 'SSC', 'CUET', 'NEET']);
       setArtVideoUrl('');
     }
     setIsArticleModalOpen(true);
@@ -347,11 +351,12 @@ export default function AdminCurrentAffairsPage() {
     try {
       const { data: quizData } = await supabase
         .from('current_affairs_quizzes')
-        .select('*, quiz_questions:current_affairs_quiz_questions(question_order, question:questions(*, options:question_options(*)))')
+        .select(QUIZ_WITH_QUESTIONS_SELECT)
         .eq('quiz_date', targetDate)
         .maybeSingle();
 
       if (quizData && quizData.quiz_questions && quizData.quiz_questions.length > 0) {
+        await attachAnswers(quizData.quiz_questions.map((l: any) => l.question));
         const sorted = [...quizData.quiz_questions].sort((a, b) => (a.question_order || 0) - (b.question_order || 0));
         const mapped: QuizQuestionItem[] = sorted.map((qq: any) => {
           const q = qq.question;
@@ -527,7 +532,7 @@ export default function AdminCurrentAffairsPage() {
             marks: 1.0,
             negative_marks: 0.25,
           }])
-          .select()
+          .select('id')
           .single();
 
         if (insErr) throw insErr;

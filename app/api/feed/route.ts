@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getClerkServerSupabase } from '@/lib/supabase/clerkServerClient';
+import { keepPublished } from '@/lib/practice/keepPublished';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,8 +21,12 @@ export async function GET() {
         });
 
         // Use personalized results only when the RPC succeeds and returns questions.
-        if (!error && Array.isArray(feed) && feed.length > 0) {
-          return NextResponse.json({ personalized: true, questions: feed });
+        const live = (!error && Array.isArray(feed) ? await keepPublished(supabase, feed) : []).map(
+          // Answers never leave with the question
+          ({ correct_option: _c, explanation: _e, explanation_hi: _h, explanation_image_path: _i, ...question }) => question
+        );
+        if (live.length > 0) {
+          return NextResponse.json({ personalized: true, questions: live });
         }
       }
       // On error, empty results, or pending Phase 4C RPC constraint, fall through to generic feed
@@ -39,10 +44,6 @@ export async function GET() {
       question_text,
       question_text_hi,
       question_image,
-      explanation,
-      explanation_hi,
-      explanation_image_path,
-      correct_option,
       difficulty,
       is_pyq,
       year,
@@ -56,6 +57,7 @@ export async function GET() {
       options:question_options(id, option_key, option_text, option_text_hi, option_image)
     `)
     .eq('is_pyq', true)
+    .eq('status', 'published')
     .order('created_at', { ascending: false })
     .limit(20);
 

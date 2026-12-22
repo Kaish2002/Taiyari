@@ -28,6 +28,7 @@ import {
   Tooltip, 
   CartesianGrid 
 } from 'recharts';
+import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { formatDate } from '@/lib/utils/formatters';
@@ -60,6 +61,8 @@ export default function StudentDashboardPage() {
   // Real Data States from Supabase
   const [allExams, setAllExams] = useState<Exam[]>([]);
   const [completedAttempts, setCompletedAttempts] = useState<any[]>([]);
+  const [practiceSetCount, setPracticeSetCount] = useState<number>(0);
+  const [mockTestCount, setMockTestCount] = useState<number>(0);
   const [activeAttempt, setActiveAttempt] = useState<any | null>(null);
   const [questionAttempts, setQuestionAttempts] = useState<any[]>([]);
   const [incorrectAnswers, setIncorrectAnswers] = useState<any[]>([]);
@@ -105,18 +108,25 @@ export default function StudentDashboardPage() {
         .eq('active', true);
       if (examsData) setAllExams(examsData);
 
-      // 1. Fetch ALL Test Attempts for current authenticated user
-      const { data: attemptsData, error: attemptsErr } = await supabase
-        .from('test_attempts')
-        .select('*, mock_test:mock_tests(*, exam:exams(*))')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
+      // 1. Fetch ALL Test Attempts + Practice Set Attempts for current authenticated user
+      const [attemptsRes, practiceSetAttemptsRes] = await Promise.all([
+        supabase
+          .from('test_attempts')
+          .select('*, mock_test:mock_tests(*, exam:exams(*))')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('practice_set_attempts')
+          .select('*, practice_set:practice_sets(id, title, slug, total_marks, exam:exams(name, slug))')
+          .eq('user_id', userId)
+          .order('submitted_at', { ascending: false }),
+      ]);
 
-      if (attemptsErr) throw new Error(attemptsErr.message);
+      if (attemptsRes.error) throw new Error(attemptsRes.error.message);
+      const allUserAttempts = attemptsRes.data || [];
+      const practiceAttemptsRaw = practiceSetAttemptsRes.error ? [] : (practiceSetAttemptsRes.data || []);
 
-      const allUserAttempts = attemptsData || [];
-      
-      // Separate in-progress and submitted test attempts (excluding expired in-progress)
+      // Separate in-progress and submitted mock test attempts (excluding expired in-progress)
       const inProgress = allUserAttempts.find((a) => {
         if (a.status !== 'in_progress') return false;
         if (a.deadline_at && new Date(a.deadline_at).getTime() <= Date.now()) return false;
@@ -124,18 +134,62 @@ export default function StudentDashboardPage() {
       });
       setActiveAttempt(inProgress || null);
 
-      const submittedAttempts = allUserAttempts.filter(
-        (a) => a.status === 'submitted' || a.status === 'timed_out'
+      const submittedMockAttempts = allUserAttempts
+        .filter((a) => a.status === 'submitted' || a.status === 'timed_out')
+        .map((a) => ({
+          ...a,
+          session_type: 'mock' as const,
+          display_title: a.mock_test?.title || 'All India Live Mock Test',
+          display_exam: a.mock_test?.exam?.name || null,
+          display_date: a.submitted_at || a.created_at,
+          result_href: `/mock-tests/${a.test_id}/result/${a.id}`,
+          action_label: 'View Analytics',
+        }));
+
+      const normalizedPracticeAttempts = practiceAttemptsRaw.map((p: any) => ({
+        ...p,
+        session_type: 'practice_set' as const,
+        display_title: p.practice_set?.title || 'Practice Set',
+        display_exam: p.practice_set?.exam?.name || null,
+        display_date: p.submitted_at || p.created_at,
+        result_href: `/practice-sets/${p.practice_set?.slug || p.practice_set_id}`,
+        action_label: 'Re-attempt Set',
+      }));
+
+      const mergedCompleted = [...submittedMockAttempts, ...normalizedPracticeAttempts].sort(
+        (a, b) => new Date(b.display_date).getTime() - new Date(a.display_date).getTime()
       );
-      setCompletedAttempts(submittedAttempts);
+      setMockTestCount(submittedMockAttempts.length);
+      setPracticeSetCount(normalizedPracticeAttempts.length);
+      setCompletedAttempts(mergedCompleted);
 
       const planDate = getEffectivePlanDate();
       const startOfTodayIST = `${planDate}T00:00:00+05:30`;
 
-      // 2. Fetch User Performance Summary, Topic Mastery, Mistakes, Bookmarks, and Daily Plan inputs in parallel
-      const [summaryRes, masteryRes, mistakesRes, bmsRes, caRes, persistedTasksRes, todayQuizRes, revStats] = await Promise.all([
+      // 2. Fetch User Performance Summary, Topic Mastery, Question Attempts, Mistakes, Bookmarks, and Daily Plan inputs in parallel
+      const [summaryRes, masteryRes, allQaRes, mistakesRes, bmsRes, caRes, persistedTasksRes, todayQuizRes, revStats] = await Promise.all([
         supabase.from('user_performance_summary').select('*').eq('user_id', userId).maybeSingle(),
         supabase.from('user_topic_mastery').select('*, topic:topics(id, name), subject:subjects(name)').eq('user_id', userId),
+        supabase.from('question_attempts')
+          .select(`
+            id,
+            is_correct,
+            source,
+            attempt_id,
+            time_spent_seconds,
+            topic_id,
+            created_at,
+            question:questions(
+              id,
+              section:exam_sections(id, name),
+              exam_topic:exam_topics(id, name),
+              subject:subjects(id, name),
+              topic:topics(id, name)
+            )
+          `)
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(500),
         supabase.from('question_attempts')
           .select(`
             id,
@@ -151,9 +205,6 @@ export default function StudentDashboardPage() {
               question_text,
               question_text_hi,
               question_image,
-              explanation,
-              explanation_hi,
-              correct_option,
               difficulty,
               subject:subjects(id, name, slug),
               topic:topics(id, name, slug),
@@ -191,7 +242,11 @@ export default function StudentDashboardPage() {
 
       const summaryData = summaryRes.data;
       const masteryList = masteryRes.data || [];
-      const wrongAnswers = mistakesRes.data || [];
+      const allQaRows = allQaRes.data || [];
+      setQuestionAttempts(allQaRows);
+      const mistakes: any[] = mistakesRes.data || [];
+      const solved = new Map((await addSolutions(mistakes.map((m) => m.question).filter(Boolean))).map((q: any) => [q.id, q]));
+      const wrongAnswers = mistakes.map((m) => ({ ...m, question: solved.get(m.question?.id) || m.question }));
       const bmsList = bmsRes.data || [];
 
       setIncorrectAnswers(wrongAnswers);
@@ -204,12 +259,28 @@ export default function StudentDashboardPage() {
 
       const hasCompletedQuizToday = (todayQuizRes.count || 0) > 0;
 
-      // 3. Compute Metrics from authoritative performance summary and topic mastery
-      if (summaryData) {
+      // PYQ attempts count across practice + sets
+      setPyqsCompletedCount(allQaRows.filter((qa: any) => qa.source === 'pyq').length);
+
+      // 3. Compute Metrics from authoritative performance summary (fallback to live rows if stale)
+      const standaloneQa = allQaRows.filter((qa: any) => !qa.attempt_id);
+      const liveAttemptedFallback = standaloneQa.length;
+      const liveCorrectFallback = standaloneQa.filter((qa: any) => qa.is_correct).length;
+      if (summaryData && (summaryData.total_questions_attempted || 0) > 0) {
         setTotalQuestionsAttempted(summaryData.total_questions_attempted || 0);
         setOverallAccuracy(Math.round(summaryData.overall_accuracy || 0));
-        setAverageScore(Math.round(summaryData.average_score || 0));
-        setBestScore(Math.round(summaryData.highest_score || 0));
+        setAverageScore(Math.round(Number(summaryData.average_score || 0) * 10) / 10);
+        setBestScore(Math.round(Number(summaryData.highest_score || 0) * 10) / 10);
+      } else if (liveAttemptedFallback > 0 || mergedCompleted.length > 0) {
+        setTotalQuestionsAttempted(liveAttemptedFallback);
+        setOverallAccuracy(
+          liveAttemptedFallback > 0 ? Math.round((liveCorrectFallback / liveAttemptedFallback) * 100) : 0
+        );
+        const scores = mergedCompleted.map((m) => Number(m.score || 0));
+        setAverageScore(
+          scores.length > 0 ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 0
+        );
+        setBestScore(scores.length > 0 ? Math.round(Math.max(...scores) * 10) / 10 : 0);
       } else {
         setTotalQuestionsAttempted(0);
         setOverallAccuracy(0);
@@ -217,10 +288,9 @@ export default function StudentDashboardPage() {
         setBestScore(0);
       }
 
-      // Subject stats & Topic diagnostics derived from user_topic_mastery
+      // Subject stats & Topic diagnostics derived from user_topic_mastery + new taxonomy question_attempts
       const subjectMap: Record<string, { name: string; total: number; correct: number }> = {};
-      const computedWeakTopics: TopicStat[] = [];
-      const computedStrongTopics: TopicStat[] = [];
+      const topicMap: Record<string, { topic_id?: string; topic_name: string; subject_name: string; total: number; correct: number; incorrect: number }> = {};
 
       masteryList.forEach((m: any) => {
         const sName = m.subject?.name || 'General';
@@ -230,18 +300,66 @@ export default function StudentDashboardPage() {
         subjectMap[sName].total += m.total_attempts || 0;
         subjectMap[sName].correct += m.correct_attempts || 0;
 
-        const tAcc = Number(m.accuracy || 0);
-        const tObj: TopicStat = {
+        const tKey = String(m.topic?.id || m.topic_id || m.topic?.name || 'General Topic');
+        topicMap[tKey] = {
           topic_id: m.topic?.id || m.topic_id,
           topic_name: m.topic?.name || 'General Topic',
           subject_name: sName,
-          incorrect_count: m.incorrect_attempts || 0,
+          total: m.total_attempts || 0,
+          correct: m.correct_attempts || 0,
+          incorrect: m.incorrect_attempts || 0,
+        };
+      });
+
+      // Include attempts classified under new taxonomy (section_id / exam_topic_id) where legacy topic_id is NULL
+      allQaRows.forEach((qa: any) => {
+        if (qa.topic_id) return;
+        const qObj = Array.isArray(qa.question) ? qa.question[0] : qa.question;
+        const sec = Array.isArray(qObj?.section) ? qObj.section[0] : qObj?.section;
+        const sub = Array.isArray(qObj?.subject) ? qObj.subject[0] : qObj?.subject;
+        const exTop = Array.isArray(qObj?.exam_topic) ? qObj.exam_topic[0] : qObj?.exam_topic;
+        const legTop = Array.isArray(qObj?.topic) ? qObj.topic[0] : qObj?.topic;
+
+        const sName = sec?.name || sub?.name || 'General';
+        if (!subjectMap[sName]) {
+          subjectMap[sName] = { name: sName, total: 0, correct: 0 };
+        }
+        subjectMap[sName].total += 1;
+        if (qa.is_correct) subjectMap[sName].correct += 1;
+
+        const tName = exTop?.name || legTop?.name;
+        if (tName) {
+          const tKey = String(exTop?.id || legTop?.id || tName);
+          if (!topicMap[tKey]) {
+            topicMap[tKey] = {
+              topic_id: exTop?.id || legTop?.id,
+              topic_name: tName,
+              subject_name: sName,
+              total: 0,
+              correct: 0,
+              incorrect: 0,
+            };
+          }
+          topicMap[tKey].total += 1;
+          if (qa.is_correct) topicMap[tKey].correct += 1;
+          else topicMap[tKey].incorrect += 1;
+        }
+      });
+
+      const computedWeakTopics: TopicStat[] = [];
+      const computedStrongTopics: TopicStat[] = [];
+      Object.values(topicMap).forEach((t) => {
+        const tAcc = t.total > 0 ? Math.round((t.correct / t.total) * 100) : 0;
+        const tObj: TopicStat = {
+          topic_id: t.topic_id,
+          topic_name: t.topic_name,
+          subject_name: t.subject_name,
+          incorrect_count: t.incorrect,
           accuracy: tAcc,
         };
-
-        if (tAcc < 65 && (m.incorrect_attempts || 0) > 0) {
+        if (tAcc < 65 && t.incorrect > 0) {
           computedWeakTopics.push(tObj);
-        } else if (tAcc >= 75 && (m.total_attempts || 0) > 0) {
+        } else if (tAcc >= 75 && t.total > 0) {
           computedStrongTopics.push(tObj);
         }
       });
@@ -284,11 +402,16 @@ export default function StudentDashboardPage() {
         setSubjectStats([]);
       }
 
-      const totalCombinedTime = submittedAttempts.reduce(
-        (acc, curr) => acc + (curr.time_taken_seconds || 0),
+      // Combine completed mock test duration + standalone practice/PYQ/drill duration (attempt_id IS NULL avoids double-counting)
+      const mockTimeSec = submittedMockAttempts.reduce(
+        (acc, curr) => acc + (Number(curr.time_taken_seconds) || 0),
         0
       );
-      setTotalTimeSpentSeconds(totalCombinedTime);
+      const practiceTimeSec = standaloneQa.reduce(
+        (acc: number, curr: any) => acc + (Number(curr.time_spent_seconds) || 0),
+        0
+      );
+      setTotalTimeSpentSeconds(mockTimeSec + practiceTimeSec);
 
     } catch (err: any) {
       console.error('Dashboard data load error:', err);
@@ -305,16 +428,30 @@ export default function StudentDashboardPage() {
     return 'Good evening';
   };
 
-  // Real Score Progression Trend Data (Empty array when zero tests)
+  // Real Score Progression Trend Data (Empty array when zero tests/sets)
   const scoreTrendData = completedAttempts
     .slice()
     .reverse()
     .map((a, idx) => ({
-      name: `Test ${idx + 1}`,
-      score: a.score || 0,
-      accuracy: a.accuracy || 0,
-      title: a.mock_test?.title || `Mock ${idx + 1}`,
+      name: a.session_type === 'practice_set' ? `Set ${idx + 1}` : `Test ${idx + 1}`,
+      score: Number(a.score || 0),
+      accuracy: Number(a.accuracy || 0),
+      title: a.display_title || `Attempt ${idx + 1}`,
     }));
+
+  const formatDurationCompact = (totalSec: number) => {
+    const safe = Math.max(0, Math.round(totalSec));
+    if (safe === 0) return '0 Mins';
+    if (safe < 60) return `${safe} Secs`;
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
+    if (mins >= 60) {
+      const hrs = Math.floor(mins / 60);
+      const remMins = mins % 60;
+      return `${hrs}h ${remMins}m`;
+    }
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins} Mins`;
+  };
 
   const resolvedTargetExams = resolveTargetExams(profile?.target_exams, allExams);
   const primaryTargetExam = getPrimaryTargetExam(profile?.target_exams, allExams);
@@ -562,7 +699,7 @@ export default function StudentDashboardPage() {
             </div>
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               {[
-                { n: '1', title: 'Solve 10 PYQs', body: 'Warm up with verified shift questions for your exam.', href: '/pyqs/practice', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
+                { n: '1', title: 'Today\'s 10 questions', body: 'Your weak topics and earlier mistakes first.', href: '/pyqs/practice?mode=today', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
                 { n: '2', title: 'Take a mock test', body: 'Real CBT timer and negative marking, then a full analysis.', href: '/mock-tests', cta: 'Browse mocks', Icon: Clock, tone: 'bg-saffron-50 text-saffron-700' },
                 { n: '3', title: 'Revise your mistakes', body: 'Wrong answers come back on a spaced schedule so they stick.', href: '/revision', cta: 'Open revision', Icon: Zap, tone: 'bg-emerald-50 text-emerald-700' },
               ].map(({ n, title, body, href, cta, Icon, tone }) => (
@@ -597,10 +734,17 @@ export default function StudentDashboardPage() {
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Tests Attempted</span>
             <div className="text-xl sm:text-2xl font-black text-slate-900">
-              {completedAttempts.length} Tests
+              {completedAttempts.length} {completedAttempts.length === 1 ? 'Test' : 'Tests'}
             </div>
             <span className="text-[10px] text-slate-400 font-medium">
-              {completedAttempts.length > 0 ? 'All India CBT series' : 'No tests completed yet'}
+              {completedAttempts.length > 0
+                ? [
+                    mockTestCount > 0 ? `${mockTestCount} ${mockTestCount === 1 ? 'Mock' : 'Mocks'}` : null,
+                    practiceSetCount > 0 ? `${practiceSetCount} Practice ${practiceSetCount === 1 ? 'Set' : 'Sets'}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : 'No tests completed yet'}
             </span>
           </div>
 
@@ -653,10 +797,10 @@ export default function StudentDashboardPage() {
             </div>
             <span className="text-[11px] text-slate-500 font-bold uppercase block">Time Spent</span>
             <div className="text-xl sm:text-2xl font-black text-slate-900">
-              {Math.round(totalTimeSpentSeconds / 60)} Mins
+              {formatDurationCompact(totalTimeSpentSeconds)}
             </div>
             <span className="text-[10px] text-purple-700 font-semibold">
-              {totalTimeSpentSeconds > 0 ? 'Practice duration' : 'No practice activity yet'}
+              {totalTimeSpentSeconds > 0 ? 'Mocks & practice synced' : 'No practice activity yet'}
             </span>
           </div>
 
@@ -1037,28 +1181,41 @@ export default function StudentDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                   {completedAttempts.map((att) => (
-                    <tr key={att.id} className="hover:bg-slate-50/80">
+                    <tr key={`${att.session_type}-${att.id}`} className="hover:bg-slate-50/80">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">{att.mock_test?.title || 'All India Live Mock Test'}</div>
-                        {att.mock_test?.exam?.name && (
-                          <div className="text-[11px] text-slate-400 font-medium">{att.mock_test.exam.name}</div>
+                        <div className="font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                          <span>{att.display_title}</span>
+                          <span
+                            className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                              att.session_type === 'practice_set'
+                                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                : 'bg-brand-50 text-brand-700 border border-brand-200'
+                            }`}
+                          >
+                            {att.session_type === 'practice_set' ? 'Practice Set' : 'Mock Test'}
+                          </span>
+                        </div>
+                        {att.display_exam && (
+                          <div className="text-[11px] text-slate-400 font-medium">{att.display_exam}</div>
                         )}
                       </td>
-                      <td className="py-3.5 px-3 text-slate-400 text-xs">{formatDate(att.created_at)}</td>
-                      <td className="py-3.5 px-3 font-black text-slate-900">{att.score} Marks</td>
+                      <td className="py-3.5 px-3 text-slate-400 text-xs">{formatDate(att.display_date)}</td>
+                      <td className="py-3.5 px-3 font-black text-slate-900">
+                        {Number(att.score || 0).toFixed(att.score % 1 === 0 ? 0 : 1)} Marks
+                      </td>
                       <td className="py-3.5 px-3">
                         <span className={`px-2.5 py-0.5 rounded-full font-bold text-xs ${
-                          att.accuracy >= 75 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          Number(att.accuracy) >= 75 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
                         }`}>
-                          {att.accuracy}%
+                          {Math.round(Number(att.accuracy || 0))}%
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <Link
-                          href={`/mock-tests/${att.test_id}/result/${att.id}`}
+                          href={att.result_href}
                           className="inline-flex items-center space-x-1 text-xs font-bold text-brand-600 hover:text-brand-800"
                         >
-                          <span>View Analytics</span>
+                          <span>{att.action_label}</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </Link>
                       </td>

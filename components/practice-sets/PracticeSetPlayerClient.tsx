@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -16,8 +16,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
+import { fetchSolutions, withSolutions } from '@/lib/practice/solutions';
+import { guestCall, isGuest } from '@/lib/guest/guestClient';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
 import { PublicPracticeSetItem } from './PracticeSetsCatalogClient';
 
 export interface PlayerQuestionOption {
@@ -37,7 +41,8 @@ export interface PlayerQuestion {
   explanation?: string | null;
   explanation_hi?: string | null;
   explanation_image_path?: string | null;
-  correct_option: string;
+  /** Missing until the student has answered. */
+  correct_option?: string;
   difficulty?: string | null;
   year?: number | null;
   shift?: string | null;
@@ -64,8 +69,14 @@ interface Props {
   questions: PlayerQuestion[];
 }
 
-export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
+export function PracticeSetPlayerClient({ practiceSet, questions: unsolved }: Props) {
   const { profile, incrementStreak } = useAuth();
+
+  // Answers are added when a question is checked or the set is finished
+  const [questions, setQuestions] = useState(unsolved);
+  const [isChecking, setIsChecking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const asGuest = () => !profile?.id && isGuest();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, AnswerState>>({});
@@ -74,7 +85,9 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
     profile?.preferred_language === 'hi' ? 'hi' : 'en'
   );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'correct' | 'incorrect' | 'unattempted'>('all');
+  const lastRecordedSecondRef = useRef(0);
 
   useEffect(() => {
     if (isSubmittedAll) return;
@@ -121,28 +134,21 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
     }));
   };
 
-  const logAttemptIfAuthenticated = async (q: PlayerQuestion, selectedOption: string) => {
-    if (!profile?.id) return;
-    try {
-      await supabase.from('question_attempts').insert({
-        user_id: profile.id,
-        question_id: q.id,
-        selected_option: selectedOption,
-        is_correct: selectedOption === q.correct_option,
-        time_spent_seconds: Math.max(1, Math.round(elapsedSeconds / Math.max(1, currentIndex + 1))),
-        source: q.is_pyq ? 'pyq' : 'practice',
-        subject_id: q.subject_id || null,
-        topic_id: q.topic_id || null,
-        exam_id: q.exam_id || practiceSet.exam_id || null,
-      });
-      incrementStreak();
-    } catch (err) {
-      console.error('Failed to log practice set attempt:', err);
-    }
-  };
-
   const handleCheckCurrent = async () => {
-    if (!currentAnswer.selectedOption || !currentQuestion) return;
+    if (!currentAnswer.selectedOption || !currentQuestion || isChecking) return;
+    setIsChecking(true);
+    setErrorMessage(null);
+    try {
+      const solutions = await fetchSolutions([currentQuestion.id], practiceSet.id);
+      setQuestions((prev) => withSolutions(prev, solutions));
+    } catch (err: any) {
+      setErrorMessage(err.message);
+      return;
+    } finally {
+      setIsChecking(false);
+    }
+    const spentDelta = Math.max(1, elapsedSeconds - lastRecordedSecondRef.current);
+    lastRecordedSecondRef.current = elapsedSeconds;
     setAnswers((prev) => ({
       ...prev,
       [currentIndex]: {
@@ -150,30 +156,96 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
         isSubmitted: true,
       },
     }));
-    await logAttemptIfAuthenticated(currentQuestion, currentAnswer.selectedOption);
+    if (profile?.id || asGuest()) {
+      const res = await recordPracticeAttempts([
+        {
+          questionId: currentQuestion.id,
+          selectedOption: currentAnswer.selectedOption,
+          timeSpentSeconds: spentDelta,
+          source: currentQuestion.is_pyq ? 'pyq' : 'practice',
+        },
+      ], asGuest());
+      if (res && res.saved > 0) incrementStreak();
+    }
   };
 
   const handleFinishSet = async () => {
-    const updated: Record<number, AnswerState> = { ...answers };
-    for (let i = 0; i < questions.length; i++) {
-      const existing = updated[i];
-      if (existing?.selectedOption && !existing.isSubmitted) {
-        await logAttemptIfAuthenticated(questions[i], existing.selectedOption);
+    if (isSubmitting || isSubmittedAll) return;
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const solutions = await fetchSolutions(questions.map((q) => q.id), practiceSet.id);
+      setQuestions((prev) => withSolutions(prev, solutions));
+
+      const updated: Record<number, AnswerState> = { ...answers };
+      const answersMap: Record<string, string> = {};
+      const unsubmittedIndices: number[] = [];
+
+      for (let i = 0; i < questions.length; i++) {
+        const existing = updated[i];
+        if (existing?.selectedOption) {
+          answersMap[questions[i].id] = existing.selectedOption;
+          if (!existing.isSubmitted) unsubmittedIndices.push(i);
+        }
+        updated[i] = {
+          selectedOption: existing?.selectedOption || null,
+          isSubmitted: true,
+        };
       }
-      updated[i] = {
-        selectedOption: existing?.selectedOption || null,
-        isSubmitted: true,
-      };
+
+      const remainingSec = Math.max(0, elapsedSeconds - lastRecordedSecondRef.current);
+      const baseSec = unsubmittedIndices.length > 0 ? Math.floor(remainingSec / unsubmittedIndices.length) : 0;
+      const remainderSec = unsubmittedIndices.length > 0 ? remainingSec % unsubmittedIndices.length : 0;
+      lastRecordedSecondRef.current = elapsedSeconds;
+
+      const toSave: PracticeAttemptInput[] = unsubmittedIndices.map((idx, pos) => ({
+        questionId: questions[idx].id,
+        selectedOption: answersMap[questions[idx].id],
+        timeSpentSeconds: Math.max(1, baseSec + (pos < remainderSec ? 1 : 0)),
+        source: questions[idx].is_pyq ? 'pyq' : 'drill',
+      }));
+
+      if (profile?.id || asGuest()) {
+        if (toSave.length > 0) {
+          const res = await recordPracticeAttempts(toSave, asGuest());
+          if (res && res.saved > 0) incrementStreak();
+        }
+        const timeTaken = Math.max(1, elapsedSeconds);
+        const setErr = asGuest()
+          ? await guestCall('practice_set', { practice_set_id: practiceSet.id, answers: answersMap, time_taken_seconds: timeTaken })
+              .then(() => null)
+              .catch((err: Error) => err)
+          : (
+              await supabase.rpc('record_practice_set_attempt', {
+                p_practice_set_id: practiceSet.id,
+                p_answers: answersMap,
+                p_time_taken_seconds: timeTaken,
+              })
+            ).error;
+        if (setErr) {
+          console.error('Practice set attempt not saved:', setErr.message);
+        } else if (toSave.length === 0) {
+          incrementStreak();
+        }
+      }
+
+      setAnswers(updated);
+      setIsSubmittedAll(true);
+    } catch (err: any) {
+      setErrorMessage(err.message);
+    } finally {
+      setIsSubmitting(false);
     }
-    setAnswers(updated);
-    setIsSubmittedAll(true);
   };
 
   const handleRestart = () => {
     setAnswers({});
+    setQuestions(unsolved);
     setIsSubmittedAll(false);
+    setIsSubmitting(false);
     setCurrentIndex(0);
     setElapsedSeconds(0);
+    lastRecordedSecondRef.current = 0;
     setReviewFilter('all');
   };
 
@@ -273,6 +345,9 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
       </section>
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+        {errorMessage && (
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">{errorMessage}</p>
+        )}
         {isSubmittedAll ? (
           <div className="space-y-6">
             {/* Scorecard Summary */}
@@ -444,8 +519,8 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                         <MathRenderer
                           text={
                             language === 'hi'
-                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Official answer verified.'
-                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Official answer verified.'
+                              ? q.explanation_hi?.trim() || q.explanation?.trim() || 'Solution will be added soon.'
+                              : q.explanation?.trim() || q.explanation_hi?.trim() || 'Solution will be added soon.'
                           }
                         />
                         {q.explanation_image_path && (
@@ -476,10 +551,11 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
               <button
                 type="button"
                 onClick={handleFinishSet}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Practice Set</span>
+                <span>{isSubmitting ? 'Submitting...' : 'Submit Practice Set'}</span>
               </button>
             </div>
 
@@ -499,11 +575,14 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                       </span>
                     )}
                   </div>
-                  {currentQuestion.year && (
-                    <span className="text-slate-500 font-bold">
-                      {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-3">
+                    {currentQuestion.year && (
+                      <span className="text-slate-500 font-bold">
+                        {currentQuestion.year} {currentQuestion.shift ? `(${currentQuestion.shift})` : ''}
+                      </span>
+                    )}
+                    <ReportQuestionButton questionId={currentQuestion.id} position={currentIndex + 1} seenIn={practiceSet.title} />
+                  </div>
                 </div>
 
                 {language === 'hi' && (!currentQuestion.question_text_hi || !currentQuestion.question_text_hi.trim()) && (
@@ -610,15 +689,26 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Previous</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentIndex((p) => Math.min(questions.length - 1, p + 1))}
-                      disabled={currentIndex === questions.length - 1}
-                      className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1"
-                    >
-                      <span>Next Question</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    {currentIndex === questions.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={handleFinishSet}
+                        disabled={isSubmitting}
+                        className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{isSubmitting ? 'Submitting...' : 'Submit Practice Set'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentIndex((p) => Math.min(questions.length - 1, p + 1))}
+                        className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1"
+                      >
+                        <span>Next Question</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -638,10 +728,10 @@ export function PracticeSetPlayerClient({ practiceSet, questions }: Props) {
                           language === 'hi'
                             ? currentQuestion.explanation_hi?.trim() ||
                               currentQuestion.explanation?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                             : currentQuestion.explanation?.trim() ||
                               currentQuestion.explanation_hi?.trim() ||
-                              'Solution verified.'
+                              'Solution will be added soon.'
                         }
                       />
                     </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { addPublicAnswers } from '@/lib/questions/publicAnswers';
 import { supabase } from '@/lib/supabase/client';
 import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
@@ -37,10 +38,6 @@ async function getExamAndPYQData(slug: string) {
         question_text,
         question_text_hi,
         question_image,
-        explanation,
-        explanation_hi,
-        explanation_image_path,
-        correct_option,
         difficulty,
         year,
         shift,
@@ -66,7 +63,7 @@ async function getExamAndPYQData(slug: string) {
   ]);
 
   const paperList = papersRes.data || [];
-  const questionList = (questionsRes.data || []).map((q: any) => ({
+  const questionList = (await addPublicAnswers(questionsRes.data as any[] | null)).map((q: any) => ({
     ...q,
     options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
   }));

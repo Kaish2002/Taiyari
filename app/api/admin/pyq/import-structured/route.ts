@@ -124,7 +124,7 @@ function getMimeType(filename: string): string {
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate Admin
-    const { authorized } = await verifyAdminRequest();
+    const { authorized } = await verifyAdminRequest({ permission: 'manage_content', request: req });
     if (!authorized) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized: Admin privileges required.', code: 'UNAUTHORIZED' },
@@ -641,10 +641,10 @@ export async function POST(req: NextRequest) {
           .update({
             question_text: q.question_text,
             question_text_hi: q.question_text_hi || null,
-            explanation: q.explanation || 'Official verified solution.',
+            explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: examId,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,
@@ -697,10 +697,10 @@ export async function POST(req: NextRequest) {
             question_number: qNum,
             question_text: q.question_text,
             question_text_hi: q.question_text_hi || null,
-            explanation: q.explanation || 'Official verified solution.',
+            explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: examId,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,
@@ -737,10 +737,10 @@ export async function POST(req: NextRequest) {
             question_number: qNum,
             question_text: q.question_text,
             question_text_hi: q.question_text_hi || null,
-            explanation: q.explanation || 'Official verified solution.',
+            explanation: q.explanation || '',
             explanation_hi: q.explanation_hi || null,
-            correct_option: q.correct_option || 'A',
-            difficulty: q.difficulty || 'medium',
+            correct_option: q.correct_option,
+            difficulty: q.difficulty || null,
             exam_id: examId,
             section_id: resolvedTax.sectionId,
             exam_topic_id: resolvedTax.examTopicId,

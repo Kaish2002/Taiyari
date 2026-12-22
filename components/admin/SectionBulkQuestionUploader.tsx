@@ -30,10 +30,13 @@ import {
   BulkValidationResult, 
   parseRawInputWithMapping, 
   validateImportRows, 
+  resetBankDuplicateCache,
+  buildOptionsDbPayload,
   detectColumnMappings, 
   ColumnMappingConfig 
 } from '@/lib/utils/bulkImporter';
-import { QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
+import { getNextQuestionOrder, linkQuestions } from '@/lib/questions/questionContainers';
+import { attachAnswers, QUESTION_BROWSER_COLUMNS } from '@/lib/admin/browserColumns';
 
 // Typed as '*' so the (untyped) Supabase client returns rows as any.
 const QUESTION_WITH_RELATIONS_SELECT = `${QUESTION_BROWSER_COLUMNS}, options:question_options(*), subject:subjects(*), topic:topics(*), exam:exams(*)` as '*';
@@ -51,7 +54,6 @@ interface SectionBulkQuestionUploaderProps {
   defaultExamTopicId?: string;
   defaultMarks?: number;
   defaultNegativeMarks?: number;
-  existingSectionQuestionsCount: number;
   subjects: Subject[];
   topics: Topic[];
   exams: Exam[];
@@ -76,7 +78,6 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
   defaultExamTopicId,
   defaultMarks = 2.0,
   defaultNegativeMarks = 0.5,
-  existingSectionQuestionsCount,
   subjects,
   topics,
   exams,
@@ -171,6 +172,7 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
     if (!content.trim()) return;
     setIsValidating(true);
     try {
+      resetBankDuplicateCache();
       const { rows, headers } = parseRawInputWithMapping(content, isJson, undefined, {
         exam_id: examId,
         section_id: defaultSectionId,
@@ -261,8 +263,9 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
   const handleRowChange = (index: number, field: keyof ImportQuestionRow, value: any) => {
     const updated = [...parsedRows];
     updated[index] = { ...updated[index], [field]: value };
-    // Revalidate
-    validateImportRows(updated, { subjects, topics, exams }).then((validated) => {
+    setParsedRows(updated);
+    // Revalidate; the bank is looked up again just before importing
+    validateImportRows(updated, { subjects, topics, exams }, undefined, { checkBank: false }).then((validated) => {
       setParsedRows(validated.rows);
       setValidationSummary(validated);
     });
@@ -270,8 +273,8 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
 
   // Delete row
   const handleDeleteRow = (index: number) => {
-    const updated = parsedRows.filter((_, idx) => idx !== index);
-    validateImportRows(updated, { subjects, topics, exams }).then((validated) => {
+    const updated = parsedRows.filter((_, idx) => idx !== index).map((r, idx) => ({ ...r, row_number: idx + 1 }));
+    validateImportRows(updated, { subjects, topics, exams }, undefined, { checkBank: false }).then((validated) => {
       setParsedRows(validated.rows);
       setValidationSummary(validated);
     });
@@ -279,18 +282,25 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
 
   // Execute Database Ingestion
   const handleExecuteImport = async () => {
-    const validRows = parsedRows.filter((r) => r.is_valid);
-    if (validRows.length === 0) {
+    if (!parsedRows.some((r) => r.is_valid)) {
       alert('No valid questions to import.');
       return;
     }
 
     setIsImporting(true);
     setImportPercent(10);
-    setImportProgressText(`Processing ${validRows.length} questions for ${sectionName}...`);
+    setImportProgressText('Checking the question bank for duplicates...');
 
+    const finalizedQuestions: Question[] = [];
     try {
-      const finalizedQuestions: Question[] = [];
+      const checked = await validateImportRows(parsedRows, { subjects, topics, exams });
+      setParsedRows(checked.rows);
+      setValidationSummary(checked);
+      // A question repeated inside the file is only needed once.
+      const validRows = checked.rows.filter(
+        (r) => r.is_valid && (!r.is_duplicate || r.duplicate_existing_id || duplicateStrategy === 'import_anyway')
+      );
+      let nextOrder = mockTestId ? await getNextQuestionOrder(supabase, 'mock_test', mockTestId) : 0;
       const batchSize = 50;
       const totalBatches = Math.ceil(validRows.length / batchSize);
 
@@ -312,28 +322,31 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
               .single();
 
             if (existingQ) {
-              questionRecord = existingQ;
+              [questionRecord] = await attachAnswers([existingQ]);
             }
           } else if (row.is_duplicate && row.duplicate_existing_id && duplicateStrategy === 'replace') {
-            // Update existing question
+            // Update existing question. Options go first: the answer key refers to their order.
+            const { error: oErr } = await supabase
+              .from('question_options')
+              .upsert(buildOptionsDbPayload(row.duplicate_existing_id, row), { onConflict: 'question_id,option_key' });
+            if (oErr) throw oErr;
             const { data: updatedQ, error: uErr } = await supabase
               .from('questions')
               .update({
                 question_text: row.question_text,
-                explanation: row.explanation || 'Solution verified.',
+                ...(row.explanation ? { explanation: row.explanation } : {}),
                 correct_option: row.correct_option,
-                difficulty: row.difficulty || 'medium',
-                marks: row.marks || defaultMarks,
-                negative_marks: row.negative_marks || defaultNegativeMarks,
+                ...(row.difficulty ? { difficulty: row.difficulty } : {}),
+                marks: row.marks ?? defaultMarks,
+                negative_marks: row.negative_marks ?? defaultNegativeMarks,
                 updated_at: new Date().toISOString(),
               })
               .eq('id', row.duplicate_existing_id)
               .select(QUESTION_WITH_RELATIONS_SELECT)
               .single();
 
-            if (!uErr && updatedQ) {
-              questionRecord = updatedQ;
-            }
+            if (uErr) throw uErr;
+            [questionRecord] = await attachAnswers([updatedQ]);
           }
 
           // 2. If not reused/replaced, Insert New Question into Question Bank
@@ -347,15 +360,17 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
                 subject_id: row.subject_id || defaultSubjectId || null,
                 topic_id: row.topic_id || null,
                 question_text: row.question_text,
-                explanation: row.explanation || 'Detailed step-by-step verified solution.',
+                explanation: row.explanation || '',
                 correct_option: row.correct_option,
-                difficulty: row.difficulty || 'medium',
-                year: row.year || 2024,
-                shift: row.shift || 'Shift 1',
-                marks: row.marks || defaultMarks,
-                negative_marks: row.negative_marks || defaultNegativeMarks,
+                difficulty: row.difficulty || null,
+                year: row.year ?? null,
+                shift: row.shift || null,
+                marks: row.marks ?? defaultMarks,
+                negative_marks: row.negative_marks ?? defaultNegativeMarks,
                 is_pyq: row.is_pyq || false,
-                status: 'published',
+                origin_type: 'mock',
+                // Published together with the mock test
+                status: 'draft',
                 question_image: row.question_image || null,
                 source: row.source || 'Mock Test Upload',
               })
@@ -384,21 +399,28 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
 
             questionRecord = {
               ...newQ,
+              correct_option: row.correct_option,
+              explanation: row.explanation || '',
               options: insertedOptions || [],
             };
           }
 
           // 3. Link to Mock Test if mockTestId exists in DB
           if (mockTestId && questionRecord?.id) {
-            const nextOrder = existingSectionQuestionsCount + finalizedQuestions.length + 1;
-            await supabase.from('mock_test_questions').upsert({
-              test_id: mockTestId,
-              question_id: questionRecord.id,
-              section_name: sectionName,
-              question_order: nextOrder,
-              marks: row.marks || defaultMarks,
-              negative_marks: row.negative_marks || defaultNegativeMarks,
-            });
+            nextOrder += await linkQuestions(
+              supabase,
+              'mock_test',
+              mockTestId,
+              [
+                {
+                  question_id: questionRecord.id,
+                  section_name: sectionName,
+                  marks: row.marks ?? defaultMarks,
+                  negative_marks: row.negative_marks ?? defaultNegativeMarks,
+                },
+              ],
+              nextOrder
+            );
           }
 
           if (questionRecord) {
@@ -418,7 +440,13 @@ export const SectionBulkQuestionUploader: React.FC<SectionBulkQuestionUploaderPr
         onClose();
       }, 600);
     } catch (err: any) {
-      alert(`Import Failed: ${err.message}`);
+      // Keep what was already saved, so the editor matches the database.
+      if (finalizedQuestions.length > 0) onImportComplete(finalizedQuestions, sectionName);
+      alert(
+        finalizedQuestions.length > 0
+          ? `The upload stopped after ${finalizedQuestions.length} questions, which were added to ${sectionName}. ${err.message}`
+          : `Import Failed: ${err.message}`
+      );
       setIsImporting(false);
     }
   };

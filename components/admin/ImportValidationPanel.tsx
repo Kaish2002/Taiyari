@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import { BulkValidationResult, downloadErrorReportCsv } from '@/lib/utils/bulkImporter';
 
-export type FilterTab = 'all' | 'valid' | 'errors' | 'duplicates';
+export type FilterTab = 'all' | 'valid' | 'errors' | 'topics' | 'duplicates';
 
 interface ImportValidationPanelProps {
   summary: BulkValidationResult;
   activeFilterTab: FilterTab;
   onChangeFilterTab: (tab: FilterTab) => void;
+  /** Questions that still need a topic. */
+  topicMissingCount?: number;
   selectedCount: number;
   onSelectAllValid: () => void;
   onDeselectAll: () => void;
@@ -30,6 +32,7 @@ export const ImportValidationPanel: React.FC<ImportValidationPanelProps> = ({
   summary,
   activeFilterTab,
   onChangeFilterTab,
+  topicMissingCount = 0,
   selectedCount,
   onSelectAllValid,
   onDeselectAll,
@@ -178,6 +181,18 @@ export const ImportValidationPanel: React.FC<ImportValidationPanelProps> = ({
               }`}
             >
               Errors ({summary.error_count})
+            </button>
+          )}
+
+          {topicMissingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onChangeFilterTab('topics')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                activeFilterTab === 'topics' ? 'bg-rose-600 text-white shadow-sm' : 'text-rose-700 hover:bg-rose-50'
+              }`}
+            >
+              No topic ({topicMissingCount})
             </button>
           )}
 

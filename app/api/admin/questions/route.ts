@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { parseQuestionCode } from '@/lib/questions/questionCode';
+import { applyQuestionCheck, isQuestionCheck } from '@/lib/admin/questionChecks';
+import { ilikeAny } from '@/lib/questions/searchFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +18,8 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const unclassified = searchParams.get('unclassified') === 'true';
+    const check = searchParams.get('check');
+    const paperId = searchParams.get('paperId');
     const examId = searchParams.get('examId') || searchParams.get('exam');
     const stageId = searchParams.get('stageId');
     const sectionId = searchParams.get('sectionId');
@@ -71,10 +75,10 @@ export async function GET(req: NextRequest) {
         topic:topics(id, name, slug)
       `, { count: 'exact' });
 
-    // 2. Unclassified backlog vs Exam-scoped vs Search
-    if (unclassified) {
-      query = query.or('exam_id.is.null,section_id.is.null,exam_topic_id.is.null');
-    } else if (examId) {
+    // 2. What needs an admin, one paper, one exam
+    if (isQuestionCheck(check)) query = applyQuestionCheck(query, check);
+    if (paperId) query = query.eq('pyq_paper_id', paperId);
+    if (examId) {
       let resolvedExamId = examId;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(examId)) {
         const { data: ex } = await supabase.from('exams').select('id').or(`slug.eq.${examId},short_code.eq.${examId}`).limit(1).maybeSingle();
@@ -82,9 +86,7 @@ export async function GET(req: NextRequest) {
       }
       query = query.eq('exam_id', resolvedExamId);
 
-      if (sectionId) {
-        query = query.eq('section_id', sectionId);
-      } else if (stageId && stageId !== 'all') {
+      if (!sectionId && stageId && stageId !== 'all') {
         // Find sections belonging to this stage
         const { data: stageSections } = await supabase
           .from('exam_sections')
@@ -96,12 +98,19 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      if (topicId && topicId !== 'all') {
-        query = query.eq('exam_topic_id', topicId);
-      }
-    } else if (!search) {
-      // Global questions listing when no specific exam is picked: show latest questions
-      // (do not block with empty return)
+    }
+
+    if (sectionId && sectionId !== 'all') {
+      query = query.eq('section_id', sectionId);
+    }
+    if (topicId && topicId !== 'all') {
+      // A topic includes its subtopics
+      const { data: subtopics, error: subErr } = await supabase
+        .from('exam_topics')
+        .select('id')
+        .eq('parent_topic_id', topicId);
+      if (subErr) throw subErr;
+      query = query.in('exam_topic_id', [topicId, ...(subtopics || []).map((t) => t.id)]);
     }
 
     // 3. Status filter
@@ -119,7 +128,9 @@ export async function GET(req: NextRequest) {
 
     // 5. Source / Origin filter
     if (source && source !== 'all') {
-      if (['manual', 'pyq', 'mock', 'practice_set', 'imported'].includes(source)) {
+      if (source === 'manual') {
+        query = query.or('origin_type.eq.manual,origin_type.is.null');
+      } else if (['pyq', 'mock', 'practice_set', 'imported'].includes(source)) {
         query = query.eq('origin_type', source);
       } else {
         query = query.ilike('source', `%${source}%`);
@@ -139,20 +150,34 @@ export async function GET(req: NextRequest) {
     }
 
     // 7. Search query
-    if (search) {
-      query = query.or(`admin_code.ilike.%${search}%,question_text.ilike.%${search}%,question_text_hi.ilike.%${search}%`);
+    // A question number (AP11) opens exactly that question, not AP110 or texts that mention it
+    const code = search ? parseQuestionCode(search)?.code : undefined;
+    const { data: byCode } = code
+      ? await supabase.from('questions').select('id').eq('admin_code', code).maybeSingle()
+      : { data: null };
+    if (byCode) {
+      query = query.eq('id', byCode.id);
+    } else if (search) {
+      query = query.or(
+        ilikeAny(['admin_code', 'question_text', 'question_text_hi', 'explanation', 'explanation_hi'], search)
+      );
     }
 
     // 8. Order and Pagination
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
+    // A paper is read in its own order
+    if (paperId) query = query.order('question_number', { ascending: true, nullsFirst: false });
     query = query
       .order('created_at', { ascending: false })
+      // Questions uploaded together share a timestamp: without this, pages repeat or miss some
+      .order('id', { ascending: true })
       .range(from, to);
 
     const { data, error, count } = await query;
-    if (error) throw error;
+    // PGRST103: the requested page is past the end
+    if (error && error.code !== 'PGRST103') throw error;
 
     return NextResponse.json({
       success: true,

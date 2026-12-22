@@ -60,6 +60,7 @@ export function AdminUsersClient() {
         .select('*', { count: 'exact' })
         // Exclude system admins from student user view to maintain clean separation
         .eq('role', 'user')
+        .eq('is_guest', false)
         .order('created_at', { ascending: false });
 
       if (searchQuery.trim()) {

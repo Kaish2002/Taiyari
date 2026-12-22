@@ -6,14 +6,15 @@
  * Flip a flag to true once that page has real questions and is un-gated.
  */
 export const PRACTICE_LIVE = {
-  mocks: false,
+  mocks: true,
   pyqs: true,
-  subjects: false,
+  subjects: true,
 } as const;
 
 export type PracticeKind = keyof typeof PRACTICE_LIVE;
 
 export const mockTestsHref = (examSlug: string) => `/mock-tests?exam=${encodeURIComponent(examSlug)}`;
+export const practiceSetsHref = (examSlug: string) => `/practice-sets?exam=${encodeURIComponent(examSlug)}`;
 /** The PYQ library, pre-searched for the exam (e.g. `ssc-cgl` → `?q=ssc+cgl`). */
 export const pyqHref = (examSlug: string) =>
   `/pyqs?q=${encodeURIComponent(examSlug.replace(/-/g, ' ')).replace(/%20/g, '+')}`;

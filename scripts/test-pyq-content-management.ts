@@ -189,12 +189,8 @@ async function runContentManagementTests() {
   // =========================================================================
   console.log('\n--- 5. ADMIN UI & NAVIGATION INTEGRITY ---');
   {
-    const sidebarCode = fs.readFileSync(path.join(__dirname, '../components/admin/AdminLayoutClient.tsx'), 'utf-8');
-    assert(
-      sidebarCode.includes('/admin/pyqs/manage') &&
-      sidebarCode.includes('PYQ Content Management'),
-      '5.1 Sidebar navigation includes "PYQ Content Management" linked to /admin/pyqs/manage'
-    );
+    const papersCode = fs.readFileSync(path.join(__dirname, '../components/admin/AdminPyqPapersClient.tsx'), 'utf-8');
+    assert(papersCode.includes('href="/admin/pyqs/manage"'), '5.1 PYQ papers page links to the earlier PDF imports');
 
     const managePageCode = fs.readFileSync(path.join(__dirname, '../app/admin/pyqs/manage/page.tsx'), 'utf-8');
     assert(
@@ -215,15 +211,9 @@ async function runContentManagementTests() {
       '5.5 Confirmation modal explicitly displays preservation guarantee notice'
     );
 
-    const jobsPageCode = fs.readFileSync(path.join(__dirname, '../app/admin/pyqs/page.tsx'), 'utf-8');
     assert(
-      jobsPageCode.includes('PDF Status') &&
-      jobsPageCode.includes('formatPyqTimestamp'),
-      '5.6 Recent Extraction Jobs table displays PDF Status and exact timestamps'
-    );
-    assert(
-      jobsPageCode.includes('Remove Source') || jobsPageCode.includes('selectedJobToRemove'),
-      '5.7 Recent Extraction Jobs table includes working Remove Source action with confirmation modal'
+      managePageCode.includes('hasSolvedPdf') && managePageCode.includes('handleTriggerSingleRemoval'),
+      '5.6 Manage page shows whether a PDF exists and can remove one source file'
     );
   }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { addPublicAnswers } from '@/lib/questions/publicAnswers';
 import { createClient } from '@/lib/supabase/server';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
@@ -38,10 +39,6 @@ const PYQ_PAPER_WITH_QUESTIONS_SELECT = `
     question_text,
     question_text_hi,
     question_image,
-    explanation,
-    explanation_hi,
-    explanation_image_path,
-    correct_option,
     difficulty,
     marks,
     negative_marks,
@@ -140,6 +137,8 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
       .maybeSingle();
     if (realExam) exam = realExam;
   }
+
+  if (pyqPaper) pyqPaper.questions = await addPublicAnswers(pyqPaper.questions as any[]);
 
   return { exam, pyqPaper, yearNum, tierSlug, shiftSlug };
 }
@@ -247,8 +246,8 @@ export default async function PublishedPyqPage({ params }: PageProps) {
       options: optsObj,
       options_hi: Object.keys(optsHiObj).length > 0 ? optsHiObj : null,
       option_images: Object.keys(optsImgObj).length > 0 ? optsImgObj : undefined,
-      correct_option: q.correct_option || 'A',
-      explanation: q.explanation || 'Step-by-step verified answer solution.',
+      correct_option: q.correct_option || '',
+      explanation: q.explanation || '',
       explanation_hi: q.explanation_hi || null,
       explanation_image: q.explanation_image_path || undefined,
       topic: topicName,

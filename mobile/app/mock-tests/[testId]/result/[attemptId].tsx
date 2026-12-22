@@ -51,39 +51,17 @@ export default function TestResultScreen() {
   const { data: answerList, isLoading: loadingAnswers } = useQuery({
     queryKey: ["testAttemptAnswers", attemptId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("test_answers")
-        .select(`
-          id,
-          attempt_id,
-          question_id,
-          selected_option,
-          is_correct,
-          time_spent_seconds,
-          marked_for_review,
-          created_at,
-          question:questions(
-            id,
-            question_number,
-            question_text,
-            question_text_hi,
-            question_image,
-            explanation,
-            explanation_hi,
-            explanation_image_path,
-            correct_option,
-            difficulty,
-            marks,
-            negative_marks,
-            language,
-            options:question_options(id, option_key, option_text, option_text_hi, option_image)
-          )
-        `)
-        .eq("attempt_id", attemptId);
+      // Answers cannot be read from the questions table; the server gives them for a finished test
+      const { data, error } = await supabase.rpc("get_attempt_result_insights", { p_attempt_id: attemptId });
       if (error) throw error;
-      return (data || []).map((ans: any) => ({
-        ...ans,
-        question: ans.question ? randomizeQuestionOptions(ans.question, attemptId) : ans.question,
+      return ((data?.questions || []) as any[]).map((q) => ({
+        id: q.id,
+        question_id: q.id,
+        selected_option: q.selected_option,
+        is_correct: Boolean(q.selected_option) && q.selected_option === q.correct_option,
+        time_spent_seconds: q.time_spent_seconds,
+        marked_for_review: q.marked_for_review,
+        question: randomizeQuestionOptions(q, attemptId),
       }));
     }
   });
