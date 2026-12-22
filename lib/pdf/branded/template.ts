@@ -42,6 +42,8 @@ export interface BrandedQuestion extends Omit<PdfQuestionItem, 'options'> {
   /** Figure redrawn for the narrow columns of `hall`, if the wide one would print too small. */
   hallImageUrl?: string;
   hallImageHeightMm?: number;
+  /** Sentence printed under the answer key, e.g. when the official answer is doubtful. */
+  keyNote?: string;
 }
 export interface BrandedPaper {
   exam: ExamKey;
@@ -305,8 +307,10 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
     .join('');
   const footer = `<footer><span>${rich(copy)}</span><a class="site" href="${homeLink}">${BRAND.siteLabel}</a><b class="pg"></b></footer>`;
   const edge = `<div class="edge">© ${year} TaiyariBook · ${BRAND.siteLabel}</div>`;
-  const tiles = '<b>TaiyariBook</b>'.repeat(5);
-  const mark = `<div class="mark"><img src="${owl}" alt=""></div><div class="tiles" aria-hidden="true">${`<div>${tiles}</div>`.repeat(13)}</div>`;
+  // Fixed spots (mm from the page's top left) so no two marks touch each other, the owl or the footer.
+  const spots = [50, 246].flatMap((y) => [28, 105, 182].map((x) => [x, y])).concat([99, 148, 197].flatMap((y) => [28, 182].map((x) => [x, y])));
+  const tiles = spots.map(([x, y]) => `<b style="left:${x}mm;top:${y}mm">TaiyariBook</b>`).join('');
+  const mark = `<div class="mark"><img src="${owl}" alt=""></div><div class="tiles" aria-hidden="true">${tiles}</div>`;
   const links = `<nav class="links"><a href="${practiceLink}">Practise ${esc(ex.label)}</a><a href="${BRAND.whatsapp}">${WA_ICON}Join WhatsApp channel</a></nav>`;
 
   const mastHall = `<div class="mast">
@@ -333,6 +337,7 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
     ...questions
       .filter((q) => q.correctOption.includes(','))
       .map((q) => `Question ${q.questionNumber} accepts either ${esc(q.correctOption.split(',').join(' or '))}.`),
+    ...questions.flatMap((q) => (q.keyNote ? [esc(q.keyNote)] : [])),
   ].join(' ');
   const tail =
     design === 'hall'
@@ -368,8 +373,7 @@ a{color:inherit;text-decoration:none}
 .page>*{position:relative}
 #qs{position:absolute;left:0;top:0;width:90mm;visibility:hidden}
 .mark{position:absolute!important;inset:0;display:flex;align-items:center;justify-content:center;opacity:.07}.mark img{width:112mm}
-.tiles{position:absolute!important;inset:-45mm;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-32deg);opacity:.13;font:800 19pt/1 Jakarta;color:var(--a);white-space:nowrap}
-.tiles div{display:flex;justify-content:space-around}.tiles div:nth-child(even){transform:translateX(26mm)}
+.tiles{position:absolute!important;inset:0;opacity:.11;font:800 19pt/1 Jakarta;color:var(--a);white-space:nowrap}.tiles b{position:absolute;transform:translate(-50%,-50%) rotate(-32deg)}
 .links{display:flex;gap:4.500mm;white-space:nowrap}.links a,.site,.more a{color:#0B57D0;font-weight:650;text-decoration:underline;text-underline-offset:.16em}
 .edge{position:absolute!important;left:2.6mm;top:50%;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);font-size:6pt;color:#7b8a97;letter-spacing:.04em}
 .lockup{display:inline-flex;align-items:center;gap:2mm;font:800 13pt/1 Jakarta;color:var(--ink);letter-spacing:-.02em}
@@ -435,7 +439,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .two{display:grid;grid-template-columns:1fr 1fr;gap:9mm;margin-top:8mm}.two h3{border-bottom:.3mm solid var(--d);padding-bottom:1mm;margin-bottom:2mm}.two p{margin-bottom:2mm}.two p b{display:block;font-size:8.300pt;font-weight:600}
 .two ul{padding-left:4mm;margin-bottom:3mm}.two li{margin-bottom:1.300mm}.top{width:100%;margin:0;font-size:8.500pt}.top td,.top th{border:0;border-bottom:.2mm solid var(--line);padding:1.100mm 3mm 1.100mm 0;text-align:left}.top td:last-child,.top th:last-child{text-align:right;padding-right:0}
 .units .two p{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;margin-bottom:.7mm}.units .two p b{flex:none;max-width:34mm}.units .two p span{text-align:right}
-.dense .stats{margin:3mm 0 4mm;padding:2mm 0}.dense .bars{gap:1.2mm}.dense .bar>div{height:4.6mm}.dense .bar i{line-height:4.6mm}.dense .two{margin-top:4.5mm}.dense .two p{margin-bottom:.1mm;line-height:1.25}.dense .two p b{max-width:46mm;font-size:7.8pt}.dense .two .chip{min-width:5.4mm;font-size:7pt}.dense .two p .chip{margin-right:.4mm;margin-bottom:.4mm}.dense .top td,.dense .top th{padding-top:.6mm;padding-bottom:.6mm}
+.dense .stats{margin:2mm 0 3mm;padding:1.5mm 0}.dense .bars{gap:.9mm}.dense .bar>div{height:4.2mm}.dense .bar i{line-height:4.2mm}.dense .two{margin-top:3.5mm}.dense .two li{margin-bottom:.8mm}.dense .bars+.two{grid-template-columns:3fr 2fr}.dense .two p{margin-bottom:.1mm;line-height:1.25}.dense .two p b{max-width:46mm;font-size:7.8pt}.dense .two .chip{min-width:5.4mm;font-size:7pt}.dense .two p .chip{margin-right:.4mm;margin-bottom:.4mm}.dense .top td,.dense .top th{padding-top:.45mm;padding-bottom:.45mm}
 .maps .diag+.diag{margin-top:9mm}.map{columns:2;column-gap:9mm}.map section{break-inside:avoid;margin-bottom:5mm}.map h3{border-bottom:.3mm solid var(--d);padding-bottom:.8mm}.map p{display:flex;justify-content:space-between;align-items:center;gap:3mm;border-bottom:.2mm solid var(--line);font-size:8.300pt;line-height:1.200;padding:.45mm 0}.map p b{font-weight:500}.map span .chip{margin:0 0 0 .6mm}
 
 .solved header .mast{background:var(--d);color:#fff;padding:8mm 11mm 6mm;display:flex;align-items:center;gap:8mm}
@@ -477,7 +481,7 @@ window.layoutPages=async()=>{
   // Closing panels: under the last questions if it fits, otherwise (or if marked own/end) on a new page.
   for(const t of [...T('tail').children]){
     if(!t.matches('.own,.end')){page.querySelector('main').after(t);if(!cols.some(over))continue;t.remove()}
-    add('pn');page.querySelector('main').replaceWith(t);if(over(t))bad.push('closing page (over by '+(t.scrollHeight-t.clientHeight)+' px)');
+    add('pn');page.querySelector('main').replaceWith(t);if(over(t))bad.push('closing page "'+(t.querySelector('h2')?.textContent??'')+'" (over by '+(t.scrollHeight-t.clientHeight)+' px)');
   }
   const pages=[...book.children];
   pages.forEach((p,n)=>{p.querySelector('.pg').textContent=(n+1)+' / '+pages.length});

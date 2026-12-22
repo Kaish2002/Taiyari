@@ -73,3 +73,12 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Answers: NTA final answer key, code 50, checked against code 70 question by question.
 - Q26 was dropped by NTA: use `"correctOption": "Drop"`. Q38 has two accepted answers (`"2,3"`). A line under the answer key explains both.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
+
+## NEET (UG), 3 May 2026 (cancelled exam)
+
+`taiyaribook-neet-ug-2026-full-{hall,solved}.pdf`, both made from `data/neet-ug-2026-full.json`. Figures are in `data/neet-2026-figures/`.
+
+- Questions: booklet code 11.
+- Answers: NTA provisional key, code 11. The exam was cancelled, so there is no final key.
+- Q14: the key says option 2 (7.6), but rounding only at the end gives option 4 (7.7). The solution says so, and `keyNote` prints a line under the answer key.
+- Solutions, difficulty and topic tags are TaiyariBook's own.

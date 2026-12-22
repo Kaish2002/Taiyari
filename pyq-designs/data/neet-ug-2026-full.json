@@ -1,0 +1,5799 @@
+{
+ "exam": "neet",
+ "meta": {
+  "examName": "NEET (UG)",
+  "year": 2026,
+  "tier": "",
+  "examDate": "3 May 2026",
+  "totalQuestions": 180,
+  "totalMarks": 720,
+  "durationMinutes": 180,
+  "marksPerQuestion": 4,
+  "negativeMarks": 1
+ },
+ "sectionLabel": "Physics, Chemistry and Biology, booklet code 11",
+ "note": "This exam was cancelled on 12 May 2026 and held again on 21 June 2026. Answers follow NTA’s provisional answer key for booklet code 11; no final key was issued. For Question 14 we think option 4 is right (see the solution). The solutions are written by TaiyariBook.",
+ "questions": [
+  {
+   "questionNumber": 1,
+   "unit": "Mechanics",
+   "topic": "Units and measurements",
+   "difficulty": "easy",
+   "questionText": "The speed of light in vacuum is taken as unity. If light takes 6 min 40 s to reach the Earth from the Sun, the distance between the Sun and the Earth in new unit is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$3\\times10^8$"
+    },
+    {
+     "key": "2",
+     "text": "500"
+    },
+    {
+     "key": "3",
+     "text": "$3\\times10^{10}$"
+    },
+    {
+     "key": "4",
+     "text": "400"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "With $c=1$ unit of length per second, distance equals the time in seconds: $6\\times60+40=400$ s. So the distance is 400 new units.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 2,
+   "unit": "Matter and heat",
+   "topic": "Mechanical properties of solids",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Young’s Modulus",
+     "I. $\\dfrac{\\Delta d}{\\Delta L}\\left(\\dfrac Ld\\right)$"
+    ],
+    [
+     "B. Compressibility",
+     "II. $\\dfrac{FL}{A(\\Delta L)}$"
+    ],
+    [
+     "C. Bulk Modulus",
+     "III. $-\\dfrac{1}{\\Delta P}\\left(\\dfrac{\\Delta V}{V}\\right)$"
+    ],
+    [
+     "D. Poisson’s Ratio",
+     "IV. $-P\\left(\\dfrac{V}{\\Delta V}\\right)$"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-I, C-II, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-II, C-I, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-IV, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-IV, D-I"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Young’s modulus $=\\dfrac{\\text{stress}}{\\text{strain}}=\\dfrac{F/A}{\\Delta L/L}=\\dfrac{FL}{A\\,\\Delta L}.$ Bulk modulus $=-P\\dfrac{V}{\\Delta V},$ and compressibility is its reciprocal. Poisson’s ratio is lateral strain over longitudinal strain, $\\dfrac{\\Delta d/d}{\\Delta L/L}.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 3,
+   "unit": "Modern physics and electronics",
+   "topic": "Semiconductor electronics",
+   "difficulty": "medium",
+   "questionText": "The current $I$ in the circuit shown below is:\n(All diodes are ideal and identical)",
+   "imageUrl": "neet-2026-figures/q003.svg",
+   "imageHeightMm": 48,
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac53$ A"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac59$ A"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac13$ A"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{15}{2}$ A"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The left rail is at the positive terminal, so only the diodes pointing right conduct: those with 4 Ω and 2 Ω. The 3 Ω and 5 Ω branches are blocked. $R=\\dfrac{4\\times2}{4+2}=\\dfrac43$ Ω and $I=\\dfrac{10}{4/3}=\\dfrac{15}{2}$ A.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 4,
+   "unit": "Mechanics",
+   "topic": "Rotational motion",
+   "difficulty": "easy",
+   "questionText": "The angular speed of a flywheel is increased from 600 rpm to 1200 rpm in 10 s. The number of revolutions completed by the flywheel during this time is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "900"
+    },
+    {
+     "key": "2",
+     "text": "600"
+    },
+    {
+     "key": "3",
+     "text": "150"
+    },
+    {
+     "key": "4",
+     "text": "300"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "For uniform angular acceleration the average speed is $\\dfrac{600+1200}{2}=900$ rpm $=15$ revolutions per second. In 10 s this gives 150 revolutions.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 5,
+   "unit": "Oscillations and waves",
+   "topic": "Oscillations",
+   "difficulty": "medium",
+   "questionText": "For a simple pendulum, having time period $T,$ the variation of kinetic energy (K.E.) with time $(t)$ is represented by:",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q005-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q005-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q005-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q005-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 26,
+   "optionColumns": 4,
+   "correctOption": "3",
+   "explanation": "Kinetic energy depends on $v^2,$ so it can never be negative and it repeats twice in every period. With the bob released from an extreme position, K.E. $\\propto\\sin^2\\omega t$: zero at $0,$ $T/2$ and $T,$ with a peak in between.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 6,
+   "unit": "Electricity and magnetism",
+   "topic": "Current electricity",
+   "difficulty": "easy",
+   "questionText": "A resistor is connected to a battery of 12 V emf and internal resistance 2 Ω. If the current in the circuit is 0.6 A, the terminal voltage of the battery is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "10 V"
+    },
+    {
+     "key": "2",
+     "text": "1.2 V"
+    },
+    {
+     "key": "3",
+     "text": "12 V"
+    },
+    {
+     "key": "4",
+     "text": "10.8 V"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$V=E-Ir=12-0.6\\times2=10.8$ V. The 1.2 V in option 2 is only the drop inside the battery.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 7,
+   "unit": "Matter and heat",
+   "topic": "Kinetic theory",
+   "difficulty": "easy",
+   "questionText": "A flask contains argon and chlorine in the ratio of 2 : 1 by mass. The temperature of the mixture is 27 °C. The ratio of root mean square speed of the molecules of the two gases $\\left(\\dfrac{v_{rms}^{Ar}}{v_{rms}^{Cl}}\\right)$ is:\n(Atomic mass of argon = 40.0 u and molecular mass of chlorine = 70.0 u)",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{\\sqrt7}{2}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac74$"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac72$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{2}{\\sqrt7}$"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "$v_{rms}=\\sqrt{3RT/M}.$ Both gases are at the same temperature, so only the molar masses matter; the 2 : 1 mass ratio is extra information. The ratio is $\\sqrt{70/40}=\\dfrac{\\sqrt7}{2}.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 8,
+   "unit": "Optics",
+   "topic": "Ray optics and optical instruments",
+   "difficulty": "easy",
+   "questionText": "A ray of monochromatic light is passing through an equilateral prism (ABC) as shown in the figure. The refracted ray (QR) is parallel to its base (BC) and the angle of incidence $(i)$ is 50°. Then the angle of deviation $(\\delta)$ is:",
+   "imageUrl": "neet-2026-figures/q008.svg",
+   "imageHeightMm": 38,
+   "options": [
+    {
+     "key": "1",
+     "text": "45°"
+    },
+    {
+     "key": "2",
+     "text": "35°"
+    },
+    {
+     "key": "3",
+     "text": "40°"
+    },
+    {
+     "key": "4",
+     "text": "55°"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "QR parallel to the base means the ray passes symmetrically, so the angle of emergence equals the angle of incidence. $\\delta=i+e-A=50^\\circ+50^\\circ-60^\\circ=40^\\circ.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 9,
+   "unit": "Modern physics and electronics",
+   "topic": "Dual nature of radiation and matter",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. $E=h\\nu$",
+     "I. de Broglie wavelength"
+    ],
+    [
+     "B. Diffraction and Interference",
+     "II. Particle nature of light"
+    ],
+    [
+     "C. $\\lambda=h/p$",
+     "III. Wave nature of light"
+    ],
+    [
+     "D. Compton effect",
+     "IV. Energy of photon"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-I, C-II, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-IV, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-III, C-I, D-II"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$E=h\\nu$ is the energy of a photon. Diffraction and interference need waves. $\\lambda=h/p$ is the de Broglie wavelength. In the Compton effect a photon collides with an electron like a particle.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 10,
+   "unit": "Modern physics and electronics",
+   "topic": "Atoms",
+   "difficulty": "medium",
+   "questionText": "In the first excited state of hydrogen atom, the energy of its electron is $-3.4$ eV. The radial distance of the electron from the hydrogen nucleus in this case is approximately:\n(Take 1 eV $=1.6\\times10^{-19}$ J, $e=1.6\\times10^{-19}$ C and $\\dfrac{1}{4\\pi\\varepsilon_0}=9\\times10^9\\ \\mathrm{N\\,m^2/C^2})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "$2.1\\times10^{-9}$ m"
+    },
+    {
+     "key": "2",
+     "text": "$2.1\\times10^{-8}$ m"
+    },
+    {
+     "key": "3",
+     "text": "$2.1\\times10^{-10}$ m"
+    },
+    {
+     "key": "4",
+     "text": "$2.1\\times10^{-11}$ m"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The total energy is $E=-\\dfrac{1}{4\\pi\\varepsilon_0}\\dfrac{e^2}{2r},$ so $r=\\dfrac{9\\times10^9\\times(1.6\\times10^{-19})^2}{2\\times3.4\\times1.6\\times10^{-19}}\\approx2.1\\times10^{-10}$ m. Quick check: $r=n^2a_0=4\\times0.529$ Å $=2.1$ Å.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 11,
+   "unit": "Mechanics",
+   "topic": "Laws of motion",
+   "difficulty": "easy",
+   "questionText": "A box of mass 15 kg is kept on the floor of a stationary trolley. The coefficient of static friction between the box and the trolley is 0.12. Keeping the box in stationary state over the trolley, the maximum acceleration with which the trolley can be moved horizontally in $\\mathrm{m\\,s^{-2}}$ is:\n$(g=10\\ \\mathrm{m/s^2})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "2.1"
+    },
+    {
+     "key": "2",
+     "text": "1.8"
+    },
+    {
+     "key": "3",
+     "text": "1.5"
+    },
+    {
+     "key": "4",
+     "text": "1.2"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Only friction can accelerate the box, so $ma\\le\\mu_smg.$ The mass cancels: $a_{max}=\\mu_sg=0.12\\times10=1.2\\ \\mathrm{m\\,s^{-2}}.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 12,
+   "unit": "Electricity and magnetism",
+   "topic": "Electrostatic potential and capacitance",
+   "difficulty": "medium",
+   "questionText": "Five capacitors of capacitances $C_1=C_2=C_3=C_4=10$ μF and $C_5=2.5$ μF are connected as shown, along with a battery of 50 V. The equivalent capacitance and the charges on each capacitor respectively are:",
+   "imageUrl": "neet-2026-figures/q012.svg",
+   "imageHeightMm": 44,
+   "options": [
+    {
+     "key": "1",
+     "text": "5 μF, 125 μC on $C_1$ to $C_4$ and 25 μC on $C_5$"
+    },
+    {
+     "key": "2",
+     "text": "5 μF, 125 μC on all capacitors"
+    },
+    {
+     "key": "3",
+     "text": "5 μF, 250 μC on all capacitors"
+    },
+    {
+     "key": "4",
+     "text": "4 μF, 250 μC on $C_1$ to $C_4$ and 125 μC on $C_5$"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "$C_1$ to $C_4$ are in series: $10/4=2.5$ μF. This chain is in parallel with $C_5,$ so $C=2.5+2.5=5$ μF. The chain has 50 V across it and carries $2.5\\times50=125$ μC on each capacitor. $C_5$ also has 50 V and holds $2.5\\times50=125$ μC.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 13,
+   "unit": "Mechanics",
+   "topic": "Gravitation",
+   "difficulty": "medium",
+   "questionText": "The amount of work done to raise a mass ‘[i]m[/i]’ from the surface of the Earth to a height equal to the radius of the Earth ‘[i]R[/i]’, will be:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$2mgR$"
+    },
+    {
+     "key": "2",
+     "text": "$mg\\dfrac R4$"
+    },
+    {
+     "key": "3",
+     "text": "$mgR$"
+    },
+    {
+     "key": "4",
+     "text": "$mg\\dfrac R2$"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$W=GMm\\left(\\dfrac1R-\\dfrac{1}{2R}\\right)=\\dfrac{GMm}{2R}.$ Since $GM=gR^2,$ $W=\\dfrac{mgR}{2}.$ The formula $mgh$ would give $mgR,$ but it fails here because $g$ falls with height.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 14,
+   "unit": "Mechanics",
+   "topic": "Units and measurements",
+   "difficulty": "hard",
+   "questionText": "Each side of a metallic cube of mass 5.580 kg is measured to be 9.0 cm. Keeping the significant figures in view, the density of the material of the cube can be best expressed as $X\\times10^3\\ \\mathrm{kg\\,m^{-3}},$ where the value of $X$ is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "7.654"
+    },
+    {
+     "key": "2",
+     "text": "7.6"
+    },
+    {
+     "key": "3",
+     "text": "7.65"
+    },
+    {
+     "key": "4",
+     "text": "7.7"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "The side 9.0 cm has two significant figures, so the density needs two as well. NTA’s provisional key gives 7.6, which comes from rounding early: volume $729\\approx7.3\\times10^2\\ \\mathrm{cm^3},$ then $5580/730=7.64\\to7.6.$ **Our check:** if you round only at the end, as is usual, $5580/729=7.654\\to7.7,$ which is option 4. The paper was cancelled, so NTA never published a final answer.",
+   "keyNote": "Question 14: NTA’s provisional key gives option 2 (7.6). Rounding only at the end gives 7.7, which is option 4.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 15,
+   "unit": "Mechanics",
+   "topic": "Motion in a straight line",
+   "difficulty": "medium",
+   "questionText": "The following plots show variation of velocity $(v)$ with time $(t)$ of a ball thrown vertically upward, and falling back. Which of the following plots is/are correct?",
+   "imageUrl": "neet-2026-figures/q015.svg",
+   "imageHeightMm": 42,
+   "options": [
+    {
+     "key": "1",
+     "text": "C only"
+    },
+    {
+     "key": "2",
+     "text": "D only"
+    },
+    {
+     "key": "3",
+     "text": "B only"
+    },
+    {
+     "key": "4",
+     "text": "A and E only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Taking up as positive, $v=u-gt.$ This is one straight line with constant negative slope: it starts at $+u,$ crosses zero at the top and becomes negative on the way down. Only plot C shows this. Plot A shows **speed**, not velocity.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 16,
+   "unit": "Oscillations and waves",
+   "topic": "Oscillations",
+   "difficulty": "easy",
+   "questionText": "The sum of kinetic energy and potential energy of a simple pendulum bob is 0.02 joule. The speed of the simple pendulum bob at equilibrium position is approximately:\n(Consider mass of the bob = 20 g)",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.2 m/s"
+    },
+    {
+     "key": "2",
+     "text": "1.41 m/s"
+    },
+    {
+     "key": "3",
+     "text": "14.1 m/s"
+    },
+    {
+     "key": "4",
+     "text": "2.0 m/s"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "At the equilibrium position all the energy is kinetic: $\\frac12(0.02)v^2=0.02.$ So $v^2=2$ and $v=1.41$ m/s.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 17,
+   "unit": "Optics",
+   "topic": "Wave optics",
+   "difficulty": "medium",
+   "questionText": "In Young’s double slit experiment, using monochromatic light of wavelength $\\lambda,$ the intensity of light at a point on the screen where the path difference is $\\lambda,$ is $K$ units. The intensity of light at a point where the path difference is $\\dfrac\\lambda3$ will be:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac K4$"
+    },
+    {
+     "key": "2",
+     "text": "$K$"
+    },
+    {
+     "key": "3",
+     "text": "$2K$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac K2$"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "$I=I_{max}\\cos^2(\\phi/2).$ A path difference of $\\lambda$ is a bright fringe, so $I_{max}=K.$ For $\\lambda/3,$ $\\phi=\\dfrac{2\\pi}{3}$ and $I=K\\cos^260^\\circ=\\dfrac K4.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 18,
+   "unit": "Modern physics and electronics",
+   "topic": "Semiconductor electronics",
+   "difficulty": "medium",
+   "questionText": "In the circuit shown below, the voltage appearing across the diode D will be of the form:",
+   "imageUrl": "neet-2026-figures/q018.svg",
+   "imageHeightMm": 30,
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q018-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q018-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q018-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q018-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 24,
+   "optionColumns": 4,
+   "correctOption": "4",
+   "explanation": "In the positive half-cycle the diode is reverse biased. No current flows, nothing drops across $R,$ and the full input appears across D. In the negative half-cycle the diode conducts and the voltage across it is nearly zero.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 19,
+   "unit": "Electricity and magnetism",
+   "topic": "Alternating current",
+   "difficulty": "easy",
+   "questionText": "An ac circuit contains a resistance of 1 kΩ, a capacitor of 0.1 μF and an inductor of 1 mH connected in series. The resonance frequency of the circuit is approximately:",
+   "options": [
+    {
+     "key": "1",
+     "text": "13.5 kHz"
+    },
+    {
+     "key": "2",
+     "text": "10.1 kHz"
+    },
+    {
+     "key": "3",
+     "text": "20.7 kHz"
+    },
+    {
+     "key": "4",
+     "text": "15.9 kHz"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$f=\\dfrac{1}{2\\pi\\sqrt{LC}}=\\dfrac{1}{2\\pi\\sqrt{10^{-3}\\times10^{-7}}}=\\dfrac{10^5}{2\\pi}=15.9$ kHz. The resistance does not affect the resonance frequency.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 20,
+   "unit": "Optics",
+   "topic": "Wave optics",
+   "difficulty": "easy",
+   "questionText": "In interference and diffraction, the light energy is redistributed. If it reduces in one region, producing a dark fringe, it increases in another region, producing a bright fringe.\nA. As there is no gain or loss of energy, these phenomena are consistent with the principle of conservation of energy.\nB. Diffraction and interference are characteristics exhibited only by light waves.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A is true and B is also true"
+    },
+    {
+     "key": "2",
+     "text": "A is false, but B is true"
+    },
+    {
+     "key": "3",
+     "text": "A is true, but B is false"
+    },
+    {
+     "key": "4",
+     "text": "Both A and B are false"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Energy missing from the dark fringes is found in the bright ones, so A is true. B is false because every kind of wave can interfere and diffract, including sound, water waves and even electron waves.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 21,
+   "unit": "Oscillations and waves",
+   "topic": "Waves",
+   "difficulty": "medium",
+   "questionText": "For a travelling harmonic wave $y(x,t)=2.0\\cos2\\pi(10t-0.0080x+0.35),$ where $x$ and $y$ are in cm and $t$ in s. The phase difference between oscillatory motion of two points separated by a distance of 0.5 m is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$0.08\\pi$ rad"
+    },
+    {
+     "key": "2",
+     "text": "$0.8\\pi$ rad"
+    },
+    {
+     "key": "3",
+     "text": "$8\\pi$ rad"
+    },
+    {
+     "key": "4",
+     "text": "$0.008\\pi$ rad"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "At a fixed time $\\Delta\\phi=2\\pi\\times0.0080\\times\\Delta x,$ with $\\Delta x$ in cm. Here $\\Delta x=0.5$ m $=50$ cm, so $\\Delta\\phi=0.8\\pi$ rad. Forgetting to change metres to centimetres gives option 4.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 22,
+   "unit": "Mechanics",
+   "topic": "Laws of motion",
+   "difficulty": "easy",
+   "questionText": "The magnitude and direction of the acceleration produced in a body of mass 5 kg when two mutually perpendicular forces 8 N and 6 N act on it, are respectively:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$20\\ \\mathrm{m\\,s^{-2}}$; $\\tan^{-1}(4/3)$ with 8 N force"
+    },
+    {
+     "key": "2",
+     "text": "$2\\ \\mathrm{m\\,s^{-2}}$; $\\tan^{-1}(3/4)$ with 6 N force"
+    },
+    {
+     "key": "3",
+     "text": "$2\\ \\mathrm{m\\,s^{-2}}$; $\\tan^{-1}(4/3)$ with 8 N force"
+    },
+    {
+     "key": "4",
+     "text": "$2\\ \\mathrm{m\\,s^{-2}}$; $\\tan^{-1}(3/4)$ with 8 N force"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Resultant $=\\sqrt{8^2+6^2}=10$ N, so $a=10/5=2\\ \\mathrm{m\\,s^{-2}}.$ It points along the resultant, at angle $\\theta$ from the 8 N force where $\\tan\\theta=6/8=3/4.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 23,
+   "unit": "Electricity and magnetism",
+   "topic": "Electrostatic potential and capacitance",
+   "difficulty": "medium",
+   "questionText": "Consider two uncharged capacitors of equal capacitance 200 pF. One of them is charged by a 100 V supply and disconnected. Now this capacitor is connected to the uncharged capacitor. The amount of electrostatic energy lost in the process is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$0.5\\times10^{-6}$ J"
+    },
+    {
+     "key": "2",
+     "text": "1.0 J"
+    },
+    {
+     "key": "3",
+     "text": "$1.0\\times10^{-6}$ J"
+    },
+    {
+     "key": "4",
+     "text": "0.5 J"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Initial energy $=\\frac12CV^2=\\frac12(200\\times10^{-12})(100)^2=1.0\\times10^{-6}$ J. The charge is shared equally, the voltage falls to 50 V, and half the energy remains. The loss is $0.5\\times10^{-6}$ J.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 24,
+   "unit": "Mechanics",
+   "topic": "Work, energy and power",
+   "difficulty": "easy",
+   "questionText": "The power of a crane, which lifts a mass of 1000 kg to a height of 20 m in 10 s is:\n$(g=9.8\\ \\mathrm{m/s^2})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "19.6 W"
+    },
+    {
+     "key": "2",
+     "text": "39.2 W"
+    },
+    {
+     "key": "3",
+     "text": "19.6 kW"
+    },
+    {
+     "key": "4",
+     "text": "39.2 kW"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "$P=\\dfrac{mgh}{t}=\\dfrac{1000\\times9.8\\times20}{10}=19600$ W $=19.6$ kW.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 25,
+   "unit": "Mechanics",
+   "topic": "Units and measurements",
+   "difficulty": "easy",
+   "questionText": "In a vernier callipers, 20 VSD coincide with 16 MSD (each division of length 1 mm). The least count of the vernier callipers is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.2 cm"
+    },
+    {
+     "key": "2",
+     "text": "0.01 cm"
+    },
+    {
+     "key": "3",
+     "text": "0.02 cm"
+    },
+    {
+     "key": "4",
+     "text": "0.1 cm"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "1 VSD $=\\dfrac{16}{20}$ MSD $=0.8$ mm. Least count $=1$ MSD $-$ 1 VSD $=1-0.8=0.2$ mm $=0.02$ cm.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 26,
+   "unit": "Mechanics",
+   "topic": "Motion in a straight line",
+   "difficulty": "easy",
+   "questionText": "When a ruler falls vertically, 5 different persons catch it with different reaction times. $(g=9.8\\ \\mathrm{m\\,s^{-2}})$\nA. Person A has reaction time of 0.20 s.\nB. Person B has reaction time of 0.22 s.\nC. Person C has reaction time of 0.18 s.\nD. Person D has reaction time of 0.19 s.\nE. Person E has reaction time of 0.21 s.\nWhat is the **correct** order of the distance travelled by the ruler for each person?",
+   "options": [
+    {
+     "key": "1",
+     "text": "B > E > A > C > D"
+    },
+    {
+     "key": "2",
+     "text": "C > D > A > B > E"
+    },
+    {
+     "key": "3",
+     "text": "B > E > A > D > C"
+    },
+    {
+     "key": "4",
+     "text": "C > D > A > E > B"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The ruler falls freely, so $d=\\frac12gt^2$: a longer reaction time means a longer fall. Arrange the times from largest to smallest: 0.22, 0.21, 0.20, 0.19, 0.18. That is B > E > A > D > C.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 27,
+   "unit": "Electricity and magnetism",
+   "topic": "Current electricity",
+   "difficulty": "medium",
+   "questionText": "A uniform metallic wire having resistance 4 Ω is bent to form a square loop (ABCD) (see figure). A resistance of 2 Ω is connected between points B and D and a battery of 2 V is connected across points A and C as shown in the figure. Now the value of current $(I)$ is:",
+   "imageUrl": "neet-2026-figures/q027.svg",
+   "imageHeightMm": 40,
+   "options": [
+    {
+     "key": "1",
+     "text": "2 A"
+    },
+    {
+     "key": "2",
+     "text": "8 A"
+    },
+    {
+     "key": "3",
+     "text": "4.5 A"
+    },
+    {
+     "key": "4",
+     "text": "4 A"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Each side is 1 Ω, so ABCD is a balanced Wheatstone bridge between A and C and no current flows in the 2 Ω resistor. The paths A–B–C and A–D–C are 2 Ω each, in parallel: 1 Ω. $I=2/1=2$ A.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 28,
+   "unit": "Electricity and magnetism",
+   "topic": "Current electricity",
+   "difficulty": "easy",
+   "questionText": "A room heater is rated 400 W, 220 V. If the supply voltage drops to 200 V, what will be the power consumed (approximately)?",
+   "options": [
+    {
+     "key": "1",
+     "text": "200 W"
+    },
+    {
+     "key": "2",
+     "text": "400 W"
+    },
+    {
+     "key": "3",
+     "text": "331 W"
+    },
+    {
+     "key": "4",
+     "text": "121 W"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The resistance stays the same, so $P\\propto V^2.$ $P=400\\left(\\dfrac{200}{220}\\right)^2=400\\times\\dfrac{100}{121}\\approx331$ W.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 29,
+   "unit": "Electricity and magnetism",
+   "topic": "Moving charges and magnetism",
+   "difficulty": "medium",
+   "questionText": "A 100-turn closely wound circular coil of radius 5 cm has a magnetic field of $3.14\\times10^{-3}$ T at its centre. The current flowing through the coil, and the magnitude of the magnetic moment of this coil are, respectively:\n(Take $\\mu_0=4\\pi\\times10^{-7}\\ \\mathrm{T\\,m/A})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "2 A, 10 $\\mathrm{A\\,m^2}$"
+    },
+    {
+     "key": "2",
+     "text": "2.5 A, 20 $\\mathrm{A\\,m^2}$"
+    },
+    {
+     "key": "3",
+     "text": "2 A, 4 $\\mathrm{A\\,m^2}$"
+    },
+    {
+     "key": "4",
+     "text": "2.5 A, 2 $\\mathrm{A\\,m^2}$"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$B=\\dfrac{\\mu_0NI}{2r}$ gives $I=\\dfrac{2rB}{\\mu_0N}=\\dfrac{2(0.05)(3.14\\times10^{-3})}{4\\pi\\times10^{-7}\\times100}=2.5$ A. Magnetic moment $=NI\\pi r^2=100\\times2.5\\times3.14\\times(0.05)^2\\approx2\\ \\mathrm{A\\,m^2}.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 30,
+   "unit": "Electricity and magnetism",
+   "topic": "Electromagnetic induction",
+   "difficulty": "medium",
+   "questionText": "A rectangular wire loop of sides 8 cm and 3 cm with a small cut, is moving out of a region of uniform magnetic field of magnitude 0.3 T directed normal to the plane of the loop. The emf developed across the cut, if the velocity of the loop is $2\\ \\mathrm{cm\\,s^{-1}},$ in a direction normal to the shorter side of the loop, will be:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$4.8\\times10^{-4}$ volt"
+    },
+    {
+     "key": "2",
+     "text": "$1.2\\times10^{-4}$ volt"
+    },
+    {
+     "key": "3",
+     "text": "$1.3\\times10^{-4}$ volt"
+    },
+    {
+     "key": "4",
+     "text": "$1.8\\times10^{-4}$ volt"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The emf comes from the side that is at right angles to the velocity, here the 3 cm side. $\\varepsilon=Blv=0.3\\times0.03\\times0.02=1.8\\times10^{-4}$ V. Using the 8 cm side by mistake gives option 1.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 31,
+   "unit": "Modern physics and electronics",
+   "topic": "Nuclei",
+   "difficulty": "easy",
+   "questionText": "Four statements are given (A is mass number):\nA. The volume of a nucleus is proportional to $A^{1/3}.$\nB. The volume of a nucleus is proportional to $A.$\nC. The difference in mass of an atom and its nucleus is called the mass defect.\nD. The difference in mass of a nucleus and its constituents is called the mass defect.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and C are true, but B and D are false"
+    },
+    {
+     "key": "2",
+     "text": "B and C are true, but A and D are false"
+    },
+    {
+     "key": "3",
+     "text": "A and D are true, but B and C are false"
+    },
+    {
+     "key": "4",
+     "text": "B and D are true, but A and C are false"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The nuclear **radius** varies as $A^{1/3},$ so the volume varies as $R^3\\propto A.$ The mass defect is the mass of the separate protons and neutrons minus the mass of the nucleus.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 32,
+   "unit": "Modern physics and electronics",
+   "topic": "Nuclei",
+   "difficulty": "medium",
+   "questionText": "An unknown nucleus has a nuclear density of $2.29\\times10^{17}\\ \\mathrm{kg/m^3}$ and mass of $19.926\\times10^{-27}$ kg. Its mass number A is approximately:\n(Take $R_0=1.2\\times10^{-15}$ m, $4\\pi=12.56)$",
+   "options": [
+    {
+     "key": "1",
+     "text": "12"
+    },
+    {
+     "key": "2",
+     "text": "20"
+    },
+    {
+     "key": "3",
+     "text": "16"
+    },
+    {
+     "key": "4",
+     "text": "19"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Volume $=\\frac43\\pi R_0^3A,$ so $A=\\dfrac{3m}{4\\pi R_0^3\\rho}=\\dfrac{3\\times19.926\\times10^{-27}}{12.56\\times1.728\\times10^{-45}\\times2.29\\times10^{17}}\\approx12.$ Quick check: $19.926\\times10^{-27}/1.66\\times10^{-27}=12$ u, a carbon-12 nucleus.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 33,
+   "unit": "Oscillations and waves",
+   "topic": "Oscillations",
+   "difficulty": "easy",
+   "questionText": "Savitha, a XI standard student, while conducting an experiment to determine the effective length of a simple pendulum $L,$ notes down the data of time taken to complete 30 oscillations as 60 s and hence calculates the length of the simple pendulum as:\n(Take $\\pi^2=9.8,$ and $g=9.8\\ \\mathrm{m/s^2})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.75 m"
+    },
+    {
+     "key": "2",
+     "text": "1.5 m"
+    },
+    {
+     "key": "3",
+     "text": "2 m"
+    },
+    {
+     "key": "4",
+     "text": "1 m"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$T=60/30=2$ s. From $T=2\\pi\\sqrt{L/g},$ $L=\\dfrac{gT^2}{4\\pi^2}=\\dfrac{9.8\\times4}{4\\times9.8}=1$ m.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 34,
+   "unit": "Matter and heat",
+   "topic": "Thermodynamics",
+   "difficulty": "easy",
+   "questionText": "An electric heater supplies heat to a system at a rate of 100 W. If the system performs work at a rate of 75 J/s, then the rate at which internal energy increases will be:",
+   "options": [
+    {
+     "key": "1",
+     "text": "75 W"
+    },
+    {
+     "key": "2",
+     "text": "100 W"
+    },
+    {
+     "key": "3",
+     "text": "125 W"
+    },
+    {
+     "key": "4",
+     "text": "25 W"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "First law, per second: $\\Delta U=Q-W=100-75=25$ J each second, which is 25 W.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 35,
+   "unit": "Mechanics",
+   "topic": "Rotational motion",
+   "difficulty": "medium",
+   "questionText": "A thin wire of length ‘[i]L[/i]’ and linear mass density ‘[i]m[/i]’ is bent into a circular ring (in $x$–$y$ plane) with centre ‘[i]C[/i]’ as shown in figure. The moment of inertia of the ring about an axis $yy^\\prime$ will be:",
+   "imageUrl": "neet-2026-figures/q035.svg",
+   "imageHeightMm": 40,
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{3mL^3}{8\\pi}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac{3mL^3}{8\\pi^2}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac{3mL^2}{8\\pi}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{3mL^2}{8\\pi^2}$"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Mass $M=mL$ and radius $R=L/2\\pi.$ About a diameter $I=\\frac12MR^2.$ The axis $yy^\\prime$ is a tangent in the plane of the ring, so by the parallel axis theorem $I=\\frac12MR^2+MR^2=\\frac32MR^2=\\frac32(mL)\\dfrac{L^2}{4\\pi^2}=\\dfrac{3mL^3}{8\\pi^2}.$",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 36,
+   "unit": "Electricity and magnetism",
+   "topic": "Moving charges and magnetism",
+   "difficulty": "easy",
+   "questionText": "A galvanometer of resistance 100 Ω gives full scale deflection for a current of 1 mA. It is converted into an ammeter of range 0 – 10 A. The shunt required is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.01 Ω"
+    },
+    {
+     "key": "2",
+     "text": "0.10 Ω"
+    },
+    {
+     "key": "3",
+     "text": "1.0 Ω"
+    },
+    {
+     "key": "4",
+     "text": "0.001 Ω"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "$S=\\dfrac{I_gG}{I-I_g}=\\dfrac{10^{-3}\\times100}{10-0.001}\\approx0.01$ Ω. The shunt carries almost all of the 10 A.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 37,
+   "unit": "Electricity and magnetism",
+   "topic": "Current electricity",
+   "difficulty": "medium",
+   "questionText": "In a metre bridge experiment (see figure), the positions of the cell, $E,$ and galvanometer, $G,$ are interchanged. We shall observe in the galvanometer:",
+   "imageUrl": "neet-2026-figures/q037.svg",
+   "imageHeightMm": 42,
+   "options": [
+    {
+     "key": "1",
+     "text": "Only the left-sided deflection"
+    },
+    {
+     "key": "2",
+     "text": "There will be no deflection irrespective of the position of the jockey"
+    },
+    {
+     "key": "3",
+     "text": "Only the right-sided deflection"
+    },
+    {
+     "key": "4",
+     "text": "Both right-sided and left-sided deflection and at balance point, no deflection"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Swapping the cell and the galvanometer does not change the balance condition of a Wheatstone bridge. So the experiment works as before: the needle turns one way on one side of the balance point, the other way on the other side, and shows zero at balance.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 38,
+   "unit": "Electricity and magnetism",
+   "topic": "Alternating current",
+   "difficulty": "easy",
+   "questionText": "The peak value of an alternating current is 5 A and frequency is 60 Hz. How long will the current, starting from zero, take to reach the peak value?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{1}{120}$ s"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac{1}{60}$ s"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac{1}{30}$ s"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{1}{240}$ s"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "A sine wave goes from zero to its peak in one quarter of a period: $t=\\dfrac T4=\\dfrac{1}{4\\times60}=\\dfrac{1}{240}$ s. The 5 A value is not needed.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 39,
+   "unit": "Electricity and magnetism",
+   "topic": "Moving charges and magnetism",
+   "difficulty": "easy",
+   "questionText": "The figure given below shows a long straight solid wire of circular cross-section of radius ‘[i]a[/i]’ carrying steady current $I.$ The current $I$ is uniformly distributed across its cross-section. The plot which correctly represents the variation of magnetic field $(B)$ with distance $(r)$ from the axis of the conductor in the region is:",
+   "imageUrl": "neet-2026-figures/q039.svg",
+   "imageHeightMm": 20,
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q039-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q039-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q039-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q039-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 27,
+   "optionColumns": 4,
+   "correctOption": "1",
+   "explanation": "By Ampere’s law, inside the wire the enclosed current is $I\\dfrac{r^2}{a^2},$ so $B=\\dfrac{\\mu_0Ir}{2\\pi a^2},$ a straight line from zero. Outside, $B=\\dfrac{\\mu_0I}{2\\pi r},$ which falls as $1/r.$ The field is greatest at the surface.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 40,
+   "unit": "Modern physics and electronics",
+   "topic": "Semiconductor electronics",
+   "difficulty": "easy",
+   "questionText": "Two statements are given below:\nA. When the forward bias voltage across a p-n junction diode increases above a certain threshold voltage, the diode current increases significantly.\nB. This current is called reverse saturation current.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Both Statements A and B are true"
+    },
+    {
+     "key": "2",
+     "text": "Statement A is true, but Statement B is false"
+    },
+    {
+     "key": "3",
+     "text": "Both Statements A and B are false"
+    },
+    {
+     "key": "4",
+     "text": "Statement A is false, but Statement B is true"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Above the threshold (about 0.7 V for silicon, 0.2 V for germanium) the forward current rises steeply, so A is true. That is **forward** current. Reverse saturation current is the tiny, nearly constant current under reverse bias, so B is false.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 41,
+   "unit": "Electricity and magnetism",
+   "topic": "Electrostatic potential and capacitance",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct?\nA. Inside a conductor, the electrostatic field is zero.\nB. Electric field at the surface of a charged conductor does not depend on its surface charge density.\nC. The interior of a charged conductor can have no excess charge in the static situation.\nD. At the surface of a charged conductor, the electrostatic field must be normal to the surface at every point.\nE. The electrostatic potential is zero everywhere inside a charged conductor.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B and D only"
+    },
+    {
+     "key": "2",
+     "text": "A, C and E only"
+    },
+    {
+     "key": "3",
+     "text": "A, C and D only"
+    },
+    {
+     "key": "4",
+     "text": "C, D and E only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "B is wrong because the surface field is $E=\\sigma/\\varepsilon_0,$ which depends on the charge density. E is wrong because the potential inside is constant and equal to the surface value, not necessarily zero. A, C and D are standard properties of conductors.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 42,
+   "unit": "Modern physics and electronics",
+   "topic": "Dual nature of radiation and matter",
+   "difficulty": "medium",
+   "questionText": "For a metal of work function 6.6 eV, which of the following wavelengths of incident radiation does **not** give rise to the photoelectric effect?\n(Take Planck’s constant as $6.6\\times10^{-34}$ J s)",
+   "options": [
+    {
+     "key": "1",
+     "text": "100 nm"
+    },
+    {
+     "key": "2",
+     "text": "150 nm"
+    },
+    {
+     "key": "3",
+     "text": "200 nm"
+    },
+    {
+     "key": "4",
+     "text": "50 nm"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Threshold wavelength $\\lambda_0=\\dfrac{hc}{\\phi}=\\dfrac{6.6\\times10^{-34}\\times3\\times10^8}{6.6\\times1.6\\times10^{-19}}=187.5$ nm. Light of longer wavelength cannot eject electrons, and only 200 nm is longer.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 43,
+   "unit": "Optics",
+   "topic": "Ray optics and optical instruments",
+   "difficulty": "easy",
+   "questionText": "In a concave lens, a ray of light emanating from the object parallel to the principal axis of the lens, after refraction:",
+   "options": [
+    {
+     "key": "1",
+     "text": "passes through 2F, which is the radius of curvature of the lens."
+    },
+    {
+     "key": "2",
+     "text": "appears to diverge from the first principal focus."
+    },
+    {
+     "key": "3",
+     "text": "emerges parallel to the principal axis."
+    },
+    {
+     "key": "4",
+     "text": "passes through the second principal focus."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "A concave lens spreads out parallel rays. Traced backward, they seem to come from the focus on the same side as the object, which NCERT calls the first principal focus F. Passing through the second focus is what happens in a convex lens.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 44,
+   "unit": "Matter and heat",
+   "topic": "Mechanical properties of fluids",
+   "difficulty": "medium",
+   "questionText": "A submarine is designed to withstand an absolute pressure of 100 atm. How deep can it go below the water surface?\n(Consider the density of water $=1000\\ \\mathrm{kg\\,m^{-3}},$ 1 atm $=1\\times10^5$ Pa and gravitational acceleration $g=10\\ \\mathrm{m/s^2})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "990 m"
+    },
+    {
+     "key": "2",
+     "text": "9900 m"
+    },
+    {
+     "key": "3",
+     "text": "99 m"
+    },
+    {
+     "key": "4",
+     "text": "9000 m"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Absolute pressure includes the 1 atm of air above the water, so the water itself may supply 99 atm. $h=\\dfrac{99\\times10^5}{1000\\times10}=990$ m.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 45,
+   "unit": "Electricity and magnetism",
+   "topic": "Electromagnetic waves",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Electromagnetic wave)",
+     "List II (Production)"
+    ],
+    [
+     "A. Microwave",
+     "I. Electrons in atoms emit light when they move from a higher energy level to a lower energy level"
+    ],
+    [
+     "B. Visible light",
+     "II. Radioactive decay of nucleus"
+    ],
+    [
+     "C. Gamma rays",
+     "III. Vibration of atoms and molecules"
+    ],
+    [
+     "D. Infra-red rays",
+     "IV. Klystron valve or magnetron valve"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-I, C-II, D-III"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-III, C-II, D-I"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Microwaves come from klystron or magnetron valves. Visible light is emitted when electrons in atoms drop to lower levels. Gamma rays come from nuclei. Infra-red comes from the vibration of atoms and molecules, which is why it is called heat radiation.",
+   "sectionName": "Physics"
+  },
+  {
+   "questionNumber": 46,
+   "unit": "Organic chemistry",
+   "topic": "Amines",
+   "difficulty": "medium",
+   "questionText": "Select the reagents that reduce nitriles to primary amines:\nA. (i) $\\ce{LiAlH4}$; (ii) $\\ce{H2O}$\nB. $\\ce{Sn + HCl}$\nC. $\\ce{H2/Ni}$\nD. $\\ce{Na(Hg)/C2H5OH}$\nE. $\\ce{Br2}$/aq. $\\ce{NaOH}$\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B, D and E only"
+    },
+    {
+     "key": "2",
+     "text": "A, C and D only"
+    },
+    {
+     "key": "3",
+     "text": "A, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and C only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "$\\ce{RCN}$ becomes $\\ce{RCH2NH2}$ with $\\ce{LiAlH4},$ with hydrogen over nickel, or with sodium amalgam in ethanol. Sn/HCl is the usual reagent for **nitro** compounds. $\\ce{Br2/NaOH}$ is the Hofmann reaction of **amides**, and it is not a reduction.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 47,
+   "unit": "Inorganic chemistry",
+   "topic": "d- and f-block elements",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Transition metal/ compound/ complex)",
+     "List II (Catalytic role)"
+    ],
+    [
+     "A. $\\ce{V2O5}$",
+     "I. Preparation of ammonia from $\\ce{N2/H2}$ mixture"
+    ],
+    [
+     "B. Fe",
+     "II. Polymerisation of alkynes"
+    ],
+    [
+     "C. $\\ce{PdCl2}$",
+     "III. Preparation of $\\ce{H2SO4}$ from $\\ce{SO2}$"
+    ],
+    [
+     "D. Ni complex",
+     "IV. Oxidation of ethyne to ethanal"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-I, C-III, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-I, C-IV, D-II"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "$\\ce{V2O5}$ is used in the Contact process for sulphuric acid. Iron is the Haber process catalyst. $\\ce{PdCl2}$ turns ethyne into ethanal in the Wacker type of oxidation. Nickel complexes polymerise alkynes and other molecules with $\\pi$ bonds.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 48,
+   "unit": "Physical chemistry",
+   "topic": "Thermodynamics",
+   "difficulty": "hard",
+   "questionText": "Consider the following reaction:\n$\\ce{2A(g) + B(g) -> 2D(g)}$\n$\\Delta U^\\ominus=-10\\ \\mathrm{kJ\\,mol^{-1}}$ and $\\Delta S^\\ominus=-44\\ \\mathrm{J\\,K^{-1}}$ at 298 K.\nIdentify the **correct** option with $\\Delta G^\\ominus$ for the reaction and spontaneity of the reaction at 298 K.\n(Given: $R=8.31\\ \\mathrm{J\\,mol^{-1}\\,K^{-1}})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "$-1.635\\ \\mathrm{kJ\\,mol^{-1}}$, spontaneous"
+    },
+    {
+     "key": "2",
+     "text": "$-0.63568\\ \\mathrm{kJ\\,mol^{-1}}$, spontaneous"
+    },
+    {
+     "key": "3",
+     "text": "$+0.63568\\ \\mathrm{kJ\\,mol^{-1}}$, non-spontaneous"
+    },
+    {
+     "key": "4",
+     "text": "$+1.635\\ \\mathrm{kJ\\,mol^{-1}}$, non-spontaneous"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "3",
+   "explanation": "$\\Delta n_g=2-3=-1,$ so $\\Delta H=\\Delta U+\\Delta n_gRT=-10-2.476=-12.476$ kJ. $T\\Delta S=298\\times(-0.044)=-13.112$ kJ. $\\Delta G=-12.476+13.112=+0.636$ kJ, which is positive, so the reaction is not spontaneous. Skipping the $\\Delta n_gRT$ step gives a wrong value.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 49,
+   "unit": "Physical chemistry",
+   "topic": "Structure of atom",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Quantum numbers)",
+     "List II (Orbital)"
+    ],
+    [
+     "A. $n=2$, $l=1$",
+     "I. 3d"
+    ],
+    [
+     "B. $n=4$, $l=0$",
+     "II. 2p"
+    ],
+    [
+     "C. $n=5$, $l=3$",
+     "III. 4s"
+    ],
+    [
+     "D. $n=3$, $l=2$",
+     "IV. 5f"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-II, C-III, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-II, C-III, D-IV"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The values $l=0,1,2,3$ stand for s, p, d and f. So (2, 1) is 2p, (4, 0) is 4s, (5, 3) is 5f and (3, 2) is 3d.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 50,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "medium",
+   "questionText": "In a qualitative analysis, $\\ce{Bi^3+}$ is detected by appearance of precipitate of BiO(OH)(s). Calculate pH when the following equilibrium exists at 298 K:\n$\\ce{BiO(OH)(s) <=> BiO+(aq) + OH-(aq)},$ $K=4\\times10^{-10}$\n(Given: $\\log2=0.3010)$",
+   "options": [
+    {
+     "key": "1",
+     "text": "8.714"
+    },
+    {
+     "key": "2",
+     "text": "4.699"
+    },
+    {
+     "key": "3",
+     "text": "5.286"
+    },
+    {
+     "key": "4",
+     "text": "9.301"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The solid does not appear in $K,$ so $K=[\\ce{BiO+}][\\ce{OH-}]=s^2$ and $[\\ce{OH-}]=2\\times10^{-5}$ M. pOH $=5-0.3010=4.699$ and pH $=14-4.699=9.301.$ Option 2 is the pOH, a common slip.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 51,
+   "unit": "Organic chemistry",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "The correct statement with regard to the secondary structure of DNA/RNA is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "RNA possesses a single strand helix structure and contains thymine as one of the four bases."
+    },
+    {
+     "key": "2",
+     "text": "DNA possesses a double strand helix structure and contains thymine as one of the four bases."
+    },
+    {
+     "key": "3",
+     "text": "RNA possesses a double strand helix structure and contains uracil as one of the four bases."
+    },
+    {
+     "key": "4",
+     "text": "DNA possesses a single strand helix structure and contains uracil as one of the four bases."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "DNA is a double helix with the bases A, G, C and T. RNA is single-stranded and has uracil in place of thymine. Only option 2 has both facts right.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 52,
+   "unit": "Organic chemistry",
+   "topic": "General organic chemistry",
+   "difficulty": "easy",
+   "questionText": "The pair of molecules that are metamers among the following is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{CH3CH2CH2OH}$ and $\\ce{CH3-CH(OH)-CH3}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{CH3CH2CH2CH2CH3}$ and $\\ce{(CH3)2CHCH2CH3}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{H3C-CO-CH3}$ and $\\ce{H3C-CH2-CHO}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{CH3OCH2CH2CH3}$ and $\\ce{CH3CH2OCH2CH3}$"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Metamers have the same functional group but different alkyl groups on its two sides. Both ethers are $\\ce{C4H10O}$: one has methyl and propyl, the other ethyl and ethyl. Pair 1 are position isomers, pair 2 chain isomers and pair 3 functional isomers.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 53,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Complex)",
+     "List II (Type of isomerism)"
+    ],
+    [
+     "A. $\\ce{[Pt(NH3)2Cl2]}$",
+     "I. Optical"
+    ],
+    [
+     "B. $\\ce{[Co(en)3]^3+}$",
+     "II. Solvate"
+    ],
+    [
+     "C. $\\ce{[Co(NH3)5NO2]Cl2}$",
+     "III. Geometrical"
+    ],
+    [
+     "D. $\\ce{[Cr(H2O)6]Cl3}$",
+     "IV. Linkage"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-III, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-IV, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-I, C-IV, D-II"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Square planar $\\ce{[Pt(NH3)2Cl2]}$ has [i]cis[/i] and [i]trans[/i] forms. $\\ce{[Co(en)3]^3+}$ has non-superimposable mirror images. $\\ce{NO2-}$ can bind through N or O, giving linkage isomers. $\\ce{[Cr(H2O)6]Cl3}$ can exchange water with chloride, giving solvate (hydrate) isomers.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 54,
+   "unit": "Physical chemistry",
+   "topic": "Chemical kinetics",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Order of reaction)",
+     "List II (Unit of rate constant)"
+    ],
+    [
+     "A. Zero order",
+     "I. $\\mathrm{mol^{-1}\\,L\\,s^{-1}}$"
+    ],
+    [
+     "B. First order",
+     "II. $\\mathrm{mol^{-2}\\,L^2\\,s^{-1}}$"
+    ],
+    [
+     "C. Second order",
+     "III. $\\mathrm{s^{-1}}$"
+    ],
+    [
+     "D. Third order",
+     "IV. $\\mathrm{mol\\,L^{-1}\\,s^{-1}}$"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-II, C-III, D-IV"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "For order $n$ the unit of $k$ is $(\\mathrm{mol\\,L^{-1}})^{1-n}\\,\\mathrm{s^{-1}}.$ Put $n=0,1,2,3$: $\\mathrm{mol\\,L^{-1}\\,s^{-1}},$ $\\mathrm{s^{-1}},$ $\\mathrm{mol^{-1}\\,L\\,s^{-1}}$ and $\\mathrm{mol^{-2}\\,L^2\\,s^{-1}}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 55,
+   "unit": "Organic chemistry",
+   "topic": "General organic chemistry",
+   "difficulty": "medium",
+   "questionText": "The correct IUPAC name of the following compound is:",
+   "imageUrl": "neet-2026-figures/q055.svg",
+   "imageHeightMm": 16,
+   "options": [
+    {
+     "key": "1",
+     "text": "3-ethyl-5-methylheptane"
+    },
+    {
+     "key": "2",
+     "text": "2,4-diethylhexane"
+    },
+    {
+     "key": "3",
+     "text": "3-methyl-5-ethylheptane"
+    },
+    {
+     "key": "4",
+     "text": "3,5-diethylhexane"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The longest chain has seven carbons, so the parent is heptane. The branches are on C-3 and C-5 from either end. When both directions give the same numbers, the group that comes first in the alphabet, ethyl, takes the lower one.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 56,
+   "unit": "Physical chemistry",
+   "topic": "Structure of atom",
+   "difficulty": "easy",
+   "questionText": "A bulb is rated at 150 watt, converting 8% energy into light. If energy of one photon is $4.42\\times10^{-19}$ J, how many photons are emitted by the bulb per second?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$2.71\\times10^{19}$"
+    },
+    {
+     "key": "2",
+     "text": "$4.06\\times10^{19}$"
+    },
+    {
+     "key": "3",
+     "text": "$27.2\\times10^{19}$"
+    },
+    {
+     "key": "4",
+     "text": "$1.35\\times10^{19}$"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Light energy per second $=0.08\\times150=12$ J. Number of photons $=\\dfrac{12}{4.42\\times10^{-19}}=2.71\\times10^{19}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 57,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons",
+   "difficulty": "easy",
+   "questionText": "Methane reacts with steam at 1273 K in the presence of nickel catalyst to form:",
+   "options": [
+    {
+     "key": "1",
+     "text": "CO and $\\ce{H2O}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{CO2}$ and $\\ce{H2}$"
+    },
+    {
+     "key": "3",
+     "text": "CO and $\\ce{H2}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{CO2}$ and $\\ce{H2O}$"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "This is steam reforming: $\\ce{CH4 + H2O ->[Ni][1273 K] CO + 3H2}.$ It is used in industry to make hydrogen, and the $\\ce{CO + H2}$ mixture is called syngas.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 58,
+   "unit": "Organic chemistry",
+   "topic": "Aldehydes, ketones and carboxylic acids",
+   "difficulty": "medium",
+   "questionText": "Compound P $(\\ce{C8H8O})$ gives a red orange precipitate with 2,4-DNP reagent and it does not reduce Fehling’s reagent. On drastic oxidation with chromic acid, P gives an aromatic product Q that produces effervescence on treating with aq. $\\ce{NaHCO3}.$ Compounds P and Q, respectively, are:",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q058-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q058-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q058-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q058-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 15,
+   "optionColumns": 2,
+   "correctOption": "4",
+   "explanation": "The 2,4-DNP test shows a C=O group. Drastic oxidation of acetophenone, $\\ce{C6H5COCH3},$ cuts off the $\\ce{CH3}$ group and leaves benzoic acid, which fizzes with $\\ce{NaHCO3}.$ The key reads the negative Fehling’s test as a sign of a ketone. Note that aromatic aldehydes also fail this test, so the data do not fully rule out option 3; NCERT’s similar example adds an iodoform test to settle it.",
+   "hallColumns": 1,
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 59,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding and molecular structure",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. $\\ce{C2H4}$",
+     "I. 3 $\\sigma$ bonds, 2 $\\pi$ bonds"
+    ],
+    [
+     "B. $\\ce{C2H2}$",
+     "II. 3 $\\sigma$ bonds, one lone pair"
+    ],
+    [
+     "C. $\\ce{CH4}$",
+     "III. 4 $\\sigma$ bonds"
+    ],
+    [
+     "D. $\\ce{NH3}$",
+     "IV. 5 $\\sigma$ bonds, 1 $\\pi$ bond"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-I, C-III, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-II, C-IV, D-III"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-I, D-IV"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Ethene has 4 C–H and 1 C–C $\\sigma$ bonds and 1 $\\pi$ bond. Ethyne has 2 C–H and 1 C–C $\\sigma$ bonds and 2 $\\pi$ bonds. Methane has 4 $\\sigma$ bonds. Ammonia has 3 $\\sigma$ bonds and a lone pair on nitrogen.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 60,
+   "unit": "Organic chemistry",
+   "topic": "Amines",
+   "difficulty": "medium",
+   "questionText": "The following two reactions give the same foul smelling product Z. X and Z, respectively, are:",
+   "imageUrl": "neet-2026-figures/q060.svg",
+   "imageHeightMm": 29,
+   "options": [
+    {
+     "key": "1",
+     "text": "X = AgCN; Z = $\\ce{C2H5NC}$"
+    },
+    {
+     "key": "2",
+     "text": "X = KCN; Z = $\\ce{C2H5CN}$"
+    },
+    {
+     "key": "3",
+     "text": "X = AgCN; Z = $\\ce{C2H5CN}$"
+    },
+    {
+     "key": "4",
+     "text": "X = KCN; Z = $\\ce{C2H5NC}$"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "1",
+   "explanation": "Hofmann degradation turns the amide into ethylamine (Y). With chloroform and KOH, a primary amine gives the foul-smelling isocyanide $\\ce{C2H5NC}$ (carbylamine reaction). From $\\ce{C2H5Cl}$ the same isocyanide forms with AgCN, which is covalent and attacks through nitrogen. KCN would give $\\ce{C2H5CN}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 61,
+   "unit": "Physical chemistry",
+   "topic": "Some basic concepts of chemistry",
+   "difficulty": "easy",
+   "questionText": "The number of hydrogen atoms present in 5.4 g of urea is:\n(Given: Molar mass of urea: $60\\ \\mathrm{g\\,mol^{-1}},$ $N_A$: $6.022\\times10^{23}$ particles $\\mathrm{mol^{-1}})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "$1.084\\times10^{23}$"
+    },
+    {
+     "key": "2",
+     "text": "$1.084\\times10^{22}$"
+    },
+    {
+     "key": "3",
+     "text": "$2.168\\times10^{22}$"
+    },
+    {
+     "key": "4",
+     "text": "$2.168\\times10^{23}$"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Moles of urea $=5.4/60=0.09.$ Urea, $\\ce{NH2CONH2},$ has 4 hydrogen atoms per molecule. Number $=0.09\\times4\\times6.022\\times10^{23}=2.168\\times10^{23}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 62,
+   "unit": "Inorganic chemistry",
+   "topic": "p-block elements",
+   "difficulty": "easy",
+   "questionText": "Identify the **incorrect** statement from the following:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Nitrogen can form p$\\pi$–p$\\pi$ multiple bonds with itself."
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{P(C2H5)3}$ and $\\ce{As(C6H5)3}$ form d$\\pi$–d$\\pi$ bond with transition metals."
+    },
+    {
+     "key": "3",
+     "text": "Phosphorus, arsenic and antimony show catenation property."
+    },
+    {
+     "key": "4",
+     "text": "Nitrogen can form d$\\pi$–p$\\pi$ bond with oxygen."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Nitrogen is in the second period and has no d orbitals in its valence shell, so it cannot form a d$\\pi$–p$\\pi$ bond. Phosphorus and heavier members can, as in $\\ce{R3P=O}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 63,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is an ambidentate ligand?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Ethane-1,2-diamine"
+    },
+    {
+     "key": "2",
+     "text": "Ethylenediaminetetraacetate ion"
+    },
+    {
+     "key": "3",
+     "text": "Thiocyanate"
+    },
+    {
+     "key": "4",
+     "text": "Oxalate"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "An ambidentate ligand has two different donor atoms but uses only one at a time. $\\ce{SCN-}$ can bind through S or through N. Ethane-1,2-diamine and oxalate are bidentate, and EDTA is hexadentate.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 64,
+   "unit": "Inorganic chemistry",
+   "topic": "Classification of elements and periodicity",
+   "difficulty": "medium",
+   "questionText": "The correct order of increasing metallic character of Na, Be, P, Mg and Si is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "P < Si < Be < Mg < Na"
+    },
+    {
+     "key": "2",
+     "text": "P < Si < Na < Mg < Be"
+    },
+    {
+     "key": "3",
+     "text": "P < Mg < Be < Si < Na"
+    },
+    {
+     "key": "4",
+     "text": "Be < Si < P < Mg < Na"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Metallic character falls from left to right in a period: Na > Mg > Si > P. It rises down a group, so Mg > Be. Be is a metal and Si is a metalloid, so Be fits between Si and Mg.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 65,
+   "unit": "Organic chemistry",
+   "topic": "Alcohols, phenols and ethers",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "imageUrl": "neet-2026-figures/q065.svg",
+   "imageHeightMm": 58,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-IV, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-III, C-IV, D-II"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A: cumene is oxidised by air to its hydroperoxide, and acid splits this into phenol and acetone. B: the acid is made into its methyl ester, which hydrogen reduces to ethanol. C: propan-1-ol is dehydrated to propene, then water adds by Markovnikov’s rule. D: benzene is sulphonated and fused with NaOH, and acid sets phenol free.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 66,
+   "unit": "Inorganic chemistry",
+   "topic": "d- and f-block elements",
+   "difficulty": "easy",
+   "questionText": "Although +3 oxidation state is most common in lanthanoids, cerium still shows +4 oxidation state because:",
+   "options": [
+    {
+     "key": "1",
+     "text": "After losing one more electron, it acquires $4f^{14}$ electronic configuration."
+    },
+    {
+     "key": "2",
+     "text": "Its nearest inert gas is Radon."
+    },
+    {
+     "key": "3",
+     "text": "Its atomic number is 61."
+    },
+    {
+     "key": "4",
+     "text": "After losing one more electron, it acquires $4f^0$ electronic configuration."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Cerium $(Z=58)$ is $[\\ce{Xe}]4f^15d^16s^2.$ $\\ce{Ce^3+}$ is $4f^1.$ Losing one more electron gives $\\ce{Ce^4+}$ with an empty $4f^0$ shell, the stable xenon configuration.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 67,
+   "unit": "Organic chemistry",
+   "topic": "Haloalkanes and haloarenes",
+   "difficulty": "medium",
+   "questionText": "In the following reaction sequence, X and Z, respectively are:",
+   "imageUrl": "neet-2026-figures/q067.svg",
+   "imageHeightMm": 30,
+   "options": [
+    {
+     "key": "1",
+     "text": "X = $\\ce{POCl3}$; Z = $\\ce{CH3-CH(Br)-CH3}$"
+    },
+    {
+     "key": "2",
+     "text": "X = $\\ce{POCl3}$; Z = $\\ce{CH3CH2CH2-Br}$"
+    },
+    {
+     "key": "3",
+     "text": "X = $\\ce{H3PO3}$; Z = $\\ce{CH3-CH(Br)-CH3}$"
+    },
+    {
+     "key": "4",
+     "text": "X = $\\ce{H3PO3}$; Z = $\\ce{CH3CH2CH2-Br}$"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "$\\ce{ROH + PCl5 -> RCl + POCl3 + HCl},$ so X is $\\ce{POCl3}.$ Alcoholic KOH removes HCl to give propene (Y). HBr with benzoyl peroxide adds against Markovnikov’s rule, so bromine goes to the end carbon: 1-bromopropane.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 68,
+   "unit": "Inorganic chemistry",
+   "topic": "Coordination compounds",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Complex/ion)",
+     "List II (Shape/geometry)"
+    ],
+    [
+     "A. $\\ce{[Pt(Cl2)(NH3)2]}$",
+     "I. Octahedral"
+    ],
+    [
+     "B. $\\ce{[Co(NH3)6]Cl3}$",
+     "II. Trigonal bipyramidal"
+    ],
+    [
+     "C. $\\ce{[NiCl4]^2-}$",
+     "III. Square planar"
+    ],
+    [
+     "D. $\\ce{[Fe(CO)5]}$",
+     "IV. Tetrahedral"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-I, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-III, C-IV, D-II"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "$\\ce{Pt^2+}$ ($d^8,$ 5d) is square planar. $\\ce{[Co(NH3)6]^3+}$ has six ligands and is octahedral. $\\ce{Cl-}$ is a weak ligand, so $\\ce{[NiCl4]^2-}$ is $sp^3$ and tetrahedral. $\\ce{[Fe(CO)5]}$ has five ligands and is trigonal bipyramidal.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 69,
+   "unit": "Organic chemistry",
+   "topic": "Practical organic chemistry",
+   "difficulty": "easy",
+   "questionText": "The functional group that can be identified through phthalein dye test is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Aldehyde"
+    },
+    {
+     "key": "2",
+     "text": "Phenolic"
+    },
+    {
+     "key": "3",
+     "text": "Carboxylic acid"
+    },
+    {
+     "key": "4",
+     "text": "Alcohol"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Phenols condense with phthalic anhydride in the presence of conc. $\\ce{H2SO4}.$ The product is a phthalein, for example phenolphthalein, which turns bright pink in NaOH.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 70,
+   "unit": "Organic chemistry",
+   "topic": "Practical organic chemistry",
+   "difficulty": "medium",
+   "questionText": "Two products X and Y are formed in the following reaction sequence. The suitable method that can be used for the separation of products X and Y is:",
+   "imageUrl": "neet-2026-figures/q070.svg",
+   "imageHeightMm": 20,
+   "options": [
+    {
+     "key": "1",
+     "text": "Fractional distillation"
+    },
+    {
+     "key": "2",
+     "text": "Sublimation"
+    },
+    {
+     "key": "3",
+     "text": "Differential extraction"
+    },
+    {
+     "key": "4",
+     "text": "Continuous extraction"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Friedel–Crafts methylation gives toluene (W). Nitration of toluene gives [i]o[/i]- and [i]p[/i]-nitrotoluene. Their boiling points are different (about 222 °C and 238 °C) but close, so fractional distillation is used. Extraction does not work because the two isomers have similar solubilities.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 71,
+   "unit": "Physical chemistry",
+   "topic": "Solutions",
+   "difficulty": "medium",
+   "questionText": "Identify the correct statements:\nA. The molality of 2.5 g of ethanoic acid (Molar mass: $60\\ \\mathrm{g\\,mol^{-1}})$ in 75 g of benzene solution is 0.556 m.\nB. The molarity of a solution containing 5 g of NaOH (molar mass: $40\\ \\mathrm{g\\,mol^{-1}})$ in 450 mL of solution is 0.278 M at 298 K.\nC. Aquatic species are more comfortable in cold water.\nD. The solubility of gas increases with decrease in pressure.\nE. For a binary mixture of A and B, the number of moles of A and B are $n_A$ and $n_B$ respectively. The mole fraction of B will be $x_B=\\dfrac{n_A}{n_A+n_B}.$\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B and C only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "A and C only"
+    },
+    {
+     "key": "4",
+     "text": "A, D and E only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "A: $\\dfrac{2.5/60}{0.075}=0.556$ m (75 g taken as the mass of benzene). B: $\\dfrac{5/40}{0.450}=0.278$ M. C: cold water holds more dissolved oxygen. D is wrong, because by Henry’s law solubility falls when pressure falls. E is wrong, because $x_B=\\dfrac{n_B}{n_A+n_B}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 72,
+   "unit": "Organic chemistry",
+   "topic": "Practical organic chemistry",
+   "difficulty": "easy",
+   "questionText": "During Lassaigne’s test, the elements present in an organic compound are converted from:",
+   "options": [
+    {
+     "key": "1",
+     "text": "ionic form to ionic form"
+    },
+    {
+     "key": "2",
+     "text": "covalent form to ionic form"
+    },
+    {
+     "key": "3",
+     "text": "covalent form to covalent form"
+    },
+    {
+     "key": "4",
+     "text": "ionic form to covalent form"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "N, S and halogens are held by covalent bonds in organic compounds. Fusing with sodium changes them into ionic salts such as NaCN, $\\ce{Na2S}$ and NaX, which dissolve in water and can be tested.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 73,
+   "unit": "Physical chemistry",
+   "topic": "Electrochemistry",
+   "difficulty": "easy",
+   "questionText": "A solution of copper sulphate is electrolysed for 10 minutes with a current of 1.5 amperes. The mass of copper deposited at cathode is:\n(Given: Molar mass of Cu $=63\\ \\mathrm{g\\,mol^{-1}}$; $1\\ \\mathrm F=96487\\ \\mathrm{C\\,mol^{-1}})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "1.7018 g"
+    },
+    {
+     "key": "2",
+     "text": "0.2938 g"
+    },
+    {
+     "key": "3",
+     "text": "2.4036 g"
+    },
+    {
+     "key": "4",
+     "text": "0.5876 g"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Charge $=1.5\\times600=900$ C. $\\ce{Cu^2+ + 2e- -> Cu}$ needs 2 F per mole. Mass $=\\dfrac{63\\times900}{2\\times96487}=0.2938$ g. Forgetting the 2 electrons gives option 4.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 74,
+   "unit": "Physical chemistry",
+   "topic": "Thermodynamics",
+   "difficulty": "easy",
+   "questionText": "At a certain temperature, $T$(K), during a process, 500 J is absorbed by the system and work of 200 J is done by the system. Then change in internal energy of the system is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "400 J"
+    },
+    {
+     "key": "2",
+     "text": "300 J"
+    },
+    {
+     "key": "3",
+     "text": "700 J"
+    },
+    {
+     "key": "4",
+     "text": "500 J"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "$\\Delta U=q+w.$ Heat absorbed is $+500$ J and work done **by** the system is $-200$ J. So $\\Delta U=+300$ J.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 75,
+   "unit": "Physical chemistry",
+   "topic": "Chemical kinetics",
+   "difficulty": "easy",
+   "questionText": "For a certain reaction $R\\to$ Product, the plot of concentration $[R]$ vs time has a negative slope as shown. The order of reaction is:",
+   "imageUrl": "neet-2026-figures/q075.svg",
+   "imageHeightMm": 38,
+   "options": [
+    {
+     "key": "1",
+     "text": "0"
+    },
+    {
+     "key": "2",
+     "text": "1"
+    },
+    {
+     "key": "3",
+     "text": "2"
+    },
+    {
+     "key": "4",
+     "text": "2.5"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "For zero order, $[R]=[R]_0-kt,$ which is a straight line with slope $-k.$ For a first order reaction the straight line is obtained with $\\ln[R],$ not $[R].$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 76,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding and molecular structure",
+   "difficulty": "medium",
+   "questionText": "Identify the correct statement about $\\ce{ClF3}$ from the following options:",
+   "options": [
+    {
+     "key": "1",
+     "text": "It has T-shaped geometry with two lone pairs on Cl atom."
+    },
+    {
+     "key": "2",
+     "text": "It has T-shaped geometry with three lone pairs on Cl atom."
+    },
+    {
+     "key": "3",
+     "text": "It has a trigonal pyramidal geometry with two lone pairs on Cl atom."
+    },
+    {
+     "key": "4",
+     "text": "It has a planar trigonal geometry with two lone pairs on Cl atom."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "Cl has 7 valence electrons: 3 form bonds and 4 remain as 2 lone pairs. Five electron pairs take a trigonal bipyramidal arrangement. The lone pairs sit in the equatorial positions, which leaves the three F atoms in a T shape.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 77,
+   "unit": "Inorganic chemistry",
+   "topic": "Practical inorganic chemistry",
+   "difficulty": "easy",
+   "questionText": "In a test tube containing a salt, a few drops of dilute $\\ce{H2SO4}$ was added, which gave colourless vapours having the smell of vinegar. The vapours turned the blue litmus paper red.\nIdentify the correct anion from the following:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Sulphide, $\\ce{S^2-}$"
+    },
+    {
+     "key": "2",
+     "text": "Sulphate, $\\ce{SO4^2-}$"
+    },
+    {
+     "key": "3",
+     "text": "Acetate, $\\ce{CH3COO-}$"
+    },
+    {
+     "key": "4",
+     "text": "Carbonate, $\\ce{CO3^2-}$"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The vinegar smell is acetic acid: $\\ce{CH3COO- + H+ -> CH3COOH}.$ Sulphide would smell of rotten eggs, carbonate gives odourless $\\ce{CO2}$ with fizzing, and sulphate does not react with dilute acid.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 78,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "medium",
+   "questionText": "At 298 K, a certain buffer solution contains equal concentrations of $\\ce{X-}$ and HX. $K_b$ for $\\ce{X-}$ is $10^{-10}.$ What is the pH of this buffer solution?",
+   "options": [
+    {
+     "key": "1",
+     "text": "2"
+    },
+    {
+     "key": "2",
+     "text": "4"
+    },
+    {
+     "key": "3",
+     "text": "6"
+    },
+    {
+     "key": "4",
+     "text": "10"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "$K_a\\times K_b=10^{-14},$ so $K_a$ of HX $=10^{-4}$ and p$K_a=4.$ With $[\\ce{X-}]=[\\ce{HX}],$ pH $=$ p$K_a+\\log1=4.$ Option 4 is p$K_b,$ not pH.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 79,
+   "unit": "Physical chemistry",
+   "topic": "Electrochemistry",
+   "difficulty": "hard",
+   "questionText": "Calculate emf of the half cell given below:\n$\\ce{Pt(s) | H2(g, 2 atm) | HCl(aq, 0.02 M)}$\n$E^\\circ_{\\ce{H2/H+}}=0$ V\n(Given: $\\dfrac{2.303RT}{F}=0.059,$ $\\log2=0.3010)$",
+   "options": [
+    {
+     "key": "1",
+     "text": "$-0.109$ V"
+    },
+    {
+     "key": "2",
+     "text": "$0.035$ V"
+    },
+    {
+     "key": "3",
+     "text": "$-0.035$ V"
+    },
+    {
+     "key": "4",
+     "text": "$0.109$ V"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "The half cell is written as an anode, with $\\ce{H2}$ going to $\\ce{H+}$: $\\ce{H2 -> 2H+ + 2e-}.$ $E=0-\\dfrac{0.059}{2}\\log\\dfrac{[\\ce{H+}]^2}{p_{\\ce{H2}}}=-0.0295\\log\\dfrac{4\\times10^{-4}}{2}=-0.0295\\times(-3.699)=+0.109$ V. The same electrode has a **reduction** potential of $-0.109$ V, which is option 1.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 80,
+   "unit": "Inorganic chemistry",
+   "topic": "d- and f-block elements",
+   "difficulty": "easy",
+   "questionText": "The calculated ‘spin-only’ magnetic moment of $\\ce{Ti^2+}$ $(3d^2)$ is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "5.92 BM"
+    },
+    {
+     "key": "2",
+     "text": "3.87 BM"
+    },
+    {
+     "key": "3",
+     "text": "2.84 BM"
+    },
+    {
+     "key": "4",
+     "text": "4.90 BM"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Two unpaired electrons: $\\mu=\\sqrt{n(n+2)}=\\sqrt{2\\times4}=2.83$ BM. The closest option, and the value NCERT prints, is 2.84 BM.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 81,
+   "unit": "Inorganic chemistry",
+   "topic": "p-block elements",
+   "difficulty": "easy",
+   "questionText": "Identify the **incorrect** statement from the following:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Carbon has the ability to form p$\\pi$–p$\\pi$ multiple bond with itself."
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{ECl3}$ (E = B and Al) is a monomer when E = B and a dimer when E = Al."
+    },
+    {
+     "key": "3",
+     "text": "The order of catenation property of Group 14 elements is $\\ce{C}\\gg\\ce{Si}>\\ce{Ge}\\approx\\ce{Sn}$."
+    },
+    {
+     "key": "4",
+     "text": "Oxygen exhibits only $-2$ oxidation state."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Oxygen is $-1$ in peroxides such as $\\ce{H2O2},$ $-\\frac12$ in superoxides such as $\\ce{KO2},$ and $+2$ in $\\ce{OF2}.$ So “only $-2$” is wrong. The other three statements are correct.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 82,
+   "unit": "Inorganic chemistry",
+   "topic": "Chemical bonding and molecular structure",
+   "difficulty": "medium",
+   "questionText": "The correct formal charges on oxygen atoms numbered 2, 1 and 3 respectively are:",
+   "imageUrl": "neet-2026-figures/q082.svg",
+   "imageHeightMm": 28,
+   "options": [
+    {
+     "key": "1",
+     "text": "$-1,\\ 0,\\ +1$"
+    },
+    {
+     "key": "2",
+     "text": "$0,\\ +1,\\ -1$"
+    },
+    {
+     "key": "3",
+     "text": "$0,\\ 0,\\ 0$"
+    },
+    {
+     "key": "4",
+     "text": "$+1,\\ 0,\\ -1$"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Formal charge $=$ valence electrons $-$ lone-pair electrons $-$ number of bonds. Atom 2: $6-4-2=0.$ Atom 1: $6-2-3=+1.$ Atom 3: $6-6-1=-1.$ The total is zero, as it should be for $\\ce{O3}.$ Read the order carefully: it is 2, 1, 3.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 83,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "medium",
+   "questionText": "Phenolphthalein is used as an indicator for the titration of sodium hydroxide solution against a standard solution of oxalic acid. The colour change that is observed at an alkaline pH close to the equivalence point during this titration is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "pinkish red to yellow"
+    },
+    {
+     "key": "2",
+     "text": "yellow to pinkish red"
+    },
+    {
+     "key": "3",
+     "text": "pink to colourless"
+    },
+    {
+     "key": "4",
+     "text": "colourless to pink"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Oxalic acid with phenolphthalein is in the flask and NaOH is added from the burette. Phenolphthalein is colourless in acid and turns pink between about pH 8.3 and 10. So the end point is the first lasting pale pink colour.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 84,
+   "unit": "Physical chemistry",
+   "topic": "Some basic concepts of chemistry",
+   "difficulty": "medium",
+   "questionText": "When 1 $\\mathrm{dm^3}$ of $\\ce{CO2}$ gas is passed over hot coke, the volume of gaseous mixture after complete reaction at STP becomes 1.4 $\\mathrm{dm^3}.$ The composition of the gaseous mixture at STP is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "0.8 $\\mathrm{dm^3}$ of CO, 0.8 $\\mathrm{dm^3}$ of $\\ce{CO2}$"
+    },
+    {
+     "key": "2",
+     "text": "0.8 $\\mathrm{dm^3}$ of CO, 0.6 $\\mathrm{dm^3}$ of $\\ce{CO2}$"
+    },
+    {
+     "key": "3",
+     "text": "0.6 $\\mathrm{dm^3}$ of CO, 0.8 $\\mathrm{dm^3}$ of $\\ce{CO2}$"
+    },
+    {
+     "key": "4",
+     "text": "0.6 $\\mathrm{dm^3}$ of CO, 0.4 $\\mathrm{dm^3}$ of $\\ce{CO2}$"
+    }
+   ],
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "$\\ce{CO2(g) + C(s) -> 2CO(g)}.$ If $x\\ \\mathrm{dm^3}$ of $\\ce{CO2}$ reacts, the total is $(1-x)+2x=1.4,$ so $x=0.4.$ CO $=2x=0.8\\ \\mathrm{dm^3}$ and $\\ce{CO2}$ left $=0.6\\ \\mathrm{dm^3}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 85,
+   "unit": "Organic chemistry",
+   "topic": "Amines",
+   "difficulty": "easy",
+   "questionText": "The major product Z formed in the following sequence of reactions is:",
+   "imageUrl": "neet-2026-figures/q085.svg",
+   "imageHeightMm": 18,
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{C2H5NO2}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{C2H5-N=N-OH}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{C2H5OH}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{C2H5NH2}$"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "X is $\\ce{C2H5Cl}$ and Y is $\\ce{C2H5NH2}.$ Nitrous acid turns a primary aliphatic amine into a diazonium salt that is not stable. It loses $\\ce{N2}$ at once and water gives the alcohol, $\\ce{C2H5OH}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 86,
+   "unit": "Physical chemistry",
+   "topic": "Chemical kinetics",
+   "difficulty": "medium",
+   "questionText": "Given below is an expression for the rate constant of a first order reaction occurring at a certain temperature, $T$(K).\n$\\ln k=14.34-\\dfrac{1.25\\times10^4}{T}$\nThe energy of activation in $\\mathrm{kcal\\,mol^{-1}}$ for the reaction is:\n(Given: $k$ in $\\mathrm{s^{-1}},$ $R=1.987\\ \\mathrm{cal\\,mol^{-1}\\,K^{-1}})$",
+   "options": [
+    {
+     "key": "1",
+     "text": "24.84"
+    },
+    {
+     "key": "2",
+     "text": "14.34"
+    },
+    {
+     "key": "3",
+     "text": "18.63"
+    },
+    {
+     "key": "4",
+     "text": "12.42"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Compare with $\\ln k=\\ln A-\\dfrac{E_a}{RT}$: $\\dfrac{E_a}{R}=1.25\\times10^4$ K. So $E_a=1.25\\times10^4\\times1.987=24840\\ \\mathrm{cal\\,mol^{-1}}=24.84\\ \\mathrm{kcal\\,mol^{-1}}.$ The 14.34 is $\\ln A.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 87,
+   "unit": "Physical chemistry",
+   "topic": "Equilibrium",
+   "difficulty": "easy",
+   "questionText": "Given below are certain reactions. Identify the reaction for which $K_p\\ne K_c.$",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\ce{H2O(g) + CO(g) <=> H2(g) + CO2(g)}$"
+    },
+    {
+     "key": "2",
+     "text": "$\\ce{N2(g) + 3H2(g) <=> 2NH3(g)}$"
+    },
+    {
+     "key": "3",
+     "text": "$\\ce{H2(g) + I2(g) <=> 2HI(g)}$"
+    },
+    {
+     "key": "4",
+     "text": "$\\ce{N2(g) + O2(g) <=> 2NO(g)}$"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "$K_p=K_c(RT)^{\\Delta n_g},$ so they are equal only when $\\Delta n_g=0.$ For ammonia $\\Delta n_g=2-4=-2.$ The other three have the same number of gas moles on both sides.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 88,
+   "unit": "Inorganic chemistry",
+   "topic": "Classification of elements and periodicity",
+   "difficulty": "medium",
+   "questionText": "Identify the **incorrect** statement from the following:",
+   "options": [
+    {
+     "key": "1",
+     "text": "The largest and the smallest species among Mg, $\\ce{Mg^2+}$, Al and $\\ce{Al^3+}$ are Al and $\\ce{Mg^2+}$, respectively."
+    },
+    {
+     "key": "2",
+     "text": "The IUPAC name of the element with atomic number 107 is Unnilseptium."
+    },
+    {
+     "key": "3",
+     "text": "The similarity in behaviour of Li with Mg is referred to as ‘diagonal relationship’."
+    },
+    {
+     "key": "4",
+     "text": "The oxidation state and covalency of Al in $\\ce{[AlCl(H2O)5]^2+}$ are 3 and 6 respectively."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "Atomic size falls across a period, so Mg is larger than Al. $\\ce{Mg^2+}$ and $\\ce{Al^3+}$ both have 10 electrons, and the higher nuclear charge makes $\\ce{Al^3+}$ smaller. So the largest is Mg and the smallest is $\\ce{Al^3+}.$",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 89,
+   "unit": "Physical chemistry",
+   "topic": "Solutions",
+   "difficulty": "easy",
+   "questionText": "Mixture of chloroform and acetone forms a solution with negative deviation from Raoult’s law due to:",
+   "options": [
+    {
+     "key": "1",
+     "text": "increase in escaping tendency of molecules of each component."
+    },
+    {
+     "key": "2",
+     "text": "formation of hydrogen bonding between acetone and chloroform."
+    },
+    {
+     "key": "3",
+     "text": "stronger intermolecular forces between chloroform molecules than those between chloroform and acetone molecules."
+    },
+    {
+     "key": "4",
+     "text": "repulsive forces."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "The hydrogen of chloroform forms a hydrogen bond with the oxygen of acetone. This holds the molecules more tightly than in the pure liquids, so fewer escape and the vapour pressure is lower than Raoult’s law predicts.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 90,
+   "unit": "Organic chemistry",
+   "topic": "Hydrocarbons",
+   "difficulty": "medium",
+   "questionText": "The number of chlorine atoms present in the organic products X and Y of the following reactions, respectively, are:",
+   "imageUrl": "neet-2026-figures/q090.svg",
+   "imageHeightMm": 32,
+   "options": [
+    {
+     "key": "1",
+     "text": "3 and 3"
+    },
+    {
+     "key": "2",
+     "text": "6 and 3"
+    },
+    {
+     "key": "3",
+     "text": "6 and 6"
+    },
+    {
+     "key": "4",
+     "text": "3 and 6"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "X: with excess chlorine and $\\ce{AlCl3}$ in the dark, all six H atoms are substituted, giving hexachlorobenzene, $\\ce{C6Cl6}.$ Y: in UV light three $\\ce{Cl2}$ molecules **add** to the ring, giving benzene hexachloride, $\\ce{C6H6Cl6}.$ Both have six chlorine atoms.",
+   "sectionName": "Chemistry"
+  },
+  {
+   "questionNumber": 91,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "easy",
+   "questionText": "In angiosperms, root hairs arise from which one of the following regions of the root?",
+   "options": [
+    {
+     "key": "1",
+     "text": "The root cap zone"
+    },
+    {
+     "key": "2",
+     "text": "The region of meristematic activity"
+    },
+    {
+     "key": "3",
+     "text": "The region of elongation"
+    },
+    {
+     "key": "4",
+     "text": "The region of maturation"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Cells become fully formed in the region of maturation. Some epidermal cells here grow out into thin root hairs, which absorb water and minerals. Hairs formed in the elongation zone would be torn off as the root pushes through soil.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 92,
+   "unit": "Diversity in living world",
+   "topic": "Plant kingdom",
+   "difficulty": "easy",
+   "questionText": "In which one of the following, the ovules are **not** enclosed by an ovary wall and remain exposed?",
+   "options": [
+    {
+     "key": "1",
+     "text": "[i]Funaria[/i]"
+    },
+    {
+     "key": "2",
+     "text": "[i]Pinus[/i]"
+    },
+    {
+     "key": "3",
+     "text": "[i]Selaginella[/i]"
+    },
+    {
+     "key": "4",
+     "text": "[i]Wolffia[/i]"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Naked ovules are the mark of gymnosperms, and [i]Pinus[/i] is one. [i]Funaria[/i] (a moss) and [i]Selaginella[/i] (a pteridophyte) have no ovules. [i]Wolffia[/i] is an angiosperm, so its ovules are inside an ovary.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 93,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "easy",
+   "questionText": "In the [i]lac[/i] operon, the [i]z[/i] gene codes for:",
+   "options": [
+    {
+     "key": "1",
+     "text": "permease"
+    },
+    {
+     "key": "2",
+     "text": "transacetylase"
+    },
+    {
+     "key": "3",
+     "text": "beta-galactosidase"
+    },
+    {
+     "key": "4",
+     "text": "the repressor of [i]lac[/i] operon"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "[i]z[/i] codes for beta-galactosidase, which splits lactose into glucose and galactose. [i]y[/i] codes for permease, [i]a[/i] for transacetylase and [i]i[/i] for the repressor.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 94,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "Exploring molecular, genetic and species-level diversity for products of economic importance is called:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Biofortification"
+    },
+    {
+     "key": "2",
+     "text": "Bioremediation"
+    },
+    {
+     "key": "3",
+     "text": "Bioprospecting"
+    },
+    {
+     "key": "4",
+     "text": "Biomagnification"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Bioprospecting is the search for useful products, such as new drugs, in the diversity of life. Biofortification improves the nutrition of crops, bioremediation cleans up waste using organisms, and biomagnification is the build-up of a poison along a food chain.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 95,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Genetically modified organism",
+     "I. [i]Agrobacterium tumefaciens[/i]"
+    ],
+    [
+     "B. Thermostable DNA polymerase",
+     "II. Bt cotton"
+    ],
+    [
+     "C. Ti plasmid",
+     "III. [i]Thermus aquaticus[/i]"
+    ],
+    [
+     "D. pBR322",
+     "IV. [i]Escherichia coli[/i]"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-IV, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-II, C-IV, D-III"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Bt cotton carries a foreign gene, so it is a GMO. [i]Taq[/i] polymerase comes from [i]Thermus aquaticus[/i], a bacterium of hot springs. The Ti plasmid is from [i]Agrobacterium tumefaciens[/i]. pBR322 is a cloning vector used in [i]E. coli[/i].",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 96,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Productivity",
+     "I. Gross primary productivity minus respiration losses"
+    ],
+    [
+     "B. Net primary productivity",
+     "II. Rate of formation of new organic matter by consumers"
+    ],
+    [
+     "C. Gross primary productivity",
+     "III. Rate of biomass production"
+    ],
+    [
+     "D. Secondary productivity",
+     "IV. Rate of production of organic matter during photosynthesis"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-III, C-IV, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-I, C-II, D-IV"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Productivity is the general term for the rate of biomass production. GPP is all the organic matter made in photosynthesis. NPP is GPP minus respiration losses. Secondary productivity is the new organic matter made by consumers.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 97,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "Since the origin and diversification of life on Earth, there have been five episodes of mass extinction of species. How is the sixth extinction, which is in progress, different from the previous episodes?",
+   "options": [
+    {
+     "key": "1",
+     "text": "The present net species extinction rate is zero."
+    },
+    {
+     "key": "2",
+     "text": "The current species extinction rate is nearly 10 times faster than that in previous episodes."
+    },
+    {
+     "key": "3",
+     "text": "The present species extinction rates are 100 to 1000 times faster than in the pre-human times."
+    },
+    {
+     "key": "4",
+     "text": "The current species extinction rates are far lower than those in previous episodes."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "The difference is in the rate. Species are now being lost 100 to 1000 times faster than in pre-human times, and human activity is the cause. The earlier five were natural events.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 98,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Alpha-helix is found in which level of protein structure?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Secondary structure"
+    },
+    {
+     "key": "2",
+     "text": "Tertiary structure"
+    },
+    {
+     "key": "3",
+     "text": "Primary structure"
+    },
+    {
+     "key": "4",
+     "text": "Quaternary structure"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Primary structure is the order of amino acids. When parts of the chain coil into an alpha-helix or fold into a beta-sheet, that is secondary structure. The whole chain folding on itself is tertiary, and several chains together are quaternary.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 99,
+   "unit": "Structural organisation",
+   "topic": "Anatomy of flowering plants",
+   "difficulty": "easy",
+   "questionText": "The main function of bulliform cells in grasses is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "to make the leaf impermeable to fungal spores."
+    },
+    {
+     "key": "2",
+     "text": "to transport water."
+    },
+    {
+     "key": "3",
+     "text": "to perform photosynthesis."
+    },
+    {
+     "key": "4",
+     "text": "to minimize water loss during water stress."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Bulliform cells are large, empty, colourless cells in the upper epidermis of grass leaves. When water is short they lose turgor and the leaf curls inward, so less surface is exposed and less water is lost.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 100,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "easy",
+   "questionText": "Identify the **correct** sequence of steps in each cycle of Polymerase Chain Reaction:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Extension → Annealing → Denaturation"
+    },
+    {
+     "key": "2",
+     "text": "Annealing → Denaturation → Extension"
+    },
+    {
+     "key": "3",
+     "text": "Denaturation → Extension → Annealing"
+    },
+    {
+     "key": "4",
+     "text": "Denaturation → Annealing → Extension"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Heat first separates the two DNA strands (denaturation). On cooling, primers attach to their matching sites (annealing). [i]Taq[/i] polymerase then adds nucleotides to the primers (extension).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 101,
+   "unit": "Cell structure and function",
+   "topic": "Cell cycle and cell division",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Phase of cell cycle)",
+     "List II (Activity)"
+    ],
+    [
+     "A. $G_1$ phase",
+     "I. Actual cell division occurs"
+    ],
+    [
+     "B. S phase",
+     "II. Cell is metabolically active and continuously grows but does not replicate its DNA"
+    ],
+    [
+     "C. $G_2$ phase",
+     "III. Synthesis of DNA occurs and the amount of DNA per cell doubles"
+    ],
+    [
+     "D. M phase",
+     "IV. Proteins are synthesized while cell growth continues"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-I, C-II, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-IV, D-I"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "In G₁ the cell grows and is active but does not copy its DNA. In S phase the DNA amount doubles from 2C to 4C. In G₂ proteins are made while growth goes on. In M phase the cell actually divides.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 102,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct?\nA. The Amazon rainforest being cut and cleared for cultivation of soyabeans is an example of habitat loss.\nB. Steller’s sea cow and passenger pigeon became extinct due to over-exploitation by humans.\nC. The Nile perch introduced into Lake Victoria in East Africa helped in population growth of cichlid fish in the lake.\nD. Water hyacinth is an invasive species.\nE. When a species becomes extinct, the plant and animal species associated with it are not affected.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B and E only"
+    },
+    {
+     "key": "2",
+     "text": "A, B and D only"
+    },
+    {
+     "key": "3",
+     "text": "C, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "B, C and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "C is wrong: the Nile perch wiped out more than 200 species of cichlid fish. E is wrong: species that depend on a lost species disappear too, which is called co-extinction. A, B and D are the standard examples of habitat loss, over-exploitation and alien invasion.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 103,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct with reference to a transcription unit?\nA. A transcription unit in DNA is defined primarily by three regions: promoter, structural gene and terminator.\nB. The promoter is said to be located towards the 5′-end of the structural gene.\nC. The promoter is a DNA sequence that provides binding site for RNA polymerase.\nD. The promoter defines the template and coding strands.\nE. The terminator is located towards the 3′-end of the coding strand and it defines the end of the process of transcription.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C and D only"
+    },
+    {
+     "key": "2",
+     "text": "A, C, D and E only"
+    },
+    {
+     "key": "3",
+     "text": "B, C, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B, C, D and E"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "All five are correct. Positions are given with respect to the coding strand: promoter at its 5′-end (upstream), terminator at its 3′-end (downstream). The promoter’s position decides which strand is the template; if it were moved to the other end, the two strands would swap roles.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 104,
+   "unit": "Diversity in living world",
+   "topic": "The living world",
+   "difficulty": "easy",
+   "questionText": "Which one of the following statements is **not** true about the universal rules of binomial nomenclature?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Biological names are generally in Latin."
+    },
+    {
+     "key": "2",
+     "text": "Both the words in a biological name, when handwritten, are separately underlined or printed in italics."
+    },
+    {
+     "key": "3",
+     "text": "The specific epithet in the biological name starts with a small letter."
+    },
+    {
+     "key": "4",
+     "text": "The first word in the biological name represents the specific epithet, while the second component denotes the genus."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "It is the other way round: the first word is the genus and the second is the specific epithet. In [i]Mangifera indica[/i], [i]Mangifera[/i] is the genus and [i]indica[/i] the epithet.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 105,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Decomposition",
+     "I. Accumulation of dark coloured amorphous colloidal substance"
+    ],
+    [
+     "B. Detritus",
+     "II. Release of inorganic nutrients by the activity of microbes in soil"
+    ],
+    [
+     "C. Mineralisation",
+     "III. Breaking down of complex organic matter into inorganic substances"
+    ],
+    [
+     "D. Humification",
+     "IV. Dead remains of plants and animals including fecal matter"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Detritus is the raw material: dead remains and faeces. Decomposition breaks it down into inorganic substances. Humification leaves humus, a dark, slowly decaying colloid. Mineralisation is the release of nutrients from humus by microbes.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 106,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is the site for active ribosomal RNA synthesis?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Centrosome"
+    },
+    {
+     "key": "2",
+     "text": "Chromatin"
+    },
+    {
+     "key": "3",
+     "text": "Nucleolus"
+    },
+    {
+     "key": "4",
+     "text": "Kinetochore"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The nucleolus is a round body with no membrane inside the nucleus, where rRNA is made. Cells that make a lot of protein have larger and more numerous nucleoli.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 107,
+   "unit": "Plant physiology",
+   "topic": "Respiration in plants",
+   "difficulty": "medium",
+   "questionText": "$\\ce{2(C51H98O6) + 145O2 -> 102CO2 + 98H2O + energy}$\nThe Respiratory Quotient (RQ) of a biomolecule used for respiration, as per the above equation, would be:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Between 0.5 and 0.95"
+    },
+    {
+     "key": "2",
+     "text": "Less than 0.5"
+    },
+    {
+     "key": "3",
+     "text": "1.0"
+    },
+    {
+     "key": "4",
+     "text": "Between 1.25 and 2"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "RQ $=\\dfrac{\\text{volume of }\\ce{CO2}\\text{ given out}}{\\text{volume of }\\ce{O2}\\text{ used}}=\\dfrac{102}{145}=0.7.$ The compound is tripalmitin, a fat. Fats have little oxygen of their own, so they need more $\\ce{O2}$ and their RQ is below 1.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 108,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Incomplete dominance",
+     "I. Human skin colour"
+    ],
+    [
+     "B. Co-dominance",
+     "II. Inheritance of flower colour in [i]Antirrhinum[/i] sp."
+    ],
+    [
+     "C. Pleiotropy",
+     "III. Phenylketonuria disease in humans"
+    ],
+    [
+     "D. Polygenic inheritance",
+     "IV. ABO blood groups"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-IV, C-III, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-III, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-IV, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-I, C-III, D-IV"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Snapdragon ([i]Antirrhinum[/i]) gives pink flowers in the F₁, which is incomplete dominance. In blood group AB, both alleles show: co-dominance. In phenylketonuria one gene affects many traits: pleiotropy. Skin colour is controlled by several genes: polygenic.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 109,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Arrange the following steps of DNA fingerprinting in a correct sequence.\nA. Isolation of DNA and its digestion by restriction endonucleases.\nB. Hybridisation using a labelled VNTR probe.\nC. Transferring of separated DNA fragments to synthetic membranes.\nD. Detection of hybridised DNA fragments by autoradiography.\nE. Separation of DNA fragments by electrophoresis.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, D, C, E"
+    },
+    {
+     "key": "2",
+     "text": "A, D, B, E, C"
+    },
+    {
+     "key": "3",
+     "text": "A, E, C, B, D"
+    },
+    {
+     "key": "4",
+     "text": "A, E, B, C, D"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "DNA is isolated and cut (A), the pieces are separated on a gel (E) and blotted onto a membrane (C). The labelled probe then binds to the VNTRs (B), and an X-ray film shows the bands (D).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 110,
+   "unit": "Genetics and evolution",
+   "topic": "Molecular basis of inheritance",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct with reference to packaging of DNA helix?\nA. Histones are organized to form a unit of eight molecules called histone octamer.\nB. Histones are negatively charged basic proteins.\nC. Histones are rich in the basic amino acid residues – lysine and arginine.\nD. The positively charged DNA is wrapped around the histone octamer to form nucleosome.\nE. The packaging of chromatin at higher levels requires an additional set of proteins called non-histone chromosomal proteins.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, C and E only"
+    },
+    {
+     "key": "2",
+     "text": "B, D and E only"
+    },
+    {
+     "key": "3",
+     "text": "C, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and D only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "B and D have the charges reversed. Histones are **positively** charged because of lysine and arginine. DNA is **negatively** charged because of its phosphate groups. The opposite charges hold the nucleosome together.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 111,
+   "unit": "Plant physiology",
+   "topic": "Photosynthesis in higher plants",
+   "difficulty": "medium",
+   "questionText": "Find the **incorrect** statement(s) about photosynthesis from the following:\nA. The water splitting complex is associated with PS I.\nB. $C_4$ plants use the $C_3$ pathway of $\\ce{CO2}$ fixation as the main biosynthetic pathway.\nC. In $C_4$ plants, photorespiration does not occur.\nD. $C_3$ plants exhibit ‘Kranz’ anatomy.\nE. ATP synthesis in chloroplast occurs through chemiosmosis.\nChoose the answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and C only"
+    },
+    {
+     "key": "2",
+     "text": "B only"
+    },
+    {
+     "key": "3",
+     "text": "B and E only"
+    },
+    {
+     "key": "4",
+     "text": "A and D only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "A is wrong: water is split at PS II. D is wrong: Kranz anatomy, with large bundle sheath cells, belongs to $C_4$ plants. B is true: $C_4$ plants still make their sugar by the Calvin $(C_3)$ cycle, inside the bundle sheath cells.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 112,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Arrange the following steps of somatic hybridisation in a correct sequence.\nA. Digestion of cell walls.\nB. Isolation of naked protoplasts.\nC. Fusion of protoplasts to get hybrid protoplast.\nD. Isolation of single cells from two different varieties of plants.\nE. Growing of hybrid protoplast to form a new plant.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "D, A, B, C, E"
+    },
+    {
+     "key": "2",
+     "text": "E, B, A, D, C"
+    },
+    {
+     "key": "3",
+     "text": "D, B, A, E, C"
+    },
+    {
+     "key": "4",
+     "text": "E, A, B, C, D"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Single cells are taken from two varieties (D). Their walls are digested (A) to leave naked protoplasts (B). These are fused (C), and the hybrid is grown into a plant (E). The pomato, from tomato and potato, was made this way.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 113,
+   "unit": "Structural organisation",
+   "topic": "Anatomy of flowering plants",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Conjunctive tissue",
+     "I. Specialised cells in the vicinity of guard cells"
+    ],
+    [
+     "B. Casparian strips",
+     "II. Endodermal cells rich in starch"
+    ],
+    [
+     "C. Subsidiary cells",
+     "III. Tissue between xylem and phloem"
+    ],
+    [
+     "D. Starch sheath",
+     "IV. Endodermal cells with suberin deposition"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-III, C-II, D-I"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Conjunctive tissue lies between xylem and phloem in roots. Casparian strips are suberin bands on endodermal walls. Subsidiary cells surround the guard cells. The dicot stem endodermis is full of starch grains, so it is called the starch sheath.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 114,
+   "unit": "Plant physiology",
+   "topic": "Plant growth and development",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is **not** a characteristic of plant cells in the phase of elongation?",
+   "options": [
+    {
+     "key": "1",
+     "text": "New cell wall deposition"
+    },
+    {
+     "key": "2",
+     "text": "Cell enlargement"
+    },
+    {
+     "key": "3",
+     "text": "Increased vacuolation"
+    },
+    {
+     "key": "4",
+     "text": "Large conspicuous nuclei"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Large, clear nuclei and dense protoplasm are signs of the **meristematic** phase, where cells keep dividing. In the elongation phase cells enlarge, form big vacuoles and lay down new wall material.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 115,
+   "unit": "Plant physiology",
+   "topic": "Plant growth and development",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Growth regulator)",
+     "List II (Function/Effect)"
+    ],
+    [
+     "A. 2,4-D",
+     "I. Brewing industry"
+    ],
+    [
+     "B. $\\mathrm{GA_3}$",
+     "II. Stimulation of stomatal closure"
+    ],
+    [
+     "C. Kinetin",
+     "III. Herbicide"
+    ],
+    [
+     "D. ABA",
+     "IV. Nutrient mobilisation"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-IV, C-III, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-II, C-IV, D-III"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "2,4-D is an auxin that kills broad-leaved weeds. $\\mathrm{GA_3}$ speeds up malting in the brewing industry. Kinetin, a cytokinin, helps move nutrients and delays ageing of leaves. ABA closes stomata during water stress.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 116,
+   "unit": "Plant physiology",
+   "topic": "Photosynthesis in higher plants",
+   "difficulty": "easy",
+   "questionText": "The enzyme required for carboxylation in the Calvin cycle is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Hexokinase"
+    },
+    {
+     "key": "2",
+     "text": "PEP carboxylase"
+    },
+    {
+     "key": "3",
+     "text": "RuBP carboxylase – oxygenase"
+    },
+    {
+     "key": "4",
+     "text": "Carboxypeptidase"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "RuBisCO joins $\\ce{CO2}$ to RuBP to form two molecules of 3-PGA. PEP carboxylase does the first $\\ce{CO2}$ fixation in the mesophyll cells of $C_4$ plants, which is not part of the Calvin cycle.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 117,
+   "unit": "Plant physiology",
+   "topic": "Photosynthesis in higher plants",
+   "difficulty": "easy",
+   "questionText": "How many ATP and NADPH molecules are required to make one molecule of glucose through the Calvin pathway?",
+   "options": [
+    {
+     "key": "1",
+     "text": "18 ATP and 12 NADPH"
+    },
+    {
+     "key": "2",
+     "text": "12 ATP and 18 NADPH"
+    },
+    {
+     "key": "3",
+     "text": "24 ATP and 18 NADPH"
+    },
+    {
+     "key": "4",
+     "text": "6 ATP and 12 NADPH"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Each $\\ce{CO2}$ uses 3 ATP and 2 NADPH. Glucose has 6 carbons, so the cycle turns six times: 18 ATP and 12 NADPH.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 118,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "medium",
+   "questionText": "Which of the following floral formula is the correct floral formula of Solanaceae family?",
+   "options": [
+    {
+     "key": "1",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q118-1.svg"
+    },
+    {
+     "key": "2",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q118-2.svg"
+    },
+    {
+     "key": "3",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q118-3.svg"
+    },
+    {
+     "key": "4",
+     "text": "",
+     "imageUrl": "neet-2026-figures/q118-4.svg"
+    }
+   ],
+   "optionImageHeightMm": 10,
+   "optionColumns": 2,
+   "correctOption": "2",
+   "explanation": "In Solanaceae the 5 sepals are united, $K_{(5)},$ and the 5 petals are united, $C_{(5)}.$ The 5 stamens are attached to the petals, which the curved line between C and A shows. The ovary is superior with 2 united carpels, so G is underlined: $\\underline{G}_{(2)}.$",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 119,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "Which of the following is an [i]in situ[/i] conservation method?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Sacred Groves"
+    },
+    {
+     "key": "2",
+     "text": "Wildlife Safari Parks"
+    },
+    {
+     "key": "3",
+     "text": "Botanical Gardens"
+    },
+    {
+     "key": "4",
+     "text": "Seed Banks"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "[i]In situ[/i] means protecting a species in its own habitat. Sacred groves are forest patches protected by local tradition. The other three keep organisms or seeds away from their natural home, which is [i]ex situ[/i].",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 120,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are **not** true regarding restriction endonucleases?\nA. They are called molecular scissors.\nB. These are the enzymes responsible for restricting the growth of bacteriophages in [i]E. coli[/i].\nC. They cut the DNA only at the centre of the palindromic sites.\nD. They remove nucleotides only from the ends of DNA fragments.\nE. They recognise specific palindromic base-pair sequences.\nChoose the answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B only"
+    },
+    {
+     "key": "2",
+     "text": "A and E only"
+    },
+    {
+     "key": "3",
+     "text": "D and E only"
+    },
+    {
+     "key": "4",
+     "text": "C and D only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "C is false: many cut a little away from the centre, which leaves sticky ends. D describes **exo**nucleases; endonucleases cut inside the DNA. A, B and E are true.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 121,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "easy",
+   "questionText": "In racemose inflorescence, ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "the main axis terminates in a flower"
+    },
+    {
+     "key": "2",
+     "text": "flowers are solitary"
+    },
+    {
+     "key": "3",
+     "text": "the growth is limited"
+    },
+    {
+     "key": "4",
+     "text": "flowers are borne in an acropetal succession"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "The main axis keeps growing, so new flowers form near the tip and the oldest are at the base. That is acropetal order. A main axis that ends in a flower, with limited growth, is **cymose**.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 122,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "easy",
+   "questionText": "Arrange the following in the correct developmental sequence related to microsporogenesis:\nA. Microspore tetrads\nB. Sporogenous tissue\nC. Pollen grains\nD. Pollen mother cells\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "D, A, C, B"
+    },
+    {
+     "key": "2",
+     "text": "B, D, A, C"
+    },
+    {
+     "key": "3",
+     "text": "B, D, C, A"
+    },
+    {
+     "key": "4",
+     "text": "A, D, C, B"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Sporogenous tissue (B) in the young anther gives pollen mother cells (D). Each divides by meiosis into a tetrad of four microspores (A). These separate and become pollen grains (C).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 123,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Identify the correct statements about biomolecules.\nA. Lipids are generally water soluble.\nB. Proteins are polypeptides.\nC. Polysaccharides are long chains of sugars.\nD. Adenine and guanine are substituted pyrimidines.\nE. Almost all enzymes are proteins.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B, D and E only"
+    },
+    {
+     "key": "2",
+     "text": "B, C and E only"
+    },
+    {
+     "key": "3",
+     "text": "A, B and C only"
+    },
+    {
+     "key": "4",
+     "text": "C, D and E only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A is wrong: lipids are generally **not** soluble in water. D is wrong: adenine and guanine are **purines**; cytosine, thymine and uracil are pyrimidines. B, C and E are correct. (“Almost all”, because some RNAs, called ribozymes, also act as enzymes.)",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 124,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are true with reference to the sex-determination in honeybees?\nA. An offspring formed from the union of a sperm and an egg, develops as a female (queen or worker).\nB. An unfertilized egg develops as a male by parthenogenesis.\nC. A male has half the number of chromosomes than that of a female.\nD. Males produce sperms by meiosis.\nE. Honeybees have a haplodiploid sex-determination system.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C and E only"
+    },
+    {
+     "key": "2",
+     "text": "B, C, D and E only"
+    },
+    {
+     "key": "3",
+     "text": "A, B, C and D only"
+    },
+    {
+     "key": "4",
+     "text": "A, B, D and E only"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Females have 32 chromosomes and males (drones) have 16. A drone is already haploid, so it makes sperms by **mitosis**, which makes D false. The other four statements are true.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 125,
+   "unit": "Plant physiology",
+   "topic": "Plant growth and development",
+   "difficulty": "easy",
+   "questionText": "Heterophyllous development in response to environment is an example of which of the following phenomena?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Redifferentiation"
+    },
+    {
+     "key": "2",
+     "text": "Elasticity"
+    },
+    {
+     "key": "3",
+     "text": "Dedifferentiation"
+    },
+    {
+     "key": "4",
+     "text": "Plasticity"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Plasticity is the ability of a plant to form different structures in different conditions or life stages. In buttercup, leaves growing in air and leaves growing in water have different shapes.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 126,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct regarding amino acids?\nA. They are substituted methanes.\nB. Serine is an aromatic amino acid.\nC. Valine is a neutral amino acid.\nD. Lysine is an acidic amino acid.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C and D only"
+    },
+    {
+     "key": "2",
+     "text": "B and C only"
+    },
+    {
+     "key": "3",
+     "text": "A and C only"
+    },
+    {
+     "key": "4",
+     "text": "A and B only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The $\\alpha$-carbon carries H, $\\ce{COOH},$ $\\ce{NH2}$ and an R group, like a methane with its hydrogens replaced. Valine is neutral. Serine has an alcohol group; aromatic ones are tyrosine, phenylalanine and tryptophan. Lysine is **basic**.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 127,
+   "unit": "Ecology and environment",
+   "topic": "Biodiversity and conservation",
+   "difficulty": "easy",
+   "questionText": "“The Evil Quartet” of biodiversity loss includes which of the following?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Over-exploitation; Alien species invasions; Air pollution; Co-extinctions"
+    },
+    {
+     "key": "2",
+     "text": "Habitat loss and fragmentation; Air pollution; Water pollution; Co-extinctions"
+    },
+    {
+     "key": "3",
+     "text": "Habitat loss and fragmentation; over-exploitation; Alien species invasions; Co-extinctions"
+    },
+    {
+     "key": "4",
+     "text": "Over-exploitation; Alien species invasions; Soil pollution; Co-extinctions"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "3",
+   "explanation": "The four causes are habitat loss and fragmentation, over-exploitation, alien species invasions and co-extinctions. Pollution is not listed as one of the four, which rules out the other options.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 128,
+   "unit": "Plant physiology",
+   "topic": "Respiration in plants",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Process)",
+     "List II (Location)"
+    ],
+    [
+     "A. Glycolysis",
+     "I. Inner mitochondrial membrane"
+    ],
+    [
+     "B. ETS",
+     "II. Mitochondrial matrix"
+    ],
+    [
+     "C. Accumulation of protons",
+     "III. Cytoplasm"
+    ],
+    [
+     "D. Krebs’ cycle",
+     "IV. Intermembrane space"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-IV, C-III, D-II"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Glycolysis takes place in the cytoplasm. The electron transport system is in the inner mitochondrial membrane and pumps protons into the intermembrane space. Krebs’ cycle runs in the mitochondrial matrix.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 129,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is a triploid cell?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Synergid"
+    },
+    {
+     "key": "2",
+     "text": "Central cell"
+    },
+    {
+     "key": "3",
+     "text": "Zygote"
+    },
+    {
+     "key": "4",
+     "text": "Primary endosperm cell"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "One male gamete $(n)$ fuses with the two polar nuclei $(n+n)$ to form the primary endosperm nucleus, $3n.$ A synergid is haploid and the zygote is diploid. The central cell has two haploid nuclei before fertilisation.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 130,
+   "unit": "Reproduction",
+   "topic": "Sexual reproduction in flowering plants",
+   "difficulty": "easy",
+   "questionText": "Which one of the following types of pollination brings genetically different types of pollen grains to the stigma?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Autogamy"
+    },
+    {
+     "key": "2",
+     "text": "Xenogamy"
+    },
+    {
+     "key": "3",
+     "text": "Geitonogamy"
+    },
+    {
+     "key": "4",
+     "text": "Cleistogamy"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "In xenogamy the pollen comes from a different plant. Autogamy and cleistogamy use the same flower. Geitonogamy uses another flower of the **same** plant, so the pollen is genetically similar.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 131,
+   "unit": "Structural organisation",
+   "topic": "Morphology of flowering plants",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Placentation)",
+     "List II (Example)"
+    ],
+    [
+     "A. Marginal",
+     "I. Mustard"
+    ],
+    [
+     "B. Axile",
+     "II. Pea"
+    ],
+    [
+     "C. Parietal",
+     "III. Marigold"
+    ],
+    [
+     "D. Basal",
+     "IV. Lemon"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-IV, C-I, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-III, C-II, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-IV, B-II, C-I, D-III"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "In pea the ovules sit on the ridge along one side of the ovary: marginal. In lemon they are on a central axis in a many-chambered ovary: axile. In mustard they are on the inner wall: parietal. In marigold a single ovule is at the base: basal.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 132,
+   "unit": "Diversity in living world",
+   "topic": "Biological classification",
+   "difficulty": "medium",
+   "questionText": "The main criteria used for Five Kingdom Classification proposed by R.H. Whittaker (1969) included:\nA. Cell structure\nB. Body organization\nC. Presence of flagellum\nD. Reproduction\nE. Phylogenetic relationships\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C, D and E"
+    },
+    {
+     "key": "2",
+     "text": "B, C and D only"
+    },
+    {
+     "key": "3",
+     "text": "A, B, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and E only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Whittaker used cell structure, body organisation, mode of nutrition, reproduction and phylogenetic relationships. Presence of a flagellum was not one of his criteria.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 133,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Trypsin",
+     "I. Intercellular ground substance"
+    ],
+    [
+     "B. Morphine",
+     "II. Lectin"
+    ],
+    [
+     "C. Concanavalin A",
+     "III. Enzyme"
+    ],
+    [
+     "D. Collagen",
+     "IV. Alkaloid"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-II, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-IV, D-I"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Trypsin is an enzyme that digests protein. Morphine is an alkaloid from the poppy. Concanavalin A is a lectin, a protein that binds sugars. Collagen, the most abundant animal protein, forms the ground substance between cells.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 134,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Which of the following statements are correct with respect to DNA separation, isolation and visualization?\nA. The cutting of DNA is done by molecular scissors.\nB. The DNA fragments separate according to their size in an agarose gel, upon electrophoresis.\nC. The separated DNA fragments can be seen without staining when exposed to UV light.\nD. The separated DNA fragments, when stained with ethidium bromide, can be seen in visible light.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and D only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "B and C only"
+    },
+    {
+     "key": "4",
+     "text": "A and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "To see DNA you need **both** ethidium bromide stain and UV light; the bands then glow orange. C leaves out the stain and D leaves out the UV light, so both are wrong.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 135,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "Which one of the following disorders is caused by the substitution of Glutamic acid (Glu) by Valine (Val) at the sixth position of the beta globin chain of the haemoglobin molecule?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Thalassemia"
+    },
+    {
+     "key": "2",
+     "text": "Sickle-cell anaemia"
+    },
+    {
+     "key": "3",
+     "text": "Phenylketonuria"
+    },
+    {
+     "key": "4",
+     "text": "Haemophilia"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "This single change makes haemoglobin molecules join into long fibres when oxygen is low, and the red cells become sickle-shaped. In thalassemia the problem is the **amount** of globin made, not its quality.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 136,
+   "unit": "Human physiology",
+   "topic": "Chemical coordination and integration",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Cortisol",
+     "I. Stimulates the formation of alveoli in mammary glands"
+    ],
+    [
+     "B. Aldosterone",
+     "II. Produces anti-inflammatory reactions"
+    ],
+    [
+     "C. Cholecystokinin",
+     "III. Stimulates reabsorption of $\\ce{Na+}$ and water from renal tubule"
+    ],
+    [
+     "D. Progesterone",
+     "IV. Stimulates secretion of pancreatic enzymes and bile juice"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-I, D-IV"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Cortisol reduces inflammation. Aldosterone makes the renal tubule take back $\\ce{Na+}$ and water. Cholecystokinin, from the intestine, releases pancreatic enzymes and bile. Progesterone helps form alveoli in the mammary glands.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 137,
+   "unit": "Human physiology",
+   "topic": "Excretory products and their elimination",
+   "difficulty": "medium",
+   "questionText": "Arrange the following events occurring in Renin-Angiotensin mechanism in the correct order:\nA. Increase in blood pressure and Glomerular filtration rate.\nB. Reabsorption of $\\ce{Na+}$ and water from distal parts of tubule due to Aldosterone.\nC. Fall in Glomerular filtration rate.\nD. Vasoconstriction by Angiotensin II and release of Aldosterone.\nE. Renin converts Angiotensinogen into Angiotensin I, followed by Angiotensin II.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, C, E, B, D"
+    },
+    {
+     "key": "2",
+     "text": "C, A, B, D, E"
+    },
+    {
+     "key": "3",
+     "text": "A, D, B, E, C"
+    },
+    {
+     "key": "4",
+     "text": "C, E, D, B, A"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "A fall in GFR (C) makes the JG cells release renin, which leads to angiotensin II (E). This narrows blood vessels and releases aldosterone (D). Sodium and water are taken back (B), so blood pressure and GFR rise again (A).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 138,
+   "unit": "Human physiology",
+   "topic": "Breathing and exchange of gases",
+   "difficulty": "easy",
+   "questionText": "In humans, respiration occurs in the following steps. Arrange these steps in the correct order.\nA. Diffusion of $\\ce{O2}$ and $\\ce{CO2}$ between blood and tissues\nB. Diffusion of $\\ce{O2}$ and $\\ce{CO2}$ across alveolar membrane\nC. Pulmonary ventilation by which atmospheric air is drawn in and $\\ce{CO2}$ rich alveolar air is released out\nD. Cellular respiration\nE. Transport of gases by the blood\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B, C, D, E"
+    },
+    {
+     "key": "2",
+     "text": "E, A, C, D, B"
+    },
+    {
+     "key": "3",
+     "text": "C, B, E, A, D"
+    },
+    {
+     "key": "4",
+     "text": "C, A, B, E, D"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Follow the oxygen: air enters the lungs (C), oxygen crosses into the blood (B), blood carries it (E), it passes into the tissues (A), and cells use it (D).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 139,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "medium",
+   "questionText": "The following are the stages of life cycle of [i]Plasmodium[/i]. Arrange the stages in the proper order.\nA. The parasites reproduce asexually in RBCs, bursting the cells.\nB. The parasites reproduce asexually in liver cells, bursting the cells and releasing into blood.\nC. Gametocytes develop in RBCs.\nD. Sporozoites reach the liver through the blood.\nE. Female mosquito injects sporozoites into humans during bite.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "E, D, B, A, C"
+    },
+    {
+     "key": "2",
+     "text": "A, B, C, D, E"
+    },
+    {
+     "key": "3",
+     "text": "C, A, B, D, E"
+    },
+    {
+     "key": "4",
+     "text": "E, C, D, B, A"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The bite brings in sporozoites (E), which travel to the liver (D) and multiply there (B). They then enter red cells and multiply again (A), causing the fever. Finally gametocytes form in red cells (C), ready for the next mosquito.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 140,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology: principles and processes",
+   "difficulty": "medium",
+   "questionText": "Insertion of a foreign DNA at BamHI site in an [i]E. coli[/i] cloning vector pBR322 results in the loss of antibiotic resistance towards:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Ampicillin and tetracycline"
+    },
+    {
+     "key": "2",
+     "text": "Ampicillin"
+    },
+    {
+     "key": "3",
+     "text": "Tetracycline"
+    },
+    {
+     "key": "4",
+     "text": "Gentamycin"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "The BamHI site of pBR322 lies inside the tetracycline resistance gene ([i]tetR[/i]), so foreign DNA breaks that gene. The ampicillin gene stays whole; it holds the PvuI and PstI sites.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 141,
+   "unit": "Cell structure and function",
+   "topic": "Biomolecules",
+   "difficulty": "medium",
+   "questionText": "The following reaction depicts the activity of a particular class of enzymes. Identify the enzyme class ‘E’ from the following options:",
+   "imageUrl": "neet-2026-figures/q141.svg",
+   "imageHeightMm": 28,
+   "options": [
+    {
+     "key": "1",
+     "text": "Transferases"
+    },
+    {
+     "key": "2",
+     "text": "Isomerases"
+    },
+    {
+     "key": "3",
+     "text": "Lyases"
+    },
+    {
+     "key": "4",
+     "text": "Ligases"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Groups X and Y are taken off without using water, and a double bond is left behind. That is what lyases do. Transferases move a group to another molecule, isomerases rearrange a molecule and ligases join two molecules.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 142,
+   "unit": "Human physiology",
+   "topic": "Neural control and coordination",
+   "difficulty": "easy",
+   "questionText": "The specific receptors for neurotransmitters in a synapse are present on ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Schwann cell"
+    },
+    {
+     "key": "2",
+     "text": "Pre-synaptic membrane"
+    },
+    {
+     "key": "3",
+     "text": "Myelin sheath"
+    },
+    {
+     "key": "4",
+     "text": "Post-synaptic membrane"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Vesicles in the axon terminal release the neurotransmitter into the cleft. It binds to receptors on the post-synaptic membrane and opens ion channels there, which starts a new potential.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 143,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "What is the probability of having children with ‘O’ blood group, where both mother and father are heterozygous for ‘A’ and ‘B’ blood group, respectively?",
+   "options": [
+    {
+     "key": "1",
+     "text": "25%"
+    },
+    {
+     "key": "2",
+     "text": "0%"
+    },
+    {
+     "key": "3",
+     "text": "75%"
+    },
+    {
+     "key": "4",
+     "text": "50%"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "The cross is $I^Ai\\times I^Bi.$ The children can be $I^AI^B,$ $I^Ai,$ $I^Bi$ or $ii,$ each with a chance of 1 in 4. Only $ii$ is group O: 25%.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 144,
+   "unit": "Human physiology",
+   "topic": "Breathing and exchange of gases",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Respiratory volume)",
+     "List II (Capacity in mL)"
+    ],
+    [
+     "A. ERV (Expiratory Reserve Volume)",
+     "I. 2500 – 3000 mL"
+    ],
+    [
+     "B. RV (Residual Volume)",
+     "II. 500 mL"
+    ],
+    [
+     "C. IRV (Inspiratory Reserve Volume)",
+     "III. 1000 – 1100 mL"
+    ],
+    [
+     "D. TV (Tidal Volume)",
+     "IV. 1100 – 1200 mL"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-III, B-I, C-IV, D-II"
+    },
+    {
+     "key": "3",
+     "text": "A-I, B-III, C-II, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-I, B-II, C-III, D-IV"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Tidal volume, one normal breath, is about 500 mL. The extra air you can breathe in (IRV) is 2500–3000 mL, and the extra you can breathe out (ERV) is 1000–1100 mL. The air that always stays in the lungs (RV) is 1100–1200 mL.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 145,
+   "unit": "Genetics and evolution",
+   "topic": "Evolution",
+   "difficulty": "easy",
+   "questionText": "Which of the following is **not** an example of convergent evolution?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Flippers of penguins and dolphins"
+    },
+    {
+     "key": "2",
+     "text": "Eyes of octopuses and mammals"
+    },
+    {
+     "key": "3",
+     "text": "Fore limbs of whales and bats"
+    },
+    {
+     "key": "4",
+     "text": "Wings of butterflies and birds"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Whale and bat fore limbs have the same bones but do different jobs. They are **homologous** organs and show divergent evolution. The other pairs look or work alike but have different origins, so they are analogous.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 146,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "easy",
+   "questionText": "Male frogs can be distinguished from female frogs due to the presence of:\nA. Bulging eyes\nB. Vocal sacs\nC. Webbed digits in feet\nD. Copulatory pad on first digit of fore limbs\nE. Olive green-coloured skin with dark irregular spots\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and C only"
+    },
+    {
+     "key": "2",
+     "text": "C and E only"
+    },
+    {
+     "key": "3",
+     "text": "A and B only"
+    },
+    {
+     "key": "4",
+     "text": "B and D only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Only males have vocal sacs, which make the croak louder, and a copulatory pad on the first digit of the fore limbs, which grips the female. Bulging eyes, webbed feet and spotted skin are found in both sexes.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 147,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "easy",
+   "questionText": "A group of researchers procured some fish-like animals and upon investigation the following characters were observed:\nA. Endoskeleton was made of cartilage.\nB. Ectoparasitic; as they were found attached on fish skin with their circular sucking mouth.\nC. Paired fins and scales were absent, but 7 pairs of gill slits were present.\nWhich of the following species of animals did they consider to fit best with these characters?",
+   "options": [
+    {
+     "key": "1",
+     "text": "[i]Scoliodon[/i] sp."
+    },
+    {
+     "key": "2",
+     "text": "[i]Petromyzon[/i] sp."
+    },
+    {
+     "key": "3",
+     "text": "[i]Exocoetus[/i] sp."
+    },
+    {
+     "key": "4",
+     "text": "[i]Branchiostoma[/i] sp."
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A round sucking mouth with no jaws, no scales, no paired fins and a parasitic life on fish are marks of Cyclostomata. The lamprey, [i]Petromyzon[/i], is one. [i]Scoliodon[/i] and [i]Exocoetus[/i] have jaws and paired fins, and [i]Branchiostoma[/i] has no cartilage skeleton.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 148,
+   "unit": "Genetics and evolution",
+   "topic": "Evolution",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II** with respect to chronology of evolution of life forms:\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. About 65 mya",
+     "I. Jawless fish probably evolved"
+    ],
+    [
+     "B. About 500 mya",
+     "II. The dinosaurs suddenly disappeared from the earth"
+    ],
+    [
+     "C. About 350 mya",
+     "III. Seaweeds and few plants probably existed"
+    ],
+    [
+     "D. About 320 mya",
+     "IV. Invertebrates were formed and became active"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-IV, C-III, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-IV, C-I, D-III"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Going forward in time: invertebrates by 500 mya, jawless fish about 350 mya, seaweeds and a few plants about 320 mya, and the dinosaurs vanished about 65 mya. These are the dates given in NCERT.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 149,
+   "unit": "Reproduction",
+   "topic": "Reproductive health",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Progestasert",
+     "I. Barrier made of rubber used by females"
+    ],
+    [
+     "B. Multiload 375",
+     "II. Oral contraceptive"
+    ],
+    [
+     "C. Diaphragm",
+     "III. Hormone releasing IUD"
+    ],
+    [
+     "D. Saheli",
+     "IV. Copper releasing IUD"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-IV, C-I, D-II"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-II, C-I, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-I, D-II"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-IV, C-II, D-I"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Progestasert is an IUD that releases progesterone. Multiload 375 releases copper ions, which reduce sperm movement. A diaphragm is a rubber cap that covers the cervix. Saheli is a non-steroidal pill taken once a week.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 150,
+   "unit": "Human physiology",
+   "topic": "Body fluids and circulation",
+   "difficulty": "medium",
+   "questionText": "The WBC count of a person’s blood sample is 8000/cu.mm. How many eosinophils and lymphocytes would be in the same blood sample approximately?",
+   "options": [
+    {
+     "key": "1",
+     "text": "300 – 500/cu.mm and 1200 – 1500/cu.mm, respectively"
+    },
+    {
+     "key": "2",
+     "text": "160 – 240/cu.mm and 1600 – 2000/cu.mm, respectively"
+    },
+    {
+     "key": "3",
+     "text": "300 – 500/cu.mm and 500 – 700/cu.mm, respectively"
+    },
+    {
+     "key": "4",
+     "text": "100 – 120/cu.mm and 160 – 200/cu.mm, respectively"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "2",
+   "explanation": "Eosinophils are 2–3% of WBCs: 160 to 240 out of 8000. Lymphocytes are 20–25%: 1600 to 2000.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 151,
+   "unit": "Biology and human welfare",
+   "topic": "Human health and disease",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Drug)",
+     "List II (Effect)"
+    ],
+    [
+     "A. Nicotine",
+     "I. Causes sense of euphoria and increased energy"
+    ],
+    [
+     "B. Morphine",
+     "II. Stimulates adrenal gland to release catecholamines into blood circulation"
+    ],
+    [
+     "C. Heroin",
+     "III. Effective sedative and painkiller"
+    ],
+    [
+     "D. Cocaine",
+     "IV. A depressant; slows down body function"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Nicotine makes the adrenal gland release catecholamines, which raise blood pressure and heart rate. Morphine is a strong sedative and painkiller. Heroin is a depressant. Cocaine blocks the uptake of dopamine and gives euphoria.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 152,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology and its applications",
+   "difficulty": "easy",
+   "questionText": "The human protein named α-1-antitrypsin, obtained from transgenic animals, is used for the treatment of ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Emphysema"
+    },
+    {
+     "key": "2",
+     "text": "Alzheimer’s disease"
+    },
+    {
+     "key": "3",
+     "text": "Rheumatoid arthritis"
+    },
+    {
+     "key": "4",
+     "text": "Cystic fibrosis"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "α-1-antitrypsin protects the elastic tissue of the lungs from being digested by enzymes. Without it the alveolar walls break down, which is emphysema. The other three are diseases studied with transgenic animal **models**.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 153,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "easy",
+   "questionText": "Select the set of fishes which belong to the class Osteichthyes:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Devil fish, Cuttlefish and Hagfish"
+    },
+    {
+     "key": "2",
+     "text": "Saw fish, Fighting fish and Dog fish"
+    },
+    {
+     "key": "3",
+     "text": "Starfish, Hagfish and Cuttlefish"
+    },
+    {
+     "key": "4",
+     "text": "Flying fish, Angel fish and Fighting fish"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "Flying fish ([i]Exocoetus[/i]), angel fish ([i]Pterophyllum[/i]) and fighting fish ([i]Betta[/i]) have bony skeletons. Many “fishes” in the other sets are not bony fish: cuttlefish and devil fish are molluscs, starfish is an echinoderm, hagfish is a cyclostome, and saw fish and dog fish are cartilaginous.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 154,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "medium",
+   "questionText": "Select the **incorrect** statements from the following:\nA. Digestive system in Platyhelminthes is incomplete.\nB. Bilateral symmetry is a characteristic feature of adult Echinoderms.\nC. Pseudocoelom is possessed by Aschelminthes.\nD. Notochord is persistent throughout life in the class Chondrichthyes.\nE. Members of class Reptilia maintain a constant body temperature.\nChoose the answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and C only"
+    },
+    {
+     "key": "2",
+     "text": "B and E only"
+    },
+    {
+     "key": "3",
+     "text": "C and D only"
+    },
+    {
+     "key": "4",
+     "text": "B and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "B: adult echinoderms are **radially** symmetrical; only their larvae are bilateral. E: reptiles are cold-blooded, so their body temperature changes with the surroundings. A, C and D are correct.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 155,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "Non-membrane bound cell organelles found in both prokaryotic and eukaryotic cells are ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Ribosomes"
+    },
+    {
+     "key": "2",
+     "text": "Lysosomes"
+    },
+    {
+     "key": "3",
+     "text": "Centrosomes"
+    },
+    {
+     "key": "4",
+     "text": "Mitochondria"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Ribosomes have no membrane and occur in all cells: 70S in prokaryotes and 80S in eukaryotic cytoplasm. Lysosomes and mitochondria have membranes. Centrosomes have none, but bacteria do not have them.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 156,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "easy",
+   "questionText": "Which of the following equations depicts Verhulst-Pearl logistic population growth?",
+   "options": [
+    {
+     "key": "1",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{K+N}{K}\\right)$"
+    },
+    {
+     "key": "2",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{K-N}{K}\\right)$"
+    },
+    {
+     "key": "3",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{K-N}{N}\\right)$"
+    },
+    {
+     "key": "4",
+     "text": "$\\dfrac{dN}{dt}=rN\\left(\\dfrac{K}{K-N}\\right)$"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "The factor $\\dfrac{K-N}{K}$ is the unused share of the carrying capacity. It is near 1 when $N$ is small, so growth is almost exponential, and it is 0 when $N=K,$ so growth stops. This gives the S-shaped curve.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 157,
+   "unit": "Human physiology",
+   "topic": "Body fluids and circulation",
+   "difficulty": "medium",
+   "questionText": "Select the **incorrect** statements with reference to Rh grouping.\nA. Erythroblastosis foetalis is a condition observed having foetus with $\\mathrm{Rh^{-ve}}$ blood and mother with $\\mathrm{Rh^{+ve}}$ blood.\nB. Rh antigen is observed on RBCs in the majority of human beings.\nC. Before blood transfusion, Rh group should also be matched.\nD. Rh incompatibility is observed when a pregnant mother is $\\mathrm{Rh^{-ve}}$ and the foetus is $\\mathrm{Rh^{+ve}}.$\nE. Erythroblastosis foetalis can be avoided by administering anti-Rh antibodies to the mother immediately after the delivery of the second child.\nChoose the answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C and D only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "A and E only"
+    },
+    {
+     "key": "4",
+     "text": "B and C only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "A has the groups reversed: the problem arises when the mother is Rh-negative and the foetus Rh-positive, as D says. E is wrong because the antibodies must be given just after the **first** child is born, before the mother makes her own.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 158,
+   "unit": "Biology and human welfare",
+   "topic": "Microbes in human welfare",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I (Bioactive molecules)",
+     "List II (Importance)"
+    ],
+    [
+     "A. Streptokinase",
+     "I. Immunosuppressive agent"
+    ],
+    [
+     "B. Statins",
+     "II. Removal of clots from the blood vessels"
+    ],
+    [
+     "C. Lipases",
+     "III. Blood cholesterol-lowering agent"
+    ],
+    [
+     "D. Cyclosporin A",
+     "IV. Detergent formulations"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-III, C-I, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-III, C-IV, D-I"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "Streptokinase, from [i]Streptococcus[/i], dissolves clots in blood vessels. Statins, from the yeast [i]Monascus purpureus[/i], lower cholesterol. Lipases in detergents remove oily stains. Cyclosporin A, from the fungus [i]Trichoderma polysporum[/i], suppresses immunity in transplant patients.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 159,
+   "unit": "Human physiology",
+   "topic": "Breathing and exchange of gases",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II**.\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Molluscs",
+     "I. Pulmonary respiration only"
+    ],
+    [
+     "B. Reptiles",
+     "II. Branchial respiration"
+    ],
+    [
+     "C. Adult amphibians",
+     "III. Cellular respiration"
+    ],
+    [
+     "D. [i]Amoeba[/i]",
+     "IV. Pulmonary and Cutaneous respiration"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-II, B-I, C-IV, D-III"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-IV, D-III"
+    },
+    {
+     "key": "3",
+     "text": "A-II, B-I, C-III, D-IV"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Most molluscs are aquatic and breathe with gills. Reptiles use lungs only. Adult amphibians use lungs and their moist skin. [i]Amoeba[/i] is a single cell and exchanges gases straight through its surface.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 160,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "The sixth mutant codon of beta globin gene causing polymerization of Haemoglobin and change in RBC shape is ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "GUG"
+    },
+    {
+     "key": "2",
+     "text": "AUG"
+    },
+    {
+     "key": "3",
+     "text": "GAG"
+    },
+    {
+     "key": "4",
+     "text": "CAG"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "In sickle-cell anaemia the sixth codon changes from GAG (glutamic acid) to GUG (valine). The question asks for the **mutant** codon, so GAG, the normal one, is the trap.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 161,
+   "unit": "Human physiology",
+   "topic": "Locomotion and movement",
+   "difficulty": "medium",
+   "questionText": "Choose the correct statements regarding muscle contraction.\nA. A motor neuron carries a signal sent by the Central Nervous System (CNS) to the sarcolemma of the muscle fibre.\nB. The neural signal generates an action potential which causes the release of $\\ce{Ca^{++}}$ into sarcoplasm.\nC. Increase in $\\ce{Ca^{++}}$ inactivates the actin for breaking cross bridges.\nD. Actin binds to the myosin head to form a cross bridge.\nE. Shortening of sarcomere takes place, by pulling actin filaments towards the centre of ‘A’ band.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C and D only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "C and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B, D and E only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "C is wrong. A rise in $\\ce{Ca^{++}}$ does the opposite: it binds to troponin and **uncovers** the active sites on actin, so cross bridges can form. A, B, D and E describe the normal order of events.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 162,
+   "unit": "Human physiology",
+   "topic": "Locomotion and movement",
+   "difficulty": "hard",
+   "questionText": "Which of the following statements are correct with reference to human endoskeleton?\nA. Human skull is monocondylic.\nB. The joint between any two adjoining vertebrae is a cartilaginous joint.\nC. In human beings, the number of cervical vertebrae is seven.\nD. All ribs except the last 2 pairs are bicephalic.\nE. The occipital bone of skull is articulated with atlas vertebra.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and E only"
+    },
+    {
+     "key": "2",
+     "text": "B, C and E only"
+    },
+    {
+     "key": "3",
+     "text": "C, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A, B and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "A is wrong: the human skull is dicondylic. D goes against NCERT, which calls **every** rib bicephalic, with two joint surfaces at its back end. B, C and E follow NCERT: joints between adjacent vertebrae are cartilaginous, there are seven neck vertebrae, and the occipital condyles rest on the atlas.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 163,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "medium",
+   "questionText": "Spermatogonia undergo a series of cell divisions to produce sperms. Select the correct statements from the following:\nA. Spermatogonia always undergo meiotic cell division.\nB. Primary spermatocytes divide mitotically to produce secondary spermatocytes.\nC. Secondary spermatocytes, through their second meiotic division, produce haploid spermatids.\nD. Spermatids produce spermatozoa through mitosis.\nE. Spermatids transform into spermatozoa by spermiogenesis.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and E only"
+    },
+    {
+     "key": "2",
+     "text": "C and E only"
+    },
+    {
+     "key": "3",
+     "text": "A, C and E only"
+    },
+    {
+     "key": "4",
+     "text": "B, C and D only"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Spermatogonia multiply by **mitosis**, so A is wrong. Primary spermatocytes go through the **first meiotic** division, so B is wrong. Spermatids do not divide; they change shape into sperms, which is spermiogenesis. That makes D wrong and E right.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 164,
+   "unit": "Human physiology",
+   "topic": "Excretory products and their elimination",
+   "difficulty": "easy",
+   "questionText": "The JGA (Juxta Glomerular Apparatus) is a special sensitive region formed by cellular modifications in ______ related to the same nephron.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Distal convoluted tubule and efferent renal arteriole"
+    },
+    {
+     "key": "2",
+     "text": "Proximal convoluted tubule and efferent renal arteriole"
+    },
+    {
+     "key": "3",
+     "text": "Proximal convoluted tubule and afferent renal arteriole"
+    },
+    {
+     "key": "4",
+     "text": "Distal convoluted tubule and afferent renal arteriole"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "The JGA forms where the distal convoluted tubule touches the afferent arteriole of the same nephron. It senses changes in blood flow and pressure and releases renin when GFR falls.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 165,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "easy",
+   "questionText": "Which one of the following is an appropriate example of ‘sexual deceit’?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Female wasp and fig"
+    },
+    {
+     "key": "2",
+     "text": "[i]Ophrys[/i] and bumblebee"
+    },
+    {
+     "key": "3",
+     "text": "Sea anemone and clown fish"
+    },
+    {
+     "key": "4",
+     "text": "Cuckoo and crow"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "One petal of the orchid [i]Ophrys[/i] looks, smells and is coloured like a female bee. The male bee tries to mate with it and carries pollen from flower to flower. Wasp and fig is mutualism, anemone and clown fish is commensalism, and cuckoo and crow is brood parasitism.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 166,
+   "unit": "Structural organisation",
+   "topic": "Structural organisation in animals",
+   "difficulty": "medium",
+   "questionText": "Choose the correct statements regarding frog’s anatomy:\nA. Hepatic portal system is the special venous connection between liver and intestine.\nB. There are twelve pairs of cranial nerves arising from the brain.\nC. The ureters and oviducts open separately into the cloaca in female frogs.\nD. Hind-brain consists of cerebellum, medulla oblongata and optic lobes.\nE. Sinus venosus joins the right atrium of heart.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A, B and C only"
+    },
+    {
+     "key": "2",
+     "text": "B and D only"
+    },
+    {
+     "key": "3",
+     "text": "B and C only"
+    },
+    {
+     "key": "4",
+     "text": "A, C and E only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "B is wrong: a frog has **ten** pairs of cranial nerves; twelve is the human number. D is wrong: the optic lobes are part of the **mid-brain**. A, C and E are correct.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 167,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "medium",
+   "questionText": "Match **List I** with **List II** related to embryonic development at various months of pregnancy:\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. The foetus movement starts and hair appears on the head",
+     "I. 24 weeks of pregnancy"
+    ],
+    [
+     "B. The foetus develops limbs and digits",
+     "II. 20 weeks of pregnancy"
+    ],
+    [
+     "C. The foetus develops external genital organs",
+     "III. 8 weeks of pregnancy"
+    ],
+    [
+     "D. The foetus body is covered with fine hair; eyelids separate and eyelashes are formed",
+     "IV. 12 weeks of pregnancy"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-IV, B-II, C-III, D-I"
+    },
+    {
+     "key": "2",
+     "text": "A-II, B-III, C-IV, D-I"
+    },
+    {
+     "key": "3",
+     "text": "A-III, B-II, C-IV, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-II, B-IV, C-III, D-I"
+    }
+   ],
+   "correctOption": "2",
+   "explanation": "Limbs and digits form by the end of the 2nd month (8 weeks). Most organ systems, with limbs and external genitals, are formed by 12 weeks. First movements and head hair come in the 5th month (20 weeks). Fine body hair and eyelashes come by the 6th month (24 weeks).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 168,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "medium",
+   "questionText": "In a population of a grasshopper species, the chromosome number of some members is 23 and some other members possess 24 chromosomes. The 23 and 24 chromosome-bearing members in this species are ______.",
+   "options": [
+    {
+     "key": "1",
+     "text": "females and males, respectively"
+    },
+    {
+     "key": "2",
+     "text": "all males"
+    },
+    {
+     "key": "3",
+     "text": "males and females, respectively"
+    },
+    {
+     "key": "4",
+     "text": "all females"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Grasshoppers have the XO type of sex determination. Females have two X chromosomes (22 + XX = 24). Males have only one (22 + X = 23).",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 169,
+   "unit": "Genetics and evolution",
+   "topic": "Principles of inheritance and variation",
+   "difficulty": "easy",
+   "questionText": "In which animal do haploid cells divide mitotically to produce gametes?",
+   "options": [
+    {
+     "key": "1",
+     "text": "Male honeybees"
+    },
+    {
+     "key": "2",
+     "text": "Male earthworms"
+    },
+    {
+     "key": "3",
+     "text": "Male frogs"
+    },
+    {
+     "key": "4",
+     "text": "Male grasshoppers"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "A male honeybee grows from an unfertilised egg and is haploid (16 chromosomes). Meiosis is not possible, so its sperms are made by mitosis. Male frogs and grasshoppers are diploid. Earthworms are hermaphrodites, so they have no separate males.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 170,
+   "unit": "Reproduction",
+   "topic": "Human reproduction",
+   "difficulty": "easy",
+   "questionText": "Arrange the following cell layers/structures around the female gamete, from outer to inner side:\nA. Zona pellucida\nB. Perivitelline space\nC. Corona radiata\nD. Plasma membrane of ovum\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "D, B, A, C"
+    },
+    {
+     "key": "2",
+     "text": "C, A, D, B"
+    },
+    {
+     "key": "3",
+     "text": "C, A, B, D"
+    },
+    {
+     "key": "4",
+     "text": "A, C, B, D"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "From outside: the follicle cells of the corona radiata, then the clear zona pellucida, then the perivitelline space, and last the plasma membrane of the ovum. A sperm meets them in the same order.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 171,
+   "unit": "Biology and human welfare",
+   "topic": "Microbes in human welfare",
+   "difficulty": "easy",
+   "questionText": "What is the reason behind production of large holes in ‘Swiss Cheese’?",
+   "options": [
+    {
+     "key": "1",
+     "text": "The production of large amount of $\\ce{CO2}$ by [i]Propionibacterium sharmanii[/i]"
+    },
+    {
+     "key": "2",
+     "text": "The production of large amount of $\\ce{CO2}$ by [i]Clostridium butylicum[/i]"
+    },
+    {
+     "key": "3",
+     "text": "The production of large amount of $\\ce{CO2}$ and $\\ce{H2}$ by lactic acid bacteria called [i]Lactobacillus[/i]"
+    },
+    {
+     "key": "4",
+     "text": "The production of large amount of $\\ce{CO2}$ and $\\ce{H2}$ by [i]Trichoderma polysporum[/i]"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "[i]Propionibacterium sharmanii[/i] gives off $\\ce{CO2}$ as the cheese ripens, and the trapped gas leaves the holes. [i]Clostridium butylicum[/i] makes butyric acid, and [i]Trichoderma polysporum[/i] makes cyclosporin A.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 172,
+   "unit": "Biotechnology",
+   "topic": "Biotechnology and its applications",
+   "difficulty": "easy",
+   "questionText": "The toxin proteins isolated from [i]Bacillus thuringiensis[/i], coded by which of the following genes would control cotton bollworms and corn borer, respectively?",
+   "options": [
+    {
+     "key": "1",
+     "text": "[i]cryIAc[/i] and [i]cryIAb[/i]"
+    },
+    {
+     "key": "2",
+     "text": "[i]cryIAc[/i] and [i]cryIIAb[/i]"
+    },
+    {
+     "key": "3",
+     "text": "[i]cryIIAb[/i] and [i]cryIAc[/i]"
+    },
+    {
+     "key": "4",
+     "text": "[i]cryIAc[/i] and [i]cryIIIAb[/i]"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "[i]cryIAc[/i] and [i]cryIIAb[/i] act against cotton bollworms, and [i]cryIAb[/i] acts against corn borer. The second gene must therefore be [i]cryIAb[/i], which only option 1 has.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 173,
+   "unit": "Ecology and environment",
+   "topic": "Ecosystem",
+   "difficulty": "easy",
+   "questionText": "Ecological pyramids represent the relationship between the organisms at different trophic levels and they are generally inverted for:",
+   "options": [
+    {
+     "key": "1",
+     "text": "Pyramid of number in grassland"
+    },
+    {
+     "key": "2",
+     "text": "Pyramid of energy in pond ecosystem"
+    },
+    {
+     "key": "3",
+     "text": "Pyramid of biomass in grassland"
+    },
+    {
+     "key": "4",
+     "text": "Pyramid of biomass in sea"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "In the sea, a small mass of fast-growing phytoplankton feeds a larger mass of zooplankton and fish, so the biomass pyramid is inverted. Grassland pyramids are upright, and a pyramid of energy can **never** be inverted.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 174,
+   "unit": "Reproduction",
+   "topic": "Reproductive health",
+   "difficulty": "medium",
+   "questionText": "Choose the correct statement regarding GIFT to overcome infertility.",
+   "options": [
+    {
+     "key": "1",
+     "text": "Ova collected from a female donor are transferred to the uterus of an infertile female."
+    },
+    {
+     "key": "2",
+     "text": "Early embryos with up to 8 blastomeres are transferred to the uterus of an infertile female."
+    },
+    {
+     "key": "3",
+     "text": "Early embryos with up to 8 blastomeres are transferred into the fallopian tube of an infertile female."
+    },
+    {
+     "key": "4",
+     "text": "It is the transfer of an ovum collected from a donor into the fallopian tube of another female who cannot produce ovum but can provide suitable environment for fertilization and development."
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "4",
+   "explanation": "GIFT stands for **gamete** intra-fallopian transfer: it moves an ovum, not an embryo, and into the fallopian tube, not the uterus. Moving an embryo of up to 8 blastomeres into the tube is ZIFT, and placing larger embryos in the uterus is IUT.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 175,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "easy",
+   "questionText": "Choose the correct statements regarding cell organelles and their inclusions.\nA. The endomembrane system includes Golgi complex, endoplasmic reticulum and mitochondria.\nB. Rough endoplasmic reticulum bears ribosomes on its surface.\nC. Both mitochondria and plastids have circular DNA.\nD. A network of microtubules, microfilaments and intermediate filaments present in the cytoplasm is called cytoskeleton.\nE. Mitochondrion is a single membrane-bound structure.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "A and B only"
+    },
+    {
+     "key": "2",
+     "text": "A, B and C only"
+    },
+    {
+     "key": "3",
+     "text": "C, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "B, C and D only"
+    }
+   ],
+   "correctOption": "4",
+   "explanation": "A is wrong: mitochondria work on their own and are not part of the endomembrane system (ER, Golgi, lysosomes and vacuoles). E is wrong: a mitochondrion has **two** membranes. B, C and D are correct.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 176,
+   "unit": "Cell structure and function",
+   "topic": "Cell: the unit of life",
+   "difficulty": "medium",
+   "questionText": "Select the correct statements regarding cell membrane in eukaryotic cell.\nA. Membrane of human RBCs has approximately 52% protein.\nB. Major phospholipids are arranged in a bilayer.\nC. Extensions of the plasma membrane into the cell form mesosomes.\nD. Tails towards the inner part of lipids are hydrophobic and thus protected from aqueous medium.\nE. Glycocalyx is present on the outer surface of the plasma membrane.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "C, D and E only"
+    },
+    {
+     "key": "2",
+     "text": "B, C and E only"
+    },
+    {
+     "key": "3",
+     "text": "A, B and D only"
+    },
+    {
+     "key": "4",
+     "text": "A, C and E only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Mesosomes (C) are found in bacteria, not in eukaryotic cells. NCERT also describes the glycocalyx (E) as the outermost layer of the bacterial envelope. A, B and D are correct: the red cell membrane has about 52% protein and 40% lipid.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 177,
+   "unit": "Human physiology",
+   "topic": "Locomotion and movement",
+   "difficulty": "easy",
+   "questionText": "Match **List I** with **List II** related to muscular/skeletal system:\nChoose the **correct** answer from the options given below:",
+   "table": [
+    [
+     "List I",
+     "List II"
+    ],
+    [
+     "A. Tetany",
+     "I. Inflammation of joints"
+    ],
+    [
+     "B. Arthritis",
+     "II. Autoimmune disorder affecting neuromuscular junction"
+    ],
+    [
+     "C. Myasthenia gravis",
+     "III. Wild contraction in muscle due to low $\\ce{Ca^{++}}$ in body fluid"
+    ],
+    [
+     "D. Muscular dystrophy",
+     "IV. Progressive degeneration of skeletal muscle"
+    ]
+   ],
+   "tableLeft": true,
+   "options": [
+    {
+     "key": "1",
+     "text": "A-III, B-I, C-II, D-IV"
+    },
+    {
+     "key": "2",
+     "text": "A-I, B-II, C-III, D-IV"
+    },
+    {
+     "key": "3",
+     "text": "A-IV, B-III, C-II, D-I"
+    },
+    {
+     "key": "4",
+     "text": "A-III, B-II, C-I, D-IV"
+    }
+   ],
+   "correctOption": "1",
+   "explanation": "Tetany is wild, rapid contraction caused by low $\\ce{Ca^{++}}.$ Arthritis is inflammation of joints. Myasthenia gravis is an autoimmune disease of the neuromuscular junction. Muscular dystrophy is a mostly genetic, progressive wasting of skeletal muscle.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 178,
+   "unit": "Genetics and evolution",
+   "topic": "Evolution",
+   "difficulty": "easy",
+   "questionText": "Evolution of human appears parallel to the progressive development of brain and language skills. As such, the evolution of individual species in the sequence of their appearance is:",
+   "options": [
+    {
+     "key": "1",
+     "text": "[i]Ramapithecus[/i] → [i]Homo habilis[/i] → [i]Homo erectus[/i] → Neanderthal → [i]Homo sapiens[/i]"
+    },
+    {
+     "key": "2",
+     "text": "[i]Homo sapiens[/i] → [i]Ramapithecus[/i] → [i]Homo habilis[/i] → Neanderthal → [i]Homo erectus[/i]"
+    },
+    {
+     "key": "3",
+     "text": "[i]Homo habilis[/i] → [i]Homo erectus[/i] → [i]Ramapithecus[/i] → Neanderthal → [i]Homo sapiens[/i]"
+    },
+    {
+     "key": "4",
+     "text": "Neanderthal → [i]Ramapithecus[/i] → [i]Homo habilis[/i] → [i]Homo erectus[/i] → [i]Homo sapiens[/i]"
+    }
+   ],
+   "optionColumns": 1,
+   "correctOption": "1",
+   "explanation": "[i]Ramapithecus[/i] lived about 15 mya and is the oldest here. Then came [i]Homo habilis[/i] (brain 650–800 cc), [i]Homo erectus[/i] (about 900 cc) and Neanderthal man (about 1400 cc). [i]Homo sapiens[/i] is the last.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 179,
+   "unit": "Diversity in living world",
+   "topic": "Animal kingdom",
+   "difficulty": "easy",
+   "questionText": "The flightless bird with forelimbs modified as paddle-like structures suited for swimming is known as:",
+   "options": [
+    {
+     "key": "1",
+     "text": "[i]Struthio[/i]"
+    },
+    {
+     "key": "2",
+     "text": "[i]Neophron[/i]"
+    },
+    {
+     "key": "3",
+     "text": "[i]Aptenodytes[/i]"
+    },
+    {
+     "key": "4",
+     "text": "[i]Psittacula[/i]"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "[i]Aptenodytes[/i] is the penguin. [i]Struthio[/i], the ostrich, is also flightless but runs on land. [i]Neophron[/i] is a vulture and [i]Psittacula[/i] a parrot; both fly.",
+   "sectionName": "Biology"
+  },
+  {
+   "questionNumber": 180,
+   "unit": "Ecology and environment",
+   "topic": "Organisms and populations",
+   "difficulty": "medium",
+   "questionText": "Choose the correct statements regarding population interactions between two species.\nA. In both parasitism and commensalism, only one species benefits and the other species is harmed.\nB. Both species benefit in mutualism.\nC. Both species benefit in commensalism.\nD. In parasitism, only one species benefits and the other species is harmed.\nE. In amensalism, one species is harmed and the other is unaffected.\nChoose the **correct** answer from the options given below:",
+   "options": [
+    {
+     "key": "1",
+     "text": "B and E only"
+    },
+    {
+     "key": "2",
+     "text": "A and B only"
+    },
+    {
+     "key": "3",
+     "text": "B, D and E only"
+    },
+    {
+     "key": "4",
+     "text": "A and D only"
+    }
+   ],
+   "correctOption": "3",
+   "explanation": "Use signs: mutualism (+, +), parasitism (+, −), commensalism (+, 0) and amensalism (−, 0). In commensalism the second species is not affected, so A and C are wrong. B, D and E match the signs.",
+   "sectionName": "Biology"
+  }
+ ]
+}
