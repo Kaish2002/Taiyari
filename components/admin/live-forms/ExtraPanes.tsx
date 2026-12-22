@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Activity, BookOpen, CheckCircle2, ChevronRight, Eye, FileText, Plus, RefreshCw, Upload } from 'lucide-react';
 import type { LiveFormDocument, LiveFormExamGuide, LiveFormQuizConfig, LiveFormUpdateItem } from '@/lib/types';
+import { supabase } from '@/lib/supabase/client';
+import { examChoices, quizHref, type PracticeExam } from '@/lib/live-forms/quizLink';
 import { EditorCard, EmptyPane, Field, MoveButtons, SelectField, TextField, Toggle, btn, inputCls } from './editorUi';
 
 const DOCUMENT_TYPES = [
@@ -216,11 +218,45 @@ export function GuidePane({ guide, isUploading, onUpload, onChange, onDelete }: 
 
 /* --------------------------------------------------------------------- Quiz */
 
-export function QuizPane({ quiz, defaultSlug, onChange }: {
+/** The exams that the practice page offers, with how many questions it can use for each. */
+async function loadPracticeExams(): Promise<PracticeExam[]> {
+  const { data, error } = await supabase.from('exams').select('id, slug, name').eq('active', true).order('name', { ascending: true });
+  if (error) throw error;
+  return Promise.all(
+    (data ?? []).map(async ({ id, slug, name }) => {
+      // Same questions as practice_plan() in the database: published, and not kept for a mock test
+      const { count, error: countError } = await supabase
+        .from('questions')
+        .select('id', { count: 'exact', head: true })
+        .eq('exam_id', id)
+        .eq('status', 'published')
+        .or('origin_type.is.null,origin_type.neq.mock');
+      return { slug, name, questions: countError ? null : count };
+    })
+  );
+}
+
+export function QuizPane({ quiz, category, onChange }: {
   quiz: LiveFormQuizConfig;
-  defaultSlug: string;
+  category: string;
   onChange: (quiz: LiveFormQuizConfig) => void;
 }) {
+  const [exams, setExams] = useState<PracticeExam[] | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    loadPracticeExams()
+      .then((list) => { if (isCurrent) setExams(list); })
+      .catch(() => { if (isCurrent) setHasFailed(true); });
+    return () => { isCurrent = false; };
+  }, []);
+
+  const saved = quiz.exam_slug || '';
+  const choices = exams
+    ? examChoices(exams, quiz, category)
+    : { options: [{ value: saved, label: saved || (hasFailed ? 'Not loaded' : 'Loading exams') }], problem: hasFailed ? 'The exams could not be loaded. Close this section and open it again.' : null };
+
   const number = (value: string) => {
     const n = parseInt(value, 10);
     return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -237,20 +273,26 @@ export function QuizPane({ quiz, defaultSlug, onChange }: {
           <TextField label="Heading" value={quiz.title || ''} onChange={(title) => onChange({ ...quiz, title })} placeholder="Test Your Preparation" />
           <TextField label="Line below it" value={quiz.subtitle || ''} onChange={(subtitle) => onChange({ ...quiz, subtitle })} placeholder="How well do you know this recruitment?" />
         </div>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <Field label="Exam" hint={quiz.target_url ? 'Not used, because another page is set below.' : 'Practice exams on the website.'} warning={quiz.enabled && !quiz.target_url ? choices.problem ?? undefined : undefined}>
+          {(props) => (
+            <select {...props} value={saved} disabled={!exams} onChange={(e) => onChange({ ...quiz, exam_slug: e.target.value })} className={inputCls}>
+              {choices.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          )}
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Questions">
             {(props) => <input {...props} type="number" min={1} value={quiz.questions_count ?? ''} placeholder="10" onChange={(e) => onChange({ ...quiz, questions_count: number(e.target.value) })} className={inputCls} />}
           </Field>
           <Field label="Minutes">
             {(props) => <input {...props} type="number" min={1} value={quiz.duration_minutes ?? ''} placeholder="15" onChange={(e) => onChange({ ...quiz, duration_minutes: number(e.target.value) })} className={inputCls} />}
           </Field>
-          <TextField label="Exam" value={quiz.exam_slug || ''} onChange={(exam_slug) => onChange({ ...quiz, exam_slug })} placeholder={defaultSlug || 'ssc'} hint="Taken from the category if empty." />
         </div>
         <TextField
           label="Open a different page"
           value={quiz.target_url || ''}
           onChange={(target_url) => onChange({ ...quiz, target_url })}
-          placeholder={`/pyqs/practice${quiz.exam_slug || defaultSlug ? `?exam=${quiz.exam_slug || defaultSlug}` : ''}`}
+          placeholder={quizHref({ exam_slug: quiz.exam_slug }, category)}
           hint="Leave empty to open practice questions for this exam."
         />
       </div>

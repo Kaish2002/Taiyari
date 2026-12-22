@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, ListChecks } from 'lucide-react';
 import { LiveForm } from '@/lib/types';
+import { quizHref } from '@/lib/live-forms/quizLink';
 
 interface ApplicationQuizSectionProps {
   form: LiveForm;
@@ -15,27 +16,7 @@ export const ApplicationQuizSection: React.FC<ApplicationQuizSectionProps> = ({ 
     return null;
   }
 
-  // Map category to exam slug if present
-  const categorySlugMap: Record<string, string> = {
-    'SSC': 'ssc',
-    'UPSC': 'upsc',
-    'CUET': 'cuet',
-    'NEET': 'neet',
-    'Banking': 'banking',
-    'Railways': 'railways',
-  };
-
-  const examSlug = form.quiz?.exam_slug || categorySlugMap[form.category] || '';
-  
-  let targetUrl = form.quiz?.target_url;
-  if (!targetUrl) {
-    if (examSlug) {
-      targetUrl = `/pyqs/practice?exam=${examSlug}`;
-    } else {
-      targetUrl = '/pyqs/practice';
-    }
-  }
-
+  const targetUrl = quizHref(form.quiz, form.category);
   const title = form.quiz?.title || 'Test Your Preparation';
   const subtitle = form.quiz?.subtitle || 'How well do you know this recruitment?';
   const questionCount = form.quiz?.questions_count || 10;

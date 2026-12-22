@@ -114,10 +114,12 @@ function TopicPracticeContent() {
           let initialExam = activeExams[0];
           const rememberedExam = window.localStorage.getItem(LAST_EXAM);
           let isKnown = true;
-          if (paramExam) {
-            initialExam = activeExams.find(
-              (e) => e.slug === paramExam || e.id === paramExam || e.slug.includes(paramExam)
-            ) || initialExam;
+          // An exam that the website does not have counts as no exam in the link
+          const linkedExam = paramExam
+            ? activeExams.find((e) => e.slug === paramExam || e.id === paramExam || e.slug.includes(paramExam))
+            : undefined;
+          if (linkedExam) {
+            initialExam = linkedExam;
           } else if (profile?.target_exams && profile.target_exams.length > 0) {
             initialExam = activeExams.find((e) =>
               profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))
