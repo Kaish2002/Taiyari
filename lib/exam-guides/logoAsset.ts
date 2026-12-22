@@ -1,6 +1,6 @@
 /**
  * Canonical Embedded TaiyariBook Brand Logo Asset
- * Generated from public/logo.png (43,225 bytes, JFIF JPEG)
+ * Generated from public/logo.jpg (43,225 bytes, JFIF JPEG)
  * Guaranteed inline base64 data URI for zero-dependency PDF rendering.
  */
 export const TAIYARIBOOK_LOGO_DATA_URI =

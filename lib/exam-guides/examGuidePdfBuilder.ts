@@ -21,7 +21,7 @@ export function getEmbeddedLogoDataUri(): string {
         if (fs.existsSync(logoPath)) {
           const buffer = fs.readFileSync(logoPath);
           if (buffer.length > 500) {
-            return `data:image/jpeg;base64,${buffer.toString('base64')}`;
+            return `data:image/png;base64,${buffer.toString('base64')}`;
           }
         }
       }

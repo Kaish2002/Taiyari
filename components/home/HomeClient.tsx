@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { ExamCategory, Exam, MockTest, CurrentAffairsItem, LiveForm, Question, Subject, Topic, UserDashboardSummary } from '@/lib/types';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -19,6 +19,9 @@ import { PublicMarketingHomepage } from '@/components/home/guest/PublicMarketing
 import { GuestHero } from '@/components/home/guest/GuestHero';
 import { ExamSelectionModal } from '@/components/exam/ExamSelectionModal';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
+
+// useLayoutEffect warns during server rendering
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export function HomeClient() {
   const { profile, user, loading: authLoading, setIsProfileModalOpen, isAdmin } = useAuth();
@@ -39,6 +42,14 @@ export function HomeClient() {
   // Authenticated User Dashboard Summary State
   const [dashboardData, setDashboardData] = useState<UserDashboardSummary | null>(null);
   const [dashboardLoading, setDashboardLoading] = useState<boolean>(true);
+
+  // The server can't know who is visiting, so it renders the public page (that is what search engines read).
+  // A browser holding a session cookie swaps to the skeleton once JavaScript runs, so a signed-in
+  // visitor can glimpse the public page first.
+  const [maybeSignedIn, setMaybeSignedIn] = useState<boolean>(false);
+  useIsomorphicLayoutEffect(() => {
+    setMaybeSignedIn(/(?:^|; )(?:__client_uat(?:_[^=]+)?=[1-9]|sb-[^=]+-auth-token)/.test(document.cookie));
+  }, []);
 
   // Guard against hanging auth loading skeleton (never block page for more than 1.2s)
   const [authWaitTimeout, setAuthWaitTimeout] = useState<boolean>(false);
@@ -354,7 +365,7 @@ export function HomeClient() {
   }, [isPersonalizedMode, targetLiveForms, liveForms]);
 
   // Guests (signed out, auth resolved) get the conversion-focused hero; the CMS carousel moves lower.
-  const isGuestView = !isAuthenticated && (!authLoading || authWaitTimeout);
+  const isGuestView = !isAuthenticated && (!authLoading || !maybeSignedIn || authWaitTimeout);
 
   const heroCarousel = (
     <HeroCarousel
