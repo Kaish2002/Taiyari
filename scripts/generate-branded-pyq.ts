@@ -19,6 +19,7 @@ const embed = (ref?: string | null) =>
 if (max) paper.questions = paper.questions.slice(0, Number(max));
 for (const q of paper.questions) {
   q.imageUrl = embed(q.imageUrl);
+  q.hallImageUrl = embed(q.hallImageUrl) ?? undefined;
   for (const o of q.options) o.imageUrl = embed(o.imageUrl);
 }
 

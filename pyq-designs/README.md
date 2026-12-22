@@ -62,3 +62,4 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Solutions, difficulty and topic tags are TaiyariBook's own.
 - Q157: the key says option 2, though NCERT supports option 4. The solution says so.
 - JSON text can hold LaTeX in `$...$` (with `\ce{}` for chemistry). `unit` groups the diagnosis page.
+- `-hall.pdf` files are the question papers without solutions: pass `hall` instead of `solved`. The key is on the last page; set `"answerKey": false` to drop it.

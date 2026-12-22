@@ -37,6 +37,11 @@ export interface BrandedQuestion extends Omit<PdfQuestionItem, 'options'> {
   passage?: string;
   /** Overrides the automatic option grid, e.g. 2 for wide option images. */
   optionColumns?: 1 | 2 | 4;
+  /** Same, for the narrow columns of the question paper (`hall`). */
+  hallColumns?: 1 | 2 | 4;
+  /** Figure redrawn for the narrow columns of `hall`, if the wide one would print too small. */
+  hallImageUrl?: string;
+  hallImageHeightMm?: number;
 }
 export interface BrandedPaper {
   exam: ExamKey;
@@ -99,9 +104,17 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
   const longest = Math.max(
     ...q.options.map((o) => (o.textHi && oneLine ? printedLength(both(o)) : Math.max(printedLength(o.text), printedLength(o.textHi ?? ''))))
   );
-  const cols = q.optionColumns ? q.optionColumns : pictures ? 4 : longest <= (wide ? 20 : 5) ? 4 : longest <= (wide ? 58 : 17) ? 2 : 1;
+  const fixed = wide || !q.unit ? q.optionColumns : (q.hallColumns ?? (pictures ? 2 : undefined));
+  const cols = fixed ? fixed : pictures ? 4 : longest <= (wide ? 20 : 5) ? 4 : longest <= (wide ? 58 : 17) ? 2 : 1;
   const accepted = q.correctOption.split(',');
-  const imgStyle = q.optionImageHeightMm ? ` style="height:${q.optionImageHeightMm}mm"` : '';
+  const fig = (!wide && q.hallImageUrl) || q.imageUrl;
+  const figMm = !wide && q.hallImageUrl ? q.hallImageHeightMm : q.imageHeightMm;
+  // Items set side by side ("A. x   B. y") must not break between the letter and its text.
+  const stem = q.questionText.includes('\u2003\u2003')
+    ? q.questionText.split('\n').map((l) => l.split('\u2003\u2003').map((p, _, a) => (a.length > 1 ? `<span class="nw it">${rich(p)}</span>` : rich(p))).join(' ')).join('<br>')
+    : rich(q.questionText);
+  const optionMm = q.optionImageHeightMm && !wide && q.unit && cols === 2 ? Math.min(q.optionImageHeightMm, 24) : q.optionImageHeightMm;
+  const imgStyle = q.optionImageHeightMm ? ` style="height:${optionMm}mm"` : '';
   const options = q.options
     .map((o) => {
       const ok = wide && accepted.includes(o.key);
@@ -122,10 +135,10 @@ function questionHtml(q: BrandedQuestion, design: BrandedDesign, newSection: boo
     <div class="num">${q.questionNumber}</div>
     <div class="body">
       ${wide && q.topic ? `<div class="topic">${esc(q.topic)}</div>` : ''}
-      <div class="stem">${rich(q.questionText)}</div>${
+      <div class="stem">${stem}</div>${
         q.questionTextHi ? `<div class="stem hi" lang="hi">${rich(q.questionTextHi)}</div>` : ''
       }
-      ${q.imageUrl ? `<img class="fig" style="max-height:${q.imageHeightMm ?? 18}mm" src="${q.imageUrl}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
+      ${fig ? `<img class="fig" style="max-height:${figMm ?? 18}mm" src="${fig}" alt="Figure for question ${q.questionNumber}">` : ''}${table}
       <div class="opts c${cols}">${options}</div>
       ${wide ? `<div class="sol"><b>Answer ${esc(accepted.join(' or '))}.</b> ${rich(q.explanation)}${q.explanationHi ? `<div lang="hi">${rich(q.explanationHi)}</div>` : ''}</div>` : ''}
       ${q.hindiByUs ? '<div class="tr">* हिन्दी अनुवाद (पूरा या आंशिक): TaiyariBook</div>' : ''}
@@ -351,12 +364,12 @@ u{text-underline-offset:.15em;font-weight:650}
 .c1{grid-template-columns:1fr}.c2{grid-template-columns:1fr 1fr}.c4{grid-template-columns:repeat(4,1fr)}
 .opt{display:flex;gap:1.600mm;align-items:flex-start}.key{margin-top:.15mm}.opt:has(img,.fr,.mfrac){align-items:center}
 .key{flex:none;width:4.300mm;height:4.300mm;border:.25mm solid #7b8a97;border-radius:50%;font:700 6.600pt/3.800mm InterTB;text-align:center;color:#33414e}
-.opt img{height:7.500mm;max-width:100%;display:block}.fig{display:block;max-width:100%;margin-top:1.600mm}
+.opt img{height:7.500mm;max-width:100%;display:block;object-fit:contain;object-position:left}.val{min-width:0}.fig{display:block;max-width:100%;margin-top:1.600mm}
 .c2 .opt img{height:5.4mm}.c2 .opt:has(img){padding:.6mm 0}
 .opt img,.fig{mix-blend-mode:multiply}
 table{border-collapse:collapse;margin-top:1.600mm;font-size:8pt;font-variant-numeric:tabular-nums}
 td,th{border:.2mm solid #9fb0bd;padding:.35mm 3.200mm;text-align:center}
-.nw{white-space:nowrap}
+.nw{white-space:nowrap}.it{margin-right:1.4em}
 .left td,.left th{text-align:left;padding:.5mm 3mm}
 footer{margin-top:auto;display:flex;align-items:center;gap:5mm;font-size:6.300pt;line-height:1.35;color:var(--mute)}
 footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color:var(--ink)}
@@ -418,7 +431,8 @@ window.layoutPages=async()=>{
   const T=id=>document.getElementById(id).content;
   const book=document.getElementById('book');let cols=[],page;
   const add=n=>{book.append(T(n).cloneNode(true));page=book.lastElementChild;cols=[...page.querySelectorAll('.col')]};
-  const over=c=>c.scrollHeight>c.clientHeight+1;
+  // Measured from the last block: scrollHeight also counts invisible struts inside KaTeX maths.
+  const over=c=>c.lastElementChild&&c.matches('.col')?c.lastElementChild.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+1:c.scrollHeight>c.clientHeight+1;
   add('p1');let i=0;const bad=[];
   for(const q of [...document.getElementById('qs').children]){
     cols[i].append(q);

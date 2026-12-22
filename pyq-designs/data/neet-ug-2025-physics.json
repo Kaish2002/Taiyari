@@ -1066,7 +1066,9 @@
     }
    ],
    "correctOption": "1",
-   "explanation": "Photocurrent counts electrons per second, and that is proportional to the intensity (graph A). Frequency changes the kinetic energy of each electron, not their number, so the current does not keep rising in a straight line with frequency. Graphs C and D are therefore wrong; D is the shape of maximum kinetic energy against frequency."
+   "explanation": "Photocurrent counts electrons per second, and that is proportional to the intensity (graph A). Frequency changes the kinetic energy of each electron, not their number, so the current does not keep rising in a straight line with frequency. Graphs C and D are therefore wrong; D is the shape of maximum kinetic energy against frequency.",
+   "hallImageUrl": "neet-2025-figures/q038-2x2.svg",
+   "hallImageHeightMm": 58
   },
   {
    "questionNumber": 39,

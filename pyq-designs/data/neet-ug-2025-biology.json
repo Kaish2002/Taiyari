@@ -1069,7 +1069,8 @@
    "optionImageHeightMm": 25,
    "optionColumns": 2,
    "correctOption": "2",
-   "explanation": "Arrows out of the tubule show reabsorption, and arrows into it show secretion. The **proximal** tubule reabsorbs $\\mathrm{HCO_3^-}$, NaCl and water and secretes $\\mathrm{H^+}$ and $\\mathrm{NH_3}$. The **distal** tubule reabsorbs NaCl, water and $\\mathrm{HCO_3^-}$ and secretes $\\mathrm{K^+}$ and $\\mathrm{H^+}$. Only diagram 2 shows all of this."
+   "explanation": "Arrows out of the tubule show reabsorption, and arrows into it show secretion. The **proximal** tubule reabsorbs $\\mathrm{HCO_3^-}$, NaCl and water and secretes $\\mathrm{H^+}$ and $\\mathrm{NH_3}$. The **distal** tubule reabsorbs NaCl, water and $\\mathrm{HCO_3^-}$ and secretes $\\mathrm{K^+}$ and $\\mathrm{H^+}$. Only diagram 2 shows all of this.",
+   "hallColumns": 1
   },
   {
    "questionNumber": 126,

@@ -786,19 +786,19 @@
    "options": [
     {
      "key": "1",
-     "text": "$\\ce{(CH3)3CCOOH > (CH3)2CHCOOH > CH3COOH > HCOOH}$"
+     "text": "$\\ce{(CH3)3CCOOH}$ > $\\ce{(CH3)2CHCOOH}$ > $\\ce{CH3COOH}$ > $\\ce{HCOOH}$"
     },
     {
      "key": "2",
-     "text": "$\\ce{CH3COOH > (CH3)2CHCOOH > (CH3)3CCOOH > HCOOH}$"
+     "text": "$\\ce{CH3COOH}$ > $\\ce{(CH3)2CHCOOH}$ > $\\ce{(CH3)3CCOOH}$ > $\\ce{HCOOH}$"
     },
     {
      "key": "3",
-     "text": "$\\ce{HCOOH > CH3COOH > (CH3)2CHCOOH > (CH3)3CCOOH}$"
+     "text": "$\\ce{HCOOH}$ > $\\ce{CH3COOH}$ > $\\ce{(CH3)2CHCOOH}$ > $\\ce{(CH3)3CCOOH}$"
     },
     {
      "key": "4",
-     "text": "$\\ce{HCOOH > (CH3)3CCOOH > (CH3)2CHCOOH > CH3COOH}$"
+     "text": "$\\ce{HCOOH}$ > $\\ce{(CH3)3CCOOH}$ > $\\ce{(CH3)2CHCOOH}$ > $\\ce{CH3COOH}$"
     }
    ],
    "optionColumns": 1,
