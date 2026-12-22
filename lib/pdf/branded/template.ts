@@ -264,6 +264,12 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
         .replace(/src:url\((fonts\/[^)]+\.woff2)\)[^;}]*/g, (_, f) => `src:url(${dataUri(`node_modules/katex/dist/${f}`, 'font/woff2')}) format("woff2")`)
     : '';
 
+  // A paper made of several subjects gets its key subject by subject.
+  const subjects = [...new Set(questions.map((q) => q.sectionName))];
+  const keyGroups: [string, BrandedQuestion[]][] =
+    questions[0]?.unit && subjects.length > 1
+      ? subjects.map((s) => [s ?? '', questions.filter((q) => q.sectionName === s)])
+      : [['', questions]];
   const title = [meta.examName, meta.year, meta.tier].filter(Boolean).join(' ');
   const first = questions[0].questionNumber;
   const last = questions[questions.length - 1].questionNumber;
@@ -309,9 +315,9 @@ export async function buildBrandedPyqHtml(paper: BrandedPaper, design: BrandedDe
     design === 'hall'
       ? paper.answerKey === false
         ? `<div class="tail">${cta('Finished the paper?')}</div>`
-        : `<div class="tail"><div class="keybox"><h2>Answer key</h2><div class="keys">${questions
+        : `<div class="tail"><div class="keybox"><h2>Answer key</h2>${keyGroups.map(([name, qs]) => `${name ? `<h3>${esc(name)}</h3>` : ''}<div class="keys">${qs
           .map((q) => `<span>${q.questionNumber}<b>${esc(q.correctOption)}</b></span>`)
-          .join('')}</div></div>${cta('Checked your answers?')}</div>`
+          .join('')}</div>`).join('')}</div>${cta('Checked your answers?')}</div>`
       : `${diagnosisHtml(paper, practiceLink)}<div class="tail end">${topicMapHtml(paper)}${cta('Work on your weak topics')}</div>`;
 
   const shell = (head: string) =>
@@ -389,7 +395,7 @@ footer span{flex:1}footer a{font-size:7.500pt}footer .pg{font-size:7.500pt;color
 .hall .num{width:7mm;letter-spacing:-.04em;font-size:10pt;line-height:1.300}
 .tail{border-top:.6mm solid var(--ink);padding:3mm 0 3.500mm}
 .tail h2{font-size:10.500pt}
-.keybox h2{font-size:14pt;margin-bottom:3mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
+.keybox h2{font-size:14pt;margin-bottom:3mm}.keybox h3{font:700 10.5pt Jakarta;color:var(--d);margin:5mm 0 2mm}.keys{display:grid;grid-template-columns:repeat(${Math.min(20, questions.length)},1fr);gap:2.5mm 0;font-size:8pt;color:var(--mute);font-variant-numeric:tabular-nums}
 .keys span{text-align:center}.keys b{display:block;color:var(--ink);font-size:9.500pt}
 .cta{display:flex;align-items:center;gap:5mm;background:var(--t);margin-top:14mm;padding:4mm}
 .cta .qr svg{width:25mm;height:25mm;outline:1.200mm solid #fff}.cta>div{flex:1}.cta>div+div{border-left:.2mm solid #b9d3e1;padding-left:5mm}.cta p{margin:.6mm 0 2mm;font-size:8.500pt;line-height:1.350}.cta .more{display:flex;gap:4mm;margin:2mm 0 0}
