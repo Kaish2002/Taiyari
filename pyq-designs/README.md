@@ -93,6 +93,14 @@ npx tsx scripts/generate-branded-pyq.ts pyq-designs/data/neet-ug-2025-physics.js
 - Q146: the key says option 1 (10x), but the usual 10% rule gives option 4 (x). The solution says so, and `keyNote` prints both notes under the answer key.
 - Solutions, difficulty and topic tags are TaiyariBook's own.
 
+## NEET (UG), 12 September 2021
+
+`taiyaribook-neet-ug-2021-full-{hall,solved}.pdf`, both made from `data/neet-ug-2021-full.json`. Figures are in `data/neet-2021-figures/`.
+
+- Questions: NTA's own booklet, code M4 (200 questions, attempt 180, 180 minutes).
+- Answers: NTA final key of 1 November 2021, code M4. No question was dropped. Answers were also matched by option text against the O4 and P4 keys where the text could be compared (not for figure and match-the-list options), with no real conflicts.
+- Solutions, difficulty and topic tags are TaiyariBook's own.
+
 ## NEET (UG), 17 July 2022
 
 `taiyaribook-neet-ug-2022-full-{hall,solved}.pdf`, both made from `data/neet-ug-2022-full.json`. Figures are in `data/neet-2022-figures/`.
