@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hasSameOptions, normalizeQuestionText } from '../questionText.ts';
-import { findLinkedSection, findLinkedTopic, pickPracticeIds } from '../practiceSelection.ts';
+import { findLinkedSection, findLinkedTopic } from '../practiceSelection.ts';
 import { ilikeAny } from '../searchFilter.ts';
 
 test('duplicate check ignores case, spacing, punctuation and formatting tags', () => {
@@ -42,23 +42,6 @@ test('section links match part of a name only when it is unambiguous', () => {
   ];
   assert.equal(findLinkedSection(sections, 'reasoning')?.id, 'b');
   assert.equal(findLinkedSection(sections, 'general'), null);
-});
-
-test('drills use new questions first, then wrong ones, then solved ones', () => {
-  const last = new Map([['solved', true], ['wrong', false]]);
-  const ids = ['solved', 'wrong', 'new1', 'new2'];
-  for (let i = 0; i < 50; i++) {
-    assert.deepEqual(pickPracticeIds(ids, last, 2).sort(), ['new1', 'new2']);
-    assert.deepEqual(pickPracticeIds(ids, last, 3).sort(), ['new1', 'new2', 'wrong']);
-  }
-  assert.equal(pickPracticeIds(ids, last, 10).length, 4);
-});
-
-test('drills reach the whole pool, not only the first questions', () => {
-  const ids = Array.from({ length: 40 }, (_, i) => `q${i}`);
-  const seen = new Set<string>();
-  for (let i = 0; i < 100; i++) pickPracticeIds(ids, new Map(), 10).forEach((id) => seen.add(id));
-  assert.equal(seen.size, 40);
 });
 
 test('search text is quoted and escaped', () => {

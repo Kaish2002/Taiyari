@@ -1,82 +1,40 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  Bookmark, 
-  CheckCircle2, 
-  XCircle, 
-  HelpCircle, 
-  Sparkles, 
-  RotateCcw, 
-  ChevronRight, 
-  Zap, 
-  Check, 
-  Award, 
-  Clock, 
-  Send, 
-  Target, 
-  Stethoscope, 
-  Landmark, 
-  Building2, 
-  GraduationCap, 
-  Play,
-  AlertCircle,
-  BarChart2,
-  Filter,
-  CheckCircle,
-  TrendingUp,
-  BookOpen
-} from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { useSearchParams } from 'next/navigation';
+import { ArrowRight, ChevronRight, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { Exam, ExamStage, ExamSection, ExamTopic, Question, QuestionOption } from '@/lib/types';
-import { MathRenderer } from '@/components/ui/MathRenderer';
+import { Exam, ExamStage, ExamSection, ExamTopic } from '@/lib/types';
 import { GuestStartDialog } from '@/components/guest/GuestStartDialog';
+import { PracticeSession, type PracticeSettings } from '@/components/practice/PracticeSession';
 import { isGuest } from '@/lib/guest/guestClient';
-import { fetchSolutions, withSolutions } from '@/lib/practice/solutions';
-import { ReportQuestionButton } from '@/components/questions/ReportQuestionButton';
-import { formatTimeFriendly } from '@/lib/utils/formatters';
 import { useAuth } from '@/lib/context/AuthContext';
-import {
-  getExamStages,
-  getExamSections,
-  getExamTopics,
-  getExamTopicChildren,
-  getPracticeQuestions,
-} from '@/lib/taxonomy';
+import { getExamStages, getExamSections, getExamTopics, getExamTopicChildren } from '@/lib/taxonomy';
 import { findLinkedSection, findLinkedTopic } from '@/lib/questions/practiceSelection';
-import { keepPublished } from '@/lib/practice/keepPublished';
+import { LEVELS, type Level } from '@/lib/practice/adaptive';
 import { isUuid } from '@/lib/utils/personalization';
-import { randomizeQuestionsOptions } from '@/lib/utils/randomizeOptions';
-import { recordPracticeAttempts, PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 
-type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
-
-interface UserAnswerState {
-  selectedOption: OptionKey | null;
-  isSubmitted: boolean;
-  isMarked: boolean;
-  timeSpentSeconds: number;
-}
-
-/** What the drill covers, or what the page's link asked for. */
+/** What the practice covers, or what the page's link asked for. 'all' or '' means everything. */
 interface DrillSelection {
   examId: string;
   stageId: string;
   sectionId: string;
   topicId: string;
   subtopicId: string;
-  /** Older id of the same topic, still used by the personalised feed. */
+  /** Older id of the same topic, for questions that only have that one. */
   legacyTopicId?: string | null;
 }
 
+const LAST_EXAM = 'taiyari_practice_exam';
+const DRILL_SIZES = [10, 20, 30];
+const TODAY_COUNT = 10;
+
+const field = 'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-normal text-slate-900';
+const labelStyle = 'block text-sm font-semibold text-slate-700';
+
 function TopicPracticeContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const { profile, user, loading: authLoading, openAuthModal, incrementStreak } = useAuth();
 
   const paramExam = searchParams.get('exam');
@@ -89,44 +47,34 @@ function TopicPracticeContent() {
   const paramMode = searchParams.get('mode');
   const paramQid = searchParams.get('qid');
 
-  // Hierarchy Selection State
   const [selectedExamId, setSelectedExamId] = useState<string>('');
   const [selectedStageId, setSelectedStageId] = useState<string>('all');
   const [selectedSectionId, setSelectedSectionId] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('all');
   const [selectedSubtopicId, setSelectedSubtopicId] = useState<string>('all');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
-  const [selectedCount, setSelectedCount] = useState<number>(25);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'all' | Level>(
+    LEVELS.includes(paramDifficulty as Level) ? (paramDifficulty as Level) : 'all'
+  );
+  // Older links say "timed"
+  const [mode, setMode] = useState<PracticeSettings['mode']>(paramMode === 'drill' || paramMode === 'timed' ? 'drill' : 'practice');
+  const [drillSize, setDrillSize] = useState(DRILL_SIZES.includes(Number(paramCount)) ? Number(paramCount) : 20);
   // Selection asked for by the link, once resolved. `found` is false when it names an unknown topic or section.
   const [linked, setLinked] = useState<(DrillSelection & { found: boolean }) | null>(null);
-  const [practiceMode, setPracticeMode] = useState<'instant' | 'timed' | 'adaptive'>('instant');
+  /** The exam comes from the link, the profile or an earlier visit, not just from the top of the list. */
+  const [isExamKnown, setIsExamKnown] = useState(false);
 
-  // Drill Session State
-  const [isDrillActive, setIsDrillActive] = useState<boolean>(false);
-  const [questions, setQuestions] = useState<(Question & { options: QuestionOption[] })[]>([]);
-  const [currentIndex, setCurrentIndex] = useState<number>(0);
-  const [userAnswers, setUserAnswers] = useState<Record<number, UserAnswerState>>({});
-  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
-  const [isSessionSubmitted, setIsSessionSubmitted] = useState<boolean>(false);
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState<boolean>(false);
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [reviewFilter, setReviewFilter] = useState<'all' | 'incorrect' | 'correct' | 'unattempted'>('all');
+  const [session, setSession] = useState<{ settings: PracticeSettings; run: number } | null>(null);
+  // Set while a visitor without an account is asked for a name; holds what they wanted to start
+  const [waiting, setWaiting] = useState<PracticeSettings | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasAutoStarted, setHasAutoStarted] = useState<boolean>(false);
 
-  // Language Preference State (Session only, defaults to URL param -> profile -> English)
   const initialLanguage = useMemo<'en' | 'hi'>(() => {
     const urlLang = searchParams.get('lang') || searchParams.get('language');
     if (urlLang === 'hi' || urlLang === 'hindi') return 'hi';
     if (profile?.preferred_language === 'hi') return 'hi';
     return 'en';
   }, [searchParams, profile?.preferred_language]);
-
-  const [drillLanguage, setDrillLanguage] = useState<'en' | 'hi'>('en');
-
-  useEffect(() => {
-    setDrillLanguage(initialLanguage);
-  }, [initialLanguage]);
 
   // Taxonomy Trees
   const [exams, setExams] = useState<Exam[]>([]);
@@ -147,12 +95,8 @@ function TopicPracticeContent() {
     practice_set_questions?: Array<{ count: number }>;
   }>>([]);
   const [loadingTaxonomies, setLoadingTaxonomies] = useState<boolean>(true);
-  const [loadingQuestions, setLoadingQuestions] = useState<boolean>(false);
-  const [isChecking, setIsChecking] = useState(false);
-  // Set while a visitor without an account is asked for a name; holds the drill they wanted
-  const [guestStart, setGuestStart] = useState<{ selection?: DrillSelection } | null>(null);
 
-  // 1. Initial Load: Fetch active exams & user bookmarks
+  // 1. Initial Load: the exams, and the one to start with
   useEffect(() => {
     const fetchExams = async () => {
       setLoadingTaxonomies(true);
@@ -168,6 +112,8 @@ function TopicPracticeContent() {
 
         if (activeExams.length > 0) {
           let initialExam = activeExams[0];
+          const rememberedExam = window.localStorage.getItem(LAST_EXAM);
+          let isKnown = true;
           if (paramExam) {
             initialExam = activeExams.find(
               (e) => e.slug === paramExam || e.id === paramExam || e.slug.includes(paramExam)
@@ -176,19 +122,13 @@ function TopicPracticeContent() {
             initialExam = activeExams.find((e) =>
               profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()))
             ) || initialExam;
+          } else if (activeExams.some((e) => e.id === rememberedExam)) {
+            initialExam = activeExams.find((e) => e.id === rememberedExam) || initialExam;
+          } else {
+            isKnown = false;
           }
+          setIsExamKnown(isKnown);
           setSelectedExamId(initialExam.id);
-        }
-
-        if (profile?.id) {
-          const { data: bmData } = await supabase
-            .from('bookmarks')
-            .select('content_id')
-            .eq('user_id', profile.id)
-            .eq('content_type', 'question');
-          if (bmData) {
-            setBookmarkedIds(new Set(bmData.map((b) => b.content_id)));
-          }
         }
 
         const { data: setsData } = await supabase
@@ -267,16 +207,7 @@ function TopicPracticeContent() {
           const matchStg = stagesData.find(
             (s) => s.code === paramStage || s.id === paramStage || s.name.toLowerCase().replace(/[^a-z0-9]/g, '-') === paramStage
           );
-          if (matchStg) {
-            chosenStageId = matchStg.id;
-            const stageSecs = sectionsData.filter((s) => s.stage_id === matchStg.id);
-            if (stageSecs.length > 0) chosenSectionId = stageSecs[0].id;
-          }
-        }
-
-        if (!chosenSectionId && sectionsData.length > 0) {
-          chosenSectionId = sectionsData[0].id;
-          if (sectionsData[0].stage_id) chosenStageId = sectionsData[0].stage_id;
+          if (matchStg) chosenStageId = matchStg.id;
         }
 
         // A link may point straight at a subtopic
@@ -319,8 +250,8 @@ function TopicPracticeContent() {
   }, [selectedStageId, allSections]);
 
   useEffect(() => {
-    if (availableSections.length > 0 && !availableSections.some((s) => s.id === selectedSectionId)) {
-      setSelectedSectionId(availableSections[0].id);
+    if (selectedSectionId && !availableSections.some((s) => s.id === selectedSectionId)) {
+      setSelectedSectionId('');
       setSelectedTopicId('all');
       setSelectedSubtopicId('all');
     }
@@ -364,816 +295,341 @@ function TopicPracticeContent() {
     };
   }, [selectedTopicId]);
 
-  // Sync mode, difficulty, count parameters
-  useEffect(() => {
-    if (paramDifficulty) setSelectedDifficulty(paramDifficulty);
-    if (paramCount) setSelectedCount(parseInt(paramCount, 10) || 25);
-    if (paramMode === 'adaptive') setPracticeMode('adaptive');
-    else if (paramMode === 'timed') setPracticeMode('timed');
-    else if (paramMode === 'instant') setPracticeMode('instant');
-  }, [paramDifficulty, paramCount, paramMode]);
+  const currentExam = exams.find((e) => e.id === selectedExamId);
 
-  // Authoritative Practice Drill Launcher
-  const handleStartDrill = async (selection?: DrillSelection) => {
-    // An older topic id only belongs to the topic it was linked with
-    const chosen: DrillSelection = selection || {
-      examId: selectedExamId,
-      stageId: selectedStageId,
-      sectionId: selectedSectionId,
-      topicId: selectedTopicId,
-      subtopicId: selectedSubtopicId,
-      legacyTopicId: selectedTopicId !== 'all' && linked?.topicId === selectedTopicId ? linked.legacyTopicId : null,
-    };
-    const orNull = (id: string) => (id && id !== 'all' ? id : null);
-    const topicId = orNull(chosen.topicId);
-
-    if (!profile && !user && !isGuest()) {
-      setGuestStart({ selection });
-      return;
-    }
-    if (!chosen.examId) return;
-    setLoadingQuestions(true);
+  const run = (settings: PracticeSettings) => {
+    window.localStorage.setItem(LAST_EXAM, settings.scope.examId);
     setErrorMessage(null);
-    try {
-      let data: any[] | null = null;
-
-      // 1. ADAPTIVE FEED MODE: Fetch from get_personalized_feed RPC
-      // The feed knows topics by their older id, so a topic without one goes to the drill query below.
-      if ((practiceMode === 'adaptive' || (selection && paramMode === 'adaptive')) && profile?.id && (!topicId || chosen.legacyTopicId)) {
-        const { data: feedData, error: feedErr } = await supabase.rpc('get_personalized_feed', {
-          p_user_id: profile.id,
-          p_limit: selectedCount,
-          p_topic_id: chosen.legacyTopicId || null,
-        });
-
-        if (!feedErr && feedData && feedData.length > 0) {
-          data = await keepPublished(supabase, feedData as { id: string }[]);
-        }
-      }
-
-      // 2. TAXONOMY-AWARE DUAL-READ DRILL QUERY
-      // Also fills up a feed that is shorter than the drill the student asked for.
-      if (!data || data.length < selectedCount) {
-        const more = await getPracticeQuestions({
-          examId: chosen.examId,
-          stageId: orNull(chosen.stageId),
-          sectionId: orNull(chosen.sectionId),
-          topicId,
-          subtopicId: orNull(chosen.subtopicId),
-          legacyTopicId: chosen.legacyTopicId,
-          userId: profile?.id,
-          difficulty: selectedDifficulty,
-          limit: selectedCount,
-        });
-        const fromFeed: any[] = data || [];
-        const alreadyIn = new Set(fromFeed.map((q) => q.id));
-        data = [...fromFeed, ...more.filter((q) => !alreadyIn.has(q.id))].slice(0, selectedCount);
-      }
-
-      if (data && data.length > 0) {
-        const sessionSeed = `drill_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-        const randomized = randomizeQuestionsOptions(data, sessionSeed);
-        setQuestions(randomized as any);
-        setCurrentIndex(0);
-        setIsSessionSubmitted(false);
-
-        const initialAnswers: Record<number, UserAnswerState> = {};
-        randomized.forEach((_, idx) => {
-          initialAnswers[idx] = {
-            selectedOption: null,
-            isSubmitted: false,
-            isMarked: false,
-            timeSpentSeconds: 0,
-          };
-        });
-        setUserAnswers(initialAnswers);
-        setIsDrillActive(true);
-      } else {
-        setErrorMessage(
-          'No verified questions found for this specific selection. Try selecting "Entire Section" or choosing another topic to practice.'
-        );
-      }
-    } catch (err) {
-      console.error('Error starting drill:', err);
-      setErrorMessage('An unexpected error occurred while preparing your drill. Please try again.');
-    } finally {
-      setLoadingQuestions(false);
-    }
+    setSession((prev) => ({ settings, run: (prev?.run || 0) + 1 }));
+    window.scrollTo({ top: 0 });
   };
 
-  // Load directly requested question via ?qid= link (homepage/bookmarks/deep link)
+  /** Starts, or first asks a visitor for a name. */
+  const begin = (settings: PracticeSettings) => {
+    if (!profile && !user && !isGuest()) setWaiting(settings);
+    else run(settings);
+  };
+
+  const settingsFor = useCallback(
+    (selection: DrillSelection, as: { mode: PracticeSettings['mode']; count?: number }): PracticeSettings => {
+      const orNull = (id: string) => (id && id !== 'all' ? id : null);
+      const topic = [...topics, ...subtopics].find((t) => t.id === (orNull(selection.subtopicId) || selection.topicId));
+      const section = allSections.find((s) => s.id === selection.sectionId);
+      const topicId = orNull(selection.topicId);
+      return {
+        mode: as.mode,
+        count: as.count,
+        examName: currentExam?.name || '',
+        examSlug: currentExam?.slug || '',
+        title: [as.mode === 'drill' ? 'Drill' : 'Practice', topic?.name || section?.name, currentExam?.name].filter(Boolean).join(', '),
+        only: selectedDifficulty === 'all' ? null : selectedDifficulty,
+        scope: {
+          examId: selection.examId,
+          stageId: orNull(selection.stageId),
+          sectionId: orNull(selection.sectionId),
+          topicId,
+          subtopicId: orNull(selection.subtopicId),
+          legacyTopicId: selection.legacyTopicId,
+          // Within one topic there is nothing to put first
+          weakFirst: as.mode === 'drill' && !topicId,
+        },
+      };
+    },
+    [allSections, currentExam, selectedDifficulty, subtopics, topics]
+  );
+
+  const selection: DrillSelection = {
+    examId: selectedExamId,
+    stageId: selectedStageId,
+    sectionId: selectedSectionId,
+    topicId: selectedTopicId,
+    subtopicId: selectedSubtopicId,
+    // An older topic id only belongs to the topic it was linked with
+    legacyTopicId: selectedTopicId !== 'all' && linked?.topicId === selectedTopicId ? linked.legacyTopicId : null,
+  };
+
+  const todaySettings = (): PracticeSettings => ({
+    mode: 'practice',
+    count: TODAY_COUNT,
+    examName: currentExam?.name || '',
+    examSlug: currentExam?.slug || '',
+    title: `Today's ${TODAY_COUNT} questions, ${currentExam?.name || ''}`,
+    scope: { examId: selectedExamId, weakFirst: true },
+  });
+
+  // Links from bookmarks and the home page open one question, then go on with its subject
   useEffect(() => {
     if (!paramQid || hasAutoStarted) return;
-
-    const loadTargetedQuestion = async () => {
-      setHasAutoStarted(true);
-      setLoadingQuestions(true);
-      setErrorMessage(null);
-      try {
-        const { data: targetQ, error } = await supabase
-          .from('questions')
-          .select(`
-            id, question_text, question_text_hi, question_image,
-            difficulty, question_type, subject_id, topic_id, exam_id,
-            section_id, exam_topic_id, year, shift, marks, negative_marks, language,
-            source, is_pyq, status, created_at,
-            exam:exams(id, name, slug),
-            section:exam_sections(id, name, slug),
-            exam_topic:exam_topics(id, name, slug),
-            options:question_options(id, option_key, option_text, option_text_hi, option_image)
-          `)
-          .eq('id', paramQid)
-          .eq('status', 'published')
-          .maybeSingle();
-
-        if (error || !targetQ) {
-          setErrorMessage('The requested question is currently unavailable or unpublished.');
+    setHasAutoStarted(true);
+    supabase
+      .from('questions')
+      .select('id, exam_id, section_id, exam:exams(name, slug)')
+      .eq('id', paramQid)
+      .eq('status', 'published')
+      .maybeSingle()
+      .then(({ data }) => {
+        const question = data as any;
+        if (!question?.exam_id) {
+          setErrorMessage('This question is not available any more. Choose a topic below.');
           return;
         }
-
-        if (targetQ.exam_id) {
-          setSelectedExamId(targetQ.exam_id);
-        }
-
-        const peerPool = targetQ.exam_id
-          ? await getPracticeQuestions({
-              examId: targetQ.exam_id,
-              sectionId: targetQ.section_id || null,
-              limit: Math.max((paramCount ? parseInt(paramCount, 10) : 10), 10),
-            })
-          : [];
-
-        const orderedPool = [
-          targetQ,
-          ...(peerPool || []).filter((p: any) => p.id !== targetQ.id).slice(0, 9),
-        ];
-
-        const sessionSeed = `qid_${targetQ.id}_${Date.now()}`;
-        const randomized = randomizeQuestionsOptions(orderedPool, sessionSeed);
-        setQuestions(randomized as any);
-        setCurrentIndex(0);
-        setIsSessionSubmitted(false);
-
-        const initialAnswers: Record<number, UserAnswerState> = {};
-        randomized.forEach((_, idx) => {
-          initialAnswers[idx] = {
-            selectedOption: null,
-            isSubmitted: false,
-            isMarked: false,
-            timeSpentSeconds: 0,
-          };
+        setSelectedExamId(question.exam_id);
+        run({
+          mode: 'practice',
+          examName: question.exam?.name || '',
+          examSlug: question.exam?.slug || '',
+          title: `Practice, ${question.exam?.name || ''}`,
+          scope: { examId: question.exam_id, sectionId: question.section_id },
+          firstQuestionId: question.id,
         });
-        setUserAnswers(initialAnswers);
-        setIsDrillActive(true);
-      } catch (err) {
-        console.error('Error loading question by qid:', err);
-        setErrorMessage('Failed to load the requested question.');
-      } finally {
-        setLoadingQuestions(false);
-      }
-    };
+      });
+  }, [paramQid, hasAutoStarted]);
 
-    loadTargetedQuestion();
-  }, [paramQid, paramCount, hasAutoStarted]);
-
-  // Auto-start drill if specific drill parameters were passed
+  // Start by itself when the link says what to practise
   useEffect(() => {
     if (hasAutoStarted || paramQid) return;
     // Wait for the sign-in state and for the link to be resolved to a section and topic
-    if (authLoading || !linked || linked.examId !== selectedExamId || !linked.sectionId) return;
+    if (authLoading || !linked || linked.examId !== selectedExamId || !currentExam) return;
 
-    if (paramTopic || paramMode === 'adaptive' || (paramExam && paramSection)) {
+    if (paramMode === 'today' && isExamKnown) {
+      setHasAutoStarted(true);
+      begin(todaySettings());
+    } else if (paramTopic || (paramMode === 'adaptive' && isExamKnown) || (paramExam && paramSection)) {
       setHasAutoStarted(true);
       if (linked.found) {
-        handleStartDrill(linked);
+        begin(settingsFor(linked, { mode, count: mode === 'drill' ? drillSize : undefined }));
       } else {
         setErrorMessage(
           paramTopic
             ? 'This topic has no practice questions yet. Choose another topic below.'
-            : 'We could not find that section for this exam. Choose a section below.'
+            : 'We could not find that subject for this exam. Choose one below.'
         );
       }
     }
-  }, [authLoading, linked, selectedExamId, paramTopic, paramMode, paramExam, paramSection, paramQid, hasAutoStarted]);
+    // Runs once, as soon as everything the link needs is there
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, linked, selectedExamId, currentExam, isExamKnown, hasAutoStarted]);
 
-  useEffect(() => {
-    if (!isDrillActive || questions.length === 0 || isSessionSubmitted) return;
-    const timer = setInterval(() => {
-      setUserAnswers(prev => ({
-        ...prev,
-        [currentIndex]: {
-          ...prev[currentIndex],
-          timeSpentSeconds: (prev[currentIndex]?.timeSpentSeconds || 0) + 1,
-        },
-      }));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isDrillActive, currentIndex, questions.length, isSessionSubmitted]);
-
-  const currentQuestion = questions[currentIndex];
-  const currentAnswer = userAnswers[currentIndex] || {
-    selectedOption: null,
-    isSubmitted: false,
-    isMarked: false,
-    timeSpentSeconds: 0,
-  };
-
-  const handleSelectOption = (optKey: OptionKey) => {
-    if (practiceMode === 'instant' && currentAnswer.isSubmitted) return;
-    setUserAnswers(prev => ({
-      ...prev,
-      [currentIndex]: {
-        ...prev[currentIndex],
-        selectedOption: optKey,
-      },
-    }));
-  };
-
-  const handleCheckAnswer = async () => {
-    if (!currentAnswer.selectedOption || !currentQuestion || isChecking) return;
-    setIsChecking(true);
-    setErrorMessage(null);
-    try {
-      const solutions = await fetchSolutions([currentQuestion.id]);
-      setQuestions((prev) => withSolutions(prev, solutions));
-    } catch (err: any) {
-      setErrorMessage(err.message);
-      return;
-    } finally {
-      setIsChecking(false);
-    }
-    setUserAnswers(prev => ({
-      ...prev,
-      [currentIndex]: {
-        ...prev[currentIndex],
-        isSubmitted: true,
-      },
-    }));
-
-    if (profile?.id || asGuest()) {
-      const result = await recordPracticeAttempts([
-        {
-          questionId: currentQuestion.id,
-          selectedOption: currentAnswer.selectedOption,
-          timeSpentSeconds: currentAnswer.timeSpentSeconds || 1,
-          source: currentQuestion.is_pyq ? 'pyq' : 'practice',
-        },
-      ], asGuest());
-      if (result && result.saved > 0) incrementStreak();
-    }
-  };
-
-  const asGuest = () => !profile?.id && isGuest();
-
-  const toggleQuestionBookmark = async (q: Question) => {
-    if (!q) return;
-    const isBookmarked = bookmarkedIds.has(q.id);
-    const updated = new Set(bookmarkedIds);
-
-    if (isBookmarked) {
-      updated.delete(q.id);
-      setBookmarkedIds(updated);
-      if (profile?.id) {
-        await supabase
-          .from('bookmarks')
-          .delete()
-          .eq('user_id', profile.id)
-          .eq('content_id', q.id);
-      }
-    } else {
-      updated.add(q.id);
-      setBookmarkedIds(updated);
-      if (profile?.id) {
-        await supabase.from('bookmarks').insert({
-          user_id: profile.id,
-          content_type: 'question',
-          content_id: q.id,
-          metadata: {
-            title: q.question_text?.slice(0, 80),
-            subject: q.subject?.name || (q as any)?.section?.name,
-            exam: q.exam?.name,
-          },
-        });
-      }
-    }
-  };
-
-  const handleFinalSubmit = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
-
-    let solved = questions;
-    try {
-      solved = withSolutions(questions, await fetchSolutions(questions.map((q) => q.id)));
-      setQuestions(solved);
-    } catch (err: any) {
-      // Nothing is lost: the drill stays open and can be submitted again
-      setErrorMessage(err.message);
-      setIsSubmitModalOpen(false);
-      setIsSubmitting(false);
-      return;
-    }
-    setErrorMessage(null);
-
-    try {
-      if (profile?.id || asGuest()) {
-        const attemptsToSave: PracticeAttemptInput[] = [];
-        questions.forEach((q, idx) => {
-          const ans = userAnswers[idx];
-          if (ans?.selectedOption && !ans.isSubmitted) {
-            attemptsToSave.push({
-              questionId: q.id,
-              selectedOption: ans.selectedOption,
-              timeSpentSeconds: ans.timeSpentSeconds || 1,
-              source: q.is_pyq ? 'pyq' : 'drill',
-            });
-          }
-        });
-
-        if (attemptsToSave.length > 0) {
-          const result = await recordPracticeAttempts(attemptsToSave, asGuest());
-          if (result && result.saved > 0) {
-            try {
-              await incrementStreak();
-            } catch (streakErr) {
-              console.error('Error updating streak:', streakErr);
+  if (session) {
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-4xl">
+          <h1 className="sr-only">{session.settings.title}</h1>
+          <PracticeSession
+            key={session.run}
+            settings={session.settings}
+            studentId={profile?.id || null}
+            asGuest={!profile?.id && !user && isGuest()}
+            initialLanguage={initialLanguage}
+            onFirstSaved={incrementStreak}
+            onExit={() => setSession(null)}
+            onRestart={() => run({ ...session.settings, firstQuestionId: undefined })}
+            onPracticeTopic={(topic) =>
+              run({
+                ...session.settings,
+                mode: 'practice',
+                count: undefined,
+                firstQuestionId: undefined,
+                title: `Practice, ${session.settings.examName}`,
+                scope: { examId: session.settings.scope.examId, sectionId: topic.sectionId, topicId: topic.id },
+              })
             }
-          }
-        }
-      }
+          />
+        </div>
+      </div>
+    );
+  }
 
-      // Mark all answers as submitted in local state so solutions are unlocked
-      setUserAnswers(prev => {
-        const updated = { ...prev };
-        Object.keys(updated).forEach(key => {
-          const idx = Number(key);
-          updated[idx] = {
-            ...updated[idx],
-            isSubmitted: true,
-          };
-        });
-        return updated;
-      });
-
-      // Calculate correct answers for celebration
-      const correctAnswersCount = solved.filter(
-        (q, idx) => userAnswers[idx]?.selectedOption === q.correct_option
-      ).length;
-
-      if (correctAnswersCount > 0 && typeof window !== 'undefined') {
-        try {
-          confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
-        } catch {}
-      }
-
-      setIsSessionSubmitted(true);
-      setIsSubmitModalOpen(false);
-    } catch (err) {
-      console.error('Failed to finalize drill submission:', err);
-      setIsSessionSubmitted(true);
-      setIsSubmitModalOpen(false);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleRetakeDrill = () => {
-    const retakeSeed = `drill_retake_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    const randomized = randomizeQuestionsOptions(questions, retakeSeed);
-    setQuestions(randomized as any);
-
-    const initialAnswers: Record<number, UserAnswerState> = {};
-    randomized.forEach((_, idx) => {
-      initialAnswers[idx] = {
-        selectedOption: null,
-        isSubmitted: false,
-        isMarked: false,
-        timeSpentSeconds: 0,
-      };
-    });
-    setUserAnswers(initialAnswers);
-    setCurrentIndex(0);
-    setIsSessionSubmitted(false);
-    setIsSubmitModalOpen(false);
-    setReviewFilter('all');
-  };
-
-  const handleConfigureNewDrill = () => {
-    setIsDrillActive(false);
-    setIsSessionSubmitted(false);
-    setIsSubmitModalOpen(false);
-    setQuestions([]);
-    setUserAnswers({});
-    setCurrentIndex(0);
-    setReviewFilter('all');
-  };
-
-  const answeredCount = Object.values(userAnswers).filter(a => a.selectedOption !== null).length;
-  const isBookmarked = currentQuestion ? bookmarkedIds.has(currentQuestion.id) : false;
-  const showExplanation = (practiceMode === 'instant' && currentAnswer.isSubmitted) || isSessionSubmitted;
-
-  const drillMetrics = useMemo(() => {
-    let correct = 0;
-    let incorrect = 0;
-    let attempted = 0;
-    let totalTime = 0;
-
-    questions.forEach((q, idx) => {
-      const ans = userAnswers[idx];
-      const time = ans?.timeSpentSeconds || 0;
-      totalTime += time;
-
-      if (ans?.selectedOption) {
-        attempted++;
-        if (ans.selectedOption === q.correct_option) {
-          correct++;
-        } else {
-          incorrect++;
-        }
-      }
-    });
-
-    const total = questions.length;
-    const unanswered = total - attempted;
-    const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
-    const avgTimePerQuestion = attempted > 0 ? Math.round(totalTime / attempted) : 0;
-
-    return {
-      total,
-      attempted,
-      correct,
-      incorrect,
-      unanswered,
-      accuracy,
-      totalTime,
-      avgTimePerQuestion,
-    };
-  }, [questions, userAnswers]);
-
-  const filteredQuestions = useMemo(() => {
-    return questions
-      .map((q, idx) => ({ q, idx, ans: userAnswers[idx] }))
-      .filter(({ q, ans }) => {
-        if (reviewFilter === 'all') return true;
-        if (reviewFilter === 'correct') return ans?.selectedOption === q.correct_option;
-        if (reviewFilter === 'incorrect') return ans?.selectedOption && ans.selectedOption !== q.correct_option;
-        if (reviewFilter === 'unattempted') return !ans?.selectedOption;
-        return true;
-      });
-  }, [questions, userAnswers, reviewFilter]);
-
-  const currentExam = exams.find((e) => e.id === selectedExamId);
-  const currentStage = stages.find((s) => s.id === selectedStageId);
-  const currentSection = allSections.find((s) => s.id === selectedSectionId);
-  const currentTopic = topics.find((t) => t.id === selectedTopicId);
-  const currentSubtopic = subtopics.find((s) => s.id === selectedSubtopicId);
+  const isStarting = !hasAutoStarted && Boolean(paramQid || paramTopic || (paramExam && paramSection)) && !errorMessage;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
+    <div className="min-h-screen bg-slate-50 pb-20 text-slate-900">
       <GuestStartDialog
-        open={guestStart !== null}
+        open={waiting !== null}
         title="Start practice"
-        onClose={() => setGuestStart(null)}
+        onClose={() => setWaiting(null)}
         onStart={() => {
-          const selection = guestStart?.selection;
-          setGuestStart(null);
-          handleStartDrill(selection);
+          const settings = waiting;
+          setWaiting(null);
+          if (settings) run(settings);
         }}
         onSignIn={() => {
-          setGuestStart(null);
+          setWaiting(null);
           openAuthModal({ title: 'Sign in to practise', subtitle: 'Your answers, accuracy and streak are saved to your account.' });
         }}
       />
 
-      {/* 1. TOP HEADER HERO */}
-      <section className="bg-white border-b border-slate-200/90 pt-8 pb-10 sm:pt-10 sm:pb-12 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          
-          <nav aria-label="Breadcrumb" className="flex items-center space-x-2 text-xs text-slate-500">
-            <Link href="/" className="hover:text-slate-900 transition-colors">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <Link href="/pyqs" className="hover:text-slate-900 transition-colors">Practice</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-brand-600 font-semibold">Topic-wise Practice</span>
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-4xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-600">
+            <Link href="/" className="hover:text-slate-900">Home</Link>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            <span className="font-semibold text-slate-900">Practice</span>
           </nav>
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className={`inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                isSessionSubmitted 
-                  ? 'bg-purple-50 border border-purple-200 text-purple-800' 
-                  : 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-              }`}>
-                {isSessionSubmitted ? (
-                  <>
-                    <Award className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Drill Performance Analysis</span>
-                  </>
-                ) : (
-                  <>
-                    <Target className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Granular Topic Mastery</span>
-                  </>
-                )}
-              </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                {isSessionSubmitted ? 'Topic Drill Results & Solutions' : 'Topic-wise Practice Drills'}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600">
-                {isSessionSubmitted
-                  ? 'Comprehensive performance metrics, accuracy breakdown, and step-by-step verified explanations.'
-                  : 'Target specific exam chapters, formulas and high-yield concepts across UPSC, SSC and NEET.'}
-              </p>
-            </div>
-
-            {isDrillActive && (
-              <button
-                onClick={handleConfigureNewDrill}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-colors self-start sm:self-auto shadow-2xs"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Configure New Drill</span>
-              </button>
-            )}
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight">Practice</h1>
+            <p className="mt-1 text-base text-slate-600">Questions get harder as you get them right, and easier when you do not. Real exam questions come first.</p>
           </div>
-
         </div>
-      </section>
+      </div>
 
-      {/* 2. MAIN WORKSPACE */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        
-        {!isDrillActive ? (
-          <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-8">
-            
-            <div className="border-b border-slate-100 pb-5">
-              <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-brand-600" />
-                <span>Configure Custom Practice Drill</span>
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Customize your question set step-by-step to isolate weak areas or test speed.
-              </p>
-            </div>
+      <div className="mx-auto max-w-4xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
+        {isStarting ? (
+          <div role="status" className="flex flex-col items-center gap-3 rounded-3xl border border-slate-200 bg-white p-16">
+            <Loader2 className="h-7 w-7 animate-spin text-brand-600" aria-hidden="true" />
+            <p className="text-sm font-semibold text-slate-600">Opening your practice...</p>
+          </div>
+        ) : (
+          <>
+            {errorMessage && <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{errorMessage}</p>}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              
-              {/* Step 1: Select Exam */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  1. Select Exam
-                </label>
-                <select
-                  value={selectedExamId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setSelectedExamId(nextId);
-                    setSelectedStageId('all');
-                    setSelectedSectionId('');
-                    setSelectedTopicId('all');
-                    setSelectedSubtopicId('all');
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="" disabled>Choose Target Examination</option>
-                  {exams.map((exam) => (
-                    <option key={exam.id} value={exam.id}>{exam.name}</option>
-                  ))}
-                </select>
+            <section aria-labelledby="today-title" className="flex flex-col gap-4 rounded-3xl bg-brand-950 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div>
+                <h2 id="today-title" className="font-display text-xl font-bold">Today&apos;s {TODAY_COUNT} questions</h2>
+                <p className="mt-1 text-sm text-white/80">
+                  {currentExam ? `${currentExam.name}: ` : ''}your weak topics and earlier mistakes first.
+                </p>
               </div>
+              <button type="button" disabled={!currentExam} onClick={() => begin(todaySettings())} className="min-h-12 shrink-0 rounded-xl bg-white px-6 text-base font-bold text-brand-950 hover:bg-brand-50 disabled:opacity-60">
+                Start
+              </button>
+            </section>
 
-              {/* Step 2: Select Stage / Tier */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  2. Select Stage / Tier
-                </label>
-                <select
-                  value={selectedStageId}
-                  onChange={(e) => {
-                    const nextStage = e.target.value;
-                    setSelectedStageId(nextStage);
-                    const validSecs = nextStage === 'all'
-                      ? allSections
-                      : allSections.filter((s) => s.stage_id === nextStage);
-                    setSelectedSectionId(validSecs.length > 0 ? validSecs[0].id : '');
-                    setSelectedTopicId('all');
-                    setSelectedSubtopicId('all');
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="all">{stages.length > 0 ? 'All Stages (Combined)' : 'Default Stage / Tier'}</option>
-                  {stages.map((stg) => (
-                    <option key={stg.id} value={stg.id}>{stg.name}</option>
-                  ))}
-                </select>
-              </div>
+            <section aria-labelledby="choose-title" className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+              <h2 id="choose-title" className="font-display text-xl font-bold">Or choose what to practise</h2>
 
-              {/* Step 3: Select Section / Subject */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  3. Select Section / Subject
-                </label>
-                <select
-                  value={selectedSectionId}
-                  onChange={(e) => {
-                    setSelectedSectionId(e.target.value);
-                    setSelectedTopicId('all');
-                    setSelectedSubtopicId('all');
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  {availableSections.length === 0 && <option value="">No sections available</option>}
-                  {availableSections.map((sec) => (
-                    <option key={sec.id} value={sec.id}>
-                      {sec.stage?.name ? `${sec.stage.name} • ` : ''}{sec.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Step 4: Select Chapter / Topic */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  4. Select Chapter / Topic
-                </label>
-                <select
-                  value={selectedTopicId}
-                  onChange={(e) => {
-                    setSelectedTopicId(e.target.value);
-                    setSelectedSubtopicId('all');
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="all">Entire Section ({currentSection?.name || 'All Topics'})</option>
-                  {topics.map((top) => (
-                    <option key={top.id} value={top.id}>
-                      {top.name}{top.is_high_yield ? ' ⭐' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Optional Subtopic / Micro-Concept if topic has child subtopics */}
-              {selectedTopicId !== 'all' && subtopics.length > 0 && (
-                <div className="space-y-2 md:col-span-2">
-                  <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                    Subtopic / Micro-Concept (Optional)
-                  </label>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className={labelStyle}>
+                  Exam
                   <select
-                    value={selectedSubtopicId}
-                    onChange={(e) => setSelectedSubtopicId(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    value={selectedExamId}
+                    disabled={loadingTaxonomies}
+                    onChange={(e) => {
+                      setSelectedExamId(e.target.value);
+                      setSelectedStageId('all');
+                      setSelectedSectionId('');
+                      setSelectedTopicId('all');
+                      setSelectedSubtopicId('all');
+                    }}
+                    className={field}
                   >
-                    <option value="all">Entire Chapter ({currentTopic?.name || 'All Subtopics'})</option>
-                    {subtopics.map((sub) => (
-                      <option key={sub.id} value={sub.id}>{sub.name}</option>
+                    {!selectedExamId && <option value="">{loadingTaxonomies ? 'Loading...' : 'Choose an exam'}</option>}
+                    {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.name}</option>)}
+                  </select>
+                </label>
+
+                {stages.length > 0 && (
+                  <label className={labelStyle}>
+                    Stage
+                    <select value={selectedStageId} onChange={(e) => setSelectedStageId(e.target.value)} className={field}>
+                      <option value="all">All stages</option>
+                      {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                  </label>
+                )}
+
+                <label className={labelStyle}>
+                  Subject
+                  <select
+                    value={selectedSectionId}
+                    onChange={(e) => {
+                      setSelectedSectionId(e.target.value);
+                      setSelectedTopicId('all');
+                      setSelectedSubtopicId('all');
+                    }}
+                    className={field}
+                  >
+                    <option value="">All subjects</option>
+                    {availableSections.map((s) => (
+                      <option key={s.id} value={s.id}>{selectedStageId === 'all' && s.stage?.name ? `${s.stage.name}: ` : ''}{s.name}</option>
                     ))}
                   </select>
-                </div>
-              )}
-
-              {/* Step 5: Difficulty */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  5. Difficulty
                 </label>
-                <select
-                  value={selectedDifficulty}
-                  onChange={(e) => setSelectedDifficulty(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="all">All Difficulties</option>
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
+
+                {selectedSectionId && topics.length > 0 && (
+                  <label className={labelStyle}>
+                    Topic
+                    <select
+                      value={selectedTopicId}
+                      onChange={(e) => {
+                        setSelectedTopicId(e.target.value);
+                        setSelectedSubtopicId('all');
+                      }}
+                      className={field}
+                    >
+                      <option value="all">All topics</option>
+                      {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </label>
+                )}
+
+                {selectedTopicId !== 'all' && subtopics.length > 0 && (
+                  <label className={labelStyle}>
+                    Part of the topic
+                    <select value={selectedSubtopicId} onChange={(e) => setSelectedSubtopicId(e.target.value)} className={field}>
+                      <option value="all">The whole topic</option>
+                      {subtopics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </label>
+                )}
+
+                <label className={labelStyle}>
+                  Difficulty
+                  <select value={selectedDifficulty} onChange={(e) => setSelectedDifficulty(e.target.value as 'all' | Level)} className={field}>
+                    <option value="all">Adapts to you</option>
+                    <option value="easy">Only easy</option>
+                    <option value="medium">Only medium</option>
+                    <option value="hard">Only hard</option>
+                  </select>
+                </label>
               </div>
 
-              {/* Step 6: Number of Questions */}
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  6. Number of Questions
-                </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {[
-                    { count: 10, label: '10 Qs', desc: 'Rapid Sprint' },
-                    { count: 25, label: '25 Qs', desc: 'Standard Drill' },
-                    { count: 50, label: '50 Qs', desc: 'Deep Practice' },
-                  ].map((c) => (
-                    <button
-                      key={c.count}
-                      type="button"
-                      onClick={() => setSelectedCount(c.count)}
-                      className={`p-3 rounded-2xl border text-center transition-all ${
-                        selectedCount === c.count
-                          ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20 text-brand-950 font-black'
-                          : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <span className="text-sm font-black block">{c.label}</span>
-                      <span className="text-[10px] text-slate-500">{c.desc}</span>
-                    </button>
+              <fieldset>
+                <legend className={labelStyle}>How do you want to practise?</legend>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  {([
+                    ['practice', 'Practice', 'See the solution after every question. Stop when you like.'],
+                    ['drill', 'Timed drill', 'Against the clock, with all solutions at the end.'],
+                  ] as const).map(([value, title, hint]) => (
+                    <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 p-4 ${mode === value ? 'border-brand-600 bg-brand-50' : 'border-slate-200'}`}>
+                      <input type="radio" name="practice-mode" checked={mode === value} onChange={() => setMode(value)} className="mt-1" />
+                      <span>
+                        <span className="block text-base font-bold text-slate-900">{title}</span>
+                        <span className="block text-sm text-slate-600">{hint}</span>
+                      </span>
+                    </label>
                   ))}
                 </div>
-              </div>
+                {mode === 'drill' && (
+                  <div role="radiogroup" aria-label="Number of questions" className="mt-4 flex flex-wrap items-center gap-2">
+                    {DRILL_SIZES.map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={drillSize === n} onClick={() => setDrillSize(n)} className={`min-h-11 rounded-xl px-4 text-sm font-bold ${drillSize === n ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700'}`}>
+                        {n} questions
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
 
-              {/* Step 7: Practice Mode */}
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-xs font-black uppercase text-slate-600 tracking-wider block">
-                  7. Practice Mode
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPracticeMode('adaptive')}
-                    className={`p-3 rounded-2xl border text-left transition-all ${
-                      practiceMode === 'adaptive'
-                        ? 'bg-purple-50 border-purple-500 ring-2 ring-purple-500/20 text-purple-950 font-bold'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-1.5 font-black text-xs">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-600 fill-purple-600" />
-                      <span>Adaptive Feed</span>
-                      <span className="px-1.5 py-0.5 rounded bg-purple-200 text-purple-900 text-[9px] font-black uppercase">AI</span>
-                    </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Prioritizes weak topics & target exams
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPracticeMode('instant')}
-                    className={`p-3 rounded-2xl border text-left transition-all ${
-                      practiceMode === 'instant'
-                        ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20 text-brand-950'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-1.5 font-black text-xs">
-                      <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                      <span>Instant Mode</span>
-                    </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Immediate solution check per question
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPracticeMode('timed')}
-                    className={`p-3 rounded-2xl border text-left transition-all ${
-                      practiceMode === 'timed'
-                        ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/20 text-brand-950'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-1.5 font-black text-xs">
-                      <Clock className="w-3.5 h-3.5 text-brand-600" />
-                      <span>Timed Mode</span>
-                    </div>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      Exam simulation with final report
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Error / Empty State Banner */}
-            {errorMessage && (
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start space-x-2 text-xs font-semibold">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-bold">{errorMessage}</p>
-                  <p className="text-[11px] text-amber-700">Tip: Selecting &ldquo;Entire Section&rdquo; or another topic allows practicing across a broader pool of verified questions.</p>
-                </div>
-              </div>
-            )}
-
-            {/* Launch Button */}
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
               <button
-                onClick={() => handleStartDrill()}
-                disabled={loadingQuestions}
-                className="px-8 py-4 rounded-2xl bg-brand-600 hover:bg-brand-500 disabled:opacity-50 text-white font-black text-sm flex items-center space-x-2 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all"
+                type="button"
+                disabled={!currentExam || !linked}
+                onClick={() => begin(settingsFor(selection, { mode, count: mode === 'drill' ? drillSize : undefined }))}
+                className="min-h-12 w-full rounded-xl bg-brand-600 px-8 text-base font-bold text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto"
               >
-                <span>{loadingQuestions ? 'Preparing Drill...' : 'Start Custom Topic Drill'}</span>
-                <Play className="w-4 h-4 fill-white" />
+                {mode === 'drill' ? 'Start drill' : 'Start practice'}
               </button>
-            </div>
+            </section>
 
             {curatedSets.length > 0 && (
-              <div className="pt-6 border-t border-slate-100 space-y-4">
+              <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-black text-slate-900">
-                      Ready-to-Solve Practice Sets
-                    </h4>
+                    <h2 className="font-display text-xl font-bold text-slate-900">
+                      Ready-made practice sets
+                    </h2>
                     <p className="text-xs text-slate-500">
-                      Curated section & topic practice sets ready for immediate solving.
+                      Fixed sets of questions by subject and topic.
                     </p>
                   </div>
                   <Link
@@ -1220,686 +676,16 @@ function TopicPracticeContent() {
               </div>
             )}
 
-          </div>
-        ) : isSessionSubmitted ? (
-          <div className="space-y-8 animate-in fade-in duration-200">
-            {/* 1. SCORECARD & PERFORMANCE DASHBOARD */}
-            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Drill Completed & Evaluated</span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                    {(currentQuestion as any)?.section?.stage?.name ? `${(currentQuestion as any).section.stage.name} • ` : ''}
-                    {(currentQuestion as any)?.section?.name || currentQuestion?.subject?.name || 'General Section'} •{' '}
-                    {(currentQuestion as any)?.exam_topic?.name || currentQuestion?.topic?.name || 'Chapter Practice'}
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {currentExam?.name} • {drillMetrics.total} Total Questions • {practiceMode === 'adaptive' ? 'AI Adaptive Feed' : practiceMode === 'instant' ? 'Instant Feedback Mode' : 'Timed Test Mode'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleRetakeDrill}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center space-x-1.5 transition-colors shadow-2xs"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Retake Drill</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleConfigureNewDrill}
-                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-brand-500/20 hover:shadow-brand-500/30 transition-all"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Configure New Drill</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 4 Scorecard Metric Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-4 rounded-2xl bg-brand-50/70 border border-brand-100/80">
-                  <span className="text-[10px] uppercase font-bold text-brand-700 block">Accuracy Rate</span>
-                  <span className="text-2xl sm:text-3xl font-black text-brand-950 mt-1 block">
-                    {drillMetrics.accuracy}%
-                  </span>
-                  <span className="text-[11px] text-brand-700/80 font-medium">
-                    {drillMetrics.attempted} of {drillMetrics.total} attempted
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100/80">
-                  <span className="text-[10px] uppercase font-bold text-emerald-700 block">Correct Answers</span>
-                  <span className="text-2xl sm:text-3xl font-black text-emerald-950 mt-1 block">
-                    {drillMetrics.correct}
-                  </span>
-                  <span className="text-[11px] text-emerald-700/80 font-medium">
-                    out of {drillMetrics.total} questions
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-100/80">
-                  <span className="text-[10px] uppercase font-bold text-rose-700 block">Incorrect Answers</span>
-                  <span className="text-2xl sm:text-3xl font-black text-rose-950 mt-1 block">
-                    {drillMetrics.incorrect}
-                  </span>
-                  <span className="text-[11px] text-rose-700/80 font-medium">
-                    {drillMetrics.unanswered} skipped
-                  </span>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 block">Time Spent</span>
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 block">
-                    {formatTimeFriendly(drillMetrics.totalTime)}
-                  </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    avg {drillMetrics.avgTimePerQuestion}s / question
-                  </span>
-                </div>
-              </div>
-
-              {/* Performance Assessment Box */}
-              <div className={`p-4 rounded-2xl border text-xs flex items-start space-x-3 ${
-                drillMetrics.accuracy >= 75
-                  ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
-                  : drillMetrics.accuracy >= 50
-                  ? 'bg-amber-50/80 border-amber-200 text-amber-950'
-                  : 'bg-rose-50/80 border-rose-200 text-rose-950'
-              }`}>
-                {drillMetrics.accuracy >= 75 ? (
-                  <Sparkles className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                ) : drillMetrics.accuracy >= 50 ? (
-                  <TrendingUp className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-0.5">
-                  <p className="font-black text-sm">
-                    {drillMetrics.accuracy >= 75
-                      ? 'High Mastery Level!'
-                      : drillMetrics.accuracy >= 50
-                      ? 'Solid Foundation — Reinforcement Needed'
-                      : 'Conceptual Review Recommended'}
-                  </p>
-                  <p className="text-[11px] opacity-90">
-                    {drillMetrics.accuracy >= 75
-                      ? 'You have a strong command over this chapter. Proceed to another topic or try higher-difficulty mock drills.'
-                      : drillMetrics.accuracy >= 50
-                      ? 'You answered more than half correctly. Review the explanations below for questions you missed to eliminate recurring errors.'
-                      : 'Focus on reviewing the detailed solutions and constitutional articles/formulas provided below before attempting the next drill.'}
-                  </p>
-                </div>
-              </div>
-
-            </div>
-
-            {/* 2. INTERACTIVE SOLUTIONS REVIEW SECTION */}
-            <div className="space-y-4">
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-2xs">
-                <div className="flex items-center space-x-2">
-                  <BookOpen className="w-5 h-5 text-brand-600" />
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">Question-by-Question Solutions</h3>
-                    <p className="text-[11px] text-slate-500">Review official keys, constitutional references, and detailed explanations.</p>
-                  </div>
-                </div>
-
-                {/* Filter Tabs */}
-                <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
-                  {(['all', 'incorrect', 'correct', 'unattempted'] as const).map((filterKey) => {
-                    const count =
-                      filterKey === 'all'
-                        ? drillMetrics.total
-                        : filterKey === 'incorrect'
-                        ? drillMetrics.incorrect
-                        : filterKey === 'correct'
-                        ? drillMetrics.correct
-                        : drillMetrics.unanswered;
-
-                    const label =
-                      filterKey === 'all'
-                        ? 'All'
-                        : filterKey === 'incorrect'
-                        ? 'Incorrect'
-                        : filterKey === 'correct'
-                        ? 'Correct'
-                        : 'Skipped';
-
-                    const isActive = reviewFilter === filterKey;
-
-                    return (
-                      <button
-                        key={filterKey}
-                        type="button"
-                        onClick={() => setReviewFilter(filterKey)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                          isActive
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-                        }`}
-                      >
-                        <span>{label}</span>
-                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                          isActive ? 'bg-slate-700 text-slate-200' : 'bg-slate-200 text-slate-700'
-                        }`}>
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Filtered Question Cards */}
-              <div className="space-y-4">
-                {filteredQuestions.length === 0 ? (
-                  <div className="p-10 rounded-3xl bg-white border border-slate-200 text-center space-y-2">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-                    <h4 className="text-sm font-bold text-slate-800">No questions match this filter</h4>
-                    <p className="text-xs text-slate-500">Select &ldquo;All&rdquo; above to inspect all drill questions and explanations.</p>
-                  </div>
-                ) : (
-                  filteredQuestions.map(({ q, idx, ans }) => {
-                    const isUserAttempted = Boolean(ans?.selectedOption);
-                    const isUserCorrect = isUserAttempted && ans?.selectedOption === q.correct_option;
-                    const isBookmarked = bookmarkedIds.has(q.id);
-
-                    return (
-                      <div
-                        key={q.id || idx}
-                        className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6"
-                      >
-                        {/* Card Header */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-xs">
-                          <div className="flex items-center space-x-2.5">
-                            <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-800 font-black flex items-center justify-center text-xs">
-                              Q{idx + 1}
-                            </span>
-                            <span className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] border ${
-                              isUserCorrect
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : isUserAttempted
-                                ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                : 'bg-slate-50 text-slate-600 border-slate-200'
-                            }`}>
-                              {isUserCorrect
-                                ? '✓ Correct'
-                                : isUserAttempted
-                                ? '✗ Incorrect'
-                                : '○ Skipped / Unattempted'}
-                            </span>
-                            <span className="text-slate-400 hidden sm:inline">•</span>
-                            <span className="text-slate-500 font-semibold hidden sm:inline">
-                              {q.exam?.name || currentExam?.name} {q.year ? `(${q.year})` : ''}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center space-x-2">
-                            {ans?.timeSpentSeconds ? (
-                              <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
-                                {formatTimeFriendly(ans.timeSpentSeconds)}
-                              </span>
-                            ) : null}
-                            <button
-                              type="button"
-                              onClick={() => toggleQuestionBookmark(q)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
-                              title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Question'}
-                            >
-                              <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Question Text */}
-                        <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
-                          <MathRenderer
-                            text={
-                              drillLanguage === 'hi' && (q as any).question_text_hi?.trim()
-                                ? (q as any).question_text_hi
-                                : q.question_text
-                            }
-                          />
-                        </div>
-
-                        {/* Options */}
-                        <div className="space-y-2.5">
-                          {q.options?.map((opt: any) => {
-                            const canonicalKey = opt.canonical_key || opt.option_key;
-                            const displayLabel = opt.display_label || opt.option_key;
-                            const isThisCorrect = canonicalKey === q.correct_option;
-                            const isUserChosen = ans?.selectedOption === canonicalKey;
-                            const optText =
-                              drillLanguage === 'hi' && opt.option_text_hi?.trim()
-                                ? opt.option_text_hi
-                                : opt.option_text;
-
-                            let optBorder = 'border-slate-200 bg-white text-slate-800';
-                            let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
-
-                            if (isThisCorrect) {
-                              optBorder = 'border-emerald-500 bg-emerald-50/70 text-emerald-950 font-bold ring-1 ring-emerald-500/20';
-                              pillStyle = 'bg-emerald-600 text-white border-emerald-600';
-                            } else if (isUserChosen && !isThisCorrect) {
-                              optBorder = 'border-rose-400 bg-rose-50 text-rose-950 font-bold ring-1 ring-rose-400/20';
-                              pillStyle = 'bg-rose-600 text-white border-rose-600';
-                            }
-
-                            return (
-                              <div
-                                key={opt.id || canonicalKey}
-                                className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left flex items-start space-x-3 transition-all ${optBorder}`}
-                              >
-                                <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
-                                  {displayLabel}
-                                </span>
-                                <div className="flex-1 text-sm pt-0.5">
-                                  <MathRenderer text={optText} />
-                                </div>
-                                {isThisCorrect && (
-                                  <div className="flex items-center space-x-1 text-emerald-700 text-xs font-bold shrink-0">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                    <span className="hidden sm:inline">Correct Answer</span>
-                                  </div>
-                                )}
-                                {isUserChosen && !isThisCorrect && (
-                                  <div className="flex items-center space-x-1 text-rose-700 text-xs font-bold shrink-0">
-                                    <XCircle className="w-4 h-4 text-rose-600" />
-                                    <span className="hidden sm:inline">Your Answer</span>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* Official Explanation Box */}
-                        <div className="p-5 sm:p-6 rounded-2xl bg-slate-900 text-white space-y-2.5 shadow-sm">
-                          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center space-x-1.5">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                              <span>{drillLanguage === 'hi' ? 'आधिकारिक हल और संकल्पना' : 'Official Solution & Concept'}</span>
-                            </span>
-                            <span className="text-xs font-black text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-lg border border-emerald-500/30">
-                              Correct: Option {q.correct_option}
-                            </span>
-                          </div>
-                          <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
-                            <MathRenderer
-                              text={
-                                drillLanguage === 'hi'
-                                  ? ((q as any).explanation_hi?.trim() || q.explanation?.trim() || 'Solution will be added soon.')
-                                  : (q.explanation?.trim() || (q as any).explanation_hi?.trim() || 'Solution will be added soon.')
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Bottom Navigation */}
-              <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={handleRetakeDrill}
-                  className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-2xs"
-                >
-                  <RotateCcw className="w-4 h-4 text-slate-600" />
-                  <span>Retake This Drill</span>
-                </button>
-
-                <div className="flex items-center space-x-3 w-full sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={handleConfigureNewDrill}
-                    className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs flex items-center justify-center space-x-2 shadow-md shadow-brand-500/25 transition-all"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    <span>Practice Another Topic</span>
-                  </button>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            
-            {practiceMode === 'adaptive' && (
-              <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 flex items-center justify-between text-xs text-purple-950 font-bold shadow-2xs">
-                <div className="flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-purple-600 fill-purple-600 shrink-0" />
-                  <span>AI Adaptive Feed Active — Questions ranked by your weak topics (&lt;65% accuracy), target exams, and performance metrics.</span>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-purple-200 text-purple-900 text-[10px] font-black uppercase shrink-0">
-                  Scored & Ranked
-                </span>
-              </div>
-            )}
-
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 flex items-center justify-between shadow-2xs">
-              <div className="flex items-center space-x-3">
-                <span className="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 font-black text-xs flex items-center justify-center">
-                  Q{currentIndex + 1}
-                </span>
-                <div>
-                  <span className="text-xs font-extrabold text-slate-900 block">
-                    {(currentQuestion as any)?.section?.stage?.name ? `${(currentQuestion as any).section.stage.name} • ` : ''}
-                    {(currentQuestion as any)?.section?.name || currentQuestion?.subject?.name || 'General Section'} •{' '}
-                    {(currentQuestion as any)?.exam_topic?.name || currentQuestion?.topic?.name || 'Chapter Practice'}
-                  </span>
-                  <span className="text-[11px] text-slate-400">
-                    Question {currentIndex + 1} of {questions.length} • {practiceMode === 'adaptive' ? 'AI Adaptive Feed' : practiceMode === 'instant' ? 'Instant Mode' : 'Timed Mode'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                {/* Language Segmented Control */}
-                <div className="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-bold border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setDrillLanguage('en')}
-                    className={`px-3 py-1.5 rounded-lg transition-all ${
-                      drillLanguage === 'en'
-                        ? 'bg-white shadow-xs text-slate-900 font-extrabold'
-                        : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    English
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDrillLanguage('hi')}
-                    className={`px-3 py-1.5 rounded-lg transition-all flex items-center space-x-1 ${
-                      drillLanguage === 'hi'
-                        ? 'bg-white shadow-xs text-teal-700 font-extrabold'
-                        : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    <span>हिंदी</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsSubmitModalOpen(true)}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Submit Drill</span>
-                </button>
-              </div>
-            </div>
-
-            {errorMessage && (
-              <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">{errorMessage}</p>
-            )}
-
-            {currentQuestion && (
-              <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-6">
-                
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4 text-xs">
-                  <span className="text-xs font-bold text-slate-500">
-                    {currentQuestion.exam?.name} {currentQuestion.year ? `(${currentQuestion.year})` : ''}
-                  </span>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => currentQuestion && toggleQuestionBookmark(currentQuestion)}
-                      className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors"
-                      title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Question'}
-                    >
-                      <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-amber-500 text-amber-500' : ''}`} />
-                    </button>
-                    <ReportQuestionButton
-                      questionId={currentQuestion.id}
-                      position={currentIndex + 1}
-                      seenIn={`Practice drill${currentQuestion.exam?.name ? `, ${currentQuestion.exam.name}` : ''}`}
-                    />
-                  </div>
-                </div>
-
-                {/* Bilingual fallback banner */}
-                {drillLanguage === 'hi' && (!currentQuestion.question_text_hi || !currentQuestion.question_text_hi.trim()) && (
-                  <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl flex items-center space-x-1.5">
-                    <span>ℹ️ इस प्रश्न का हिंदी अनुवाद उपलब्ध नहीं है (अंग्रेजी में प्रदर्शित)।</span>
-                  </div>
-                )}
-
-                {/* Question Statement */}
-                <div className="text-base sm:text-lg font-semibold text-slate-900 leading-relaxed">
-                  <MathRenderer
-                    text={
-                      drillLanguage === 'hi' && currentQuestion.question_text_hi?.trim()
-                        ? currentQuestion.question_text_hi
-                        : currentQuestion.question_text
-                    }
-                  />
-                </div>
-
-                {/* Question Image Diagram */}
-                {currentQuestion.question_image && (
-                  <div className="max-w-md rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 my-2">
-                    <img src={currentQuestion.question_image} alt="Question diagram" className="w-full max-h-64 object-contain" />
-                  </div>
-                )}
-
-                {/* Options */}
-                <div className="space-y-3 pt-2">
-                  {currentQuestion.options?.map((opt) => {
-                    const canonicalKey = (opt as any).canonical_key || opt.option_key;
-                    const displayLabel = (opt as any).display_label || opt.option_key;
-                    const isSelected = currentAnswer.selectedOption === canonicalKey;
-                    const isCorrect = canonicalKey === currentQuestion.correct_option;
-                    const optText =
-                      drillLanguage === 'hi' && (opt as any).option_text_hi?.trim()
-                        ? (opt as any).option_text_hi
-                        : opt.option_text;
-
-                    let btnStyle = 'border-slate-200 bg-white hover:border-brand-400 text-slate-800';
-                    let pillStyle = 'bg-slate-100 text-slate-700 border-slate-200';
-
-                    if (showExplanation) {
-                      if (isCorrect) {
-                        btnStyle = 'border-emerald-500 bg-emerald-50/70 text-emerald-950 font-bold';
-                        pillStyle = 'bg-emerald-600 text-white border-emerald-600';
-                      } else if (isSelected && !isCorrect) {
-                        btnStyle = 'border-rose-400 bg-rose-50 text-rose-950 font-bold';
-                        pillStyle = 'bg-rose-600 text-white border-rose-600';
-                      }
-                    } else if (isSelected) {
-                      btnStyle = 'border-brand-600 bg-brand-50 text-brand-950 font-bold shadow-xs';
-                      pillStyle = 'bg-brand-600 text-white border-brand-600';
-                    }
-
-                    return (
-                      <button
-                        key={opt.id || canonicalKey}
-                        onClick={() => handleSelectOption(canonicalKey as OptionKey)}
-                        className={`w-full p-4 rounded-2xl border text-left transition-all flex items-start space-x-3.5 ${btnStyle}`}
-                      >
-                        <span className={`w-7 h-7 rounded-xl border flex items-center justify-center text-xs font-black shrink-0 ${pillStyle}`}>
-                          {displayLabel}
-                        </span>
-                        <div className="flex-1 text-sm pt-0.5 space-y-2">
-                          <MathRenderer text={optText} />
-                          {(opt as any).option_image && (
-                            <img
-                              src={(opt as any).option_image}
-                              alt={`Option ${displayLabel}`}
-                              className="max-h-28 w-auto rounded-lg border border-slate-200 object-contain bg-white"
-                            />
-                          )}
-                        </div>
-                        {showExplanation && isCorrect && (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                        )}
-                        {showExplanation && isSelected && !isCorrect && (
-                          <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                  {practiceMode === 'instant' && !currentAnswer.isSubmitted && (
-                    <button
-                      onClick={handleCheckAnswer}
-                      disabled={!currentAnswer.selectedOption}
-                      className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white font-bold text-xs flex items-center space-x-1.5 shadow-sm"
-                    >
-                      <Check className="w-4 h-4" />
-                      <span>Check Solution</span>
-                    </button>
-                  )}
-
-                  <div className="flex items-center space-x-2 ml-auto">
-                    <button
-                      onClick={() => setCurrentIndex(p => Math.max(0, p - 1))}
-                      disabled={currentIndex === 0}
-                      className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      Previous
-                    </button>
-                    <button
-                      onClick={() => setCurrentIndex(p => Math.min(questions.length - 1, p + 1))}
-                      disabled={currentIndex === questions.length - 1}
-                      className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-40"
-                    >
-                      Next Question →
-                    </button>
-                  </div>
-                </div>
-
-                {showExplanation && (
-                  <div className="p-6 rounded-2xl bg-slate-900 text-white space-y-2 animate-in fade-in duration-150">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                        {drillLanguage === 'hi' ? 'आधिकारिक हल और संकल्पना' : 'Official Solution & Concept'}
-                      </span>
-                      <span className="text-xs font-black text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded">
-                        Correct: Option {currentQuestion.correct_option}
-                      </span>
-                    </div>
-                    <div className="text-xs sm:text-sm text-slate-200 leading-relaxed pt-1">
-                      <MathRenderer
-                        text={
-                          drillLanguage === 'hi'
-                            ? (currentQuestion.explanation_hi?.trim() || currentQuestion.explanation?.trim() || 'Solution will be added soon.')
-                            : (currentQuestion.explanation?.trim() || currentQuestion.explanation_hi?.trim() || 'Solution will be added soon.')
-                        }
-                      />
-                    </div>
-                    {currentQuestion.explanation_image_path && (
-                      <div className="max-w-md rounded-xl overflow-hidden border border-slate-800 bg-slate-950 mt-3">
-                        <img src={currentQuestion.explanation_image_path} alt="Explanation diagram" className="w-full max-h-56 object-contain" />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-              </div>
-            )}
-
-            {/* Question Palette */}
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-slate-500">Question Palette</span>
-                <span className="text-xs font-bold text-brand-600">{answeredCount}/{questions.length} Attempted</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {questions.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`w-8 h-8 rounded-lg text-xs font-bold border ${
-                      currentIndex === idx ? 'ring-2 ring-amber-500' : ''
-                    } ${
-                      userAnswers[idx]?.selectedOption ? 'bg-brand-600 text-white border-brand-600' : 'bg-slate-100 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-          </div>
+          </>
         )}
-
-      </main>
-
-      {/* SUBMIT CONFIRMATION MODAL */}
-      {isSubmitModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6 animate-in fade-in zoom-in-95 duration-150">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto">
-                <Award className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-black text-slate-900">Finish Topic Practice Drill?</h3>
-              <p className="text-xs text-slate-500">
-                You have answered <strong>{answeredCount}</strong> out of <strong>{questions.length}</strong> questions.
-                {questions.length - answeredCount > 0 && (
-                  <span className="block text-amber-600 font-semibold mt-1">
-                    ({questions.length - answeredCount} unattempted question{questions.length - answeredCount > 1 ? 's' : ''})
-                  </span>
-                )}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={() => setIsSubmitModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-              >
-                Resume
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleFinalSubmit}
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-bold text-xs shadow-md shadow-brand-500/20 flex items-center space-x-2 transition-all"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Submitting Drill...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Submit & View Analysis</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      </div>
     </div>
   );
 }
 
 export function TopicPracticeClient() {
   return (
-    <Suspense fallback={<div className="max-w-6xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">Loading Topic Practice Drills...</div>}>
+    <Suspense fallback={<div className="mx-auto max-w-4xl px-4 py-20 text-center text-sm text-slate-600">Loading practice...</div>}>
       <TopicPracticeContent />
     </Suspense>
   );

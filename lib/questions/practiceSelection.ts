@@ -1,4 +1,4 @@
-/** Pure helpers behind topic links and drill question picking. */
+/** Pure helpers behind topic and section links. */
 
 export interface PracticeTopicNode {
   id: string;
@@ -32,38 +32,6 @@ export function findLinkedTopic<T extends PracticeTopicNode>(
     pick(topics.filter((t) => t.slug === wanted)) ||
     (key(wanted) ? pick(topics.filter((t) => key(t.name) === key(wanted) || key(t.slug) === key(wanted))) : null)
   );
-}
-
-function shuffled<T>(items: T[], random: () => number): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-/**
- * Picks questions for a drill in random order: never attempted first, then those last
- * answered wrongly, then those already solved.
- * `lastResult` maps question id -> whether the latest attempt was correct.
- */
-export function pickPracticeIds(
-  ids: string[],
-  lastResult: Map<string, boolean>,
-  limit: number,
-  random: () => number = Math.random
-): string[] {
-  const unique = Array.from(new Set(ids));
-  const fresh = unique.filter((id) => !lastResult.has(id));
-  const wrong = unique.filter((id) => lastResult.get(id) === false);
-  const solved = unique.filter((id) => lastResult.get(id) === true);
-  const chosen = [
-    ...shuffled(fresh, random),
-    ...shuffled(wrong, random),
-    ...shuffled(solved, random),
-  ].slice(0, Math.max(0, limit));
-  return shuffled(chosen, random);
 }
 
 /** Finds the section a link refers to by id, slug or name (or an unambiguous part of a name). */

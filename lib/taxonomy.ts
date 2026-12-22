@@ -1,4 +1,3 @@
-import { pickPracticeIds } from './questions/practiceSelection';
 import { supabase } from '@/lib/supabase/client';
 import { ExamStage, ExamSection, ExamTopic } from '@/lib/types';
 
@@ -335,11 +334,6 @@ export interface PracticeQuestionFilter {
   topicId?: string | null;       // exam_topic_id or 'all'
   subtopicId?: string | null;    // exam_topic_id or 'all'
   difficulty?: string;           // 'all' | 'easy' | 'medium' | 'hard'
-  limit?: number;
-  legacySubjectId?: string | null;
-  legacyTopicId?: string | null;
-  /** Student profile id: questions they have already solved are used last. */
-  userId?: string | null;
 }
 
 /** Questions uploaded for a mock test stay out of practice, so nobody meets them before the test. */
@@ -359,128 +353,16 @@ const QUESTION_SELECT_FIELDS = `
   exam:exams(id, name, slug)
 `;
 
-/**
- * Authoritative Practice Question Fetcher:
- * Fetches practice/PYQ questions with strict exam isolation (q.exam_id = examId)
- * and hierarchical taxonomy dual-read:
- * 1. Subtopic level (most specific)
- * 2. Topic level (includes topic and all child subtopics)
- * 3. Section level (section-wide practice)
- * 4. Exam level (all sections in exam)
- * 
- * Questions are drawn at random from everything that matches, unsolved ones first.
- *
- * Legacy fallback is consulted ONLY when 0 new taxonomy questions exist,
- * and is strictly scoped to the exact same examId.
- */
-export async function getPracticeQuestions(filter: PracticeQuestionFilter): Promise<any[]> {
-  const {
-    examId,
-    stageId,
-    sectionId,
-    topicId,
-    subtopicId,
-    difficulty = 'all',
-    limit = 25,
-    legacySubjectId,
-    legacyTopicId,
-    userId,
-  } = filter;
-
-  if (!examId) return [];
-
-  try {
-    type Scope = (query: any) => any;
-    const scopes: Scope[] = [];
-    const legacyTopicScope: Scope = (q) => q.is('exam_topic_id', null).eq('topic_id', legacyTopicId);
-
-    if (subtopicId && subtopicId !== 'all') {
-      scopes.push((q) => q.eq('exam_topic_id', subtopicId));
-      if (legacyTopicId) scopes.push(legacyTopicScope);
-    } else if (topicId && topicId !== 'all') {
-      const subtopics = await getExamTopicChildren(topicId);
-      const targetTopicIds = [topicId, ...subtopics.map((s) => s.id)];
-      scopes.push((q) => q.in('exam_topic_id', targetTopicIds));
-      if (legacyTopicId) scopes.push(legacyTopicScope);
-    } else if (legacyTopicId) {
-      scopes.push((q) => q.eq('topic_id', legacyTopicId));
-    } else if (sectionId) {
-      scopes.push((q) => q.eq('section_id', sectionId));
-      if (legacySubjectId) scopes.push((q) => q.is('section_id', null).eq('subject_id', legacySubjectId));
-    } else {
-      if (stageId && stageId !== 'all') {
-        const stageSecIds = (await getExamSections(examId, stageId)).map((s) => s.id);
-        if (stageSecIds.length > 0) scopes.push((q) => q.in('section_id', stageSecIds));
-      }
-      scopes.push((q) => q);
-    }
-
-    // The first scope that has questions is the pool; the drill is drawn from all of it.
-    let pool: string[] = [];
-    for (const scope of scopes) {
-      pool = await fetchAllPages<{ id: string }>((from, to) => {
-        let q = scope(supabase.from('questions').select('id').eq('exam_id', examId).eq('status', 'published')).or(NOT_FOR_A_MOCK);
-        if (difficulty !== 'all') q = q.eq('difficulty', difficulty);
-        return q.order('id', { ascending: true }).range(from, to);
-      }).then((rows) => rows.map((r) => r.id));
-      if (pool.length > 0) break;
-    }
-    if (pool.length === 0) return [];
-
-    const picked = pickPracticeIds(pool, userId ? await getLastResults(userId) : new Map(), limit);
-    const { data, error } = await supabase
-      .from('questions')
-      .select(QUESTION_SELECT_FIELDS)
-      .in('id', picked)
-      .eq('status', 'published');
-    if (error) throw error;
-    const byId = new Map((data || []).map((q: any) => [q.id, q]));
-    return picked.flatMap((id) => byId.get(id) || []);
-  } catch (err) {
-    console.error('Error in getPracticeQuestions:', err);
-    return [];
-  }
-}
-
-const PAGE = 1000;
-const MAX_ROWS = 10000;
-
-async function fetchAllPages<T>(page: (from: number, to: number) => any): Promise<T[]> {
-  const rows: T[] = [];
-  while (rows.length < MAX_ROWS) {
-    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
-    if (error) {
-      if (error.code === 'PGRST103') break; // past the last row
-      throw error;
-    }
-    if (!data || data.length === 0) break;
-    rows.push(...data);
-    if (data.length < PAGE) break;
-  }
-  return rows;
-}
-
-/** Question id -> whether the student's latest answer to it was correct. */
-async function getLastResults(userId: string): Promise<Map<string, boolean>> {
-  const results = new Map<string, boolean>();
-  try {
-    const attempts = await fetchAllPages<{ question_id: string; is_correct: boolean | null }>((from, to) =>
-      supabase
-        .from('question_attempts')
-        .select('question_id, is_correct')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: true })
-        .range(from, to)
-    );
-    for (const a of attempts) {
-      if (a.question_id && !results.has(a.question_id)) results.set(a.question_id, a.is_correct === true);
-    }
-  } catch (err) {
-    // A drill without history is better than no drill
-    console.error('Could not load past answers for the drill:', err);
-  }
-  return results;
+/** Loads questions for practice, without their answers. Ones that are no longer published are left out. */
+export async function loadPracticeQuestions(ids: string[]): Promise<any[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('questions')
+    .select(QUESTION_SELECT_FIELDS)
+    .in('id', ids)
+    .eq('status', 'published');
+  if (error) throw error;
+  return data || [];
 }
 
 /**

@@ -699,7 +699,7 @@ export default function StudentDashboardPage() {
             </div>
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
               {[
-                { n: '1', title: 'Solve 10 PYQs', body: 'Warm up with verified shift questions for your exam.', href: '/pyqs/practice', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
+                { n: '1', title: 'Today\'s 10 questions', body: 'Your weak topics and earlier mistakes first.', href: '/pyqs/practice?mode=today', cta: 'Start practice', Icon: BookOpen, tone: 'bg-brand-50 text-brand-700' },
                 { n: '2', title: 'Take a mock test', body: 'Real CBT timer and negative marking, then a full analysis.', href: '/mock-tests', cta: 'Browse mocks', Icon: Clock, tone: 'bg-saffron-50 text-saffron-700' },
                 { n: '3', title: 'Revise your mistakes', body: 'Wrong answers come back on a spaced schedule so they stick.', href: '/revision', cta: 'Open revision', Icon: Zap, tone: 'bg-emerald-50 text-emerald-700' },
               ].map(({ n, title, body, href, cta, Icon, tone }) => (
