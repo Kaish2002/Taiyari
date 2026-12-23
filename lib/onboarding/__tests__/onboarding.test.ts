@@ -30,3 +30,22 @@ test('ONBOARDING-3: answers use only values the profiles table and its route acc
 test('ONBOARDING-4: the middleware shortcut for students never covers admin pages', () => {
   assert.match(read('middleware.ts'), /requiresOnboarding && clerkUserId && !user && !path\.startsWith\('\/admin'\)/);
 });
+
+test('ONBOARDING-5: the page refresh Clerk does after a sign-up leads new students to the questions', () => {
+  const src = read('middleware.ts');
+  const authPages = src.slice(src.indexOf("path === '/auth/login' || path === '/auth/signup'", src.indexOf('// 2. Guard auth routes')));
+  assert.match(authPages, /if \(!isOnboarded && \(user \|\| !isAuthorizedAdmin\)\)/);
+  assert.ok(authPages.indexOf("'/onboarding'") < authPages.indexOf("'/dashboard'"));
+  // Without this pair a browser and server that disagree about the session would redirect forever
+  assert.match(src, /isAuthenticated && !isSignedOutInBrowser/);
+  assert.match(read('app/onboarding/page.tsx'), /\/auth\/login\?signed_out=1/);
+});
+
+test('ONBOARDING-6: a tap before Clerk has loaded waits, and Clerk can show its robot check', () => {
+  const src = read('lib/context/AuthContext.tsx');
+  assert.equal(src.match(/const notReady = await clerkNotReady\(\);/g).length, 3);
+  assert.ok(!read('app/layout.tsx').includes('prefetchUI={false}'));
+  for (const file of ['components/auth/AuthSplitCard.tsx', 'app/sso-callback/page.tsx']) {
+    assert.ok(read(file).includes('id="clerk-captcha"'), file);
+  }
+});

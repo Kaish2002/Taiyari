@@ -243,11 +243,20 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
 
   // 2. Guard auth routes for logged in users
   if (path === '/auth/login' || path === '/auth/signup') {
-    if (isAuthenticated) {
-      if (user && !isOnboarded) {
-        return createRedirect(new URL('/onboarding', request.url), response);
-      }
+    // The browser found no session although a cookie is still here: show the form instead of
+    // sending the student back and forth.
+    const isSignedOutInBrowser = request.nextUrl.searchParams.get('signed_out') === '1';
+    if (isAuthenticated && !isSignedOutInBrowser) {
       const redirect = request.nextUrl.searchParams.get('redirect');
+      // Clerk re-requests this page right after a sign-up, so a new student must not be sent
+      // past the personalisation questions here.
+      if (!isOnboarded && (user || !isAuthorizedAdmin)) {
+        const onboardingUrl = new URL('/onboarding', request.url);
+        if (redirect && isSafeInternalRedirect(redirect) && !/^\/(onboarding|admin)/.test(redirect)) {
+          onboardingUrl.searchParams.set('redirect', redirect);
+        }
+        return createRedirect(onboardingUrl, response);
+      }
       if (redirect && isSafeInternalRedirect(redirect) && !redirect.startsWith('/onboarding')) {
         return createRedirect(new URL(redirect, request.url), response);
       }

@@ -120,8 +120,7 @@ export default function RootLayout({
         <JsonLdScript data={websiteJsonLd} />
       </head>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900 selection:bg-brand-500 selection:text-white">
-        {/* Every sign-in screen is our own, so Clerk's prebuilt ones are not downloaded */}
-        <ClerkProvider prefetchUI={false}>
+        <ClerkProvider>
           <AuthProvider>
             <a
               href="#main-content"

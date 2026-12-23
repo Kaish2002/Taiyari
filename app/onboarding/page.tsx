@@ -67,7 +67,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (loading || hasSubmitted.current) return;
     if (!user) {
-      window.location.replace(`/auth/login?redirect=${encodeURIComponent('/onboarding')}`);
+      window.location.replace('/auth/login?signed_out=1');
     } else if (profile?.onboarding_completed) {
       router.replace(nextPage(isAdmin));
     }

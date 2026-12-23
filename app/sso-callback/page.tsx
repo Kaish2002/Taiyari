@@ -15,6 +15,8 @@ export default function SSOCallbackPage() {
           <div className="h-full w-full animate-[sweep_1.1s_ease-in-out_infinite] rounded-full bg-saffron-400" />
         </div>
       </div>
+      {/* Clerk draws its robot check here when it wants one */}
+      <div id="clerk-captcha" className="mx-auto mt-6" />
       <AuthenticateWithRedirectCallback signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/onboarding" />
     </div>
   );

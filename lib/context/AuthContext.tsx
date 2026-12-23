@@ -103,7 +103,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
   const loading = !clerkLoaded || !userLoaded || (userId ? syncedUserId !== userId : !signedOutSettled);
   const isSecondFactorVerified = hasVerifiedClerkSecondFactor(clerkSession?.factorVerificationAge);
-  const clerkUserVersion = clerkUser?.updatedAt?.getTime();
+  // The parts of the Clerk user that are used below, so that nothing else reloads the profile
+  const clerkIdentity = clerkUser && [
+    clerkUser.id,
+    clerkUser.primaryEmailAddress?.emailAddress,
+    clerkUser.primaryEmailAddress?.verification?.status,
+    clerkUser.fullName,
+    clerkUser.imageUrl,
+    clerkUser.twoFactorEnabled,
+  ].join('|');
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -332,7 +340,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     // Clerk hands out new user and session objects on every token refresh. Depending on what
     // changed inside them keeps one sign-in to one profile request.
-  }, [clerkLoaded, userLoaded, userId, clerkUser?.id, clerkUserVersion, isSecondFactorVerified, resolveProfile]);
+  }, [clerkLoaded, userLoaded, userId, clerkIdentity, isSecondFactorVerified, resolveProfile]);
 
   const refreshSession = async () => {
     try {
@@ -363,16 +371,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ]);
   };
 
+  // On a slow phone a student can tap before Clerk has loaded. The tap waits for it; only a
+  // connection that never delivers Clerk ends in an error. A session found meanwhile needs no sign-in.
+  const clerkNotReady = async (): Promise<{ error: any } | null> => {
+    for (let waited = 0; !clerk.loaded && waited < 15000; waited += 100) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (clerk.loaded) return clerk.user ? { error: null } : null;
+    const message = 'Sign-in could not load. Check your internet and try again.';
+    return { error: { message, userMessage: message } };
+  };
+
   const loginWithEmail = async (email: string, pass: string) => {
     try {
-      if (!clerkLoaded || !clerk?.loaded || !signIn) {
-        return {
-          error: {
-            message: 'Authentication service is initializing. Please wait a moment and try again.',
-            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
-          },
-        };
-      }
+      const notReady = await clerkNotReady();
+      if (notReady) return notReady;
 
       const res = await withAuthTimeout(
         signIn.create({
@@ -415,14 +428,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signupWithEmail = async (email: string, pass: string, name: string) => {
     try {
-      if (!clerkLoaded || !clerk?.loaded || !signUp) {
-        return {
-          error: {
-            message: 'Authentication service is initializing. Please wait a moment and try again.',
-            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
-          },
-        };
-      }
+      const notReady = await clerkNotReady();
+      if (notReady) return notReady;
 
       const parts = name.trim().split(' ');
       const firstName = parts[0] || 'Aspirant';
@@ -468,14 +475,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const target = redirectPath && redirectPath.startsWith('/') && !redirectPath.startsWith('//') ? redirectPath : '/dashboard';
 
-      if (!clerkLoaded || !clerk?.loaded || !signIn) {
-        return {
-          error: {
-            message: 'Authentication service is initializing. Please wait a moment and try again.',
-            userMessage: 'Authentication service is initializing. Please wait a moment and try again.',
-          },
-        };
-      }
+      const notReady = await clerkNotReady();
+      if (notReady) return notReady;
 
       const authSignIn: any = clerk.client?.signIn || signIn;
       await withAuthTimeout(
@@ -594,15 +595,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const completeOnboarding = async (answers: OnboardingAnswers) => {
-    const save = () =>
-      fetch('/api/user/profile', {
+    const save = async (isRetry = false) => {
+      // Clerk's session cookie lasts a minute and is not renewed while the phone is on another
+      // app. This renews it when needed and costs nothing otherwise.
+      await clerk.session?.getToken({ skipCache: isRetry });
+      return fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...answers, onboarding_completed: true }),
       });
+    };
 
     try {
       let res = await save();
+      if (res.status === 401) res = await save(true);
       if (res.status === 404 && clerkUser) {
         // Brand-new account: reading the profile creates it
         await resolveProfile(clerkUser);

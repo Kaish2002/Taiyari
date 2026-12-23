@@ -55,6 +55,12 @@ function readRedirect(): string | null {
   return target && isSafeInternalRedirect(target) ? target : null;
 }
 
+/** The personalisation page, remembering where the student was heading. */
+function onboardingUrl(): string {
+  const target = readRedirect();
+  return target && !/^\/(onboarding|admin)/.test(target) ? `/onboarding?redirect=${encodeURIComponent(target)}` : '/onboarding';
+}
+
 interface AuthSplitCardProps {
   initialMode?: 'signin' | 'signup';
 }
@@ -129,7 +135,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     if (isAdmin) {
       window.location.href = target?.startsWith('/admin') ? target : '/admin';
     } else if (!profile.onboarding_completed) {
-      router.replace('/onboarding');
+      router.replace(onboardingUrl());
     } else {
       const isStudentPage = target && !target.startsWith('/onboarding') && !target.startsWith('/admin');
       router.replace(isStudentPage ? target : '/dashboard');
@@ -262,7 +268,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setSignupErrorMsg('');
 
     try {
-      const res = await loginWithGoogle('/onboarding');
+      const res = await loginWithGoogle(onboardingUrl());
       if (res?.error) {
         setSignupErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-Up.');
         setSignupGoogleLoading(false);
@@ -319,16 +325,8 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const busyIn = loginLoading || loginGoogleLoading;
   const busyUp = signupLoading || signupGoogleLoading;
 
-  // A tap before Clerk has loaded is kept and runs as soon as it is ready
-  const [isGoogleQueued, setIsGoogleQueued] = useState(false);
   const startGoogle = isSignUp ? handleGoogleSignup : handleGoogleLogin;
-  useEffect(() => {
-    if (!isGoogleQueued || authLoading) return;
-    setIsGoogleQueued(false);
-    if (!user) startGoogle();
-    // Runs only when Clerk becomes ready or the button is tapped
-  }, [isGoogleQueued, authLoading]);
-  const isGoogleBusy = isGoogleQueued || loginGoogleLoading || signupGoogleLoading;
+  const isGoogleBusy = loginGoogleLoading || signupGoogleLoading;
 
   const inputCls =
     'w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 md:border-slate-200 bg-slate-50/60 text-base md:text-sm text-slate-900 font-medium placeholder:text-slate-500 md:placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
@@ -523,7 +521,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         {!isEmailOpen && (
           <div className="mt-auto flex flex-col gap-3 px-5 pb-[max(1.125rem,env(safe-area-inset-bottom))] pt-10 text-center md:hidden">
             {phoneError && <div className="text-left"><Alert tone="error">{phoneError}</Alert></div>}
-            <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={isGoogleBusy} className="flex h-[54px] items-center justify-center gap-3 rounded-[14px] bg-white text-base font-bold text-slate-900 active:bg-brand-50">
+            <button type="button" onClick={startGoogle} disabled={isGoogleBusy} className="flex h-[54px] items-center justify-center gap-3 rounded-[14px] bg-white text-base font-bold text-slate-900 active:bg-brand-50">
               {isGoogleBusy ? (
                 <><RotateCcw aria-hidden className="h-5 w-5 animate-spin text-brand-600" /> Opening Google…</>
               ) : (
@@ -723,7 +721,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                   <>
                     {loginErrorMsg && <Alert tone="error">{loginErrorMsg}</Alert>}
 
-                    <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={busyIn || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
+                    <button type="button" onClick={startGoogle} disabled={busyIn || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
                       {isGoogleBusy ? (
                         <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
                       ) : (
@@ -810,7 +808,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                   <>
                     {signupErrorMsg && <Alert tone="error">{signupErrorMsg}</Alert>}
 
-                    <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={busyUp || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
+                    <button type="button" onClick={startGoogle} disabled={busyUp || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
                       {isGoogleBusy ? (
                         <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
                       ) : (
@@ -897,6 +895,9 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                           </div>
                         )}
                       </div>
+
+                      {/* Clerk draws its robot check here when it wants one */}
+                      <div id="clerk-captcha" />
 
                       <button type="submit" disabled={busyUp} className={primaryBtn}>
                         {signupLoading ? (
