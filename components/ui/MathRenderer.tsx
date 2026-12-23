@@ -15,11 +15,8 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
 
   // Process text: unescape literal \n, parse bold, italic, and KaTeX math
   const renderFormattedText = (rawText: string) => {
-    // Replace literal escaped newlines "\n" or "\\n" with real newlines
-    let text = rawText.replace(/\\n/g, '\n');
-
     // Split by display math $$...$$ and inline math $...$
-    const mathParts = text.split(/(\$\$[\s\S]+?\$\$|\$[^\$\n]+?\$)/g);
+    const mathParts = rawText.split(/(\$\$[\s\S]+?\$\$|\$[^\$\n]+?\$)/g);
 
     return mathParts.map((part, partIdx) => {
       // 1. Display math: $$ ... $$
@@ -57,7 +54,8 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
       }
 
       // 3. Regular text: Parse Markdown bold (**text**) and italic (*text*)
-      return renderMarkdownSegments(part, partIdx);
+      // A typed-out "\n" is a line break, but only here: in maths it starts \nu, \neq and \nabla
+      return renderMarkdownSegments(part.replace(/\\n/g, '\n'), partIdx);
     });
   };
 

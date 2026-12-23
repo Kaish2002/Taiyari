@@ -254,7 +254,7 @@ export default function AdminQuestionsClient() {
   // Save / Update Single Question via QuestionEditor
   const handleSaveQuestion = async (
     payload: any,
-    options: { option_key: string; option_text: string; option_text_hi?: string | null }[]
+    options: { option_key: string; option_text: string; option_text_hi?: string | null; option_image: string | null }[]
   ) => {
     try {
       let qId = editingQuestion?.id;
@@ -280,6 +280,7 @@ export default function AdminQuestionsClient() {
           option_key: o.option_key,
           option_text: o.option_text,
           option_text_hi: o.option_text_hi || null,
+          option_image: o.option_image,
         }));
         const { error: optErr } = await supabase.from('question_options').insert(opts);
         if (optErr) throw optErr;

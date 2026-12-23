@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ImportQuestionRow } from '@/lib/utils/bulkImporter';
 import { MathRenderer } from '@/components/ui/MathRenderer';
+import { isPictureFileName } from '@/lib/questions/zipPictures';
 
 interface QuestionPreviewTableProps {
   rows: ImportQuestionRow[];
@@ -31,6 +32,11 @@ interface QuestionPreviewTableProps {
 
 const MISSING = 'border-rose-400 bg-rose-50 ring-1 ring-rose-300';
 const PLAIN = 'border-slate-200 bg-white';
+
+function Picture({ src, alt, large = false }: { src?: string | null; alt: string; large?: boolean }) {
+  if (!src || isPictureFileName(src)) return null;
+  return <img src={src} alt={alt} className={`mt-1.5 rounded-lg border border-slate-200 bg-white object-contain ${large ? 'max-h-64 max-w-full' : 'max-h-16'}`} />;
+}
 
 export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
   rows,
@@ -291,8 +297,9 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                       type="text"
                       value={row.option_a}
                       onChange={(e) => onRowChange(originalIdx, 'option_a', e.target.value)}
-                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_a ? PLAIN : MISSING}`}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_a || row.option_a_image ? PLAIN : MISSING}`}
                     />
+                    <Picture src={row.option_a_image} alt="Picture of option A" />
                   </td>
 
                   {/* Option B */}
@@ -301,8 +308,9 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                       type="text"
                       value={row.option_b}
                       onChange={(e) => onRowChange(originalIdx, 'option_b', e.target.value)}
-                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_b ? PLAIN : MISSING}`}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_b || row.option_b_image ? PLAIN : MISSING}`}
                     />
+                    <Picture src={row.option_b_image} alt="Picture of option B" />
                   </td>
 
                   {/* Option C */}
@@ -311,8 +319,9 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                       type="text"
                       value={row.option_c}
                       onChange={(e) => onRowChange(originalIdx, 'option_c', e.target.value)}
-                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_c ? PLAIN : MISSING}`}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_c || row.option_c_image ? PLAIN : MISSING}`}
                     />
+                    <Picture src={row.option_c_image} alt="Picture of option C" />
                   </td>
 
                   {/* Option D */}
@@ -321,8 +330,9 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                       type="text"
                       value={row.option_d}
                       onChange={(e) => onRowChange(originalIdx, 'option_d', e.target.value)}
-                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_d ? PLAIN : MISSING}`}
+                      className={`w-full p-1.5 rounded-lg border text-xs ${row.option_d || row.option_d_image ? PLAIN : MISSING}`}
                     />
+                    <Picture src={row.option_d_image} alt="Picture of option D" />
                   </td>
 
                   {/* Solution */}
@@ -366,7 +376,7 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
       {/* KaTeX Single Question Live Render Modal */}
       {previewModalRow && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4">
+          <div className="bg-white rounded-3xl p-6 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center space-x-2">
                 <Sparkles className="w-4 h-4 text-brand-600" />
@@ -383,6 +393,7 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
                 <span className="font-extrabold uppercase text-slate-400 block mb-1">Question Statement (English):</span>
                 <MathRenderer content={previewModalRow.question_text} />
+                <Picture src={previewModalRow.question_image} alt="Picture of the question" large />
               </div>
 
               {previewModalRow.question_text_hi && (
@@ -406,7 +417,10 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
                     >
                       <div className="flex items-start space-x-2">
                         <span className="font-black text-xs">{key}:</span>
-                        <div className="flex-1"><MathRenderer content={optText} /></div>
+                        <div className="flex-1">
+                          <MathRenderer content={optText} />
+                          <Picture src={previewModalRow[`option_${key.toLowerCase()}_image` as 'option_a_image']} alt={`Picture of option ${key}`} large />
+                        </div>
                       </div>
                       {optTextHi && (
                         <div className="text-[11px] text-teal-800 font-medium pl-4">
@@ -421,6 +435,7 @@ export const QuestionPreviewTable: React.FC<QuestionPreviewTableProps> = ({
               <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
                 <span className="font-extrabold uppercase text-slate-400 block mb-1">Solution / Explanation (English):</span>
                 <MathRenderer content={previewModalRow.explanation} />
+                <Picture src={previewModalRow.explanation_image} alt="Picture of the solution" large />
               </div>
 
               {previewModalRow.explanation_hi && (

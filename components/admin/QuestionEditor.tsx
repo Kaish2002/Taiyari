@@ -24,7 +24,7 @@ interface QuestionEditorProps {
   question?: Question | null;
   onSave: (
     payload: any,
-    options: { option_key: string; option_text: string; option_text_hi?: string | null }[]
+    options: { option_key: string; option_text: string; option_text_hi?: string | null; option_image: string | null }[]
   ) => Promise<void>;
   subjects: Subject[];
   topics: Topic[];
@@ -236,6 +236,9 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
 
   const availableTopics = topics.filter((t) => !formSubjectId || t.subject_id === formSubjectId);
 
+  /** Pictures on options come from an upload. The editor shows them and keeps them. */
+  const optionImage = (key: string) => question?.options?.find((o) => o.option_key === key)?.option_image || null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -244,7 +247,8 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       if (!formText.trim()) {
         throw new Error('Please enter the question statement in English.');
       }
-      if (!formOptionA.trim() || !formOptionB.trim() || !formOptionC.trim() || !formOptionD.trim()) {
+      const optionTexts = { A: formOptionA, B: formOptionB, C: formOptionC, D: formOptionD };
+      if (Object.entries(optionTexts).some(([key, text]) => !text.trim() && !optionImage(key))) {
         throw new Error('Please enter text for all 4 options (A, B, C, and D) in English.');
       }
 
@@ -273,13 +277,13 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
       };
 
       const optionsList = [
-        { option_key: 'A', option_text: formOptionA.trim(), option_text_hi: formOptionAHi.trim() || null },
-        { option_key: 'B', option_text: formOptionB.trim(), option_text_hi: formOptionBHi.trim() || null },
-        { option_key: 'C', option_text: formOptionC.trim(), option_text_hi: formOptionCHi.trim() || null },
-        { option_key: 'D', option_text: formOptionD.trim(), option_text_hi: formOptionDHi.trim() || null },
+        { option_key: 'A', option_text: formOptionA.trim(), option_text_hi: formOptionAHi.trim() || null, option_image: optionImage('A') },
+        { option_key: 'B', option_text: formOptionB.trim(), option_text_hi: formOptionBHi.trim() || null, option_image: optionImage('B') },
+        { option_key: 'C', option_text: formOptionC.trim(), option_text_hi: formOptionCHi.trim() || null, option_image: optionImage('C') },
+        { option_key: 'D', option_text: formOptionD.trim(), option_text_hi: formOptionDHi.trim() || null, option_image: optionImage('D') },
       ];
-      if (formOptionE.trim() || formOptionEHi.trim()) {
-        optionsList.push({ option_key: 'E', option_text: formOptionE.trim(), option_text_hi: formOptionEHi.trim() || null });
+      if (formOptionE.trim() || formOptionEHi.trim() || optionImage('E')) {
+        optionsList.push({ option_key: 'E', option_text: formOptionE.trim(), option_text_hi: formOptionEHi.trim() || null, option_image: optionImage('E') });
       }
 
       await onSave(questionPayload, optionsList);
@@ -574,11 +578,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                     </div>
                     <input
                       type="text"
-                      required
+                      required={!optionImage('A')}
                       value={formOptionA}
                       onChange={(e) => setFormOptionA(e.target.value)}
                       className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                     />
+                    {optionImage('A') && <img src={optionImage('A')!} alt="Picture of option A" className="mt-2 max-h-24 rounded-lg border border-slate-200 bg-white object-contain" />}
                   </div>
 
                   <div>
@@ -588,11 +593,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                     </div>
                     <input
                       type="text"
-                      required
+                      required={!optionImage('B')}
                       value={formOptionB}
                       onChange={(e) => setFormOptionB(e.target.value)}
                       className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                     />
+                    {optionImage('B') && <img src={optionImage('B')!} alt="Picture of option B" className="mt-2 max-h-24 rounded-lg border border-slate-200 bg-white object-contain" />}
                   </div>
 
                   <div>
@@ -602,11 +608,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                     </div>
                     <input
                       type="text"
-                      required
+                      required={!optionImage('C')}
                       value={formOptionC}
                       onChange={(e) => setFormOptionC(e.target.value)}
                       className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                     />
+                    {optionImage('C') && <img src={optionImage('C')!} alt="Picture of option C" className="mt-2 max-h-24 rounded-lg border border-slate-200 bg-white object-contain" />}
                   </div>
 
                   <div>
@@ -616,11 +623,12 @@ export const QuestionEditor: React.FC<QuestionEditorProps> = ({
                     </div>
                     <input
                       type="text"
-                      required
+                      required={!optionImage('D')}
                       value={formOptionD}
                       onChange={(e) => setFormOptionD(e.target.value)}
                       className="w-full p-2 rounded-xl border border-slate-200 bg-slate-50"
                     />
+                    {optionImage('D') && <img src={optionImage('D')!} alt="Picture of option D" className="mt-2 max-h-24 rounded-lg border border-slate-200 bg-white object-contain" />}
                   </div>
                 </div>
               ) : (

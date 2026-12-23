@@ -1,4 +1,5 @@
 import { hasSameOptions, normalizeQuestionText } from '../questions/questionText';
+import { isPictureFileName } from '../questions/zipPictures';
 import type { BankMatch } from '../questions/findBankDuplicates';
 import { Subject, Topic, Exam, Question, ExamSection, ExamTopic, QuestionOriginType } from '../types';
 
@@ -849,26 +850,22 @@ export async function validateImportRows(
       row.errors.push('Question statement is missing.');
     }
 
-    // Required Options A, B, C, D
-    if (!row.option_a) row.errors.push('Option A is missing.');
-    if (!row.option_b) row.errors.push('Option B is missing.');
-    if (!row.option_c) row.errors.push('Option C is missing.');
-    if (!row.option_d) row.errors.push('Option D is missing.');
+    // Required Options A, B, C, D: each as text or as a picture
+    if (!row.option_a && !row.option_a_image) row.errors.push('Option A is missing.');
+    if (!row.option_b && !row.option_b_image) row.errors.push('Option B is missing.');
+    if (!row.option_c && !row.option_c_image) row.errors.push('Option C is missing.');
+    if (!row.option_d && !row.option_d_image) row.errors.push('Option D is missing.');
 
     // Correct Answer Key Validation
-    const validKeys = row.option_e ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
+    const validKeys = row.option_e || row.option_e_image ? ['A', 'B', 'C', 'D', 'E'] : ['A', 'B', 'C', 'D'];
     if (!row.correct_option) {
       row.errors.push('The correct answer is missing.');
     } else if (!validKeys.includes(row.correct_option)) {
       row.errors.push(`Invalid answer key '${row.correct_option}'. Must be one of [${validKeys.join(', ')}].`);
     } else {
-      const targetOptionText =
-        row.correct_option === 'A' ? row.option_a :
-        row.correct_option === 'B' ? row.option_b :
-        row.correct_option === 'C' ? row.option_c :
-        row.correct_option === 'D' ? row.option_d : row.option_e;
+      const key = row.correct_option.toLowerCase() as 'a' | 'b' | 'c' | 'd' | 'e';
 
-      if (!targetOptionText) {
+      if (!row[`option_${key}`] && !row[`option_${key}_image`]) {
         row.errors.push(`Correct Option '${row.correct_option}' points to an empty option text.`);
       }
     }
@@ -997,6 +994,14 @@ export async function validateImportRows(
     if (askTaxonomy && row.section_id && !row.exam_topic_id) row.warnings.push('Topic is not set.');
     if (row.has_figure && !row.question_image) {
       row.warnings.push('Has a diagram: add the picture in the question editor before publishing.');
+    }
+
+    const pictures = [
+      row.question_image, row.explanation_image,
+      row.option_a_image, row.option_b_image, row.option_c_image, row.option_d_image, row.option_e_image,
+    ].filter(isPictureFileName);
+    if (pictures.length > 0) {
+      row.errors.push(`Picture not uploaded: ${pictures.join(', ')}. Upload the questions as a ZIP with the pictures inside.`);
     }
 
     row.is_valid = row.errors.length === 0;
@@ -1183,8 +1188,8 @@ export function buildOptionsDbPayload(qId: string, r: ImportQuestionRow) {
     { question_id: qId, option_key: 'C', option_text: r.option_c, option_text_hi: r.option_c_hi || null, option_image: r.option_c_image || null },
     { question_id: qId, option_key: 'D', option_text: r.option_d, option_text_hi: r.option_d_hi || null, option_image: r.option_d_image || null },
   ];
-  if (r.option_e) {
-    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e, option_text_hi: r.option_e_hi || null, option_image: r.option_e_image || null });
+  if (r.option_e || r.option_e_image) {
+    opts.push({ question_id: qId, option_key: 'E', option_text: r.option_e || '', option_text_hi: r.option_e_hi || null, option_image: r.option_e_image || null });
   }
   return opts;
 }

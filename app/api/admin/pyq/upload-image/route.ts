@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
+import { matchesRasterMagicBytes } from '@/lib/uploads/rasterImages';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,27 +14,6 @@ const ALLOWED_MIME_EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
 };
-
-function matchesRasterMagicBytes(buf: Buffer, mimeType: string): boolean {
-  if (buf.length < 12) return false;
-  if (mimeType === 'image/png') {
-    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-  }
-  if (mimeType === 'image/jpeg' || mimeType === 'image/jpg') {
-    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-  }
-  if (mimeType === 'image/gif') {
-    const header = buf.subarray(0, 6).toString('ascii');
-    return header === 'GIF87a' || header === 'GIF89a';
-  }
-  if (mimeType === 'image/webp') {
-    return (
-      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      buf.subarray(8, 12).toString('ascii') === 'WEBP'
-    );
-  }
-  return false;
-}
 
 export async function POST(req: NextRequest) {
   try {
