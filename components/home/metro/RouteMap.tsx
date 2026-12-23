@@ -108,7 +108,7 @@ export function RouteMap({ stage, nextId, goal, later, examName, mocksHref, href
         ))}
         {nextPlace && (
           // The train drives in from the start of its line and waits before the next stop
-          <g key={nextId} aria-hidden className="tb-train" style={{ '--from': `${nextPlace.line.pill.x + nextPlace.line.pill.width - nextPlace.placed.x + 64}px` } as CSSProperties}>
+          <g key={`train to ${nextId}`} aria-hidden className="tb-train" style={{ '--from': `${nextPlace.line.pill.x + nextPlace.line.pill.width - nextPlace.placed.x + 64}px` } as CSSProperties}>
             <rect x={nextPlace.placed.x - 60} y={nextPlace.line.y - 9} width={28} height={18} rx={6} fill="#fff" />
             <rect x={nextPlace.placed.x - 56} y={nextPlace.line.y - 5} width={8} height={6} rx={1.5} fill={NIGHT} />
             <rect x={nextPlace.placed.x - 45} y={nextPlace.line.y - 5} width={8} height={6} rx={1.5} fill={NIGHT} />
