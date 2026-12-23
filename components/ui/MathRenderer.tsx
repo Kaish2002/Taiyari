@@ -45,7 +45,8 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
             <span
               key={partIdx}
               dangerouslySetInnerHTML={{ __html: html }}
-              className="inline-block px-1 text-current font-medium"
+              // Fractions are taller than a line: without room they touch the line above and below
+              className={`inline-block px-1 text-current font-medium ${/\\[dt]?frac/.test(math) ? 'py-1' : ''}`}
             />
           );
         } catch {
