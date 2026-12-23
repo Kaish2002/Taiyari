@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Calendar, Clock, Award, ShieldCheck, Layers } from 'lucide-react';
+import { Calendar, Clock, Award, ShieldCheck, Layers } from 'lucide-react';
 
 interface PyqDocumentHeaderProps {
   examName: string;
@@ -9,20 +9,20 @@ interface PyqDocumentHeaderProps {
   year: number;
   date?: string;
   shift?: string;
-  totalQuestions?: number;
-  totalMarks?: number;
-  durationMinutes?: number;
+  totalQuestions: number;
+  totalMarks: number | null;
+  durationMinutes: number | null;
 }
 
 export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
   examName,
-  tier = 'Tier 1',
+  tier,
   year,
   date,
-  shift = 'Shift 1',
-  totalQuestions = 100,
-  totalMarks = 200,
-  durationMinutes = 60,
+  shift,
+  totalQuestions,
+  totalMarks,
+  durationMinutes,
 }) => {
   return (
     <header className="bg-white border-b-2 border-brand-600 pb-6 mb-8 rounded-2xl shadow-xs p-6 print:p-0 print:border-b print:shadow-none">
@@ -43,11 +43,11 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
                 Taiyari<span className="text-brand-600">Book</span>
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase tracking-wider print:bg-slate-900">
-                Official Solved Paper
+                Solved Paper
               </span>
             </div>
             <p className="text-xs text-slate-500 font-semibold tracking-wide print:text-[10px]">
-              India&apos;s Premier Competitive Exam Preparation Platform • TAIYARI.IN
+              India&apos;s Premier Competitive Exam Preparation Platform • TAIYARIBOOK.IN
             </p>
           </div>
         </div>
@@ -85,7 +85,7 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug print:text-xl">
-          {examName} {year} {tier ? `(${tier}) ` : ''}Official Solved Question Paper
+          {examName} {year} {tier ? `(${tier}) ` : ''}Solved Question Paper
         </h1>
 
         {/* Exam Metadata Info Pills */}
@@ -108,21 +108,25 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 print:p-1 print:border-none">
-            <Award className="w-4 h-4 text-brand-600 shrink-0" />
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Total Marks</div>
-              <div className="font-bold text-slate-900">{totalMarks} Marks</div>
+          {totalMarks !== null && (
+            <div className="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 print:p-1 print:border-none">
+              <Award className="w-4 h-4 text-brand-600 shrink-0" />
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold">Total Marks</div>
+                <div className="font-bold text-slate-900">{totalMarks} Marks</div>
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 print:p-1 print:border-none">
-            <Clock className="w-4 h-4 text-brand-600 shrink-0" />
-            <div>
-              <div className="text-[10px] text-slate-400 uppercase font-bold">Time Allowed</div>
-              <div className="font-bold text-slate-900">{durationMinutes} Minutes</div>
+          {durationMinutes !== null && (
+            <div className="flex items-center space-x-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 print:p-1 print:border-none">
+              <Clock className="w-4 h-4 text-brand-600 shrink-0" />
+              <div>
+                <div className="text-[10px] text-slate-400 uppercase font-bold">Time Allowed</div>
+                <div className="font-bold text-slate-900">{durationMinutes} Minutes</div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 

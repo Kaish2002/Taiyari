@@ -46,9 +46,12 @@ export function resolveMarkingScheme(paper: PaperInfo): MarkingScheme | null {
   const tier2 = has(text, /\btier\s*(2|ii)\b/);
 
   if (slug === 'neet' || slug === 'neet-ug') {
+    const year = paper.year ?? 0;
     // 2022 to 2024 had optional questions and ran 3 hours 20 minutes
-    const longer = (paper.year ?? 0) >= 2022 && (paper.year ?? 0) <= 2024;
-    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: longer ? 200 : 180 };
+    const optional = year >= 2022 && year <= 2024;
+    // the June 2026 re-exam gave 15 minutes more than the cancelled May paper
+    const reExam2026 = year === 2026 && has(text, /\bre ?exam/);
+    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: optional ? 200 : reExam2026 ? 195 : 180 };
   }
 
   if (isUpsc(slug)) {
@@ -91,6 +94,14 @@ export function questionMarks(
   const unset = m == null || n == null || (m === DB_DEFAULT_MARKS && n === DB_DEFAULT_NEGATIVE);
   if (scheme && unset) return { marks: scheme.marks, negative: scheme.negative };
   return { marks: m ?? scheme?.marks ?? 1, negative: Math.abs(n ?? scheme?.negative ?? 0) };
+}
+
+/** What the whole paper is worth, or null when the exam has no scheme on file. */
+export function paperTotalMarks(questionCount: number, paper: PaperInfo): number | null {
+  const scheme = resolveMarkingScheme(paper);
+  if (!scheme) return null;
+  // NEET printed 200 questions from 2021 to 2024, but only 180 of them count
+  return (scheme.label === 'NEET UG' ? Math.min(questionCount, 180) : questionCount) * scheme.marks;
 }
 
 /**

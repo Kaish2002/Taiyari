@@ -27,6 +27,12 @@ export function pickPaperView(asked: string | null | undefined, kinds: PaperPdfK
   return hasQuestions ? 'questions' : kinds[0] ?? null;
 }
 
+/** The PDF that matches what the student is looking at, or the other one if that is all there is. */
+export function matchingPdf(kinds: PaperPdfKind[], withSolutions: boolean): PaperPdfKind | null {
+  const wanted: PaperPdfKind = withSolutions ? 'solved' : 'paper';
+  return kinds.includes(wanted) ? wanted : kinds[0] ?? null;
+}
+
 /** Free storage takes files up to 50 MB. */
 export const MAX_PAPER_PDF_BYTES = 50 * 1024 * 1024;
 

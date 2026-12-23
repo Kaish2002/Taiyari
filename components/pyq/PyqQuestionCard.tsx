@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, HelpCircle, ChevronDown, ChevronUp, Sparkles, Tag } from 'lucide-react';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 
@@ -42,6 +42,8 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
   language = 'en',
 }) => {
   const [showSolution, setShowSolution] = useState(showSolutionDefault);
+  // The button above the paper shows or hides all solutions; each can still be opened by itself
+  useEffect(() => setShowSolution(showSolutionDefault), [showSolutionDefault]);
   const [selectedUserOption, setSelectedUserOption] = useState<string | null>(null);
 
   const isHindi = language === 'hi';
@@ -63,7 +65,7 @@ export const PyqQuestionCard: React.FC<PyqQuestionCardProps> = ({
       {/* 1. Header Row: Q-Number, Topic Tag, Difficulty */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4 print:pb-2 print:mb-3">
         <div className="flex items-center space-x-2.5">
-          <span className="w-8 h-8 rounded-xl bg-brand-600 text-white font-black text-sm flex items-center justify-center shadow-sm shrink-0 print:w-6 print:h-6 print:text-xs">
+          <span className="min-w-8 h-8 px-1.5 rounded-xl bg-brand-600 text-white font-black text-sm flex items-center justify-center shadow-sm shrink-0 print:min-w-6 print:h-6 print:text-xs">
             Q{questionNumber}
           </span>
           {subject && (
