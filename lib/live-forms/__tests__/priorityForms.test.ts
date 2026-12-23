@@ -32,10 +32,11 @@ test('without priority forms the list stays as it was', () => {
   assert.deepEqual(splitByPriority(forms, []), { top: [], rest: forms });
 });
 
-test('a priority form moves one place at a time and stops at the ends', () => {
-  assert.deepEqual(movePriority(['a', 'b', 'c'], 'c', -1), ['a', 'c', 'b']);
-  assert.deepEqual(movePriority(['a', 'b', 'c'], 'a', 1), ['b', 'a', 'c']);
-  assert.deepEqual(movePriority(['a', 'b', 'c'], 'a', -1), ['a', 'b', 'c']);
-  assert.deepEqual(movePriority(['a', 'b', 'c'], 'c', 1), ['a', 'b', 'c']);
+test('a priority form moves to the typed place and stops at the ends', () => {
+  assert.deepEqual(movePriority(['a', 'b', 'c'], 'c', 2), ['a', 'c', 'b']);
+  assert.deepEqual(movePriority(['a', 'b', 'c'], 'a', 3), ['b', 'c', 'a']);
+  assert.deepEqual(movePriority(['a', 'b', 'c'], 'b', 2), ['a', 'b', 'c']);
+  assert.deepEqual(movePriority(['a', 'b', 'c'], 'c', 0), ['c', 'a', 'b']);
+  assert.deepEqual(movePriority(['a', 'b', 'c'], 'a', 40), ['b', 'c', 'a']);
   assert.deepEqual(movePriority(['a', 'b'], 'missing', 1), ['a', 'b']);
 });

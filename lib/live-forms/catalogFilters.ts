@@ -66,7 +66,8 @@ export function sortForms(forms: LiveForm[], sortBy: string): LiveForm[] {
       const first = getLiveFormLifecycleStatus(a);
       const second = getLiveFormLifecycleStatus(b);
       if (first.isClosed !== second.isClosed) return first.isClosed ? 1 : -1;
-      return first.daysRemaining - second.daysRemaining;
+      // The title decides on the same day, so the admin panel counts the forms like the page
+      return first.daysRemaining - second.daysRemaining || a.title.localeCompare(b.title);
     },
     newest: (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     most_vacancies: (a, b) => posts(b) - posts(a),

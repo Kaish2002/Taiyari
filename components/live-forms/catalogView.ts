@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import type { LiveForm } from '@/lib/types';
 import { filterForms, sortForms, type CatalogFilters } from '@/lib/live-forms/catalogFilters';
-import { splitByPriority } from '@/lib/live-forms/priorityForms';
+import { orderByRank, type FormRanks } from '@/lib/live-forms/formRanks';
+import { canStayOnTop, splitByPriority } from '@/lib/live-forms/priorityForms';
 
 /* What the phone view and the wide view of the Live Forms list have in common. */
 
@@ -22,7 +23,9 @@ export const TABS = [
 
 export const ALL_CATEGORIES = 'All';
 export const ALL_QUALIFICATIONS = 'All Qualifications';
-export const DEFAULT_SORT = 'deadline_soonest';
+/** The order that the admin set with ranks. */
+const RECOMMENDED = 'recommended';
+const LAST_DATE = 'deadline_soonest';
 
 export const QUALIFICATIONS: Choice[] = [
   { value: ALL_QUALIFICATIONS, label: 'Any' },
@@ -33,8 +36,8 @@ export const QUALIFICATIONS: Choice[] = [
   { value: 'Post Graduate', label: 'Post graduate' },
 ];
 
-export const SORTS: Choice[] = [
-  { value: DEFAULT_SORT, label: 'Last date' },
+const SORTS: Choice[] = [
+  { value: LAST_DATE, label: 'Last date' },
   { value: 'newest', label: 'Newly added' },
   { value: 'most_vacancies', label: 'Most posts' },
   { value: 'exam_date', label: 'Exam date' },
@@ -56,17 +59,25 @@ export interface CatalogViewProps {
   categories: string[];
   filters: CatalogFilters;
   onFilter: (change: Partial<CatalogFilters>) => void;
-  sortBy: string;
-  onSort: (sortBy: string) => void;
+  /** Null until the student picks an order. */
+  sortBy: string | null;
+  onSort: (sortBy: string | null) => void;
   onReset: () => void;
   priorityIds: string[];
+  ranks: FormRanks;
   savedIds: Set<string>;
   onToggleBookmark: (form: LiveForm) => void;
 }
 
-export function useCatalogView({ forms, categories, filters, priorityIds, sortBy }: Pick<CatalogViewProps, 'forms' | 'categories' | 'filters' | 'priorityIds' | 'sortBy'>) {
+export function useCatalogView({ forms, categories, filters, priorityIds, ranks, sortBy }: Pick<CatalogViewProps, 'forms' | 'categories' | 'filters' | 'priorityIds' | 'ranks' | 'sortBy'>) {
+  const hasRanks = useMemo(() => forms.some((form) => form.id in ranks && canStayOnTop(form)), [forms, ranks]);
+  const defaultSort = hasRanks ? RECOMMENDED : LAST_DATE;
+  const sort = sortBy ?? defaultSort;
   // The list holds every match, so a priority form can also be found there by its date.
-  const list = useMemo(() => sortForms(filterForms(forms, filters), sortBy), [forms, filters, sortBy]);
+  const list = useMemo(
+    () => (sort === RECOMMENDED ? filterForms(orderByRank(forms, ranks), filters) : sortForms(filterForms(forms, filters), sort)),
+    [forms, ranks, filters, sort]
+  );
   const top = useMemo(() => splitByPriority(filterForms(forms, filters, priorityIds), priorityIds).top, [forms, filters, priorityIds]);
 
   // Each count follows the other choices, so a search also shows which tab holds the match.
@@ -86,6 +97,9 @@ export function useCatalogView({ forms, categories, filters, priorityIds, sortBy
     top,
     tabCounts,
     categoryChoices,
+    sort,
+    sorts: hasRanks ? [{ value: RECOMMENDED, label: 'Recommended' }, ...SORTS] : SORTS,
+    isSorted: sort !== defaultSort,
     title: headline(filters.status, tabCounts[filters.status] ?? list.length),
     tabName: TABS.find((tab) => tab.id === filters.status)?.label.toLowerCase() ?? '',
     otherTabs: TABS.filter((tab) => tab.id !== filters.status && tabCounts[tab.id] > 0),

@@ -7,11 +7,11 @@ import { supabase } from '@/lib/supabase/client';
 import { LiveForm, LiveFormCategory } from '@/lib/types';
 import { isFormPublished } from '@/lib/live-forms/liveFormsService';
 import type { CatalogFilters } from '@/lib/live-forms/catalogFilters';
-import { PRIORITY_SETTING_KEY, parsePriorityIds } from '@/lib/live-forms/priorityForms';
+import { LIST_SETTING_KEYS, orderByRank, parseListSettings, type FormRanks } from '@/lib/live-forms/formRanks';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MobileLiveForms } from './MobileLiveForms';
 import { DesktopLiveForms } from './DesktopLiveForms';
-import { ALL_CATEGORIES, ALL_QUALIFICATIONS, DEFAULT_SORT, type CatalogViewProps } from './catalogView';
+import { ALL_CATEGORIES, ALL_QUALIFICATIONS, type CatalogViewProps } from './catalogView';
 import { useSavedForms } from './useSavedForms';
 
 const CATEGORIES: LiveFormCategory[] = [
@@ -45,9 +45,11 @@ interface LiveFormsCatalogProps {
   initialForms?: LiveForm[];
   /** Ids of the forms that the admin keeps on top, in order. */
   initialPriorityIds?: string[];
+  /** Places in the list that the admin gave to single forms. */
+  initialRanks?: FormRanks;
 }
 
-function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalogProps = {}) {
+function LiveFormsContent({ initialForms, initialPriorityIds, initialRanks }: LiveFormsCatalogProps = {}) {
   const isPhone = useIsPhone();
   const searchParams = useSearchParams();
   const { profile } = useAuth();
@@ -57,10 +59,11 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORIES);
   const [selectedStatus, setSelectedStatus] = useState<string>('open');
   const [selectedQualification, setSelectedQualification] = useState<string>(ALL_QUALIFICATIONS);
-  const [sortBy, setSortBy] = useState<string>(DEFAULT_SORT);
+  const [sortBy, setSortBy] = useState<string | null>(null);
 
   const [forms, setForms] = useState<LiveForm[]>(initialForms || []);
   const [priorityIds, setPriorityIds] = useState<string[]>(initialPriorityIds || []);
+  const [ranks, setRanks] = useState<FormRanks>(initialRanks || {});
   const [loading, setLoading] = useState<boolean>(!initialForms || initialForms.length === 0);
 
   const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
@@ -79,17 +82,21 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
       setLoading(true);
     }
     try {
-      const [{ data, error }, priority] = await Promise.all([
+      const [{ data, error }, settings] = await Promise.all([
         supabase
           .from('live_forms')
           .select('*')
           .not('status', 'in', '("draft","archived")')
           .not('publication_status', 'eq', 'draft')
           .order('application_last_date', { ascending: true }),
-        supabase.from('website_settings').select('value').eq('key', PRIORITY_SETTING_KEY).maybeSingle(),
+        supabase.from('website_settings').select('key, value').in('key', LIST_SETTING_KEYS),
       ]);
 
-      if (!priority.error) setPriorityIds(parsePriorityIds(priority.data?.value));
+      if (!settings.error) {
+        const saved = parseListSettings(settings.data);
+        setPriorityIds(saved.priorityIds);
+        setRanks(saved.ranks);
+      }
       if (error) throw error;
       if (data) {
         const published = data.filter((f) => isFormPublished(f));
@@ -139,7 +146,7 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
     setSelectedCategory(ALL_CATEGORIES);
     setSelectedStatus('open');
     setSelectedQualification(ALL_QUALIFICATIONS);
-    setSortBy(DEFAULT_SORT);
+    setSortBy(null);
     setSearchQuery('');
   };
 
@@ -158,6 +165,7 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
     onSort: setSortBy,
     onReset: resetFilters,
     priorityIds,
+    ranks,
     savedIds,
     onToggleBookmark: toggleSaved,
   };
@@ -257,7 +265,7 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
   );
 }
 
-export function LiveFormsCatalogClient({ initialForms, initialPriorityIds }: LiveFormsCatalogProps = {}) {
+export function LiveFormsCatalogClient({ initialForms, initialPriorityIds, initialRanks }: LiveFormsCatalogProps = {}) {
   return (
     // The fallback is what the server sends (the filters read the URL), so it carries the heading and links
     <Suspense
@@ -270,7 +278,7 @@ export function LiveFormsCatalogClient({ initialForms, initialPriorityIds }: Liv
             </div>
           </div>
           <ul className="mx-auto grid max-w-7xl gap-2 p-3 sm:gap-4 sm:px-6 sm:py-5 lg:px-8 xl:grid-cols-2">
-            {initialForms?.map((form) => (
+            {orderByRank(initialForms ?? [], initialRanks ?? {}).map((form) => (
               <li key={form.slug}>
                 <a href={`/live-forms/${form.slug}`} className="flex min-h-[72px] items-center rounded-[14px] bg-white px-4 text-sm font-semibold text-slate-900 sm:min-h-[152px] sm:rounded-2xl sm:px-6 sm:text-lg">{form.title}</a>
               </li>
@@ -279,7 +287,7 @@ export function LiveFormsCatalogClient({ initialForms, initialPriorityIds }: Liv
         </div>
       }
     >
-      <LiveFormsContent initialForms={initialForms} initialPriorityIds={initialPriorityIds} />
+      <LiveFormsContent initialForms={initialForms} initialPriorityIds={initialPriorityIds} initialRanks={initialRanks} />
     </Suspense>
   );
 }

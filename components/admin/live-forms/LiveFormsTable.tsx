@@ -2,16 +2,20 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Activity, BookOpen, Braces, Eye, FileText, Pencil, Plus, Search, Star, Trash2, TrendingUp } from 'lucide-react';
+import { Activity, BookOpen, Braces, ChevronDown, ChevronUp, Eye, FileText, Pencil, Plus, Search, Star, Trash2, TrendingUp } from 'lucide-react';
 import type { LiveForm } from '@/lib/types';
-import { getLiveFormLifecycleStatus } from '@/lib/live-forms/liveFormsService';
+import { formPlaces, placeForm, type FormRanks } from '@/lib/live-forms/formRanks';
+import { getLiveFormLifecycleStatus, isFormPublished } from '@/lib/live-forms/liveFormsService';
 import { applicationWindowProgress, getCategoryLook } from '@/components/live-forms/liveFormUi';
 import { canStayOnTop } from '@/lib/live-forms/priorityForms';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { PriorityForms } from './PriorityForms';
+import { RankInput } from './RankInput';
 import { btn, inputCls } from './editorUi';
 
 export type EditorPane = 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz';
+
+const arrow = 'flex h-[18px] w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-30';
 
 type View = 'all' | 'live' | 'closing' | 'closed' | 'draft';
 
@@ -57,10 +61,13 @@ interface LiveFormsTableProps {
   /** Ids of the forms on top of the Live Forms page, in order. Null when they could not be read. */
   priorityIds: string[] | null;
   onChangePriority: (ids: string[]) => void;
+  /** Places that the admin gave to single forms. Null when they could not be read. */
+  ranks: FormRanks | null;
+  onChangeRanks: (ranks: FormRanks, message: string) => void;
   onDelete: (form: LiveForm) => void;
 }
 
-export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onTogglePublication, priorityIds, onChangePriority, onDelete }: LiveFormsTableProps) {
+export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onTogglePublication, priorityIds, onChangePriority, ranks, onChangeRanks, onDelete }: LiveFormsTableProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<View>('all');
@@ -71,13 +78,29 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
   );
   const categories = useMemo(() => Array.from(new Set(forms.map((f) => f.category))).sort(), [forms]);
 
+  const published = useMemo(() => forms.filter((f) => isFormPublished(f)), [forms]);
+  const places = useMemo(() => formPlaces(published, ranks ?? {}), [published, ranks]);
+  const rankedCount = ranks ? Object.keys(ranks).filter((id) => places.has(id)).length : 0;
+  const move = (form: LiveForm, place: number | null) => {
+    if (!ranks) return;
+    const next = placeForm(published, ranks, form.id, place);
+    onChangeRanks(next, place === null ? `${form.title} follows its last date again.` : `${form.title} is now number ${next[form.id]}.`);
+  };
+  const clearRanks = () => {
+    if (confirm('Sort every form by its last date again? The numbers you set are cleared.')) onChangeRanks({}, 'Every form follows its last date again.');
+  };
+
   const needle = query.trim().toLowerCase();
-  const shown = forms.filter(
-    (f) =>
-      matchesView(f, view) &&
-      (category === 'all' || f.category === category) &&
-      (!needle || [f.title, f.organization, f.category].some((t) => (t || '').toLowerCase().includes(needle)))
-  );
+  // Drafts wait on top, then the forms as students see them, then the closed ones
+  const position = (f: LiveForm) => places.get(f.id) ?? (isLive(f) ? places.size + 1 : 0);
+  const shown = forms
+    .filter(
+      (f) =>
+        matchesView(f, view) &&
+        (category === 'all' || f.category === category) &&
+        (!needle || [f.title, f.organization, f.category].some((t) => (t || '').toLowerCase().includes(needle)))
+    )
+    .sort((a, b) => position(a) - position(b));
 
   return (
     <div className="space-y-6">
@@ -123,6 +146,19 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
         </select>
       </div>
 
+      {!loading && places.size > 0 && (
+        ranks ? (
+          <div className="flex flex-col items-start justify-between gap-2 text-[13px] text-slate-600 sm:flex-row sm:items-center">
+            <p>
+              The number is the place in the list on the Live Forms page. Type a new one and press Enter<span className="hidden sm:inline">, or use the arrows</span>. <span className="font-semibold text-brand-700">Blue</span> numbers are set by you, grey ones follow the last date. Empty a box to undo it.
+            </p>
+            {rankedCount > 0 && <button type="button" onClick={clearRanks} className={btn.small}>Clear {rankedCount} {rankedCount === 1 ? 'number' : 'numbers'}</button>}
+          </div>
+        ) : (
+          <p role="alert" className="text-[13px] font-medium text-rose-700">The saved order could not be read. Reload the page before you change it.</p>
+        )
+      )}
+
       {loading ? (
         <div className="space-y-3" aria-label="Loading forms">
           {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-100" />)}
@@ -134,20 +170,33 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
           {forms.length === 0 && <button type="button" onClick={onCreate} className={`${btn.primary} mt-4`}><Plus className="h-4 w-4" /> New form</button>}
         </div>
       ) : (
-        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
+        // Without the anchor the page stays where it is when a form jumps to its new place
+        <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 [overflow-anchor:none]">
           {shown.map((f) => {
             const look = getCategoryLook(f.category);
             const Icon = look.icon;
             const live = isLive(f);
             const status = getLiveFormLifecycleStatus(f);
             const isPriority = Boolean(priorityIds?.includes(f.id));
+            const place = ranks ? places.get(f.id) : undefined;
             const progress = status.isClosed ? 100 : status.isUpcoming ? 0 : applicationWindowProgress(f) ?? 0;
             return (
-              <li key={f.id} className="grid gap-x-6 gap-y-4 bg-white p-4 transition-colors hover:bg-slate-50/70 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_190px_auto_auto] xl:items-center">
+              <li key={f.id} className="grid gap-x-5 gap-y-4 bg-white p-4 transition-colors hover:bg-slate-50/70 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_170px_auto_auto] xl:items-center">
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white ${look.tile}`}><Icon className="h-5 w-5" /></span>
+                  {place ? (
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <RankInput label={`Place of ${f.title} on the Live Forms page`} place={place} total={places.size} isSet={f.id in ranks!} onMove={(to) => move(f, to)} onClear={() => move(f, null)} />
+                      <div className="hidden flex-col sm:flex">
+                        <button type="button" disabled={place === 1} onClick={() => move(f, place - 1)} aria-label={`Move ${f.title} up`} title="Move up" className={arrow}><ChevronUp className="h-4 w-4" /></button>
+                        <button type="button" disabled={place === places.size} onClick={() => move(f, place + 1)} aria-label={`Move ${f.title} down`} title="Move down" className={arrow}><ChevronDown className="h-4 w-4" /></button>
+                      </div>
+                    </div>
+                  ) : (
+                    <span aria-hidden className="w-12 shrink-0 text-center text-sm font-bold text-slate-300 sm:w-[74px] sm:pr-6">–</span>
+                  )}
+                  <span className={`hidden h-11 w-11 shrink-0 sm:flex items-center justify-center rounded-xl bg-gradient-to-br text-white ${look.tile}`}><Icon className="h-5 w-5" /></span>
                   <div className="min-w-0">
-                    <button type="button" onClick={() => onEdit(f, 'general')} className="block max-w-full truncate text-left text-[15px] font-semibold text-slate-900 hover:text-brand-700">{f.title}</button>
+                    <button type="button" onClick={() => onEdit(f, 'general')} title={f.title} className="block max-w-full truncate text-left text-[15px] font-semibold text-slate-900 hover:text-brand-700">{f.title}</button>
                     <p className="truncate text-[13px] text-slate-500">{f.organization}{f.vacancies ? `, ${String(f.vacancies).replace(/\s*posts?$/i, '')} posts` : ''}</p>
                   </div>
                 </div>

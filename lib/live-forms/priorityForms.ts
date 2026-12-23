@@ -27,12 +27,10 @@ export function splitByPriority<T extends LifecycleInput & { id: string }>(forms
   return { top, rest: forms.filter((form) => !onTop.has(form.id)) };
 }
 
-/** Moves one id up (-1) or down (+1). Moves past either end change nothing. */
-export function movePriority(ids: string[], id: string, step: -1 | 1): string[] {
-  const from = ids.indexOf(id);
-  const to = from + step;
-  if (from === -1 || to < 0 || to >= ids.length) return ids;
-  const next = [...ids];
-  [next[from], next[to]] = [next[to], next[from]];
+/** Moves one id to a place, counted from 1. A place outside the list means its first or last one. */
+export function movePriority(ids: string[], id: string, place: number): string[] {
+  if (!ids.includes(id)) return ids;
+  const next = ids.filter((other) => other !== id);
+  next.splice(Math.max(place, 1) - 1, 0, id);
   return next;
 }

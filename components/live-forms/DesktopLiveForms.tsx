@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, FileSearch, Search, Star, X } from 'lucide-react';
 import type { LiveForm } from '@/lib/types';
-import { ALL_CATEGORIES, ALL_QUALIFICATIONS, DEFAULT_SORT, QUALIFICATIONS, SORTS, TABS, useCatalogView, type CatalogViewProps, type Choice } from './catalogView';
+import { ALL_CATEGORIES, ALL_QUALIFICATIONS, QUALIFICATIONS, TABS, useCatalogView, type CatalogViewProps, type Choice } from './catalogView';
 import { categoryIcon, TopFormTicket, WideTicket } from './FormTickets';
 import { getCategoryLook } from './liveFormUi';
 
@@ -63,9 +63,9 @@ interface DesktopLiveFormsProps extends CatalogViewProps {
 
 /** The Live Forms page on tablets and PCs: priority forms as tickets on top, then every form as a wide ticket. */
 export function DesktopLiveForms(props: DesktopLiveFormsProps) {
-  const { loading, filters, onFilter, sortBy, onSort, onReset, savedIds, onToggleBookmark, onReport } = props;
-  const { list, top, tabCounts, categoryChoices, title, tabName, otherTabs } = useCatalogView(props);
-  const isFiltered = filters.query !== '' || filters.category !== ALL_CATEGORIES || filters.qualification !== ALL_QUALIFICATIONS || sortBy !== DEFAULT_SORT;
+  const { loading, filters, onFilter, onSort, onReset, savedIds, onToggleBookmark, onReport } = props;
+  const { list, top, tabCounts, categoryChoices, sort, sorts, isSorted, title, tabName, otherTabs } = useCatalogView(props);
+  const isFiltered = filters.query !== '' || filters.category !== ALL_CATEGORIES || filters.qualification !== ALL_QUALIFICATIONS || isSorted;
 
   return (
     <div className="min-h-screen bg-brand-100 pb-16 text-slate-900 max-lg:-mb-16">
@@ -117,7 +117,7 @@ export function DesktopLiveForms(props: DesktopLiveFormsProps) {
           <div className="flex flex-wrap items-center gap-2">
             {isFiltered && <button type="button" onClick={onReset} className="h-11 px-3 text-sm font-bold text-brand-800 hover:underline">Clear all</button>}
             <Select label="Needs" choices={QUALIFICATIONS} value={filters.qualification} onChange={(qualification) => onFilter({ qualification })} />
-            <Select label="Sort by" choices={SORTS} value={sortBy} onChange={onSort} />
+            <Select label="Sort by" choices={sorts} value={sort} onChange={onSort} />
           </div>
         </div>
 
