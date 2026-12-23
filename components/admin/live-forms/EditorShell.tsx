@@ -42,15 +42,16 @@ interface EditorShellProps {
   counts: Record<Exclude<EditorPane, 'general'>, number>;
   isSectionFilled: (section: EditorSection) => boolean;
   previewForm: LiveForm;
-  featured: boolean;
-  onFeaturedChange: (featured: boolean) => void;
+  /** Whether the form stays on top of the Live Forms page. Null when the saved list could not be read. */
+  isPriority: boolean | null;
+  onPriorityChange: (isPriority: boolean) => void;
   onClose: () => void;
   onSave: (status: 'published' | 'draft') => void;
   children: React.ReactNode;
 }
 
 export function EditorShell({
-  title, isEditing, isLiveNow, hasChanges, saving, pane, onPaneChange, issues, hasTriedSaving, counts, isSectionFilled, previewForm, featured, onFeaturedChange, onClose, onSave, children,
+  title, isEditing, isLiveNow, hasChanges, saving, pane, onPaneChange, issues, hasTriedSaving, counts, isSectionFilled, previewForm, isPriority, onPriorityChange, onClose, onSave, children,
 }: EditorShellProps) {
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [section, setSection] = useState<EditorSection>('basics');
@@ -149,9 +150,11 @@ export function EditorShell({
             <ul className="-mx-2 mt-1">{warnings.map(issueRow)}</ul>
           </>
         )}
-        <div className="mt-3 border-t border-slate-100 pt-4">
-          <Toggle checked={featured} onChange={onFeaturedChange} label="Feature on the homepage" />
-        </div>
+        {isPriority !== null && (
+          <div className="mt-3 border-t border-slate-100 pt-4">
+            <Toggle checked={isPriority} onChange={onPriorityChange} label="Priority form" description="Shown first on the Live Forms page" />
+          </div>
+        )}
       </section>
 
       <section>

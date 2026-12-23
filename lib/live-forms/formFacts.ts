@@ -1,6 +1,6 @@
 /** Facts about a live form that several parts of the site must agree on. */
 
-import type { LiveFormDocument } from '../types.ts';
+import type { LiveForm, LiveFormDocument } from '../types.ts';
 
 const TEST_CATEGORIES = ['CUET', 'NEET'];
 
@@ -18,6 +18,18 @@ export function isAdmissionTest(form: { category?: string | null; vacancies?: st
 export function testLeadsTo(form: { title?: string | null; category?: string | null; vacancies?: string | number | null }): 'Admission' | 'Certificate' | null {
   if (!isAdmissionTest(form)) return null;
   return /\b(?:[A-Z]{0,4}TET|NET|eligibility test)\b/i.test(form.title ?? '') ? 'Certificate' : 'Admission';
+}
+
+/** "Graduate", "12th pass" etc, read from the qualification text. */
+export function qualificationShort(form: Pick<LiveForm, 'qualification' | 'educational_qualification' | 'eligibility'>): string | null {
+  const text = (form.qualification || form.eligibility || form.educational_qualification || '').toLowerCase();
+  if (!text.trim()) return null;
+  if (/post ?graduat|master|m\.tech|m\.sc|m\.com|\bm\.a\b|\bmba\b/.test(text)) return 'Post graduate';
+  if (/bachelor|graduat|degree|b\.tech|b\.e\b|b\.sc|b\.com|\bb\.a\b/.test(text)) return 'Graduate';
+  if (/diploma|polytechnic|\biti\b/.test(text)) return 'Diploma / ITI';
+  if (/12th|10\+2|intermediate|senior secondary/.test(text)) return '12th pass';
+  if (/10th|matric|secondary school/.test(text)) return '10th pass';
+  return null;
 }
 
 /** "21 to 28 years", or "Up to 27 years" when the notice sets no lower limit. Empty without any limit. */

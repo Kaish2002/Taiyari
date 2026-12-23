@@ -5,10 +5,10 @@ import { ArrowRight, Bookmark, ExternalLink, GraduationCap, IndianRupee, Users, 
 import type { LiveForm } from '@/lib/types';
 import { formatIndianDate, isNewThisWeek } from '@/lib/utils/deadlineHelper';
 import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
-import { testLeadsTo } from '@/lib/live-forms/formFacts';
+import { qualificationShort, testLeadsTo } from '@/lib/live-forms/formFacts';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { summarizeFee } from '@/lib/live-forms/feeSummary';
-import { getCategoryLook, applicationWindowProgress, qualificationShort, ageLabel, dateParts } from './liveFormUi';
+import { getCategoryLook, applicationWindowProgress, ageLabel, dateParts } from './liveFormUi';
 
 interface Props {
   form: LiveForm;

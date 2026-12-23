@@ -6,7 +6,9 @@ import { Activity, BookOpen, Braces, Eye, FileText, Pencil, Plus, Search, Star, 
 import type { LiveForm } from '@/lib/types';
 import { getLiveFormLifecycleStatus } from '@/lib/live-forms/liveFormsService';
 import { applicationWindowProgress, getCategoryLook } from '@/components/live-forms/liveFormUi';
+import { canStayOnTop } from '@/lib/live-forms/priorityForms';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
+import { PriorityForms } from './PriorityForms';
 import { btn, inputCls } from './editorUi';
 
 export type EditorPane = 'general' | 'documents' | 'cutoffs' | 'guide' | 'updates' | 'quiz';
@@ -52,11 +54,13 @@ interface LiveFormsTableProps {
   onImport: () => void;
   onEdit: (form: LiveForm, pane: EditorPane) => void;
   onTogglePublication: (form: LiveForm) => void;
-  onToggleFeatured: (form: LiveForm) => void;
+  /** Ids of the forms on top of the Live Forms page, in order. Null when they could not be read. */
+  priorityIds: string[] | null;
+  onChangePriority: (ids: string[]) => void;
   onDelete: (form: LiveForm) => void;
 }
 
-export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onTogglePublication, onToggleFeatured, onDelete }: LiveFormsTableProps) {
+export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onTogglePublication, priorityIds, onChangePriority, onDelete }: LiveFormsTableProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [view, setView] = useState<View>('all');
@@ -87,6 +91,8 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
           <button type="button" onClick={onCreate} className={btn.primary}><Plus className="h-4 w-4" /> New form</button>
         </div>
       </header>
+
+      {!loading && forms.length > 0 && <PriorityForms forms={forms} priorityIds={priorityIds} onChange={onChangePriority} />}
 
       <div className="flex gap-1 overflow-x-auto border-b border-slate-200 scrollbar-none" role="tablist" aria-label="Filter forms">
         {VIEWS.map((v) => (
@@ -134,6 +140,7 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
             const Icon = look.icon;
             const live = isLive(f);
             const status = getLiveFormLifecycleStatus(f);
+            const isPriority = Boolean(priorityIds?.includes(f.id));
             const progress = status.isClosed ? 100 : status.isUpcoming ? 0 : applicationWindowProgress(f) ?? 0;
             return (
               <li key={f.id} className="grid gap-x-6 gap-y-4 bg-white p-4 transition-colors hover:bg-slate-50/70 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_190px_auto_auto] xl:items-center">
@@ -184,8 +191,16 @@ export function LiveFormsTable({ forms, loading, onCreate, onImport, onEdit, onT
                     </span>
                     <span className="w-9 text-left">{live ? 'Live' : 'Draft'}</span>
                   </button>
-                  <button type="button" onClick={() => onToggleFeatured(f)} aria-pressed={f.featured} title={f.featured ? 'Remove from the homepage' : 'Feature on the homepage'} className={btn.icon}>
-                    <Star className={`h-4 w-4 ${f.featured ? 'fill-amber-400 text-amber-500' : ''}`} />
+                  <button
+                    type="button"
+                    disabled={!priorityIds || (!isPriority && !(live && canStayOnTop(f)))}
+                    onClick={() => priorityIds && onChangePriority(isPriority ? priorityIds.filter((id) => id !== f.id) : [...priorityIds, f.id])}
+                    aria-pressed={isPriority}
+                    aria-label={isPriority ? 'Remove from priority forms' : 'Make it a priority form'}
+                    title={isPriority ? 'Remove from priority forms' : 'Make it a priority form, shown first to students'}
+                    className={btn.icon}
+                  >
+                    <Star className={`h-4 w-4 ${isPriority ? 'fill-amber-400 text-amber-500' : ''}`} />
                   </button>
                   {live
                     ? <Link href={`/live-forms/${f.slug}`} target="_blank" title="Open on the website" className={btn.icon}><Eye className="h-4 w-4" /></Link>

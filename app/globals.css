@@ -137,6 +137,17 @@
   background: #94a3b8;
 }
 
+/* Rows that slide sideways show no bar on touch screens. With a mouse the thin bar stays. */
+@media (max-width: 767px), (pointer: coarse) {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Print Styles for PYQ export and notes */
 @media print {
   header, footer, nav, .no-print {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useSyncExternalStore, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { 
@@ -33,19 +33,18 @@ import {
   UserCheck,
   LayoutList,
   LayoutGrid,
-  Layers
+  Layers,
+  Star
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { LiveForm, LiveFormCategory } from '@/lib/types';
 import { calculateFormDeadline, isNewThisWeek, formatIndianDate } from '@/lib/utils/deadlineHelper';
-import { 
-  getLiveFormLifecycleStatus, 
-  computeLiveFormsMetrics, 
-  isFormPublished,
-  formatVacanciesDisplay
-} from '@/lib/live-forms/liveFormsService';
+import { computeLiveFormsMetrics, isFormPublished } from '@/lib/live-forms/liveFormsService';
+import { filterForms, sortForms, type CatalogFilters } from '@/lib/live-forms/catalogFilters';
+import { PRIORITY_SETTING_KEY, parsePriorityIds, splitByPriority } from '@/lib/live-forms/priorityForms';
 import { useAuth } from '@/lib/context/AuthContext';
 import { LiveFormListCard } from './LiveFormListCard';
+import { MobileLiveForms } from './MobileLiveForms';
 import { getCategoryLook } from './liveFormUi';
 
 const CATEGORIES: ('All' | LiveFormCategory)[] = [
@@ -292,7 +291,27 @@ function getCategoryTheme(category?: string | null): CategoryTheme {
   return CATEGORY_THEMES[category] || DEFAULT_THEME;
 }
 
-function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) {
+const PHONE_QUERY = '(max-width: 639px)';
+
+function onPhoneChange(notify: () => void): () => void {
+  const query = window.matchMedia(PHONE_QUERY);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+
+/** True on a phone. The phone has its own layout, so only one of the two is built. */
+function useIsPhone(): boolean {
+  return useSyncExternalStore(onPhoneChange, () => window.matchMedia(PHONE_QUERY).matches, () => false);
+}
+
+interface LiveFormsCatalogProps {
+  initialForms?: LiveForm[];
+  /** Ids of the forms that the admin keeps on top, in order. */
+  initialPriorityIds?: string[];
+}
+
+function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalogProps = {}) {
+  const isPhone = useIsPhone();
   const searchParams = useSearchParams();
   const { profile } = useAuth();
 
@@ -304,6 +323,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
   const [groupByCategory, setGroupByCategory] = useState<boolean>(false);
 
   const [forms, setForms] = useState<LiveForm[]>(initialForms || []);
+  const [priorityIds, setPriorityIds] = useState<string[]>(initialPriorityIds || []);
   const [bookmarkedFormIds, setBookmarkedFormIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState<boolean>(!initialForms || initialForms.length === 0);
 
@@ -323,13 +343,17 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
       setLoading(true);
     }
     try {
-      const { data, error } = await supabase
-        .from('live_forms')
-        .select('*')
-        .not('status', 'in', '("draft","archived")')
-        .not('publication_status', 'eq', 'draft')
-        .order('application_last_date', { ascending: true });
+      const [{ data, error }, priority] = await Promise.all([
+        supabase
+          .from('live_forms')
+          .select('*')
+          .not('status', 'in', '("draft","archived")')
+          .not('publication_status', 'eq', 'draft')
+          .order('application_last_date', { ascending: true }),
+        supabase.from('website_settings').select('value').eq('key', PRIORITY_SETTING_KEY).maybeSingle(),
+      ]);
 
+      if (!priority.error) setPriorityIds(parsePriorityIds(priority.data?.value));
       if (error) throw error;
       if (data) {
         const published = data.filter((f) => isFormPublished(f));
@@ -358,86 +382,26 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
     return computeLiveFormsMetrics(forms);
   }, [forms]);
 
-  const filteredAndSortedForms = useMemo(() => {
-    let list = forms.filter((form) => {
-      const deadline = getLiveFormLifecycleStatus(form);
-
-      if (selectedCategory !== 'All' && form.category !== selectedCategory) {
-        return false;
-      }
-
-      if (selectedStatus === 'open') {
-        if (!deadline.isOpen || deadline.isClosed) return false;
-      } else if (selectedStatus === 'closing_soon') {
-        if (!deadline.isClosingSoon) return false;
-      } else if (selectedStatus === 'upcoming') {
-        if (!deadline.isUpcoming) return false;
-      } else if (selectedStatus === 'closed') {
-        if (!deadline.isClosed && !deadline.isCorrectionWindow) return false;
-      }
-
-      if (selectedQualification !== 'All Qualifications') {
-        const qual = (form.qualification || form.educational_qualification || form.eligibility || '').toLowerCase();
-
-        if (selectedQualification === '10th Pass') {
-          if (!qual.includes('10th') && !qual.includes('matric') && !qual.includes('secondary')) return false;
-        } else if (selectedQualification === '12th Pass') {
-          if (!qual.includes('12th') && !qual.includes('10+2') && !qual.includes('intermediate') && !qual.includes('senior secondary')) return false;
-        } else if (selectedQualification === 'Diploma') {
-          if (!qual.includes('diploma') && !qual.includes('polytechnic') && !qual.includes('iti')) return false;
-        } else if (selectedQualification === 'Graduate') {
-          if (!qual.includes('graduat') && !qual.includes('degree') && !qual.includes('bachelor') && !qual.includes('b.tech') && !qual.includes('b.e') && !qual.includes('b.sc')) return false;
-        } else if (selectedQualification === 'Post Graduate') {
-          if (!qual.includes('post graduat') && !qual.includes('master') && !qual.includes('m.tech') && !qual.includes('m.sc')) return false;
-        }
-      }
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = form.title.toLowerCase().includes(q);
-        const matchOrg = form.organization.toLowerCase().includes(q);
-        const matchCat = form.category.toLowerCase().includes(q);
-        const matchElig = form.eligibility.toLowerCase().includes(q);
-        const matchQual = (form.qualification || '').toLowerCase().includes(q);
-
-        if (!matchTitle && !matchOrg && !matchCat && !matchElig && !matchQual) return false;
-      }
-
-      return true;
-    });
-
-    return list.sort((a, b) => {
-      const deadlineA = getLiveFormLifecycleStatus(a);
-      const deadlineB = getLiveFormLifecycleStatus(b);
-
-      if (sortBy === 'deadline_soonest') {
-        if (deadlineA.isClosed && !deadlineB.isClosed) return 1;
-        if (!deadlineA.isClosed && deadlineB.isClosed) return -1;
-        return deadlineA.daysRemaining - deadlineB.daysRemaining;
-      }
-      if (sortBy === 'newest') {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-      if (sortBy === 'most_vacancies') {
-        return (b.vacancies_count || 0) - (a.vacancies_count || 0);
-      }
-      if (sortBy === 'exam_date') {
-        return (a.exam_date || 'Z').localeCompare(b.exam_date || 'Z');
-      }
-      if (sortBy === 'alphabetical') {
-        return a.title.localeCompare(b.title);
-      }
-      return 0;
-    });
-  }, [forms, selectedCategory, selectedStatus, selectedQualification, searchQuery, sortBy]);
+  const filters: CatalogFilters = useMemo(
+    () => ({ status: selectedStatus, category: selectedCategory, qualification: selectedQualification, query: searchQuery }),
+    [selectedStatus, selectedCategory, selectedQualification, searchQuery]
+  );
+  const filteredAndSortedForms = useMemo(
+    () => sortForms(filterForms(forms, filters, priorityIds), sortBy),
+    [forms, filters, priorityIds, sortBy]
+  );
+  const { top: topForms, rest: otherForms } = useMemo(
+    () => splitByPriority(filteredAndSortedForms, priorityIds),
+    [filteredAndSortedForms, priorityIds]
+  );
 
   const groupedFormsByCategory = useMemo(() => {
     if (selectedCategory !== 'All') {
-      return [{ category: selectedCategory, forms: filteredAndSortedForms }];
+      return [{ category: selectedCategory, forms: otherForms }];
     }
 
     const map = new Map<string, LiveForm[]>();
-    filteredAndSortedForms.forEach((form) => {
+    otherForms.forEach((form) => {
       const cat = form.category || 'Other';
       if (!map.has(cat)) {
         map.set(cat, []);
@@ -451,7 +415,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
     });
 
     return groups;
-  }, [filteredAndSortedForms, selectedCategory]);
+  }, [otherForms, selectedCategory]);
 
   const toggleBookmark = async (form: LiveForm) => {
     const isBookmarked = bookmarkedFormIds.has(form.id);
@@ -515,6 +479,55 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
       setSubmittingReport(false);
     }
   };
+
+  const resetFilters = () => {
+    setSelectedCategory('All');
+    setSelectedStatus('open');
+    setSelectedQualification('All Qualifications');
+    setSortBy('deadline_soonest');
+    setSearchQuery('');
+    setGroupByCategory(false);
+  };
+
+  if (isPhone) {
+    return (
+      <MobileLiveForms
+        forms={forms}
+        loading={loading}
+        categories={CATEGORIES.filter((category) => category !== 'All')}
+        filters={filters}
+        onFilter={(change) => {
+          if (change.status !== undefined) setSelectedStatus(change.status);
+          if (change.category !== undefined) setSelectedCategory(change.category as 'All' | LiveFormCategory);
+          if (change.qualification !== undefined) setSelectedQualification(change.qualification);
+          if (change.query !== undefined) setSearchQuery(change.query);
+        }}
+        sortBy={sortBy}
+        onSort={setSortBy}
+        onReset={resetFilters}
+        priorityIds={priorityIds}
+        savedIds={bookmarkedFormIds}
+        onToggleBookmark={toggleBookmark}
+      />
+    );
+  }
+
+  const cardGrid = (list: LiveForm[]) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+      {list.map((form) => (
+        <LiveFormListCard
+          key={form.id}
+          form={form}
+          isSaved={bookmarkedFormIds.has(form.id)}
+          onToggleBookmark={toggleBookmark}
+          onReport={(f) => {
+            setReportingForm(f);
+            setReportModalOpen(true);
+          }}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -666,14 +679,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
 
               {(selectedCategory !== 'All' || selectedStatus !== 'open' || selectedQualification !== 'All Qualifications' || searchQuery || groupByCategory) && (
                 <button
-                  onClick={() => {
-                    setSelectedCategory('All');
-                    setSelectedStatus('open');
-                    setSelectedQualification('All Qualifications');
-                    setSortBy('deadline_soonest');
-                    setSearchQuery('');
-                    setGroupByCategory(false);
-                  }}
+                  onClick={resetFilters}
                   className="inline-flex items-center gap-1 px-2.5 py-2 font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
@@ -709,6 +715,17 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
           </div>
         </div>
 
+        {/* Forms the admin keeps on top */}
+        {!loading && topForms.length > 0 && (
+          <section aria-labelledby="top-forms" className="space-y-4">
+            <div className="flex items-center gap-2 pb-1 border-b border-slate-100">
+              <Star aria-hidden className="w-5 h-5 fill-saffron-400 text-saffron-500" />
+              <h2 id="top-forms" className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">Top forms</h2>
+            </div>
+            {cardGrid(topForms)}
+          </section>
+        )}
+
         {/* Applications Cards Grid */}
         {loading ? (
           <div className="py-20 text-center text-slate-400 space-y-3">
@@ -738,34 +755,21 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
               Reset Filters
             </button>
           </div>
-        ) : selectedCategory === 'All' && !groupByCategory ? (
+        ) : otherForms.length === 0 ? null : selectedCategory === 'All' && !groupByCategory ? (
           /* Default for All: Single unified continuous compact 4-col grid */
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-1 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <span className="font-display text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-                  {selectedStatus === 'closing_soon' ? 'Closing soon' : selectedStatus === 'upcoming' ? 'Opening soon' : selectedStatus === 'closed' ? 'Closed forms' : selectedStatus === 'all' ? 'All forms' : 'Open now'}
+                  {selectedStatus === 'closing_soon' ? 'Closing soon' : selectedStatus === 'upcoming' ? 'Opening soon' : selectedStatus === 'closed' ? 'Closed forms' : selectedStatus === 'all' ? 'All forms' : topForms.length > 0 ? 'More open forms' : 'Open now'}
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs">
-                  {filteredAndSortedForms.length} {filteredAndSortedForms.length === 1 ? 'Opening' : 'Openings'}
+                  {otherForms.length} {otherForms.length === 1 ? 'Opening' : 'Openings'}
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-              {filteredAndSortedForms.map((form) => (
-                <LiveFormListCard
-                  key={form.id}
-                  form={form}
-                  isSaved={bookmarkedFormIds.has(form.id)}
-                  onToggleBookmark={toggleBookmark}
-                  onReport={(f) => {
-                    setReportingForm(f);
-                    setReportModalOpen(true);
-                  }}
-                />
-              ))}
-            </div>
+            {cardGrid(otherForms)}
           </div>
         ) : selectedCategory !== 'All' ? (
           /* Filtered to a specific category (e.g. Banking, SSC, Railways, etc.) */
@@ -784,7 +788,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                         {selectedCategory} Recruitments
                       </h2>
                       <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${catTheme.badgeBg} border shadow-2xs`}>
-                        {filteredAndSortedForms.length} {filteredAndSortedForms.length === 1 ? 'Opening' : 'Openings'}
+                        {otherForms.length} {otherForms.length === 1 ? 'Opening' : 'Openings'}
                       </span>
                     </div>
                   </div>
@@ -792,20 +796,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
               );
             })()}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-              {filteredAndSortedForms.map((form) => (
-                <LiveFormListCard
-                  key={form.id}
-                  form={form}
-                  isSaved={bookmarkedFormIds.has(form.id)}
-                  onToggleBookmark={toggleBookmark}
-                  onReport={(f) => {
-                    setReportingForm(f);
-                    setReportModalOpen(true);
-                  }}
-                />
-              ))}
-            </div>
+            {cardGrid(otherForms)}
           </div>
         ) : (
           /* When in All AND groupByCategory is toggled ON */
@@ -832,20 +823,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-                    {section.forms.map((form) => (
-                      <LiveFormListCard
-                        key={form.id}
-                        form={form}
-                        isSaved={bookmarkedFormIds.has(form.id)}
-                        onToggleBookmark={toggleBookmark}
-                        onReport={(f) => {
-                          setReportingForm(f);
-                          setReportModalOpen(true);
-                        }}
-                      />
-                    ))}
-                  </div>
+                  {cardGrid(section.forms)}
                 </section>
               );
             })}
@@ -944,7 +922,7 @@ function LiveFormsContent({ initialForms }: { initialForms?: LiveForm[] } = {}) 
   );
 }
 
-export function LiveFormsCatalogClient({ initialForms }: { initialForms?: LiveForm[] } = {}) {
+export function LiveFormsCatalogClient({ initialForms, initialPriorityIds }: LiveFormsCatalogProps = {}) {
   return (
     // The fallback is what the server sends (the filters read the URL), so it carries the heading and links
     <Suspense
@@ -962,7 +940,7 @@ export function LiveFormsCatalogClient({ initialForms }: { initialForms?: LiveFo
         </div>
       }
     >
-      <LiveFormsContent initialForms={initialForms} />
+      <LiveFormsContent initialForms={initialForms} initialPriorityIds={initialPriorityIds} />
     </Suspense>
   );
 }

@@ -94,18 +94,6 @@ export function applicationWindowProgress(form: Pick<LiveForm, 'application_star
   return Math.max(0, Math.min(100, Math.round(pct)));
 }
 
-/** "Graduate", "12th pass" etc, read from the qualification text. */
-export function qualificationShort(form: Pick<LiveForm, 'qualification' | 'educational_qualification' | 'eligibility'>): string | null {
-  const text = (form.qualification || form.eligibility || form.educational_qualification || '').toLowerCase();
-  if (!text.trim()) return null;
-  if (/post ?graduat|master|m\.tech|m\.sc|m\.com|\bm\.a\b|\bmba\b/.test(text)) return 'Post graduate';
-  if (/bachelor|graduat|degree|b\.tech|b\.e\b|b\.sc|b\.com|\bb\.a\b/.test(text)) return 'Graduate';
-  if (/diploma|polytechnic|\biti\b/.test(text)) return 'Diploma / ITI';
-  if (/12th|10\+2|intermediate|senior secondary/.test(text)) return '12th pass';
-  if (/10th|matric|secondary school/.test(text)) return '10th pass';
-  return null;
-}
-
 export function ageLabel(form: Pick<LiveForm, 'age_min' | 'age_max'>): string | null {
   const min = Number(form.age_min) || 0;
   const max = Number(form.age_max) || 0;
