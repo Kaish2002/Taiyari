@@ -927,13 +927,15 @@ export function LiveFormsCatalogClient({ initialForms, initialPriorityIds }: Liv
     // The fallback is what the server sends (the filters read the URL), so it carries the heading and links
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900">Live government exam application forms</h1>
-          <p className="mt-2 text-sm text-slate-600">Last dates, fees, eligibility, vacancies and official apply links.</p>
-          <ul className="mt-6 space-y-2">
+        <div className="max-w-7xl mx-auto px-4 py-12 max-sm:-mb-16 max-sm:min-h-screen max-sm:bg-brand-100 max-sm:p-0 max-sm:pb-10">
+          <div className="max-sm:bg-brand-950 max-sm:px-4 max-sm:py-5">
+            <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 max-sm:text-white">Live government exam application forms</h1>
+            <p className="mt-2 text-sm text-slate-600 max-sm:text-white/80">Last dates, fees, eligibility, vacancies and official apply links.</p>
+          </div>
+          <ul className="mt-6 space-y-2 max-sm:mt-0 max-sm:p-3">
             {initialForms?.map((form) => (
               <li key={form.slug}>
-                <a href={`/live-forms/${form.slug}`} className="text-sm font-semibold text-brand-700 hover:underline">{form.title}</a>
+                <a href={`/live-forms/${form.slug}`} className="text-sm font-semibold text-brand-700 hover:underline max-sm:flex max-sm:min-h-[72px] max-sm:items-center max-sm:rounded-[14px] max-sm:bg-white max-sm:px-4 max-sm:text-slate-900">{form.title}</a>
               </li>
             ))}
           </ul>

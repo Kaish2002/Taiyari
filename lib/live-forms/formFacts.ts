@@ -14,6 +14,11 @@ export function isAdmissionTest(form: { category?: string | null; vacancies?: st
   return /^no posts?$/i.test(vacancies) || (TEST_CATEGORIES.includes(form.category ?? '') && !/\d/.test(vacancies));
 }
 
+/** "UPSC" from "Union Public Service Commission (UPSC)". The full name when it has no short form. */
+export function shortOrganization(organization: string): string {
+  return /\(([^)]{2,14})\)/.exec(organization)?.[1] ?? organization;
+}
+
 /** What such a test leads to, in one word for the card. Null for a job opening. */
 export function testLeadsTo(form: { title?: string | null; category?: string | null; vacancies?: string | number | null }): 'Admission' | 'Certificate' | null {
   if (!isAdmissionTest(form)) return null;
