@@ -7,7 +7,7 @@ import { PyqPaperPage } from '@/components/pyq/PyqPaperPage';
 import { paperPdfKinds, pickPaperView } from '@/lib/pyq/paperPdfs';
 import { toAttemptQuestions } from '@/lib/pyq/attempt';
 import { examTheme, markingLabel } from '@/lib/pyq/examTheme';
-import { paperDurationMinutes } from '@/lib/pyq/marking';
+import { paperDurationMinutes, paperTotalMarks } from '@/lib/pyq/marking';
 import { paperSessionLabel } from '@/lib/pyq/library';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
@@ -19,6 +19,10 @@ interface PageProps {
   }>;
   searchParams: Promise<{ view?: string | string[] }>;
 }
+
+/** Exams are named after the coming year ("NEET UG 2026"), which is wrong beside the year of an old paper. */
+const examNameOf = (exam: { name?: string } | null | undefined) =>
+  exam?.name?.replace(/\s*\b20\d{2}\b/, '') || 'Competitive Exam';
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -34,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
-  const examName = examObj?.name || 'Competitive Exam';
+  const examName = examNameOf(examObj);
   const hasSolutions = (pyqPaper.questions || []).some((q: any) => q.status === 'published') || paperPdfKinds(pyqPaper).includes('solved');
   const title = `${pyqPaper.title}${hasSolutions ? ' with Solutions' : ''} — TaiyariBook`;
   const description = `Read ${pyqPaper.title} online${hasSolutions ? ', with or without solutions' : ''}, free on TaiyariBook.`;
@@ -86,7 +90,7 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
   }
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
-  const examName = examObj?.name || 'Competitive Exam';
+  const examName = examNameOf(examObj);
   const examSlug = examObj?.slug || 'exam';
   const formattedTier = (pyqPaper.tier || '').replace(/-/g, ' ').toUpperCase();
   const formattedShift = (pyqPaper.shift || '').replace(/-/g, ' ');
@@ -205,12 +209,13 @@ export default async function PYQDetailPermalinkPage({ params, searchParams }: P
               examName={examName}
               year={pyqPaper.year}
               tier={formattedTier}
-              date={pyqPaper.exam_date || `${pyqPaper.year}`}
+              date={pyqPaper.exam_date || undefined}
               shift={formattedShift}
               questions={questions}
               paperId={pyqPaper.id}
-              hasPdf={false}
-              downloadCount={pyqPaper.download_count || 0}
+              pdfs={pyqPaper.allow_download !== false ? kinds : []}
+              totalMarks={paperTotalMarks(questions.length, paperInfo)}
+              durationMinutes={duration}
             />
 
             <PyqAnswerKey

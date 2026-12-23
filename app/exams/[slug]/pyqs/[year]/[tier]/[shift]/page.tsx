@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { addPublicAnswers } from '@/lib/questions/publicAnswers';
 import { createClient } from '@/lib/supabase/server';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
+import { paperDurationMinutes, paperTotalMarks } from '@/lib/pyq/marking';
+import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
 
@@ -258,6 +260,7 @@ export default async function PublishedPyqPage({ params }: PageProps) {
     };
   });
 
+  const paperInfo = { examSlug: exam.slug, tier: pyqPaper.tier, shift: pyqPaper.shift, title: pyqPaper.title, year: yearNum };
   const canonicalPath = `/exams/${slug}/pyqs/${year}/${tier}/${shift}`;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
@@ -289,12 +292,13 @@ export default async function PublishedPyqPage({ params }: PageProps) {
         examName={examName}
         year={yearNum}
         tier={formattedTier}
-        date={pyqPaper.exam_date || `${yearNum}`}
+        date={pyqPaper.exam_date || undefined}
         shift={formattedShift}
         questions={questions}
         paperId={pyqPaper.id}
-        hasPdf={Boolean(pyqPaper.pdf_storage_path) && pyqPaper.allow_download !== false}
-        downloadCount={pyqPaper.download_count || 0}
+        pdfs={pyqPaper.allow_download !== false ? paperPdfKinds(pyqPaper) : []}
+        totalMarks={paperTotalMarks(questions.length, paperInfo)}
+        durationMinutes={paperDurationMinutes(pyqPaper.duration_minutes, paperInfo)}
       />
     </>
   );

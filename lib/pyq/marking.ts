@@ -93,6 +93,14 @@ export function questionMarks(
   return { marks: m ?? scheme?.marks ?? 1, negative: Math.abs(n ?? scheme?.negative ?? 0) };
 }
 
+/** What the whole paper is worth, or null when the exam has no scheme on file. */
+export function paperTotalMarks(questionCount: number, paper: PaperInfo): number | null {
+  const scheme = resolveMarkingScheme(paper);
+  if (!scheme) return null;
+  // NEET printed 200 questions from 2021 to 2024, but only 180 of them count
+  return (scheme.label === 'NEET UG' ? Math.min(questionCount, 180) : questionCount) * scheme.marks;
+}
+
 /**
  * How long a paper lasts. A value set on purpose wins; a missing value or the
  * DB default gives way to the exam's scheme, so NEET is not shown as 60 minutes.

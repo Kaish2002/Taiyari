@@ -9,7 +9,8 @@ import {
   type LibraryExam,
   type LibraryPaper,
 } from '../../pyq/library.ts';
-import { paperDurationMinutes } from '../../pyq/marking.ts';
+import { paperDurationMinutes, paperTotalMarks } from '../../pyq/marking.ts';
+import { matchingPdf } from '../../pyq/paperPdfs.ts';
 import { examTheme, markingLabel, paperSubjects } from '../../pyq/examTheme.ts';
 
 const cgl: LibraryExam = { id: 'e-cgl', name: 'SSC CGL', slug: 'ssc-cgl', short_code: 'CGL', category_id: 'c-ssc', category: { slug: 'ssc', name: 'SSC' } };
@@ -106,4 +107,18 @@ test('PYQLIB-9: year headings appear once an exam has several papers a year', ()
   assert.equal(showsYearHeadings(own(onePerYear)), false);
   assert.equal(showsYearHeadings(own(manyPerYear)), true);
   assert.equal(showsYearHeadings(buildLibrarySections(manyPerYear, { exams })[0]), false, 'only for the student\'s own exam');
+});
+
+test('a paper is worth what its exam gives, not a fixed 2 marks a question', () => {
+  assert.equal(paperTotalMarks(180, { examSlug: 'neet', year: 2025 }), 720);
+  assert.equal(paperTotalMarks(200, { examSlug: 'neet', year: 2022 }), 720);
+  assert.equal(paperTotalMarks(100, { examSlug: 'ssc-cgl', tier: 'Tier 1' }), 200);
+  assert.equal(paperTotalMarks(100, { examSlug: 'unknown' }), null);
+});
+
+test('the download follows what the student is looking at', () => {
+  assert.equal(matchingPdf(['paper', 'solved'], true), 'solved');
+  assert.equal(matchingPdf(['paper', 'solved'], false), 'paper');
+  assert.equal(matchingPdf(['paper'], true), 'paper');
+  assert.equal(matchingPdf([], true), null);
 });

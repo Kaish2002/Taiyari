@@ -13,16 +13,22 @@ interface PyqPrintLayoutProps {
   date?: string;
   shift?: string;
   questions: ExtractedQuestionData[];
+  totalMarks: number | null;
+  durationMinutes: number | null;
+  showSolutions: boolean;
   language?: 'en' | 'hi';
 }
 
 export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
   examName,
   year,
-  tier = 'Tier 1',
+  tier,
   date,
-  shift = 'Shift 1',
+  shift,
   questions,
+  totalMarks,
+  durationMinutes,
+  showSolutions,
   language = 'en',
 }) => {
   return (
@@ -75,8 +81,8 @@ export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
         date={date}
         shift={shift}
         totalQuestions={questions.length}
-        totalMarks={questions.length * 2}
-        durationMinutes={60}
+        totalMarks={totalMarks}
+        durationMinutes={durationMinutes}
       />
 
       {/* Questions Container */}
@@ -98,7 +104,7 @@ export const PyqPrintLayout: React.FC<PyqPrintLayoutProps> = ({
             subject={q.subject}
             topic={q.topic}
             difficulty={q.difficulty}
-            showSolutionDefault={true}
+            showSolutionDefault={showSolutions}
             language={language}
           />
         ))}
