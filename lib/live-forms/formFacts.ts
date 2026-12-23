@@ -5,13 +5,19 @@ import type { LiveFormDocument } from '../types.ts';
 const TEST_CATEGORIES = ['CUET', 'NEET'];
 
 /**
- * True for an entrance test, which leads to a college seat and not to a job. It has no posts to
- * count, and search engines must not be told that it is a job opening.
+ * True for a test that is not a job opening: an entrance test, or an eligibility test such as
+ * UPTET. It has no posts to count, and search engines must not be told that it is a job.
  * Outside CUET and NEET, the admin marks one by writing "No posts" under Vacancies.
  */
 export function isAdmissionTest(form: { category?: string | null; vacancies?: string | number | null }): boolean {
   const vacancies = String(form.vacancies ?? '').trim();
   return /^no posts?$/i.test(vacancies) || (TEST_CATEGORIES.includes(form.category ?? '') && !/\d/.test(vacancies));
+}
+
+/** What such a test leads to, in one word for the card. Null for a job opening. */
+export function testLeadsTo(form: { title?: string | null; category?: string | null; vacancies?: string | number | null }): 'Admission' | 'Certificate' | null {
+  if (!isAdmissionTest(form)) return null;
+  return /\b(?:[A-Z]{0,4}TET|NET|eligibility test)\b/i.test(form.title ?? '') ? 'Certificate' : 'Admission';
 }
 
 /** "21 to 28 years", or "Up to 27 years" when the notice sets no lower limit. Empty without any limit. */

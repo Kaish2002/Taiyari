@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ageRange, canShowInViewer, isAdmissionTest } from '../formFacts.ts';
+import { ageRange, canShowInViewer, isAdmissionTest, testLeadsTo } from '../formFacts.ts';
 
 test('entrance tests are told apart from job openings', () => {
   assert.equal(isAdmissionTest({ category: 'CUET', vacancies: null }), true);
@@ -10,6 +10,20 @@ test('entrance tests are told apart from job openings', () => {
   assert.equal(isAdmissionTest({ category: 'Other', vacancies: null }), false);
   // A recruitment filed under an exam category, with posts, is a job.
   assert.equal(isAdmissionTest({ category: 'NEET', vacancies: '250 Posts' }), false);
+});
+
+test('a test says whether it leads to admission or to a certificate', () => {
+  const leads = (title: string, category = 'Teaching') => testLeadsTo({ title, category, vacancies: 'No posts' });
+  for (const title of ['UPTET 2026 (UP Teacher Eligibility Test)', 'CTET July 2027', 'Bihar STET 2027', 'HTET 2026', 'UGC NET June 2027']) {
+    assert.equal(leads(title), 'Certificate', title);
+  }
+  for (const title of ['Bihar DElEd Entrance Exam 2027', 'JEECUP 2027 (UP Polytechnic)', 'CMAT 2027']) {
+    assert.equal(leads(title), 'Admission', title);
+  }
+  assert.equal(testLeadsTo({ title: 'NEET UG 2027', category: 'NEET', vacancies: null }), 'Admission');
+  assert.equal(testLeadsTo({ title: 'CUET (PG) 2027', category: 'CUET', vacancies: null }), 'Admission');
+  // A recruitment that asks for the test is still a job.
+  assert.equal(testLeadsTo({ title: 'UPTET qualified teachers', category: 'Teaching', vacancies: '500' }), null);
 });
 
 test('the age range reads well when the notice sets only one limit', () => {
