@@ -7,6 +7,7 @@ import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
 import { getAdminMfaStatus } from '@/lib/admin/mfa';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
 import type { OnboardingAnswers } from '@/lib/onboarding/questions';
+import { markQuestionsSkipped } from '@/lib/onboarding/skipped';
 import {
   useAuth as useClerkAuth,
   useUser as useClerkUser,
@@ -512,6 +513,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setProfile(null);
       clearAdminData();
+      markQuestionsSkipped(false);
       setIsOnboardingModalOpen(false);
       setIsProfileModalOpen(false);
       if (typeof window !== 'undefined') {

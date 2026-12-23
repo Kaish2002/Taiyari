@@ -61,3 +61,14 @@ test('ONBOARDING-7: both email sign-up forms ask for the emailed code and state 
     assert.ok(!/At least \d+ characters/.test(src), file);
   }
 });
+
+test('ONBOARDING-8: every sign-in with unanswered questions leads to them, and a skip is respected', () => {
+  // A Google sign-in goes straight to the dashboard, which used to let unanswered questions pass.
+  assert.ok(read('app/layout.tsx').includes('<QuestionsGate />'));
+  const gate = read('components/onboarding/QuestionsGate.tsx');
+  assert.match(gate, /!profile\?\.onboarding_completed/);
+  assert.match(gate, /!isAdmin/);
+  assert.match(gate, /!areQuestionsSkipped\(\)/);
+  assert.ok(read('app/onboarding/page.tsx').includes('markQuestionsSkipped(true)'));
+  assert.ok(read('lib/context/AuthContext.tsx').includes('markQuestionsSkipped(false)'));
+});

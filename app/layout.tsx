@@ -9,6 +9,7 @@ import { MobileNav } from '@/components/layout/MobileNav';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
 import { GuestClaim } from '@/components/guest/GuestClaim';
+import { QuestionsGate } from '@/components/onboarding/QuestionsGate';
 import { ClerkProvider } from '@clerk/nextjs';
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE, getOrganizationJsonLd, getWebSiteJsonLd, JsonLdScript } from '@/lib/seo';
 
@@ -129,6 +130,7 @@ export default function RootLayout({
               Skip to main content
             </a>
             <GuestClaim />
+            <QuestionsGate />
             <Header />
             <main id="main-content" className="flex-1 w-full pb-16 lg:pb-0">
               {children}
