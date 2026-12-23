@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Play } from 'lucide-react';
 import type { PlanTask, TaskKind } from '@/lib/utils/dailyStudyPlan';
+import { useMinutesLeft } from './useMinutesLeft';
 
 const STUBS: Record<TaskKind, string> = {
   practice: 'bg-brand-600',
@@ -47,17 +47,6 @@ function TaskTicket({ task, onToggle }: { task: PlanTask; onToggle: (task: PlanT
       <StubBites />
     </li>
   );
-}
-
-/** Whole minutes until the deadline, counted down while the page is open. Null without a deadline. */
-function useMinutesLeft(deadline: string | null): number | null {
-  const left = () => (deadline ? Math.ceil((new Date(deadline).getTime() - Date.now()) / 60_000) : null);
-  const [minutes, setMinutes] = useState(left);
-  useEffect(() => {
-    const timer = setInterval(() => setMinutes(left()), 15_000);
-    return () => clearInterval(timer);
-  }, [deadline]);
-  return minutes;
 }
 
 export function RunningTest({ title, href, deadline }: { title: string; href: string; deadline: string | null }) {

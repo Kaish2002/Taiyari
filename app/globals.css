@@ -182,7 +182,11 @@
 /* A bubble of the marksheet is filled in once, like with a pen */
 @keyframes tb-fill { from { background-color: transparent; } }
 .tb-fill { animation: tb-fill 0.3s ease-out backwards; }
-@media (prefers-reduced-motion: reduce) { .tb-stamp, .tb-fill { animation: none; } }
+
+/* The train of the metro map drives in once and waits before the next stop */
+@keyframes tb-train { from { transform: translateX(var(--from)); } }
+.tb-train { animation: tb-train 1.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .tb-stamp, .tb-fill, .tb-train { animation: none; } }
 
 /* Print Styles for PYQ export and notes */
 @media print {
