@@ -1,15 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ExamsMenu, PracticeMenu, MoreMenu } from '@/components/layout/NavMenus';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   Search, 
-  User, 
   Flame, 
-  ShieldCheck, 
-  LogOut, 
   Bookmark, 
   BarChart3, 
   Menu, 
@@ -45,6 +42,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ProfileSettingsModal } from '@/components/profile/ProfileSettingsModal';
 import { AuthModal } from '@/components/auth/AuthModal';
+import { AccountMenu } from './AccountMenu';
 
 export const Header: React.FC = () => {
   const pathname = usePathname();
@@ -53,7 +51,6 @@ export const Header: React.FC = () => {
     user,
     profile, 
     isAdmin, 
-    logout,
     isOnboardingModalOpen,
     setIsOnboardingModalOpen,
     isProfileModalOpen,
@@ -105,6 +102,12 @@ export const Header: React.FC = () => {
       });
     }
   }, [profile, user, isAdmin]);
+
+  // Two open menus would lie on top of each other on a phone
+  const openAccountMenu = useCallback((isOpen: boolean) => {
+    setIsProfileMenuOpen(isOpen);
+    if (isOpen) setIsMobileMenuOpen(false);
+  }, []);
 
   const handleMouseEnter = (menu: 'exams' | 'practice' | 'more') => {
     if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
@@ -444,92 +447,7 @@ export const Header: React.FC = () => {
                     <span>{profile?.streak_count ?? 0} {profile?.streak_count === 1 ? 'Day' : 'Days'}</span>
                   </Link>
 
-                  {/* Profile Menu Trigger */}
-                  <div className="relative shrink-0">
-                    <button
-                      onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                      className="flex items-center space-x-2 p-0.5 rounded-full hover:bg-slate-100 border border-slate-200 transition-colors"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden">
-                        {profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string) ? (
-                          <img 
-                            src={profile?.avatar_url || (user?.user_metadata?.avatar_url as string) || (user?.user_metadata?.picture as string)} 
-                            alt={profile?.name || user?.email || 'User'} 
-                            className="w-full h-full object-cover" 
-                          />
-                        ) : (
-                          (profile?.name || user?.email || 'U').charAt(0).toUpperCase()
-                        )}
-                      </div>
-                    </button>
-
-                    {/* Profile Dropdown */}
-                    {isProfileMenuOpen && (
-                      <div 
-                        className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
-                        onClick={() => setIsProfileMenuOpen(false)}
-                      >
-                        <div className="px-4 py-3 border-b border-slate-100">
-                          <p className="text-sm font-bold text-slate-900">
-                            {profile?.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || 'Aspirant'}
-                          </p>
-                          <p className="text-xs text-slate-500 truncate">{profile?.email || user?.email}</p>
-                          {isAdmin && (
-                            <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-brand-700">
-                              <ShieldCheck className="w-3 h-3" /> Admin Privileges
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="py-1">
-                          <button
-                            onClick={() => {
-                              setIsProfileMenuOpen(false);
-                              setIsProfileModalOpen(true);
-                            }}
-                            className="w-full text-left flex items-center space-x-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                          >
-                            <User className="w-4 h-4 text-slate-400" />
-                            <span>Profile & Target Exams</span>
-                          </button>
-                          <Link
-                            href="/dashboard"
-                            className="flex items-center space-x-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                          >
-                            <BarChart3 className="w-4 h-4 text-slate-400" />
-                            <span>My Dashboard</span>
-                          </Link>
-                          <Link
-                            href="/bookmarks"
-                            className="flex items-center space-x-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                          >
-                            <Bookmark className="w-4 h-4 text-slate-400" />
-                            <span>Saved Questions & PYQs</span>
-                          </Link>
-
-                          {isAdmin && (
-                            <Link
-                              href="/admin"
-                              className="flex items-center space-x-2 px-4 py-2 text-sm text-brand-600 hover:bg-brand-50 font-semibold"
-                            >
-                              <ShieldCheck className="w-4 h-4 text-brand-600" />
-                              <span>Admin Portal</span>
-                            </Link>
-                          )}
-                        </div>
-
-                        <div className="pt-1 border-t border-slate-100">
-                          <button
-                            onClick={logout}
-                            className="w-full text-left flex items-center space-x-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium"
-                          >
-                            <LogOut className="w-4 h-4 text-rose-500" />
-                            <span>Sign Out</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <AccountMenu isOpen={isProfileMenuOpen} onOpenChange={openAccountMenu} />
                 </div>
               ) : (
                 <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
@@ -550,7 +468,10 @@ export const Header: React.FC = () => {
 
               {/* Mobile Hamburger Menu Button */}
               <button
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                onClick={() => {
+                  setIsProfileMenuOpen(false);
+                  setIsMobileMenuOpen(!isMobileMenuOpen);
+                }}
                 className="lg:hidden p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors shrink-0"
                 aria-label="Toggle navigation menu"
               >

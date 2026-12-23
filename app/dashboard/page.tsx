@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-  Flame, 
   Award, 
   Target, 
   Clock, 
@@ -16,8 +15,8 @@ import {
   ChevronRight, 
   Play, 
   Zap, 
-  RotateCcw,
-  Sparkles
+  RotateCcw, 
+  Sparkles, 
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -34,8 +33,10 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { formatDate } from '@/lib/utils/formatters';
 import { MathRenderer } from '@/components/ui/MathRenderer';
 import { Exam } from '@/lib/types';
-import { resolveTargetExams, getPrimaryTargetExam, formatTargetExamsLabel } from '@/lib/utils/personalization';
+import { DashboardTop } from '@/components/dashboard/DashboardTop';
 import { TodaysTargetCard } from '@/components/dashboard/TodaysTargetCard';
+import { STAGE_CHOICES } from '@/lib/onboarding/questions';
+import { describeTargets, targetLabel } from '@/lib/onboarding/targets';
 import { generateDailyStudyPlan, getEffectivePlanDate, DailyStudyPlan } from '@/lib/utils/dailyStudyPlan';
 import { fetchRevisionStats, RevisionStats } from '@/lib/utils/spacedRevision';
 
@@ -94,7 +95,8 @@ export default function StudentDashboardPage() {
         setLoading(false);
       }
     }
-  }, [profile?.id, authLoading]);
+    // The daily plan follows the first exam on the student's card
+  }, [profile?.id, profile?.target_exams?.[0], authLoading]);
 
   const loadStudentDashboardData = async (userId: string) => {
     setLoading(true);
@@ -453,10 +455,8 @@ export default function StudentDashboardPage() {
     return secs > 0 ? `${mins}m ${secs}s` : `${mins} Mins`;
   };
 
-  const resolvedTargetExams = resolveTargetExams(profile?.target_exams, allExams);
-  const primaryTargetExam = getPrimaryTargetExam(profile?.target_exams, allExams);
-  const targetExamLabel = primaryTargetExam?.name || formatTargetExamsLabel(profile?.target_exams, allExams);
   const userStreak = profile?.streak_count || 0;
+  const targetExams = describeTargets(profile?.target_exams ?? [], allExams);
   const isNewUser =
     completedAttempts.length === 0 &&
     totalQuestionsAttempted === 0 &&
@@ -541,71 +541,15 @@ export default function StudentDashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       
-      {/* 1. HERO GREETING & STUDY STREAK BANNER */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-indigo-800 text-white">
-        <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-saffron-500/25 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-indigo-400/20 blur-3xl" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-6 sm:pt-8 sm:pb-10 space-y-4 sm:space-y-5">
-          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center space-x-2 text-xs text-indigo-200">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <ChevronRight className="w-3.5 h-3.5 text-indigo-300/70" />
-            <span className="text-white font-semibold">My dashboard</span>
-          </nav>
-
-          <div className="flex items-start sm:items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1.5 sm:space-y-2">
-              <h1 className="font-display text-xl sm:text-4xl font-black tracking-tight leading-tight">
-                {getGreeting()}, {(profile?.name || 'Aspirant').split(' ')[0]} 👋
-              </h1>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 font-semibold text-indigo-100">
-                  <Target className="w-3.5 h-3.5 text-saffron-300" />
-                  <span className="truncate max-w-[180px] sm:max-w-none">{targetExamLabel}</span>
-                </span>
-                <button
-                  onClick={() => setIsProfileModalOpen(true)}
-                  className="rounded-full px-3 py-1 font-bold text-saffron-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                  title="Update target exam"
-                >
-                  Change exam
-                </button>
-              </div>
-            </div>
-
-            {/* Streak Counter */}
-            <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 rounded-2xl bg-white/10 border border-white/15 px-3 py-2 sm:px-4 sm:py-3 backdrop-blur">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-saffron-500 text-slate-950 flex items-center justify-center shadow-md shadow-saffron-500/30">
-                <Flame className="w-5 h-5 sm:w-6 sm:h-6 fill-slate-950" />
-              </div>
-              <div className="leading-tight">
-                <span className="text-[10px] uppercase font-bold text-indigo-200 block tracking-wider">Streak</span>
-                <span className="text-lg sm:text-2xl font-black">
-                  {userStreak} {userStreak === 1 ? 'day' : 'days'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick actions */}
-          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-3 pt-1">
-            {[
-              { href: '/pyqs/practice', label: 'Practice', Icon: BookOpen },
-              { href: '/mock-tests', label: 'Mock tests', Icon: Clock },
-              { href: '/revision', label: 'Revision', Icon: Zap },
-              { href: '/live-forms', label: 'Live forms', Icon: Award },
-            ].map(({ href, label, Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 px-2 py-2.5 sm:px-4 sm:py-2 text-[11px] sm:text-sm font-bold text-white transition-colors"
-              >
-                <Icon className="w-4 h-4 text-saffron-300" />
-                <span className="truncate">{label}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      <DashboardTop
+        greeting={getGreeting()}
+        firstName={(profile?.name || 'Aspirant').split(' ')[0]}
+        exams={targetLabel(targetExams) || 'No exam chosen yet'}
+        examsShort={targetLabel(targetExams, true) || 'No exam yet'}
+        stage={STAGE_CHOICES.find((choice) => choice.value === profile?.preparation_level)?.label}
+        streak={userStreak}
+        onEdit={() => setIsProfileModalOpen(true)}
+      />
 
       {/* 2. MAIN DASHBOARD CONTENT */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-5 sm:space-y-8">

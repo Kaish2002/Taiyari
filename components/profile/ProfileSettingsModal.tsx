@@ -1,487 +1,278 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { 
-  User, 
-  Calendar, 
-  Sparkles, 
-  Check, 
-  X, 
-  Search, 
-  CheckCircle2, 
-  RotateCcw, 
-  AlertCircle,
-  Award
-} from 'lucide-react';
-import { supabase } from '@/lib/supabase/client';
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, Loader2, X } from 'lucide-react';
+import { AdmitCard, Barcode } from '@/components/auth/AdmitCard';
 import { useAuth } from '@/lib/context/AuthContext';
-import { Exam, ExamCategory, UserGender, UserProfile } from '@/lib/types';
-import { LANGUAGE_CHOICES, STAGE_CHOICES } from '@/lib/onboarding/questions';
+import { EXAM_CHOICES, LANGUAGE_CHOICES, STAGE_CHOICES } from '@/lib/onboarding/questions';
+import { describeTargets, targetLabel, toggleChoice } from '@/lib/onboarding/targets';
+import type { UserGender, UserProfile } from '@/lib/types';
 import { calculateAge } from '@/lib/utils/personalization';
-import { isLaunchedExam } from '@/lib/exams/launchedExams';
+import { getIndianTodayDateString } from '@/lib/utils/deadlineHelper';
+import { useExamRows } from './useExamRows';
+
+const GENDERS: { value: UserGender; label: string }[] = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+  { value: 'other', label: 'Other' },
+  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+];
+
+const legendCls = 'text-sm font-bold text-slate-900';
+const choiceCls = 'relative flex cursor-pointer rounded-xl border-2 border-slate-300 bg-white transition-colors has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-500/30';
+const inputCls = 'mt-1.5 h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 text-base font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-500 focus:border-brand-600';
+
+function Tick() {
+  return (
+    <span aria-hidden className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-white">
+      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+    </span>
+  );
+}
+
+/** One answer out of a few short ones, side by side. */
+function Segments<T extends string>({ legend, note, name, choices, value, onChange, columns }: {
+  legend: string;
+  note?: string;
+  name: string;
+  choices: readonly { value: T; label: string }[];
+  value: T | null;
+  onChange: (value: T) => void;
+  columns: string;
+}) {
+  return (
+    <fieldset>
+      <legend className={legendCls}>{legend}{note && <span className="font-normal text-slate-600"> {note}</span>}</legend>
+      <div className={`mt-1.5 grid gap-1.5 ${columns}`}>
+        {choices.map((choice) => (
+          <label key={choice.value} className={`${choiceCls} h-11 items-center justify-center px-1 text-center text-[13px] font-bold text-slate-700 has-[:checked]:text-brand-800 sm:text-sm`}>
+            <input type="radio" name={name} checked={value === choice.value} onChange={() => onChange(choice.value)} className="sr-only" />
+            {choice.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+interface Draft {
+  name: string;
+  exams: string[];
+  stage: UserProfile['preparation_level'];
+  language: UserProfile['preferred_language'];
+  dob: string;
+  gender: UserGender | null;
+}
+
+function ProfileDialog({ onClose }: { onClose: () => void }) {
+  const { profile, user, saveProfile } = useAuth();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  const [saved] = useState<Draft>(() => ({
+    name: profile?.name || user?.user_metadata?.full_name || user?.user_metadata?.name || '',
+    exams: profile?.target_exams ?? [],
+    stage: profile?.preparation_level || 'beginner',
+    language: profile?.preferred_language || 'en',
+    dob: profile?.date_of_birth || '',
+    gender: (profile?.gender as UserGender) || null,
+  }));
+  const [draft, setDraft] = useState(saved);
+  const patch = (changes: Partial<Draft>) => { setDraft((current) => ({ ...current, ...changes })); setError(''); };
+  const [typedExam, setTypedExam] = useState<string | null>(null);
+  const [active, setActive] = useState<'name' | 'exam' | 'stage' | undefined>();
+  const [status, setStatus] = useState<'editing' | 'saving' | 'saved'>('editing');
+  const [error, setError] = useState('');
+
+  const examRows = useExamRows(saved.exams);
+  const targets = describeTargets(draft.exams, examRows ?? []);
+  const otherExams = targets.filter((target) => !target.choice);
+  const age = calculateAge(draft.dob);
+  const hasChanges = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  const card = {
+    name: draft.name,
+    photoUrl: profile?.avatar_url || user?.user_metadata?.avatar_url,
+    exam: targetLabel(targets),
+    stage: STAGE_CHOICES.find((choice) => choice.value === draft.stage)?.label,
+    active,
+    isStamped: status === 'saved',
+    stampText: 'Saved',
+  };
+
+  // A native dialog keeps the focus inside and closes on Escape
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'saved') return;
+    const timer = setTimeout(onClose, 1300);
+    return () => clearTimeout(timer);
+  }, [status, onClose]);
+
+  const addTypedExam = () => {
+    const name = typedExam?.trim();
+    if (name && !draft.exams.some((exam) => exam.toLowerCase() === name.toLowerCase())) patch({ exams: [...draft.exams, name] });
+    setTypedExam(null);
+  };
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (draft.dob && draft.dob > getIndianTodayDateString()) {
+      setError('The date of birth is in the future.');
+      return;
+    }
+    setStatus('saving');
+    setError('');
+    // An exam that was typed but not added yet counts too
+    const typed = typedExam?.trim();
+    const exams = typed ? [...draft.exams, typed] : draft.exams;
+    const { error: saveError } = await saveProfile({
+      name: draft.name.trim(),
+      target_exams: exams,
+      preparation_level: draft.stage,
+      preferred_language: draft.language,
+      date_of_birth: draft.dob || null,
+      gender: draft.gender,
+      ...(exams.length > 0 && { onboarding_completed: true }),
+    });
+    if (saveError) {
+      setStatus('editing');
+      setError('Your card was not saved. Check your internet and try again.');
+      return;
+    }
+    setStatus('saved');
+    scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Your admit card"
+      onClose={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-brand-950 p-0 text-left text-slate-900 backdrop:bg-slate-950/70 md:m-auto md:h-[min(660px,92dvh)] md:w-[min(880px,94vw)] md:rounded-[26px]"
+    >
+      <form onSubmit={handleSave} className="flex h-full flex-col md:grid md:grid-cols-[350px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_auto]">
+        <h2 className="flex h-14 shrink-0 items-center px-4 font-display text-lg font-extrabold text-white md:hidden">Your admit card</h2>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:contents">
+          <div className="px-4 pb-4 md:row-span-2 md:px-6 md:py-7">
+            <h2 className="hidden pb-5 font-display text-2xl font-extrabold text-white md:block">Your admit card</h2>
+            <div className="md:hidden"><AdmitCard {...card} exam={targetLabel(targets, true)} isCompact /></div>
+            <div className="hidden md:block">
+              <AdmitCard {...card} stub={<><span>Questions in<br /><strong className="font-bold text-slate-900">{LANGUAGE_CHOICES.find((choice) => choice.value === draft.language)?.label}</strong></span><Barcode /></>} />
+            </div>
+            <p className="mt-4 hidden text-sm leading-5 text-brand-200 md:block">Your daily plan follows the exam on this card.</p>
+          </div>
+
+          <div onBlur={() => setActive(undefined)} className="space-y-5 rounded-t-[26px] bg-white px-4 pb-6 pt-5 md:overflow-y-auto md:rounded-none md:px-7 md:pt-7">
+            <fieldset onFocus={() => setActive('exam')}>
+              <legend className={legendCls}>Exams you are preparing for</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                {EXAM_CHOICES.map((choice) => {
+                  const isChosen = targets.some((target) => target.choice === choice.value);
+                  return (
+                    <label key={choice.value} className={`${choiceCls} h-[60px] flex-col justify-center px-3 ${examRows ? '' : 'animate-pulse'}`}>
+                      <input type="checkbox" disabled={!examRows} checked={isChosen} onChange={() => patch({ exams: toggleChoice(draft.exams, choice.value, examRows ?? []) })} className="sr-only" />
+                      <span className="font-display text-base font-extrabold leading-5">{choice.label}</span>
+                      <span className="text-xs leading-4 text-slate-600">{choice.hint}</span>
+                      {isChosen && <Tick />}
+                    </label>
+                  );
+                })}
+                {otherExams.map((exam) => (
+                  <label key={exam.stored} className={`${choiceCls} h-[60px] flex-col justify-center px-3`}>
+                    <input type="checkbox" checked onChange={() => patch({ exams: draft.exams.filter((stored) => stored !== exam.stored) })} className="sr-only" />
+                    <span className="truncate pr-5 font-display text-base font-extrabold leading-5">{exam.label}</span>
+                    <span className="text-xs leading-4 text-slate-600">Your own exam</span>
+                    <Tick />
+                  </label>
+                ))}
+                {typedExam === null && (
+                  <button type="button" onClick={() => setTypedExam('')} className="flex h-[60px] flex-col justify-center rounded-xl border-2 border-dashed border-slate-300 px-3 text-left hover:border-slate-400">
+                    <span className="font-display text-base font-extrabold leading-5">Other exam</span>
+                    <span className="text-xs leading-4 text-slate-600">Type its name</span>
+                  </button>
+                )}
+              </div>
+              {typedExam !== null && (
+                <div className="mt-1.5 flex gap-1.5">
+                  <input
+                    autoFocus
+                    aria-label="Name of your exam"
+                    maxLength={60}
+                    autoComplete="off"
+                    value={typedExam}
+                    onChange={(e) => setTypedExam(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTypedExam(); } }}
+                    placeholder="For example, IBPS PO"
+                    className={`${inputCls} !mt-0 min-w-0 flex-1`}
+                  />
+                  <button type="button" onClick={addTypedExam} className="h-12 shrink-0 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white hover:bg-brand-700">{typedExam.trim() ? 'Add' : 'Cancel'}</button>
+                </div>
+              )}
+              {targets.length > 1 && <p className="mt-2 text-[13px] leading-[18px] text-slate-600">Your daily plan follows {targets[0].label}, the first exam on your card.</p>}
+            </fieldset>
+
+            <div onFocus={() => setActive('stage')}>
+              <Segments legend="How far along are you?" name="stage" choices={STAGE_CHOICES} value={draft.stage} onChange={(stage) => patch({ stage })} columns="grid-cols-3" />
+            </div>
+            <Segments legend="Questions in" name="language" choices={LANGUAGE_CHOICES} value={draft.language} onChange={(language) => patch({ language })} columns="grid-cols-2" />
+
+            <label className="block" onFocus={() => setActive('name')}>
+              <span className={legendCls}>Name on the card</span>
+              <input type="text" required maxLength={80} autoComplete="name" value={draft.name} onChange={(e) => patch({ name: e.target.value })} className={inputCls} />
+            </label>
+
+            <label className="block">
+              <span className="flex items-baseline justify-between">
+                <span className={legendCls}>Date of birth <span className="font-normal text-slate-600">(optional)</span></span>
+                {age !== null && <span className="text-[13px] font-bold text-emerald-700">Age {age}</span>}
+              </span>
+              <input type="date" min="1930-01-01" max={getIndianTodayDateString()} value={draft.dob} onChange={(e) => patch({ dob: e.target.value })} className={inputCls} />
+            </label>
+            <Segments legend="Gender" note="(optional)" name="gender" choices={GENDERS} value={draft.gender} onChange={(gender) => patch({ gender })} columns="grid-cols-2 sm:grid-cols-4 md:grid-cols-2" />
+
+            <p className="break-words text-[13px] leading-[18px] text-slate-600">You sign in with {profile?.email || user?.email}.</p>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-7 md:pb-5">
+          {error && (
+            <p role="alert" className="mb-2.5 flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-800">
+              <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={status !== 'editing' || !(hasChanges || typedExam?.trim())}
+            className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] text-base font-bold ${status === 'saved' ? 'bg-emerald-700 text-white' : 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-600'}`}
+          >
+            {status === 'saving' ? <><Loader2 aria-hidden className="h-5 w-5 animate-spin" /> Saving…</> : status === 'saved' ? <><Check aria-hidden className="h-5 w-5" /> Saved</> : 'Save card'}
+          </button>
+        </div>
+      </form>
+
+      {/* Last in the dialog, so that the first field and not this button gets the focus */}
+      <button type="button" onClick={onClose} aria-label="Close" className="absolute right-1.5 top-1.5 z-20 flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white/10 md:right-3 md:top-3 md:text-slate-500 md:hover:bg-slate-100 md:hover:text-slate-900">
+        <X className="h-5 w-5" />
+      </button>
+    </dialog>
+  );
+}
 
 interface ProfileSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** The student's admit card to edit. It is built when it opens, so it always starts from the saved profile. */
 export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalProps) {
-  const { profile, user, saveOnboardingProfile, updateProfile } = useAuth();
-
-  const [activeTab, setActiveTab] = useState<'profile' | 'exams'>('profile');
-  const initialName = profile?.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '';
-  const [name, setName] = useState(initialName);
-  const [dob, setDob] = useState<string>(profile?.date_of_birth || '');
-  const [gender, setGender] = useState<UserGender>((profile?.gender as UserGender) || 'prefer_not_to_say');
-  const [stage, setStage] = useState<UserProfile['preparation_level']>(profile?.preparation_level || 'beginner');
-  const [language, setLanguage] = useState<UserProfile['preferred_language']>(profile?.preferred_language || 'en');
-  const [selectedExamIds, setSelectedExamIds] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  const [exams, setExams] = useState<Exam[]>([]);
-  const [categories, setCategories] = useState<ExamCategory[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  
-  const [loading, setLoading] = useState(false);
-  const [fetchingData, setFetchingData] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
-
-  useEffect(() => {
-    if (profile) {
-      setName(profile.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
-      setDob(profile.date_of_birth || '');
-      setGender((profile.gender as UserGender) || 'prefer_not_to_say');
-      setStage(profile.preparation_level || 'beginner');
-      setLanguage(profile.preferred_language || 'en');
-    } else if (user) {
-      setName((user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
-    }
-  }, [profile, user]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const loadData = async () => {
-      setFetchingData(true);
-      try {
-        const [catsRes, examsRes, userPrefsRes] = await Promise.all([
-          supabase.from('exam_categories').select('*').eq('active', true).order('display_order', { ascending: true }),
-          supabase.from('exams').select('*, category:exam_categories(*)').eq('active', true).order('name', { ascending: true }),
-          profile?.id ? supabase.from('user_exam_preferences').select('exam_id').eq('user_id', profile.id) : Promise.resolve({ data: null }),
-        ]);
-
-        // Launched exams only, plus any exam the user already targets so it is not dropped on save.
-        const targets = new Set(
-          [...(profile?.target_exams ?? []), ...((userPrefsRes?.data ?? []) as { exam_id: string }[]).map((p) => p.exam_id)]
-            .filter(Boolean)
-            .map((t) => String(t).toLowerCase())
-        );
-        const visible = (examsRes.data ?? []).filter(
-          (e) => isLaunchedExam(e) || targets.has(e.id.toLowerCase()) || targets.has(e.slug.toLowerCase())
-        );
-        const visibleCats = new Set(visible.map((e) => e.category_id));
-        if (catsRes.data) setCategories(catsRes.data.filter((c) => visibleCats.has(c.id)));
-        setExams(visible);
-
-        if (userPrefsRes?.data && userPrefsRes.data.length > 0) {
-          setSelectedExamIds(userPrefsRes.data.map((p: any) => p.exam_id));
-        } else if (profile?.target_exams && profile.target_exams.length > 0 && examsRes.data) {
-          const matchedIds = examsRes.data
-            .filter((e) => profile.target_exams.some((t) => e.id === t || e.slug === t || e.name.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(e.name.toLowerCase())))
-            .map((e) => e.id);
-          if (matchedIds.length > 0) setSelectedExamIds(matchedIds);
-        }
-      } catch (err) {
-        console.error('Error loading profile settings data:', err);
-      } finally {
-        setFetchingData(false);
-      }
-    };
-
-    loadData();
-  }, [isOpen, profile?.id, profile?.target_exams]);
-
-  if (!isOpen) return null;
-
-  const dynamicAge = calculateAge(dob);
-
-  const toggleExamSelection = (id: string) => {
-    setSelectedExamIds((prev) =>
-      prev.includes(id) ? prev.filter((eid) => eid !== id) : [...prev, id]
-    );
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMsg('');
-    setSuccessMsg('');
-
-    if (dob) {
-      const birthDate = new Date(dob);
-      if (birthDate > new Date()) {
-        setErrorMsg('Date of birth cannot be in the future.');
-        setLoading(false);
-        return;
-      }
-    }
-
-    try {
-      // 1. Update basic profile info (name, preparation stage, question language)
-      if (name !== profile?.name || stage !== profile?.preparation_level || language !== profile?.preferred_language) {
-        await updateProfile({ name: name.trim(), preparation_level: stage, preferred_language: language });
-      }
-
-      // 2. Save DOB, gender & multi-exam preferences atomically via RPC
-      const res = await saveOnboardingProfile(dob || null, gender, selectedExamIds);
-      if (res.error) throw res.error;
-
-      setSuccessMsg('Profile & exam preferences updated successfully!');
-      setTimeout(() => {
-        onClose();
-      }, 1200);
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to update profile settings.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredExams = exams.filter((exam) => {
-    if (selectedCategory !== 'all' && exam.category_id !== selectedCategory) {
-      return false;
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = exam.name.toLowerCase().includes(q);
-      const matchSlug = exam.slug.toLowerCase().includes(q);
-      const matchCat = exam.category?.name.toLowerCase().includes(q);
-      return matchName || matchSlug || matchCat;
-    }
-    return true;
-  });
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="clay-card relative w-full max-w-2xl max-h-[90vh] bg-white rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
-        
-        {/* Header */}
-        <div className="px-6 sm:px-8 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shadow-inner">
-              <User className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                Profile & Personalization Settings
-              </h2>
-              <p className="text-xs text-slate-500">
-                Manage your demographic details and targeted exam preferences.
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className="px-6 sm:px-8 border-b border-slate-200 flex items-center space-x-4 bg-slate-50/50">
-          <button
-            onClick={() => setActiveTab('profile')}
-            className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-all ${
-              activeTab === 'profile'
-                ? 'border-brand-600 text-brand-700'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            Personal Details
-          </button>
-          <button
-            onClick={() => setActiveTab('exams')}
-            className={`py-3 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center space-x-2 ${
-              activeTab === 'exams'
-                ? 'border-brand-600 text-brand-700'
-                : 'border-transparent text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <span>Target Exams</span>
-            <span className="px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 text-[10px] font-black">
-              {selectedExamIds.length}
-            </span>
-          </button>
-        </div>
-
-        {errorMsg && (
-          <div className="mx-6 sm:mx-8 mt-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center space-x-2 shrink-0">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="mx-6 sm:mx-8 mt-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center space-x-2 shrink-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6">
-          
-          {activeTab === 'profile' && (
-            <form onSubmit={handleSave} id="profile-settings-form" className="space-y-6">
-              
-              {/* Full Name */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Email (Read Only) */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={profile?.email || user?.email || ''}
-                  disabled
-                  className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 cursor-not-allowed outline-none"
-                />
-              </div>
-
-              {/* The other two answers from the personalisation questions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label htmlFor="settings-stage" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Preparation stage
-                  </label>
-                  <select
-                    id="settings-stage"
-                    value={stage}
-                    onChange={(e) => setStage(e.target.value as UserProfile['preparation_level'])}
-                    className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  >
-                    {STAGE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="settings-language" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Question language
-                  </label>
-                  <select
-                    id="settings-language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as UserProfile['preferred_language'])}
-                    className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  >
-                    {LANGUAGE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              {/* Date of Birth */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Date of Birth
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="date"
-                    value={dob}
-                    max={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setDob(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  />
-                </div>
-                {dynamicAge !== null ? (
-                  <div className="flex items-center space-x-2 text-xs text-emerald-700 font-semibold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Calculated Age: <strong>{dynamicAge} Years</strong> (Updated dynamically)</span>
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-slate-400">
-                    Age is calculated dynamically to verify recruitment criteria without manual updates.
-                  </p>
-                )}
-              </div>
-
-              {/* Gender */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Gender
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {[
-                    { id: 'male', label: 'Male' },
-                    { id: 'female', label: 'Female' },
-                    { id: 'other', label: 'Other' },
-                    { id: 'prefer_not_to_say', label: 'Prefer not to say' },
-                  ].map((g) => {
-                    const isSelected = gender === g.id;
-                    return (
-                      <button
-                        type="button"
-                        key={g.id}
-                        onClick={() => setGender(g.id as UserGender)}
-                        className={`p-3 rounded-2xl border text-xs font-bold transition-all text-center flex items-center justify-center space-x-1.5 ${
-                          isSelected
-                            ? 'border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20 shadow-xs'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5 text-brand-600" />}
-                        <span>{g.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-            </form>
-          )}
-
-          {activeTab === 'exams' && (
-            <div className="space-y-5">
-              <div className="space-y-3">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search target exams (e.g. SSC CGL, NEET, UPSC, IBPS)..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
-                  <button
-                    onClick={() => setSelectedCategory('all')}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                      selectedCategory === 'all'
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    All Categories
-                  </button>
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-                        selectedCategory === cat.id
-                          ? 'bg-brand-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {fetchingData ? (
-                <div className="py-12 text-center text-slate-400 space-y-2">
-                  <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs">Loading exams...</p>
-                </div>
-              ) : filteredExams.length === 0 ? (
-                <div className="py-8 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 text-xs">
-                  No exams found matching &quot;{searchQuery}&quot;.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[40vh] overflow-y-auto pr-1">
-                  {filteredExams.map((exam) => {
-                    const isSelected = selectedExamIds.includes(exam.id);
-                    return (
-                      <button
-                        type="button"
-                        key={exam.id}
-                        onClick={() => toggleExamSelection(exam.id)}
-                        className={`p-3.5 rounded-2xl border text-left flex items-start space-x-3 transition-all ${
-                          isSelected
-                            ? 'border-brand-600 bg-brand-50/70 text-slate-900 ring-2 ring-brand-500/20 shadow-xs'
-                            : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
-                          isSelected
-                            ? 'bg-brand-600 border-brand-600 text-white'
-                            : 'border-slate-300 bg-white'
-                        }`}>
-                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-slate-900 truncate">
-                            {exam.name}
-                          </div>
-                          <div className="text-[10px] text-slate-500 truncate mt-0.5">
-                            {exam.category?.name || 'Competitive Exam'}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-            </div>
-          )}
-
-        </div>
-
-        {/* Footer Actions */}
-        <div className="px-6 sm:px-8 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end space-x-3 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleSave}
-            className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-md shadow-brand-600/20 transition-all flex items-center space-x-1.5 disabled:opacity-60 cursor-pointer"
-          >
-            {loading ? (
-              <>
-                <RotateCcw className="w-3.5 h-3.5 animate-spin" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Save Changes</span>
-              </>
-            )}
-          </button>
-        </div>
-
-      </div>
-    </div>
-  );
+  const { profile } = useAuth();
+  return isOpen ? <ProfileDialog key={profile?.id} onClose={onClose} /> : null;
 }
 
 export default ProfileSettingsModal;

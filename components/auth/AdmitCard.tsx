@@ -10,10 +10,10 @@ export function Barcode() {
   return <span aria-hidden className="h-[30px] w-[95px] shrink-0" style={{ backgroundImage: BARCODE }} />;
 }
 
-function Field({ label, value, isActive }: { label: string; value?: string; isActive: boolean }) {
+function Field({ label, value, isActive, isWide = false }: { label: string; value?: string; isActive: boolean; isWide?: boolean }) {
   const line = isActive ? 'border-brand-700' : 'border-slate-400';
   return (
-    <div className={`border-b-2 pb-0.5 transition-colors ${line} ${value ? 'border-solid' : 'border-dotted'}`}>
+    <div className={`border-b-2 pb-0.5 transition-colors ${line} ${value ? 'border-solid' : 'border-dotted'} ${isWide ? 'col-span-2' : ''}`}>
       <dt className="text-xs leading-4 text-slate-600">{label}</dt>
       <dd className={`h-[22px] truncate font-display text-base font-extrabold leading-[22px] ${isActive ? 'text-brand-700' : 'text-slate-900'}`}>
         {value || <span className="sr-only">Not filled in yet</span>}
@@ -34,9 +34,12 @@ interface AdmitCardProps {
   /** Colour behind the card, seen through the round bites where the stub tears off. */
   biteClass?: string;
   isStamped?: boolean;
+  stampText?: string;
+  /** Half as high, with exam and stage side by side. */
+  isCompact?: boolean;
 }
 
-export function AdmitCard({ name, photoUrl, exam, stage, active, stub, biteClass = 'bg-brand-950', isStamped = false }: AdmitCardProps) {
+export function AdmitCard({ name, photoUrl, exam, stage, active, stub, biteClass = 'bg-brand-950', isStamped = false, stampText = 'Ready', isCompact = false }: AdmitCardProps) {
   const initial = name?.trim().charAt(0).toUpperCase();
   return (
     <div className="relative overflow-hidden rounded-[18px] bg-white text-left text-slate-900">
@@ -45,12 +48,12 @@ export function AdmitCard({ name, photoUrl, exam, stage, active, stub, biteClass
         <span className="text-[13px] font-semibold">Free account</span>
       </div>
 
-      <div className="flex gap-4 p-4">
-        <div className={`flex h-[126px] w-[88px] shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg ${photoUrl || initial ? 'bg-saffron-200' : 'border-2 border-dashed border-slate-400'}`}>
+      <div className={`flex ${isCompact ? 'gap-3.5 p-3.5' : 'gap-4 p-4'}`}>
+        <div className={`flex ${isCompact ? 'h-[86px] w-[66px]' : 'h-[126px] w-[88px]'} shrink-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg ${photoUrl || initial ? 'bg-saffron-200' : 'border-2 border-dashed border-slate-400'}`}>
           {photoUrl ? (
             <img src={photoUrl} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
           ) : initial ? (
-            <span aria-hidden className="font-display text-5xl font-extrabold text-brand-700">{initial}</span>
+            <span aria-hidden className={`font-display font-extrabold text-brand-700 ${isCompact ? 'text-4xl' : 'text-5xl'}`}>{initial}</span>
           ) : (
             <>
               <User aria-hidden strokeWidth={1.6} className="h-9 w-9 text-slate-400" />
@@ -58,8 +61,8 @@ export function AdmitCard({ name, photoUrl, exam, stage, active, stub, biteClass
             </>
           )}
         </div>
-        <dl className="flex min-w-0 flex-1 flex-col justify-between">
-          <Field label="Candidate" value={name} isActive={active === 'name'} />
+        <dl className={`min-w-0 flex-1 ${isCompact ? 'grid grid-cols-[minmax(0,1fr)_auto] content-between gap-x-3' : 'flex flex-col justify-between'}`}>
+          <Field label="Candidate" value={name} isActive={active === 'name'} isWide={isCompact} />
           <Field label="Exam" value={exam} isActive={active === 'exam'} />
           <Field label="Stage" value={stage} isActive={active === 'stage'} />
         </dl>
@@ -75,8 +78,8 @@ export function AdmitCard({ name, photoUrl, exam, stage, active, stub, biteClass
       )}
 
       {isStamped && (
-        <span aria-hidden className="tb-stamp absolute right-5 top-[130px] rounded-lg border-[3px] border-current bg-white/90 px-3 py-1.5 font-display text-lg font-extrabold leading-none text-emerald-700 outline outline-2 outline-offset-2 outline-current">
-          Ready
+        <span aria-hidden className={`tb-stamp absolute right-5 ${isCompact ? 'top-[52px]' : 'top-[130px]'} rounded-lg border-[3px] border-current bg-white/90 px-3 py-1.5 font-display text-lg font-extrabold leading-none text-emerald-700 outline outline-2 outline-offset-2 outline-current`}>
+          {stampText}
         </span>
       )}
     </div>
