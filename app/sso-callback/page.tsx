@@ -2,17 +2,20 @@
 
 import React from 'react';
 import { AuthenticateWithRedirectCallback } from '@clerk/nextjs';
-import { Loader2 } from 'lucide-react';
+import { AdmitCard, CardScreenLogo } from '@/components/auth/AdmitCard';
 
+/** Google sends the student here. It looks like the next screen, so the wait reads as one step. */
 export default function SSOCallbackPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100/50 p-4">
-      <div className="flex flex-col items-center space-y-4 bg-white p-8 rounded-3xl shadow-xl border border-slate-200/80 max-w-sm w-full text-center">
-        <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
-        <h2 className="text-lg font-bold text-slate-800">Signing you in...</h2>
-        <p className="text-xs text-slate-500">Completing authentication and redirecting to TaiyariBook.</p>
-        <AuthenticateWithRedirectCallback signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/onboarding" />
+    <div className="-mb-16 flex min-h-dvh flex-col bg-brand-950 text-white lg:mb-0">
+      <div className="flex h-[60px] items-center px-5"><CardScreenLogo /></div>
+      <div className="mx-auto w-full max-w-md px-5 pt-1.5">
+        <AdmitCard stub={<span role="status">Signing you in…</span>} />
+        <div aria-hidden className="mt-8 h-1 overflow-hidden rounded-full bg-white/15">
+          <div className="h-full w-full animate-[sweep_1.1s_ease-in-out_infinite] rounded-full bg-saffron-400" />
+        </div>
       </div>
+      <AuthenticateWithRedirectCallback signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/onboarding" />
     </div>
   );
 }

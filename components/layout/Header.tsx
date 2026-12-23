@@ -74,7 +74,9 @@ export const Header: React.FC = () => {
 
   // Hide header inside full examination attempt screen and dedicated onboarding
   const isExamAttempt = pathname.includes('/attempt');
-  const isOnboarding = pathname === '/onboarding';
+  const isOnboarding = pathname === '/onboarding' || pathname === '/sso-callback';
+  // On phones the sign-in pages carry their own logo and close button
+  const isAuthPage = pathname.startsWith('/auth/');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -272,7 +274,7 @@ export const Header: React.FC = () => {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-200 ${
+        className={`sticky top-0 z-40 w-full transition-all duration-200 ${isAuthPage ? 'hidden md:block' : ''} ${
           isScrolled
             ? 'bg-white/95 backdrop-blur-md shadow-xs border-b border-slate-200/80'
             : 'bg-white border-b border-slate-100'

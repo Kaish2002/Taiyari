@@ -10,8 +10,8 @@ export const MobileNav: React.FC = () => {
   const pathname = usePathname();
   const { profile } = useAuth();
 
-  // Hide mobile bottom nav during test attempt and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
+  // Hide mobile bottom nav during test attempt, sign-in and dedicated onboarding
+  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname === '/sso-callback' || pathname.startsWith('/auth/') || pathname.startsWith('/admin')) {
     return null;
   }
 

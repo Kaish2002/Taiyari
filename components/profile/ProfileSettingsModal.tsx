@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
-import { Exam, ExamCategory, UserGender } from '@/lib/types';
+import { Exam, ExamCategory, UserGender, UserProfile } from '@/lib/types';
+import { LANGUAGE_CHOICES, STAGE_CHOICES } from '@/lib/onboarding/questions';
 import { calculateAge } from '@/lib/utils/personalization';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
 
@@ -32,6 +33,8 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
   const [name, setName] = useState(initialName);
   const [dob, setDob] = useState<string>(profile?.date_of_birth || '');
   const [gender, setGender] = useState<UserGender>((profile?.gender as UserGender) || 'prefer_not_to_say');
+  const [stage, setStage] = useState<UserProfile['preparation_level']>(profile?.preparation_level || 'beginner');
+  const [language, setLanguage] = useState<UserProfile['preferred_language']>(profile?.preferred_language || 'en');
   const [selectedExamIds, setSelectedExamIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   
@@ -49,6 +52,8 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
       setName(profile.name || (user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
       setDob(profile.date_of_birth || '');
       setGender((profile.gender as UserGender) || 'prefer_not_to_say');
+      setStage(profile.preparation_level || 'beginner');
+      setLanguage(profile.preferred_language || 'en');
     } else if (user) {
       setName((user?.user_metadata?.full_name as string) || (user?.user_metadata?.name as string) || '');
     }
@@ -123,9 +128,9 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
     }
 
     try {
-      // 1. Update basic profile info (name)
-      if (name !== profile?.name) {
-        await updateProfile({ name: name.trim() });
+      // 1. Update basic profile info (name, preparation stage, question language)
+      if (name !== profile?.name || stage !== profile?.preparation_level || language !== profile?.preferred_language) {
+        await updateProfile({ name: name.trim(), preparation_level: stage, preferred_language: language });
       }
 
       // 2. Save DOB, gender & multi-exam preferences atomically via RPC
@@ -260,6 +265,36 @@ export function ProfileSettingsModal({ isOpen, onClose }: ProfileSettingsModalPr
                   disabled
                   className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-500 cursor-not-allowed outline-none"
                 />
+              </div>
+
+              {/* The other two answers from the personalisation questions */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label htmlFor="settings-stage" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Preparation stage
+                  </label>
+                  <select
+                    id="settings-stage"
+                    value={stage}
+                    onChange={(e) => setStage(e.target.value as UserProfile['preparation_level'])}
+                    className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
+                  >
+                    {STAGE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="settings-language" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Question language
+                  </label>
+                  <select
+                    id="settings-language"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as UserProfile['preferred_language'])}
+                    className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all outline-none"
+                  >
+                    {LANGUAGE_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  </select>
+                </div>
               </div>
 
               {/* Date of Birth */}

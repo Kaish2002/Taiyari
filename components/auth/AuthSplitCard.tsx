@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   Mail, 
   Lock, 
@@ -13,17 +13,17 @@ import {
   ArrowLeft, 
   Eye, 
   EyeOff,
-  Sparkles,
   KeyRound,
   BadgeCheck,
   BellRing,
   Flame,
-  LineChart,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/context/AuthContext';
-import { useSignIn } from '@clerk/nextjs';
-import { isSafeInternalRedirect, getSafeRedirect } from '@/lib/security/redirectValidation';
+import { useSignIn, useSignUp } from '@clerk/nextjs';
+import { AdmitCard, Barcode, CardScreenLogo } from '@/components/auth/AdmitCard';
+import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
 
 function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -48,27 +48,40 @@ function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
+/** Where to go after signing in. Read when needed, so the page itself can be served ready-made. */
+function readRedirect(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  const target = params.get('redirect') || params.get('next');
+  return target && isSafeInternalRedirect(target) ? target : null;
+}
+
 interface AuthSplitCardProps {
   initialMode?: 'signin' | 'signup';
 }
 
 export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirectParam = searchParams.get('redirect') || searchParams.get('next');
-  const errorParam = searchParams.get('error');
-
-  const { profile, user, isAdmin, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle, logout } = useAuth();
+  const { profile, user, isAdmin, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle } = useAuth();
   const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
 
   // Authentication mode: false = Sign In, true = Sign Up
   const [isSignUp, setIsSignUp] = useState<boolean>(initialMode === 'signup');
 
   // Forgot Password inline view state
   const [isForgotPassword, setIsForgotPassword] = useState<boolean>(false);
+  // Phones start with two buttons; "Use email" opens the form in a sheet
+  const [isEmailOpen, setIsEmailOpen] = useState(false);
+
+  // The 6-digit code Clerk emails for a new account or a forgotten password
+  const [codeFor, setCodeFor] = useState<'signup' | 'reset' | null>(null);
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [codeLoading, setCodeLoading] = useState(false);
+
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotSuccess, setForgotSuccess] = useState('');
   const [forgotError, setForgotError] = useState('');
 
   // Sign In Form States
@@ -85,7 +98,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [signupLoading, setSignupLoading] = useState(false);
   const [signupGoogleLoading, setSignupGoogleLoading] = useState(false);
-  const [signupSuccessMsg, setSignupSuccessMsg] = useState('');
 
   // Bounded timeouts for Google OAuth redirection
   const googleLoginTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -99,35 +111,30 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   }, []);
 
   // Error Messages
-  const getInitialError = () => {
-    if (errorParam === 'unauthorized') {
-      return 'You do not have administrative privileges to access that area.';
-    }
-    return '';
-  };
-  const [loginErrorMsg, setLoginErrorMsg] = useState(getInitialError());
+  const [loginErrorMsg, setLoginErrorMsg] = useState('');
   const [signupErrorMsg, setSignupErrorMsg] = useState('');
 
-  // If user is already authenticated, route away from auth cards immediately once auth & profile are settled
   useEffect(() => {
-    if (!authLoading && user) {
-      if (!profile) return; // Wait until profile state has genuinely resolved
-
-      const isOnboarded = profile.onboarding_completed === true;
-      const isUserAdmin = isAdmin;
-      const safeRedirect = isSafeInternalRedirect(redirectParam) ? redirectParam : null;
-
-      if (!isOnboarded && !isUserAdmin) {
-        window.location.href = '/onboarding';
-      } else if (isUserAdmin) {
-        window.location.href = safeRedirect && safeRedirect.startsWith('/admin') ? safeRedirect : '/admin';
-      } else if (safeRedirect && !safeRedirect.startsWith('/onboarding') && !safeRedirect.startsWith('/admin')) {
-        window.location.href = safeRedirect;
-      } else {
-        window.location.href = '/dashboard';
-      }
+    if (new URLSearchParams(window.location.search).get('error') === 'unauthorized') {
+      setLoginErrorMsg('You do not have administrative privileges to access that area.');
     }
-  }, [user, profile, isAdmin, authLoading, redirectParam]);
+  }, []);
+
+  // Leave once sign-in has finished and the profile is known. Students stay inside the app
+  // (no page reload), so the next screen opens straight away.
+  useEffect(() => {
+    if (authLoading || !user || !profile) return;
+    const target = readRedirect();
+
+    if (isAdmin) {
+      window.location.href = target?.startsWith('/admin') ? target : '/admin';
+    } else if (!profile.onboarding_completed) {
+      router.replace('/onboarding');
+    } else {
+      const isStudentPage = target && !target.startsWith('/onboarding') && !target.startsWith('/admin');
+      router.replace(isStudentPage ? target : '/dashboard');
+    }
+  }, [user, profile, isAdmin, authLoading, router]);
 
   // Mode switcher with shallow URL update (no page reload)
   const handleToggleMode = (signUpState: boolean) => {
@@ -135,32 +142,11 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setIsForgotPassword(false);
     setLoginErrorMsg('');
     setSignupErrorMsg('');
-    setSignupSuccessMsg('');
+    setCodeFor(null);
 
     // Update URL query/path without refreshing
     const targetPath = signUpState ? '/auth/signup' : '/auth/login';
-    const params = searchParams.toString();
-    const newUrl = params ? `${targetPath}?${params}` : targetPath;
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', newUrl);
-    }
-  };
-
-  // Redirect handler for successful login
-  const handleSuccessfulLogin = (profileData?: any) => {
-    const isUserAdmin = isAdmin;
-    const isOnboarded = profileData?.onboarding_completed === true;
-
-    if (!isOnboarded && !isUserAdmin) {
-      window.location.href = '/onboarding';
-      return;
-    }
-
-    const safeRedirect = isSafeInternalRedirect(redirectParam) ? redirectParam : null;
-    const destination = (safeRedirect && (safeRedirect.startsWith('/admin') ? isUserAdmin : true))
-      ? (safeRedirect.startsWith('/admin') && !isUserAdmin ? '/dashboard' : safeRedirect)
-      : (isUserAdmin ? '/admin' : '/dashboard');
-    window.location.href = destination;
+    window.history.replaceState(null, '', targetPath + window.location.search);
   };
 
   // Login with Email
@@ -175,9 +161,8 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
       if (res?.error) {
         setLoginErrorMsg(res.error.userMessage || res.error.message || 'Login failed. Please check your credentials.');
         setLoginLoading(false);
-      } else {
-        handleSuccessfulLogin(res?.profile);
       }
+      // On success the button keeps its "Signing in…" state until the redirect above runs
     } catch (err: any) {
       setLoginErrorMsg(err?.message || 'Login failed. Please try again.');
       setLoginLoading(false);
@@ -191,8 +176,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     setLoginErrorMsg('');
 
     try {
-      const targetDestination = redirectParam && isSafeInternalRedirect(redirectParam) ? redirectParam : '/dashboard';
-      const res = await loginWithGoogle(targetDestination);
+      const res = await loginWithGoogle(readRedirect() ?? '/dashboard');
 
       if (res?.error) {
         setLoginErrorMsg(res.error.userMessage || res.error.message || 'Unable to connect to Google Sign-In.');
@@ -210,23 +194,61 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     }
   };
 
+  const openCodeStep = (purpose: 'signup' | 'reset') => {
+    setCode('');
+    setNewPassword('');
+    setCodeError('');
+    setCodeFor(purpose);
+  };
+
+  // Email code: finishes a new account, or sets a new password
+  const handleCodeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (codeLoading) return;
+    setCodeLoading(true);
+    setCodeError('');
+
+    try {
+      const digits = code.trim();
+      let result;
+      if (codeFor === 'signup') {
+        result = await signUp.verifications.verifyEmailCode({ code: digits });
+        if (!result.error) result = await signUp.finalize();
+      } else {
+        // The code works once, so a rejected password must not send it again
+        result = signIn.status === 'needs_new_password' ? { error: null } : await signIn.resetPasswordEmailCode.verifyCode({ code: digits });
+        if (!result.error) result = await signIn.resetPasswordEmailCode.submitPassword({ password: newPassword });
+        if (!result.error) result = await signIn.finalize();
+      }
+      if (result.error) {
+        setCodeError(result.error.message || 'That code did not work. Check it and try again.');
+        setCodeLoading(false);
+      }
+    } catch (err: any) {
+      setCodeError(err?.message || 'Something went wrong. Check your internet and try again.');
+      setCodeLoading(false);
+    }
+  };
+
   // Signup with Email
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (signupLoading || signupGoogleLoading) return;
     setSignupLoading(true);
     setSignupErrorMsg('');
-    setSignupSuccessMsg('');
 
     try {
       const res = await signupWithEmail(signupEmail, signupPassword, signupName);
-      if (res?.error) {
+      if (res.error) {
         setSignupErrorMsg(res.error.userMessage || res.error.message || 'Registration failed. Please try again.');
         setSignupLoading(false);
-      } else {
-        setSignupSuccessMsg('Account created successfully! Directing to onboarding setup...');
-        window.location.href = '/onboarding';
+      } else if (res.needsVerification) {
+        const sent = await signUp.verifications.sendEmailCode();
+        setSignupLoading(false);
+        if (sent.error) setSignupErrorMsg(sent.error.message || 'We could not send the code. Please try again.');
+        else openCodeStep('signup');
       }
+      // Otherwise the account is ready and the redirect above runs
     } catch (err: any) {
       setSignupErrorMsg(err?.message || 'Registration failed. Please try again.');
       setSignupLoading(false);
@@ -238,7 +260,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     if (signupLoading || signupGoogleLoading) return;
     setSignupGoogleLoading(true);
     setSignupErrorMsg('');
-    setSignupSuccessMsg('');
 
     try {
       const res = await loginWithGoogle('/onboarding');
@@ -264,7 +285,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     if (forgotLoading) return;
     setForgotLoading(true);
     setForgotError('');
-    setForgotSuccess('');
 
     try {
       if (!signIn) {
@@ -287,7 +307,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         return;
       }
 
-      setForgotSuccess('A password reset code has been sent to your email address.');
+      openCodeStep('reset');
     } catch (err: any) {
       const clerkErr = err?.errors?.[0];
       setForgotError(clerkErr?.longMessage || clerkErr?.message || err?.message || 'Something went wrong. Please check your network connection.');
@@ -299,11 +319,22 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const busyIn = loginLoading || loginGoogleLoading;
   const busyUp = signupLoading || signupGoogleLoading;
 
+  // A tap before Clerk has loaded is kept and runs as soon as it is ready
+  const [isGoogleQueued, setIsGoogleQueued] = useState(false);
+  const startGoogle = isSignUp ? handleGoogleSignup : handleGoogleLogin;
+  useEffect(() => {
+    if (!isGoogleQueued || authLoading) return;
+    setIsGoogleQueued(false);
+    if (!user) startGoogle();
+    // Runs only when Clerk becomes ready or the button is tapped
+  }, [isGoogleQueued, authLoading]);
+  const isGoogleBusy = isGoogleQueued || loginGoogleLoading || signupGoogleLoading;
+
   const inputCls =
-    'w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm text-slate-900 font-medium placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
+    'w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 md:border-slate-200 bg-slate-50/60 text-base md:text-sm text-slate-900 font-medium placeholder:text-slate-500 md:placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:bg-white transition-all disabled:opacity-60';
   const labelCls = 'block text-xs font-bold text-slate-700 mb-1 sm:mb-1.5';
   const primaryBtn =
-    'w-full py-2.5 sm:py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 text-white font-bold text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer';
+    'w-full h-[52px] md:h-auto md:py-3 rounded-[14px] md:rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-500 md:disabled:bg-slate-300 text-white font-bold text-base md:text-sm shadow-lg shadow-brand-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer';
   const googleBtn =
     'w-full py-2.5 sm:py-3 px-4 rounded-xl ring-1 ring-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer';
 
@@ -324,7 +355,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   );
 
   const Divider = ({ label }: { label: string }) => (
-    <div className="relative sm:py-1">
+    <div className="relative py-1 max-md:hidden">
       <div className="absolute inset-0 flex items-center">
         <div className="w-full border-t border-slate-200" />
       </div>
@@ -343,7 +374,8 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const [slide, setSlide] = useState(0);
   const [slidePaused, setSlidePaused] = useState(false);
   useEffect(() => {
-    if (slidePaused) return;
+    // The slides show from tablet size up
+    if (slidePaused || !window.matchMedia('(min-width: 768px)').matches) return;
     const t = setInterval(() => setSlide((i) => (i + 1) % 4), 3500);
     return () => clearInterval(t);
   }, [slidePaused]);
@@ -438,19 +470,92 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     </div>
   );
 
+  const phoneTitle = codeFor ? 'One last step' : isForgotPassword ? 'Forgot your password?' : isSignUp ? 'Put your name on this admit card.' : 'Welcome back. Your card is waiting.';
+  const phoneError = isSignUp ? signupErrorMsg : loginErrorMsg;
+
+  // The arrow on phones: one step back inside the form, then back to the two buttons
+  const handlePhoneBack = () => {
+    if (codeFor) setCodeFor(null);
+    else if (isForgotPassword) setIsForgotPassword(false);
+    else setIsEmailOpen(false);
+  };
+
   return (
-    <div className="relative w-full min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)] bg-white sm:bg-gradient-to-br sm:from-slate-50 sm:via-indigo-50/60 sm:to-slate-100 flex items-start sm:items-center justify-center sm:p-6 lg:p-10">
-      <div className="relative w-full max-w-[1000px] bg-white sm:rounded-3xl sm:shadow-2xl sm:shadow-indigo-950/10 sm:ring-1 sm:ring-slate-200/80 overflow-hidden">
-        <div className="text-center pt-4 sm:pt-9 px-5">
-          <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+    <div className="relative -mb-16 flex min-h-dvh w-full justify-center bg-brand-950 md:mb-0 md:min-h-[calc(100vh-4rem)] md:items-center md:bg-transparent md:bg-gradient-to-br md:from-slate-50 md:via-indigo-50/60 md:to-slate-100 md:p-6 lg:min-h-[calc(100vh-5rem)] lg:p-10">
+      <div className="relative flex w-full max-w-md flex-col md:block md:max-w-[1000px] md:overflow-hidden md:rounded-3xl md:bg-white md:shadow-2xl md:shadow-indigo-950/10 md:ring-1 md:ring-slate-200/80">
+        {/* ============ PHONE: ADMIT CARD ============ */}
+        <div className="shrink-0 text-white md:hidden">
+          <div className="flex h-[60px] items-center justify-between pl-5 pr-2">
+            <CardScreenLogo />
+            {isEmailOpen ? (
+              <button type="button" onClick={handlePhoneBack} className="flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-brand-200 active:text-white">
+                <ArrowLeft aria-hidden className="h-4 w-4" /> Back
+              </button>
+            ) : (
+              <Link href="/" aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-xl text-brand-200 active:text-white">
+                <X aria-hidden className="h-[22px] w-[22px]" />
+              </Link>
+            )}
+          </div>
+
+          {!isEmailOpen || !isSignUp || codeFor ? (
+            <h1 className={`px-5 font-display font-extrabold tracking-tight ${isEmailOpen ? 'pb-6 pt-1 text-2xl' : 'pt-2.5 text-[30px] leading-[37px]'}`}>{phoneTitle}</h1>
+          ) : (
+            <div className="px-5 pb-6 pt-1.5">
+              <h1 className="sr-only">Create your free account</h1>
+              <AdmitCard name={signupName.trim()} active="name" />
+            </div>
+          )}
+
+          {!isEmailOpen && (
+            <div className="mx-7 mt-9 -rotate-[2.5deg]">
+              <div className="relative">
+                <div aria-hidden className="absolute inset-0 translate-y-1 rotate-[5deg] rounded-[18px] bg-saffron-400" />
+                <AdmitCard
+                  biteClass="bg-saffron-400"
+                  stub={<><span>PYQs, mock tests and<br />form alerts included</span><Barcode /></>}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {!isEmailOpen && (
+          <div className="mt-auto flex flex-col gap-3 px-5 pb-[max(1.125rem,env(safe-area-inset-bottom))] pt-10 text-center md:hidden">
+            {phoneError && <div className="text-left"><Alert tone="error">{phoneError}</Alert></div>}
+            <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={isGoogleBusy} className="flex h-[54px] items-center justify-center gap-3 rounded-[14px] bg-white text-base font-bold text-slate-900 active:bg-brand-50">
+              {isGoogleBusy ? (
+                <><RotateCcw aria-hidden className="h-5 w-5 animate-spin text-brand-600" /> Opening Google…</>
+              ) : (
+                <><GoogleIcon className="h-5 w-5 shrink-0" /> Continue with Google</>
+              )}
+            </button>
+            <button type="button" onClick={() => setIsEmailOpen(true)} disabled={isGoogleBusy} className="flex h-[54px] items-center justify-center gap-3 rounded-[14px] border-2 border-brand-500 text-base font-bold text-white active:bg-white/10">
+              <Mail aria-hidden className="h-5 w-5" /> Use email
+            </button>
+            <p className="text-[15px] leading-6 text-brand-100">
+              {isSignUp ? 'Been here before?' : 'New to TaiyariBook?'}{' '}
+              <button type="button" onClick={() => handleToggleMode(!isSignUp)} className="-my-2.5 py-2.5 font-bold text-saffron-300 underline underline-offset-2">
+                {isSignUp ? 'Sign in' : 'Create a free account'}
+              </button>
+            </p>
+            <p className="-mx-3 text-xs leading-[18px] text-brand-200">
+              By continuing you agree to our <Link href="/terms" className="underline">Terms</Link> and{' '}
+              <Link href="/privacy-policy" className="underline">Privacy Policy</Link>.
+            </p>
+          </div>
+        )}
+
+        <div className="hidden text-center md:block md:px-5 md:pt-9">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900">
             Welcome to Taiyari<span className="text-brand-600">Book</span>
           </h1>
         </div>
 
-        <div className="grid md:grid-cols-2 md:divide-x divide-slate-100 pb-2 sm:pb-6">
-        {/* ============ ROTATING SHOWCASE ============ */}
+        <div className={`md:grid md:grid-cols-2 md:divide-x md:divide-slate-100 md:pb-6 ${isEmailOpen ? 'flex flex-1 flex-col' : 'hidden'}`}>
+        {/* ============ ROTATING SHOWCASE (tablet and up) ============ */}
         <aside
-          className="relative px-4 sm:px-6 lg:px-10 pt-3 sm:pt-6 md:py-6 md:flex md:flex-col md:justify-center"
+          className="relative hidden px-6 md:flex md:flex-col md:justify-center md:py-6 lg:px-10"
           onMouseEnter={() => setSlidePaused(true)}
           onMouseLeave={() => setSlidePaused(false)}
         >
@@ -486,15 +591,61 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         </aside>
 
         {/* ============ FORM ============ */}
-        <section className="px-4 pt-3 pb-3 sm:px-10 lg:px-12 md:py-6 flex flex-col justify-center">
+        <section className="flex flex-1 flex-col rounded-t-[26px] bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6 md:justify-center md:rounded-none md:px-10 md:py-6 lg:px-12">
           <div>
           <div className="w-full max-w-sm mx-auto">
-            {isForgotPassword && !isSignUp ? (
+            {codeFor ? (
+              <form onSubmit={handleCodeSubmit} className="space-y-4">
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Enter your code</h2>
+                  <p className="mt-1 text-sm text-slate-600">
+                    We sent a code to <strong className="break-all font-semibold text-slate-900">{codeFor === 'signup' ? signupEmail : forgotEmail}</strong>. Look in spam too.
+                  </p>
+                </div>
+                {codeError && <Alert tone="error">{codeError}</Alert>}
+                <div>
+                  <label htmlFor="email-code" className={labelCls}>Code</label>
+                  <input
+                    id="email-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                    autoFocus
+                    maxLength={8}
+                    disabled={codeLoading}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                    className={`${inputCls} !pl-4 text-center font-display !text-2xl !font-extrabold tracking-[0.35em]`}
+                  />
+                </div>
+                {codeFor === 'reset' && (
+                  <div>
+                    <label htmlFor="new-password" className={labelCls}>New password</label>
+                    <input
+                      id="new-password"
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      disabled={codeLoading}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      className={`${inputCls} !pl-4`}
+                    />
+                  </div>
+                )}
+                <button type="submit" disabled={codeLoading} className={primaryBtn}>
+                  {codeLoading ? <><RotateCcw className="w-4 h-4 animate-spin" /> Checking…</> : <>Continue <ArrowRight className="w-4 h-4" /></>}
+                </button>
+                <button type="button" onClick={() => setCodeFor(null)} className="mx-auto hidden text-xs font-bold text-slate-500 hover:text-brand-600 md:block">Back</button>
+              </form>
+            ) : isForgotPassword && !isSignUp ? (
               <div className="space-y-3 sm:space-y-5">
                 <button
                   type="button"
                   onClick={() => setIsForgotPassword(false)}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
+                  className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" /> Back to sign in
                 </button>
@@ -507,7 +658,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                 </div>
 
                 {forgotError && <Alert tone="error">{forgotError}</Alert>}
-                {forgotSuccess && <Alert tone="success">{forgotSuccess}</Alert>}
 
                 <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
                   <div>
@@ -539,7 +689,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
             ) : (
               <div className="space-y-3 sm:space-y-5">
                 {/* Mode toggle */}
-                <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-sm font-bold" role="tablist" aria-label="Sign in or create account">
+                <div className="hidden md:grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-sm font-bold" role="tablist" aria-label="Sign in or create account">
                   <button
                     type="button"
                     role="tab"
@@ -560,11 +710,11 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                   </button>
                 </div>
 
-                <div className="hidden sm:block">
+                <div className="max-md:!mt-0">
                   <h2 className="font-display text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight">
                     {isSignUp ? 'Create your free account' : 'Sign in to continue'}
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 hidden text-sm text-slate-500 md:block">
                     {isSignUp ? 'Takes less than a minute.' : 'Good to see you again.'}
                   </p>
                 </div>
@@ -573,8 +723,8 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                   <>
                     {loginErrorMsg && <Alert tone="error">{loginErrorMsg}</Alert>}
 
-                    <button type="button" onClick={handleGoogleLogin} disabled={busyIn} className={googleBtn}>
-                      {loginGoogleLoading ? (
+                    <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={busyIn || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
+                      {isGoogleBusy ? (
                         <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
                       ) : (
                         <><GoogleIcon className="w-5 h-5 shrink-0" /> Continue with Google</>
@@ -659,10 +809,9 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                 ) : (
                   <>
                     {signupErrorMsg && <Alert tone="error">{signupErrorMsg}</Alert>}
-                    {signupSuccessMsg && <Alert tone="success">{signupSuccessMsg}</Alert>}
 
-                    <button type="button" onClick={handleGoogleSignup} disabled={busyUp} className={googleBtn}>
-                      {signupGoogleLoading ? (
+                    <button type="button" onClick={() => setIsGoogleQueued(true)} disabled={busyUp || isGoogleBusy} className={`${googleBtn} max-md:hidden`}>
+                      {isGoogleBusy ? (
                         <><RotateCcw className="w-4 h-4 animate-spin text-slate-500" /> Connecting to Google…</>
                       ) : (
                         <><GoogleIcon className="w-5 h-5 shrink-0" /> Sign up with Google</>

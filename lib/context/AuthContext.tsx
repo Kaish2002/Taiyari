@@ -6,6 +6,7 @@ import { UserProfile, AdminUser, AdminPermissionId } from '@/lib/types';
 import { getAdminAccess, hasPermission } from '@/lib/admin/rbac';
 import { getAdminMfaStatus } from '@/lib/admin/mfa';
 import { hasVerifiedClerkSecondFactor } from '@/lib/admin/clerkMfa';
+import type { OnboardingAnswers } from '@/lib/onboarding/questions';
 import {
   useAuth as useClerkAuth,
   useUser as useClerkUser,
@@ -36,13 +37,16 @@ interface AuthContextType {
   closeAuthModal: () => void;
   loginWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
   signInWithEmail: (email: string, pass: string) => Promise<{ error: any; profile?: UserProfile | null }>;
-  signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
-  signUpWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; user?: any }>;
+  /** `needsVerification`: Clerk wants the code it emails before the account exists. */
+  signupWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; needsVerification?: boolean }>;
+  signUpWithEmail: (email: string, pass: string, name: string) => Promise<{ error: any; needsVerification?: boolean }>;
   loginWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
   signInWithGoogle: (redirectPath?: string) => Promise<{ error: any } | { error: null }>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
   saveOnboardingProfile: (dob: string | null, gender: string | null, examIds: string[]) => Promise<{ error: any; data?: any }>;
+  /** Saves the three personalisation answers. `error` is a sentence for the student, or null. */
+  completeOnboarding: (answers: OnboardingAnswers) => Promise<{ error: string | null }>;
   skipOnboarding: () => Promise<void>;
   incrementStreak: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -93,7 +97,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isModeratorState, setIsModeratorState] = useState(false);
   const [mfaLevel, setMfaLevel] = useState<'aal1' | 'aal2' | null>(null);
   const [isMfaEnrolled, setIsMfaEnrolled] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [signedOutSettled, setSignedOutSettled] = useState(false);
+  // Clerk id whose profile and roles are in state. Until it matches the signed-in id we are
+  // still loading; otherwise pages see "no user" for the seconds after a sign-in and leave.
+  const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
+  const loading = !clerkLoaded || !userLoaded || (userId ? syncedUserId !== userId : !signedOutSettled);
+  const isSecondFactorVerified = hasVerifiedClerkSecondFactor(clerkSession?.factorVerificationAge);
+  const clerkUserVersion = clerkUser?.updatedAt?.getTime();
   const [isOnboardingModalOpen, setIsOnboardingModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -157,9 +167,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsMfaEnrolled(false);
   };
 
-  // Resolve or link profile via authoritative server endpoint with safe identity fallback
-  const resolveProfile = useCallback(async (cUser: any): Promise<UserProfile | null> => {
-    if (!cUser) return null;
+  // Resolve or link profile via authoritative server endpoint with safe identity fallback.
+  // `hasRoles` is true when that endpoint also returned the admin roles.
+  const resolveProfile = useCallback(async (cUser: any): Promise<{ profile: UserProfile; hasRoles: boolean }> => {
     const primaryEmail = cUser.primaryEmailAddress?.emailAddress || '';
     const fallbackName = cUser.fullName || cUser.firstName || cUser.username || (primaryEmail ? primaryEmail.split('@')[0] : 'Aspirant');
 
@@ -197,14 +207,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.profile) {
-          if (json.adminUser !== undefined || json.isAdmin !== undefined) {
+          const hasRoles = json.adminUser !== undefined || json.isAdmin !== undefined;
+          if (hasRoles) {
             setAdminUser(json.adminUser || null);
             setAdminPermissions(json.permissions || []);
             setIsSuperAdminState(Boolean(json.isSuperAdmin));
             setIsAdminState(Boolean(json.isAdmin));
             setIsModeratorState(Boolean(json.isModerator));
           }
-          return json.profile as UserProfile;
+          return { profile: json.profile as UserProfile, hasRoles };
         }
       }
     } catch (apiErr) {
@@ -220,7 +231,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .maybeSingle();
 
       if (byClerkId) {
-        return byClerkId as UserProfile;
+        return { profile: byClerkId as UserProfile, hasRoles: false };
       }
 
       const isEmailVerified = cUser.primaryEmailAddress?.verification?.status === 'verified';
@@ -242,7 +253,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             .maybeSingle();
 
           if (linked) {
-            return linked as UserProfile;
+            return { profile: linked as UserProfile, hasRoles: false };
           }
         }
       }
@@ -250,7 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('[AuthContext] Direct bridge query error:', directErr);
     }
 
-    return baselineProfile;
+    return { profile: baselineProfile, hasRoles: false };
   }, []);
 
   // Synchronize Clerk authentication with AuthContext state
@@ -275,28 +286,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           clerkUser,
         };
 
-        const resolvedP = await resolveProfile(clerkUser);
-        const effectiveId = resolvedP?.id || clerkUser.id;
+        // The name and photo can show right away; `loading` stays true until the profile is in.
+        setUser(mappedUser);
+
+        const { profile: resolvedP, hasRoles } = await resolveProfile(clerkUser);
 
         await Promise.all([
-          resolveAdminData(effectiveId, primaryEmail).catch(() => null),
+          hasRoles ? null : resolveAdminData(resolvedP.id || clerkUser.id, primaryEmail).catch(() => null),
           resolveMfaStatus().catch(() => null),
         ]);
 
         if (isMounted) {
-          setUser(mappedUser);
           setProfile(resolvedP);
-          setLoading(false);
+          setSyncedUserId(clerkUser.id);
         }
 
         // The real profile could not be resolved (e.g. a transient network error or
         // the server creating it for a brand-new account): retry a few times.
-        if (!resolvedP?.id) {
+        if (!resolvedP.id) {
           for (const delayMs of [2000, 5000, 10000]) {
             await new Promise((r) => setTimeout(r, delayMs));
             if (!isMounted) return;
-            const retried = await resolveProfile(clerkUser);
-            if (retried?.id) {
+            const { profile: retried } = await resolveProfile(clerkUser);
+            if (retried.id) {
               if (isMounted) setProfile(retried);
               break;
             }
@@ -307,7 +319,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(null);
           setProfile(null);
           clearAdminData();
-          setLoading(false);
+          setSyncedUserId(null);
+          setSignedOutSettled(true);
         }
       }
     };
@@ -317,16 +330,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, [clerkLoaded, userLoaded, userId, clerkUser, clerkSession, resolveProfile]);
+    // Clerk hands out new user and session objects on every token refresh. Depending on what
+    // changed inside them keeps one sign-in to one profile request.
+  }, [clerkLoaded, userLoaded, userId, clerkUser?.id, clerkUserVersion, isSecondFactorVerified, resolveProfile]);
 
   const refreshSession = async () => {
     try {
       if (clerkUser) {
         const primaryEmail = clerkUser.primaryEmailAddress?.emailAddress || '';
-        const p = await resolveProfile(clerkUser);
+        const { profile: p, hasRoles } = await resolveProfile(clerkUser);
         setProfile(p);
-        const effectiveId = p?.id || clerkUser.id;
-        await resolveAdminData(effectiveId, primaryEmail);
+        if (!hasRoles) await resolveAdminData(p.id || clerkUser.id, primaryEmail);
         await resolveMfaStatus();
       } else {
         setUser(null);
@@ -335,8 +349,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (err) {
       console.error('Error refreshing session:', err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -569,16 +581,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.error('RPC save_user_onboarding_profile error:', error);
           return { error };
         }
+        // The server route returns the saved profile; only this fallback has to read it back.
+        if (clerkUser) await refreshSession();
       }
 
-      if (clerkUser) {
-        await refreshSession();
-      }
       setIsOnboardingModalOpen(false);
       return { error: null, data: savedProfile };
     } catch (err: any) {
       console.error('Error in saveOnboardingProfile:', err);
       return { error: err };
+    }
+  };
+
+  const completeOnboarding = async (answers: OnboardingAnswers) => {
+    const save = () =>
+      fetch('/api/user/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...answers, onboarding_completed: true }),
+      });
+
+    try {
+      let res = await save();
+      if (res.status === 404 && clerkUser) {
+        // Brand-new account: reading the profile creates it
+        await resolveProfile(clerkUser);
+        res = await save();
+      }
+      const json = res.ok ? await res.json() : null;
+      if (!json?.profile) return { error: 'Your answers were not saved. Please try again.' };
+      setProfile(json.profile);
+      return { error: null };
+    } catch {
+      return { error: 'Your answers were not saved. Check your internet and try again.' };
     }
   };
 
@@ -646,6 +681,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         updateProfile,
         saveOnboardingProfile,
+        completeOnboarding,
         skipOnboarding,
         incrementStreak,
         refreshSession,

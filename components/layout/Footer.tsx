@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
   const pathname = usePathname();
 
   // Hide footer inside full examination attempt screen and dedicated onboarding
-  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname.startsWith('/admin')) {
+  if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname === '/sso-callback' || pathname.startsWith('/admin')) {
     return null;
   }
 
@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
   ];
 
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80">
+    <footer className={`${pathname.startsWith('/auth/') ? 'hidden md:block ' : ''}bg-slate-950 text-slate-400 border-t border-slate-800/80`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-24 md:pb-8">
         
         {/* ─────────────────────────────────────────────────────────── */}
