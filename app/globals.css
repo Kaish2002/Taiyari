@@ -178,7 +178,11 @@
   transform: rotate(-7deg);
   animation: tb-stamp 0.35s ease-out 0.25s backwards;
 }
-@media (prefers-reduced-motion: reduce) { .tb-stamp { animation: none; } }
+
+/* A bubble of the marksheet is filled in once, like with a pen */
+@keyframes tb-fill { from { background-color: transparent; } }
+.tb-fill { animation: tb-fill 0.3s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) { .tb-stamp, .tb-fill { animation: none; } }
 
 /* Print Styles for PYQ export and notes */
 @media print {

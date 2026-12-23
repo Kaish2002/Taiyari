@@ -22,6 +22,7 @@ async function storeSavedForm(userId: string, form: LiveForm, isSaved: boolean):
         content_type: 'live_form',
         content_id: form.id,
         metadata: {
+          slug: form.slug,
           title: form.title,
           organization: form.organization,
           category: form.category,
@@ -35,9 +36,9 @@ async function storeSavedForm(userId: string, form: LiveForm, isSaved: boolean):
 
 /**
  * The forms this student has saved, for the list and for the page of a form.
- * They belong to an account, so visitors are asked to sign in.
+ * They belong to an account, so visitors are asked to sign in. `onStored` runs after each change.
  */
-export function useSavedForms(): { savedIds: Set<string>; toggleSaved: (form: LiveForm) => void } {
+export function useSavedForms(onStored?: () => void): { savedIds: Set<string>; toggleSaved: (form: LiveForm) => void } {
   const { user, profile, loading, openAuthModal } = useAuth();
   const userId = profile?.id;
   /** Null until we know what the student saved before. */
@@ -71,8 +72,8 @@ export function useSavedForms(): { savedIds: Set<string>; toggleSaved: (form: Li
     const mark = (isSaved: boolean) => setSavedIds((ids) => ids && withForm(ids, tap.form.id, isSaved));
     mark(tap.isSaved);
     // The icon goes back when nothing was stored.
-    storeSavedForm(userId, tap.form, tap.isSaved).then((isStored) => { if (!isStored) mark(!tap.isSaved); });
-  }, [tap, loading, user, userId, savedIds, openAuthModal]);
+    storeSavedForm(userId, tap.form, tap.isSaved).then((isStored) => { if (isStored) onStored?.(); else mark(!tap.isSaved); });
+  }, [tap, loading, user, userId, savedIds, openAuthModal, onStored]);
 
   return { savedIds: savedIds ?? NONE, toggleSaved: (form) => setTap({ form, isSaved: !savedIds?.has(form.id) }) };
 }
