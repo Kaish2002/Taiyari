@@ -23,6 +23,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/context/AuthContext';
 import { useSignIn, useSignUp } from '@clerk/nextjs';
 import { AdmitCard, Barcode, CardScreenLogo } from '@/components/auth/AdmitCard';
+import { EmailCodeForm, PasswordLengthHint, useMinPasswordLength } from '@/components/auth/EmailCodeForm';
 import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
 
 function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
@@ -70,6 +71,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   const { profile, user, isAdmin, loading: authLoading, loginWithEmail, signupWithEmail, loginWithGoogle } = useAuth();
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
+  const minPassword = useMinPasswordLength();
 
   // Authentication mode: false = Sign In, true = Sign Up
   const [isSignUp, setIsSignUp] = useState<boolean>(initialMode === 'signup');
@@ -81,10 +83,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
 
   // The 6-digit code Clerk emails for a new account or a forgotten password
   const [codeFor, setCodeFor] = useState<'signup' | 'reset' | null>(null);
-  const [code, setCode] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [codeError, setCodeError] = useState('');
-  const [codeLoading, setCodeLoading] = useState(false);
 
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
@@ -200,42 +198,6 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
     }
   };
 
-  const openCodeStep = (purpose: 'signup' | 'reset') => {
-    setCode('');
-    setNewPassword('');
-    setCodeError('');
-    setCodeFor(purpose);
-  };
-
-  // Email code: finishes a new account, or sets a new password
-  const handleCodeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (codeLoading) return;
-    setCodeLoading(true);
-    setCodeError('');
-
-    try {
-      const digits = code.trim();
-      let result;
-      if (codeFor === 'signup') {
-        result = await signUp.verifications.verifyEmailCode({ code: digits });
-        if (!result.error) result = await signUp.finalize();
-      } else {
-        // The code works once, so a rejected password must not send it again
-        result = signIn.status === 'needs_new_password' ? { error: null } : await signIn.resetPasswordEmailCode.verifyCode({ code: digits });
-        if (!result.error) result = await signIn.resetPasswordEmailCode.submitPassword({ password: newPassword });
-        if (!result.error) result = await signIn.finalize();
-      }
-      if (result.error) {
-        setCodeError(result.error.message || 'That code did not work. Check it and try again.');
-        setCodeLoading(false);
-      }
-    } catch (err: any) {
-      setCodeError(err?.message || 'Something went wrong. Check your internet and try again.');
-      setCodeLoading(false);
-    }
-  };
-
   // Signup with Email
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,7 +214,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         const sent = await signUp.verifications.sendEmailCode();
         setSignupLoading(false);
         if (sent.error) setSignupErrorMsg(sent.error.message || 'We could not send the code. Please try again.');
-        else openCodeStep('signup');
+        else setCodeFor('signup');
       }
       // Otherwise the account is ready and the redirect above runs
     } catch (err: any) {
@@ -313,7 +275,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
         return;
       }
 
-      openCodeStep('reset');
+      setCodeFor('reset');
     } catch (err: any) {
       const clerkErr = err?.errors?.[0];
       setForgotError(clerkErr?.longMessage || clerkErr?.message || err?.message || 'Something went wrong. Please check your network connection.');
@@ -593,51 +555,10 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
           <div>
           <div className="w-full max-w-sm mx-auto">
             {codeFor ? (
-              <form onSubmit={handleCodeSubmit} className="space-y-4">
-                <div>
-                  <h2 className="font-display text-2xl font-extrabold text-slate-900 tracking-tight">Enter your code</h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    We sent a code to <strong className="break-all font-semibold text-slate-900">{codeFor === 'signup' ? signupEmail : forgotEmail}</strong>. Look in spam too.
-                  </p>
-                </div>
-                {codeError && <Alert tone="error">{codeError}</Alert>}
-                <div>
-                  <label htmlFor="email-code" className={labelCls}>Code</label>
-                  <input
-                    id="email-code"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    autoFocus
-                    maxLength={8}
-                    disabled={codeLoading}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    className={`${inputCls} !pl-4 text-center font-display !text-2xl !font-extrabold tracking-[0.35em]`}
-                  />
-                </div>
-                {codeFor === 'reset' && (
-                  <div>
-                    <label htmlFor="new-password" className={labelCls}>New password</label>
-                    <input
-                      id="new-password"
-                      type="password"
-                      required
-                      minLength={8}
-                      autoComplete="new-password"
-                      disabled={codeLoading}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      className={`${inputCls} !pl-4`}
-                    />
-                  </div>
-                )}
-                <button type="submit" disabled={codeLoading} className={primaryBtn}>
-                  {codeLoading ? <><RotateCcw className="w-4 h-4 animate-spin" /> Checking…</> : <>Continue <ArrowRight className="w-4 h-4" /></>}
-                </button>
-                <button type="button" onClick={() => setCodeFor(null)} className="mx-auto hidden text-xs font-bold text-slate-500 hover:text-brand-600 md:block">Back</button>
-              </form>
+              <>
+                <EmailCodeForm purpose={codeFor} email={codeFor === 'signup' ? signupEmail : forgotEmail} />
+                <button type="button" onClick={() => setCodeFor(null)} className="mx-auto mt-4 hidden text-xs font-bold text-slate-600 hover:text-brand-600 md:block">Back</button>
+              </>
             ) : isForgotPassword && !isSignUp ? (
               <div className="space-y-3 sm:space-y-5">
                 <button
@@ -863,12 +784,12 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                             id="signup-password"
                             type={showSignupPassword ? 'text' : 'password'}
                             required
-                            minLength={6}
+                            minLength={minPassword}
                             autoComplete="new-password"
                             disabled={busyUp}
                             value={signupPassword}
                             onChange={(e) => setSignupPassword(e.target.value)}
-                            placeholder="At least 6 characters"
+                            placeholder={`At least ${minPassword} characters`}
                             className={`${inputCls} pr-12`}
                           />
                           <button
@@ -880,20 +801,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
                             {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                           </button>
                         </div>
-                        {signupPassword.length > 0 && (
-                          <div className="mt-2 flex items-center gap-2">
-                            <div className="flex-1 grid grid-cols-3 gap-1">
-                              {[0, 1, 2].map((i) => {
-                                const score = signupPassword.length >= 12 ? 3 : signupPassword.length >= 8 ? 2 : signupPassword.length >= 6 ? 1 : 0;
-                                const color = score === 3 ? 'bg-emerald-500' : score === 2 ? 'bg-amber-400' : 'bg-rose-400';
-                                return <span key={i} className={`h-1 rounded-full ${i < score ? color : 'bg-slate-200'}`} />;
-                              })}
-                            </div>
-                            <span className="text-[11px] font-semibold text-slate-500 w-14 text-right">
-                              {signupPassword.length >= 12 ? 'Strong' : signupPassword.length >= 8 ? 'Good' : signupPassword.length >= 6 ? 'Okay' : 'Too short'}
-                            </span>
-                          </div>
-                        )}
+                        <PasswordLengthHint password={signupPassword} min={minPassword} />
                       </div>
 
                       {/* Clerk draws its robot check here when it wants one */}

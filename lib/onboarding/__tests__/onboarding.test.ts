@@ -45,7 +45,19 @@ test('ONBOARDING-6: a tap before Clerk has loaded waits, and Clerk can show its 
   const src = read('lib/context/AuthContext.tsx');
   assert.equal(src.match(/const notReady = await clerkNotReady\(\);/g).length, 3);
   assert.ok(!read('app/layout.tsx').includes('prefetchUI={false}'));
-  for (const file of ['components/auth/AuthSplitCard.tsx', 'app/sso-callback/page.tsx']) {
+  for (const file of ['components/auth/AuthSplitCard.tsx', 'components/auth/AuthModal.tsx', 'app/sso-callback/page.tsx']) {
     assert.ok(read(file).includes('id="clerk-captcha"'), file);
+  }
+});
+
+test('ONBOARDING-7: both email sign-up forms ask for the emailed code and state the real password length', () => {
+  // Clerk requires a code for new accounts; without this step an email sign-up can never finish.
+  for (const file of ['components/auth/AuthSplitCard.tsx', 'components/auth/AuthModal.tsx']) {
+    const src = read(file);
+    assert.match(src, /res\.needsVerification/, file);
+    assert.match(src, /signUp\.verifications\.sendEmailCode\(\)/, file);
+    assert.ok(src.includes('<EmailCodeForm'), file);
+    assert.match(src, /useMinPasswordLength\(\)/, file);
+    assert.ok(!/At least \d+ characters/.test(src), file);
   }
 });

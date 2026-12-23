@@ -17,7 +17,13 @@ export default function SSOCallbackPage() {
       </div>
       {/* Clerk draws its robot check here when it wants one */}
       <div id="clerk-captcha" className="mx-auto mt-6" />
-      <AuthenticateWithRedirectCallback signInFallbackRedirectUrl="/dashboard" signUpFallbackRedirectUrl="/onboarding" />
+      {/* A cancelled Google sign-in returns to our own pages, not the ones Clerk hosts */}
+      <AuthenticateWithRedirectCallback
+        signInUrl="/auth/login"
+        signUpUrl="/auth/signup"
+        signInFallbackRedirectUrl="/dashboard"
+        signUpFallbackRedirectUrl="/onboarding"
+      />
     </div>
   );
 }
