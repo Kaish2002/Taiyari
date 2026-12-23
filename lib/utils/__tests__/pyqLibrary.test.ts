@@ -77,6 +77,7 @@ test('PYQLIB-6: helpers', () => {
 
 test('PYQLIB-7: duration follows the exam when the paper only has the DB default', () => {
   assert.equal(paperDurationMinutes(60, { examSlug: 'neet', title: 'NEET UG 2026 PYQ', year: 2026 }), 180);
+  assert.equal(paperDurationMinutes(60, { examSlug: 'neet', title: 'NEET UG 2026 RE-EXAM PYQ', year: 2026 }), 195);
   assert.equal(paperDurationMinutes(60, { examSlug: 'neet', year: 2023 }), 200);
   assert.equal(paperDurationMinutes(60, { examSlug: 'neet', year: 2021 }), 180);
   assert.equal(paperDurationMinutes(60, { examSlug: 'upsc', title: 'Prelims 2025 CSAT Paper II' }), 120);

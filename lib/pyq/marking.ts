@@ -46,9 +46,12 @@ export function resolveMarkingScheme(paper: PaperInfo): MarkingScheme | null {
   const tier2 = has(text, /\btier\s*(2|ii)\b/);
 
   if (slug === 'neet' || slug === 'neet-ug') {
+    const year = paper.year ?? 0;
     // 2022 to 2024 had optional questions and ran 3 hours 20 minutes
-    const longer = (paper.year ?? 0) >= 2022 && (paper.year ?? 0) <= 2024;
-    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: longer ? 200 : 180 };
+    const optional = year >= 2022 && year <= 2024;
+    // the June 2026 re-exam gave 15 minutes more than the cancelled May paper
+    const reExam2026 = year === 2026 && has(text, /\bre ?exam/);
+    return { label: 'NEET UG', marks: 4, negative: 1, durationMinutes: optional ? 200 : reExam2026 ? 195 : 180 };
   }
 
   if (isUpsc(slug)) {
