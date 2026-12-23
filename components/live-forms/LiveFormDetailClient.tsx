@@ -37,7 +37,7 @@ import { supabase } from '@/lib/supabase/client';
 import { LiveForm } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-forms/liveFormsService';
-import { isAdmissionTest } from '@/lib/live-forms/formFacts';
+import { testLeadsTo } from '@/lib/live-forms/formFacts';
 import { parseFeeRows, summarizeFee } from '@/lib/live-forms/feeSummary';
 import { getCategoryLook, applicationWindowProgress, ageLabel } from './liveFormUi';
 import { useAuth } from '@/lib/context/AuthContext';
@@ -320,7 +320,8 @@ export function LiveFormDetailClient({
   const feeText = (typeof form.application_fee === 'string' && form.application_fee !== '[object Object]' ? form.application_fee : '') || form.fee_details || '';
   const vacancies = formatVacanciesDisplay(form.vacancies ?? form.vacancies_count);
   const vacanciesText = vacancies.count ? vacancies.count.toLocaleString('en-IN') : form.vacancies ? vacancies.text : 'See notice';
-  const admissionTest = isAdmissionTest(form);
+  const leadsTo = testLeadsTo(form);
+  const admissionTest = leadsTo !== null;
   const age = ageLabel(form);
   const progress = applicationWindowProgress(form);
   const selectionSteps = splitSteps(form.selection_process);
@@ -429,10 +430,10 @@ export function LiveFormDetailClient({
 
   const keyFacts = [
     { icon: CalendarCheck2, label: 'Application starts', value: displayDate(form.application_start_date), sub: status.isUpcoming ? status.timeRemainingText : 'Opened', tone: 'text-slate-900' },
-    { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: !canApply ? 'Closed' : status.isUpcoming ? 'Not open yet' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
+    { icon: CalendarX2, label: 'Last date', value: displayDate(form.application_last_date), sub: !canApply ? 'Closed' : status.isUpcoming ? 'Not open yet' : daysLeft === 0 ? 'Closes today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`, tone: status.isUrgent ? 'text-rose-600' : 'text-slate-900', urgent: status.isUrgent },
     { icon: IndianRupee, label: 'Application fee', value: fee.label, sub: fee.hint || 'Pay online', tone: 'text-emerald-700' },
     admissionTest
-      ? { icon: GraduationCap, label: 'Exam date', value: displayDate(form.exam_date), sub: 'Entrance test for admission', tone: 'text-slate-900' }
+      ? { icon: GraduationCap, label: 'Exam date', value: displayDate(form.exam_date), sub: leadsTo === 'Certificate' ? 'Gives a certificate, not a job' : 'Entrance test for admission', tone: 'text-slate-900' }
       : { icon: Users, label: 'Vacancies', value: vacanciesText, sub: form.vacancies ? 'Total posts' : 'Number not given yet', tone: 'text-slate-900' },
     { icon: GraduationCap, label: 'Age limit', value: age || 'As per notice', sub: form.age_as_on_date ? `As on ${displayDate(form.age_as_on_date)}` : relaxationRows.length ? 'Relaxation for some groups' : 'See eligibility', tone: 'text-slate-900' },
   ];
@@ -1018,7 +1019,7 @@ export function LiveFormDetailClient({
                 {!canApply ? 'Application window' : status.isUpcoming ? 'Opens in' : 'Time left to apply'}
               </div>
               <div className="mt-1 font-display text-3xl font-extrabold">
-                {canApply ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}` : 'Closed'}
+                {!canApply ? 'Closed' : daysLeft === 0 ? 'Last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`}
               </div>
               {progress !== null && !status.isUpcoming && (
                 <div className="mt-3 h-1.5 rounded-full bg-white/25 overflow-hidden">
