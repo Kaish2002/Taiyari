@@ -6,8 +6,12 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react';
 import { AdmitCard, Barcode, CardScreenLogo } from '@/components/auth/AdmitCard';
 import { useAuth } from '@/lib/context/AuthContext';
+import { launchedHubFor } from '@/lib/exams/launchedExams';
 import { EXAM_CHOICES, LANGUAGE_CHOICES, STAGE_CHOICES } from '@/lib/onboarding/questions';
+import { markQuestionsSkipped } from '@/lib/onboarding/skipped';
 import { isSafeInternalRedirect } from '@/lib/security/redirectValidation';
+import { supabase } from '@/lib/supabase/client';
+import { isUuid } from '@/lib/utils/personalization';
 
 const OTHER_EXAM = 'other';
 const LAST_STEP = 2;
@@ -73,6 +77,23 @@ export default function OnboardingPage() {
     }
   }, [loading, user, profile?.onboarding_completed, isAdmin, router]);
 
+  // An exam chosen before (in the old form, or in Profile) is already selected
+  const earlierExam = profile?.target_exams?.[0];
+  useEffect(() => {
+    if (!earlierExam) return;
+    let isCurrent = true;
+    const select = (slug: string | undefined) => {
+      const hub = slug && launchedHubFor({ slug });
+      if (isCurrent && hub) setExam((current) => current || hub.examSlugs[0]);
+    };
+    if (isUuid(earlierExam)) {
+      supabase.from('exams').select('slug').eq('id', earlierExam).maybeSingle().then(({ data }) => select(data?.slug));
+    } else {
+      select(earlierExam.trim().toLowerCase().replace(/\s+/g, '-'));
+    }
+    return () => { isCurrent = false; };
+  }, [earlierExam]);
+
   // Screen readers and keyboards continue from the new question
   useEffect(() => {
     if (isFirstRender.current) isFirstRender.current = false;
@@ -116,6 +137,11 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleSkip = () => {
+    markQuestionsSkipped(true);
+    router.replace(nextPage(isAdmin));
+  };
+
   const questions = ['Which exam is this card for?', 'How far along are you?', 'Questions in which language?'];
 
   const stub = isDone ? (
@@ -139,7 +165,7 @@ export default function OnboardingPage() {
       <div className="mx-auto flex h-[60px] w-full max-w-[960px] shrink-0 items-center justify-between pl-5 pr-2">
         <Link href="/" aria-label="TaiyariBook home"><CardScreenLogo /></Link>
         {!isDone && (
-          <button type="button" onClick={() => router.replace(nextPage(isAdmin))} className="h-11 rounded-xl px-3 text-sm font-semibold text-brand-200 active:text-white">
+          <button type="button" onClick={handleSkip} className="h-11 rounded-xl px-3 text-sm font-semibold text-brand-200 active:text-white">
             Skip for now
           </button>
         )}
