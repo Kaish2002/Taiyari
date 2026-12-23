@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { Bookmark, ExternalLink, Plane, Star } from 'lucide-react';
+import { Bookmark, ExternalLink, Flag, Plane, Star } from 'lucide-react';
 import type { LiveForm } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { formatVacanciesDisplay, getLiveFormLifecycleStatus, type LiveFormLifecycleInfo } from '@/lib/live-forms/liveFormsService';
@@ -11,7 +11,7 @@ import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { summarizeFee } from '@/lib/live-forms/feeSummary';
 import { dateParts, getCategoryLook } from './liveFormUi';
 
-/* Phone view of the Live Forms list: every form is a hall ticket whose stub carries the date. */
+/* The Live Forms list: every form is a hall ticket whose stub carries the date. */
 
 /** The space does not break, so the number and its unit stay on one line. */
 const daysText = (days: number) => (days === 1 ? '1\u00a0day' : `${days}\u00a0days`);
@@ -60,7 +60,7 @@ function applicationDates(form: LiveForm): string {
 /** Short titles fill the ticket, long ones still fit in two lines. */
 const titleSize = (title: string) => (title.length <= 24 ? 'text-xl' : title.length <= 42 ? 'text-[17px]' : 'text-[15px]');
 
-const categoryIcon = (category: string) => (category === 'Defence' ? Plane : getCategoryLook(category).icon);
+export const categoryIcon = (category: string) => (category === 'Defence' ? Plane : getCategoryLook(category).icon);
 
 const BARCODE = 'repeating-linear-gradient(90deg,#0f172a 0 2px,transparent 2px 4px,#0f172a 4px 5px,transparent 5px 9px,#0f172a 9px 12px,transparent 12px 14px,#0f172a 14px 15px,transparent 15px 19px)';
 
@@ -77,7 +77,7 @@ export function TopFormTicket({ form }: { form: LiveForm }) {
   ].filter((fact) => fact.value);
 
   return (
-    <li className="flex w-[82vw] max-w-[296px] shrink-0 snap-start">
+    <li className="flex w-[82vw] max-w-[296px] shrink-0 snap-start lg:w-[calc((100%-2rem)/3)] lg:max-w-none xl:w-[calc((100%-3rem)/4)]">
       <Link href={`/live-forms/${form.slug}`} className="relative flex w-full flex-col overflow-hidden rounded-[18px] bg-white text-slate-900 active:opacity-90">
         <div className={`flex h-9 shrink-0 items-center gap-2 px-3.5 text-[13px] font-semibold text-white ${getCategoryLook(form.category).solid}`}>
           <Icon aria-hidden className="h-4 w-4 shrink-0" />
@@ -191,6 +191,95 @@ export function FormTicket({ form, isSaved, onToggleBookmark }: FormTicketProps)
             </div>
           </div>
         </div>
+      </div>
+    </li>
+  );
+}
+
+const LONG_MONTH = /\b(January|February|March|April|June|July|August|September|October|November|December)\b/gi;
+
+/** "11 Apr", "26–27 Feb" or "Feb 2027". Null when the notice names no date, such as "Based on GATE score". */
+function examDay(form: LiveForm): string | null {
+  const text = form.exam_date ? formatIndianDate(form.exam_date) : '';
+  if (!/\d{4}/.test(text)) return null;
+  const short = text.replace(LONG_MONTH, (month) => month.slice(0, 3)).replace(/^(\d+) and (\d+)/, (_, a, b) => (Number(b) === Number(a) + 1 ? `${a}–${b}` : `${a}, ${b}`)).replace(' to ', '–');
+  return /^\d/.test(short) ? short.replace(/\s*\d{4}$/, '') : short;
+}
+
+interface WideTicketProps extends FormTicketProps {
+  onReport: (form: LiveForm) => void;
+}
+
+/** One form on a wide screen. The main facts show at once, and the right part tears off to apply. */
+export function WideTicket({ form, isSaved, onToggleBookmark, onReport }: WideTicketProps) {
+  const status = getLiveFormLifecycleStatus(form);
+  const time = timing(form, status);
+  const date = dateParts(time.date);
+  const look = getCategoryLook(form.category);
+  const solid = status.isClosed ? 'bg-slate-500' : look.solid;
+  const Icon = categoryIcon(form.category);
+  const applyUrl = status.isOpen ? getSafeUrl(form.official_application_url || form.apply_url) : null;
+  const leadsTo = testLeadsTo(form);
+  const page = `/live-forms/${form.slug}`;
+  const facts = [
+    { label: leadsTo ? 'Leads to' : 'Posts', value: leadsTo ?? postCount(form) },
+    { label: 'Needs', value: qualificationShort(form) },
+    { label: 'Fee', value: summarizeFee(form.application_fee, form.fee_details).label.replace(' – ₹', '–') },
+    { label: 'Exam', value: examDay(form) },
+  ].filter((fact) => fact.value);
+  const iconButton = 'flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900';
+
+  return (
+    <li className="group flex min-h-[152px] text-slate-900 transition-[filter] duration-200 hover:drop-shadow-[0_10px_16px_rgba(30,27,75,0.16)]">
+      <div className="tb-ticket relative flex min-w-0 flex-1 overflow-hidden rounded-l-2xl bg-white">
+        <div className={`flex w-[88px] shrink-0 flex-col items-center justify-center border-r-2 border-dashed border-white text-white ${solid}`}>
+          <span className="text-xs">{time.dateLabel}</span>
+          <span className="mt-1.5 font-display text-[40px] font-extrabold leading-none">{date?.day ?? '?'}</span>
+          <span className="mt-1 text-base font-bold leading-none">{date?.month}</span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 pb-4 pl-5 pr-2 pt-2.5">
+          <div>
+            <p className="flex h-9 items-center gap-1.5 pr-20 text-[13px] text-slate-600">
+              <Icon aria-hidden className={`h-4 w-4 shrink-0 ${status.isClosed ? '' : look.text}`} />
+              <span title={form.organization} className="truncate">{shortOrganization(form.organization)}</span>
+            </p>
+            <h3 className="text-balance pr-2 font-display text-lg font-extrabold leading-[1.25] tracking-tight">
+              <Link href={page} className="outline-none after:absolute after:inset-0 after:rounded-l-2xl focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[3px] focus-visible:after:outline-brand-600 group-hover:text-brand-700">{form.title}</Link>
+            </h3>
+          </div>
+          <dl className="flex flex-wrap gap-x-4 gap-y-1">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt className="text-xs text-slate-600">{fact.label}</dt>
+                <dd className="text-sm font-bold leading-[1.3]">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="absolute right-2 top-2.5 z-10 flex">
+          <button type="button" onClick={() => onReport(form)} title="Report a mistake" aria-label={`Report a mistake in ${form.title}`} className={iconButton}><Flag className="h-4 w-4" /></button>
+          <button type="button" onClick={() => onToggleBookmark(form)} aria-pressed={isSaved} title={isSaved ? 'Remove from saved' : 'Save form'} aria-label={isSaved ? 'Remove from saved' : 'Save form'} className={iconButton}>
+            <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-rose-600 text-rose-600' : ''}`} />
+          </button>
+        </div>
+      </div>
+      <div className="tb-ticket-tear flex w-[148px] shrink-0 origin-bottom-left flex-col items-center justify-center gap-[18px] rounded-r-2xl border-l-2 border-dashed border-slate-300 bg-white px-4 transition-transform duration-200 group-hover:translate-x-1.5 group-hover:rotate-[1.4deg] motion-reduce:transform-none">
+        {time.isStamped ? (
+          <span className={`tb-stamp whitespace-nowrap rounded-lg border-2 border-current px-2.5 py-1.5 font-display text-[15px] font-extrabold leading-none outline outline-[1.5px] outline-offset-2 outline-current ${time.tone}`}>{time.long}</span>
+        ) : (
+          <span className="flex flex-col items-center gap-1.5">
+            <span className={`text-center text-sm font-bold leading-tight ${time.tone}`}>{time.long}</span>
+            <span aria-hidden className="h-4 w-[95px]" style={{ backgroundImage: BARCODE }} />
+          </span>
+        )}
+        <span className="flex w-full flex-col items-center gap-1">
+          {applyUrl && (
+            <a href={applyUrl} target="_blank" rel="noopener noreferrer" className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-bold text-white hover:brightness-110 ${solid}`}>
+              Apply now <ExternalLink aria-hidden className="h-3.5 w-3.5" />
+            </a>
+          )}
+          <Link href={page} tabIndex={-1} aria-hidden className="text-[13px] font-semibold text-slate-600 hover:text-slate-900 hover:underline">Full details</Link>
+        </span>
       </div>
     </li>
   );
