@@ -40,11 +40,11 @@ import { getLiveFormLifecycleStatus, formatVacanciesDisplay } from '@/lib/live-f
 import { testLeadsTo } from '@/lib/live-forms/formFacts';
 import { parseFeeRows, summarizeFee } from '@/lib/live-forms/feeSummary';
 import { getCategoryLook, applicationWindowProgress, ageLabel } from './liveFormUi';
-import { useAuth } from '@/lib/context/AuthContext';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { parsePairs, splitSteps } from '@/lib/live-forms/formText';
 import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
 import { HeroDeadlineArt } from './HeroDeadlineArt';
+import { useSavedForms } from './useSavedForms';
 
 
 type StepState = 'done' | 'current' | 'next';
@@ -141,12 +141,11 @@ export function LiveFormDetailClient({
   /** Shown inside the admin editor, where the form is not saved yet and there is no site header. */
   isPreview?: boolean;
 }) {
-  const { profile, openAuthModal } = useAuth();
+  const { savedIds, toggleSaved } = useSavedForms();
 
   const [form, setForm] = useState<LiveForm | null>(initialForm || null);
   const [loading, setLoading] = useState<boolean>(!initialForm);
   const [copied, setCopied] = useState<boolean>(false);
-  const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const keyFactsRef = useRef<HTMLDivElement | null>(null);
   const [showMobileBar, setShowMobileBar] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('overview');
@@ -223,23 +222,6 @@ export function LiveFormDetailClient({
     fetchFormDetails();
   }, [slug, initialForm]);
 
-  // Whether this student has saved the form. The page itself is rendered without knowing the student.
-  const formId = form?.id;
-  useEffect(() => {
-    if (isPreview || !formId || !profile?.id) return;
-    let isCurrent = true;
-    supabase
-      .from('bookmarks')
-      .select('id')
-      .eq('user_id', profile.id)
-      .eq('content_id', formId)
-      .limit(1)
-      .then(({ data }) => {
-        if (isCurrent) setIsBookmarked(Boolean(data?.length));
-      });
-    return () => { isCurrent = false; };
-  }, [isPreview, formId, profile?.id]);
-
   const handleShare = () => {
     if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share({
@@ -253,34 +235,10 @@ export function LiveFormDetailClient({
     }
   };
 
-  const toggleBookmark = async () => {
-    if (!form || isPreview) return;
-    if (!profile?.id) {
-      openAuthModal({ title: 'Sign in to save this form', subtitle: 'Saved forms stay in your account, so you can find them before the last date.' });
-      return;
-    }
-    if (isBookmarked) {
-      setIsBookmarked(false);
-      await supabase
-        .from('bookmarks')
-        .delete()
-        .eq('user_id', profile.id)
-        .eq('content_id', form.id);
-    } else {
-      setIsBookmarked(true);
-      await supabase.from('bookmarks').insert({
-        user_id: profile.id,
-        content_type: 'live_form',
-        content_id: form.id,
-        metadata: {
-          title: form.title,
-          organization: form.organization,
-          category: form.category,
-          last_date: form.application_last_date,
-          vacancies: form.vacancies,
-        },
-      });
-    }
+  // The admin's preview does not save anything
+  const isBookmarked = !isPreview && form !== null && savedIds.has(form.id);
+  const toggleBookmark = () => {
+    if (form && !isPreview) toggleSaved(form);
   };
 
   if (loading) {
