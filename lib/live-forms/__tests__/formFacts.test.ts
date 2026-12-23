@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ageRange, canShowInViewer, isAdmissionTest, testLeadsTo } from '../formFacts.ts';
+import { ageRange, canShowInViewer, isAdmissionTest, shortOrganization, testLeadsTo } from '../formFacts.ts';
 
 test('entrance tests are told apart from job openings', () => {
   assert.equal(isAdmissionTest({ category: 'CUET', vacancies: null }), true);
@@ -24,6 +24,14 @@ test('a test says whether it leads to admission or to a certificate', () => {
   assert.equal(testLeadsTo({ title: 'CUET (PG) 2027', category: 'CUET', vacancies: null }), 'Admission');
   // A recruitment that asks for the test is still a job.
   assert.equal(testLeadsTo({ title: 'UPTET qualified teachers', category: 'Teaching', vacancies: '500' }), null);
+});
+
+test('the ticket shows the short name of the organisation', () => {
+  assert.equal(shortOrganization('Union Public Service Commission (UPSC)'), 'UPSC');
+  assert.equal(shortOrganization('Himachal Pradesh Rajya Chayan Aayog (HPRCA), Hamirpur'), 'HPRCA');
+  assert.equal(shortOrganization('Kerala Public Service Commission (Kerala PSC)'), 'Kerala PSC');
+  assert.equal(shortOrganization('NHPC Limited'), 'NHPC Limited');
+  assert.equal(shortOrganization('Railway Board (all zones and production units)'), 'Railway Board (all zones and production units)');
 });
 
 test('the age range reads well when the notice sets only one limit', () => {

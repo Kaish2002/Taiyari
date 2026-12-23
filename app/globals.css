@@ -148,6 +148,17 @@
   }
 }
 
+/* The stamp on a ticket lands once, a little crooked */
+@keyframes tb-stamp {
+  from { opacity: 0; transform: rotate(-7deg) scale(1.8); }
+  60% { opacity: 1; transform: rotate(-7deg) scale(0.93); }
+}
+.tb-stamp {
+  transform: rotate(-7deg);
+  animation: tb-stamp 0.35s ease-out 0.25s backwards;
+}
+@media (prefers-reduced-motion: reduce) { .tb-stamp { animation: none; } }
+
 /* Print Styles for PYQ export and notes */
 @media print {
   header, footer, nav, .no-print {
