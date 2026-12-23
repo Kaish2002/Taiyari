@@ -20,8 +20,9 @@ export function PaperCard({ paper }: { paper: LibraryPaper }) {
   const actions = [
     paper.pdfs.includes('paper') && { href: `${page}?view=paper`, icon: Eye, label: 'Question paper' },
     paper.pdfs.includes('solved') && { href: `${page}?view=solved`, icon: KeyRound, label: 'With solutions' },
-    hasQuestions && { href: `${page}?view=questions`, icon: BookOpenCheck, label: 'Questions' },
-    hasQuestions && { href: `${page}/attempt`, icon: PlayCircle, label: 'Timed test' },
+    // The solved PDF already shows every question with its answer; without one, the questions do
+    hasQuestions && !paper.pdfs.includes('solved') && { href: `${page}?view=questions`, icon: BookOpenCheck, label: 'Questions' },
+    hasQuestions && { href: `${page}/attempt`, icon: PlayCircle, label: 'Attempt live' },
   ].filter((a) => a !== false);
 
   return (
@@ -63,7 +64,7 @@ export function PaperCard({ paper }: { paper: LibraryPaper }) {
           <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
             {actions.length > 0 ? (
               actions.map((a, i) => {
-                // The last one offered is the most useful: the timed test, else the solutions
+                // The last one offered is the most useful: the live attempt, else the solutions
                 const main = i === actions.length - 1;
                 return (
                   <Link
