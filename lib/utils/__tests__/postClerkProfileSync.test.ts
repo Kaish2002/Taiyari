@@ -76,16 +76,19 @@ test('PROFILE-SYNC-4: Target exams are resolved from profile.target_exams array'
   const modalPath = path.join(ROOT, 'components/profile/ProfileSettingsModal.tsx');
   const content = fs.readFileSync(modalPath, 'utf8');
 
-  // Must check profile?.target_exams
   assert.ok(
-    content.includes('profile?.target_exams'),
-    'ProfileSettingsModal must check profile.target_exams'
+    content.includes('exams: profile?.target_exams ?? []'),
+    'ProfileSettingsModal must start from profile.target_exams'
+  );
+  assert.ok(
+    content.includes('useExamRows(saved.exams)'),
+    'ProfileSettingsModal must name exactly the stored exams'
   );
 
-  // Must include profile?.target_exams in loadData effect dependency array
+  // Built anew at every opening and for every profile, so it never shows exams from before
   assert.ok(
-    content.includes('profile?.target_exams]'),
-    'ProfileSettingsModal loadData effect must depend on profile?.target_exams'
+    content.includes('isOpen ? <ProfileDialog key={profile?.id}'),
+    'ProfileSettingsModal must be rebuilt when it opens or the profile arrives'
   );
 });
 

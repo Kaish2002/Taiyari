@@ -162,6 +162,13 @@
     radial-gradient(circle 9px at 0 100%, #0000 96%, #000) 0 100% / 100% 51% no-repeat;
 }
 
+/* The account menu: round bites above the strip with "Sign out" */
+.tb-menu-card {
+  mask:
+    radial-gradient(circle 9px at 0 calc(100% - 55px), #0000 96%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% calc(100% - 55px), #0000 96%, #000) 100% 0 / 51% 100% no-repeat;
+}
+
 /* The stamp on a ticket lands once, a little crooked */
 @keyframes tb-stamp {
   from { opacity: 0; transform: rotate(-7deg) scale(1.8); }

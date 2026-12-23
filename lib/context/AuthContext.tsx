@@ -48,6 +48,7 @@ interface AuthContextType {
   saveOnboardingProfile: (dob: string | null, gender: string | null, examIds: string[]) => Promise<{ error: any; data?: any }>;
   /** Saves the three personalisation answers. `error` is a sentence for the student, or null. */
   completeOnboarding: (answers: OnboardingAnswers) => Promise<{ error: string | null }>;
+  saveProfile: (changes: Partial<UserProfile>) => Promise<{ error: string | null }>;
   skipOnboarding: () => Promise<void>;
   incrementStreak: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -596,7 +597,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const completeOnboarding = async (answers: OnboardingAnswers) => {
+  /** Saves changes to the profile in one request. Nothing on screen changes unless they were stored. */
+  const saveProfile = async (changes: Partial<UserProfile>) => {
     const save = async (isRetry = false) => {
       // Clerk's session cookie lasts a minute and is not renewed while the phone is on another
       // app. This renews it when needed and costs nothing otherwise.
@@ -604,7 +606,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...answers, onboarding_completed: true }),
+        body: JSON.stringify(changes),
       });
     };
 
@@ -624,6 +626,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: 'Your answers were not saved. Check your internet and try again.' };
     }
   };
+
+  const completeOnboarding = (answers: OnboardingAnswers) => saveProfile({ ...answers, onboarding_completed: true });
 
   const skipOnboarding = async () => {
     setIsOnboardingModalOpen(false);
@@ -690,6 +694,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateProfile,
         saveOnboardingProfile,
         completeOnboarding,
+        saveProfile,
         skipOnboarding,
         incrementStreak,
         refreshSession,
