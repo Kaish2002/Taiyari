@@ -45,6 +45,7 @@ import { PRIORITY_SETTING_KEY, parsePriorityIds, splitByPriority } from '@/lib/l
 import { useAuth } from '@/lib/context/AuthContext';
 import { LiveFormListCard } from './LiveFormListCard';
 import { MobileLiveForms } from './MobileLiveForms';
+import { useSavedForms } from './useSavedForms';
 import { getCategoryLook } from './liveFormUi';
 
 const CATEGORIES: ('All' | LiveFormCategory)[] = [
@@ -314,6 +315,7 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
   const isPhone = useIsPhone();
   const searchParams = useSearchParams();
   const { profile } = useAuth();
+  const { savedIds, toggleSaved } = useSavedForms();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | LiveFormCategory>('All');
@@ -324,7 +326,6 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
 
   const [forms, setForms] = useState<LiveForm[]>(initialForms || []);
   const [priorityIds, setPriorityIds] = useState<string[]>(initialPriorityIds || []);
-  const [bookmarkedFormIds, setBookmarkedFormIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState<boolean>(!initialForms || initialForms.length === 0);
 
   const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
@@ -336,7 +337,7 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
 
   useEffect(() => {
     fetchForms();
-  }, [profile?.id]);
+  }, []);
 
   const fetchForms = async () => {
     if (!initialForms || initialForms.length === 0) {
@@ -358,18 +359,6 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
       if (data) {
         const published = data.filter((f) => isFormPublished(f));
         setForms(published);
-      }
-
-      if (profile?.id) {
-        const { data: bms } = await supabase
-          .from('bookmarks')
-          .select('content_id')
-          .eq('user_id', profile.id)
-          .eq('content_type', 'live_form');
-
-        if (bms) {
-          setBookmarkedFormIds(new Set(bms.map((b) => b.content_id)));
-        }
       }
     } catch (err) {
       console.error('Error fetching live forms:', err);
@@ -416,40 +405,6 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
 
     return groups;
   }, [otherForms, selectedCategory]);
-
-  const toggleBookmark = async (form: LiveForm) => {
-    const isBookmarked = bookmarkedFormIds.has(form.id);
-    const updated = new Set(bookmarkedFormIds);
-
-    if (isBookmarked) {
-      updated.delete(form.id);
-      setBookmarkedFormIds(updated);
-      if (profile?.id) {
-        await supabase
-          .from('bookmarks')
-          .delete()
-          .eq('user_id', profile.id)
-          .eq('content_id', form.id);
-      }
-    } else {
-      updated.add(form.id);
-      setBookmarkedFormIds(updated);
-      if (profile?.id) {
-        await supabase.from('bookmarks').insert({
-          user_id: profile.id,
-          content_type: 'live_form',
-          content_id: form.id,
-          metadata: {
-            title: form.title,
-            organization: form.organization,
-            category: form.category,
-            last_date: form.application_last_date,
-            vacancies: form.vacancies,
-          },
-        });
-      }
-    }
-  };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -506,8 +461,8 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
         onSort={setSortBy}
         onReset={resetFilters}
         priorityIds={priorityIds}
-        savedIds={bookmarkedFormIds}
-        onToggleBookmark={toggleBookmark}
+        savedIds={savedIds}
+        onToggleBookmark={toggleSaved}
       />
     );
   }
@@ -518,8 +473,8 @@ function LiveFormsContent({ initialForms, initialPriorityIds }: LiveFormsCatalog
         <LiveFormListCard
           key={form.id}
           form={form}
-          isSaved={bookmarkedFormIds.has(form.id)}
-          onToggleBookmark={toggleBookmark}
+          isSaved={savedIds.has(form.id)}
+          onToggleBookmark={toggleSaved}
           onReport={(f) => {
             setReportingForm(f);
             setReportModalOpen(true);
