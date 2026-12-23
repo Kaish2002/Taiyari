@@ -1,341 +1,124 @@
-/**
- * TaiyariBook — Deterministic Personalized Daily Study Plan Engine ("Today's Target")
- * 
- * Generates an explainable, database-backed, daily study checklist for competitive exam aspirants.
- * Integrates:
- * - Target exam preference & stage
- * - Weak topics (from user_topic_mastery)
- * - Recent mistakes notebook
- * - Active/resumable CBT mock tests
- * - Daily Current Affairs & retention quiz
- * - Official PYQs & sectional practice
- * - High-yield study material capsules
- */
+import { launchedHubFor } from '../exams/launchedExams.ts';
 
-import { Exam, UserProfile } from '@/lib/types';
-import { getPrimaryTargetExam } from '@/lib/utils/personalization';
+/** Today's study tasks. Every task leads to something that is open on the website now. */
 
-export type DailyTaskCategory = 'continue' | 'priority' | 'current_affairs' | 'practice' | 'revision';
+export type TaskKind = 'practice' | 'topic' | 'mistakes' | 'mock' | 'paper' | 'news' | 'quiz' | 'notes' | 'forms';
 
-export interface DailyStudyTask {
-  id: string; // Deterministic stable key for the day
-  category: DailyTaskCategory;
-  categoryLabel: string;
+export interface PlanTask {
+  /** The same all day, because the tick is stored under it. */
+  id: string;
+  kind: TaskKind;
   title: string;
-  subtitle?: string;
-  badge?: string;
-  estimatedMinutes: number;
-  priority: 'high' | 'medium' | 'low';
+  detail: string;
+  minutes: number;
   href: string;
-  completed: boolean;
-  actionLabel: string;
-  iconName: 'Play' | 'AlertTriangle' | 'Flame' | 'BookOpen' | 'Zap' | 'FileText' | 'Target' | 'RotateCcw';
+  isDone: boolean;
 }
 
-export interface DailyStudyPlan {
-  planDate: string; // YYYY-MM-DD (Asia/Kolkata IST)
-  tasks: DailyStudyTask[];
-  totalPlannedMinutes: number;
-  completedTasksCount: number;
-  totalTasksCount: number;
-  progressPercentage: number;
-  primaryExamName: string;
-  preparationLevel: string;
-  greeting: string;
+export interface PlanInput {
+  /** YYYY-MM-DD in India. */
+  date: string;
+  /** The first exam on the student's card. */
+  exam: { name: string; slug: string } | null;
+  /** How much students can open for that exam. */
+  open: { questions: number; papers: number; mocks: number };
+  answeredToday: number;
+  /** Earlier mistakes that come back today. */
+  dueCount: number;
+  weakTopic: { id: string | null; name: string; percent: number; examId: string | null } | null;
+  mistakeCount: number;
+  hadMockThisWeek: boolean;
+  /** The newest published article. */
+  article: { title: string; slug: string } | null;
+  didQuizToday: boolean;
+  /** Government forms with their last date within 3 days, the same as on the "Closing" tab of Live Forms. */
+  closingForms: number;
+  /** Those that the student saved, the first last date first. */
+  savedClosing: readonly { title: string; daysLeft: number }[];
+  /** Ids of the tasks that the student ticked today. */
+  doneIds: ReadonlySet<string>;
 }
 
-export interface GenerateStudyPlanParams {
-  profile: UserProfile | null;
-  allExams: Exam[];
-  activeAttempt?: {
-    id: string;
-    test_id: string;
-    deadline_at: string | null;
-    mock_test?: {
-      title: string;
-      duration_minutes?: number;
-      exam?: { name: string; slug: string };
-    };
-  } | null;
-  weakTopics?: Array<{
-    topic_id?: string;
-    topic_name: string;
-    subject_name: string;
-    incorrect_count: number;
-    accuracy: number;
-  }>;
-  recentMistakesCount?: number;
-  dueRevisionQuestionsCount?: number;
-  repeatedMistakesCount?: number;
-  latestCurrentAffairs?: {
-    id: string;
-    title: string;
-    slug: string;
-    published_date?: string;
-  } | null;
-  todayQuizAvailable?: boolean;
-  persistedCompletedTaskKeys?: Set<string>;
-  hasCompletedQuizToday?: boolean;
+/** These pages still say "Coming soon". Set one to true when it opens, and the plan offers it. */
+const IS_OPEN = { quiz: false, notes: false };
+
+/** Practice opened with ?mode=today asks this many questions. */
+const DAILY_QUESTIONS = 10;
+
+/** Today's date in India, wherever the student is. */
+export function getEffectivePlanDate(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/**
- * Returns today's effective plan date in Indian Standard Time (Asia/Kolkata).
- * Ensures consistency across server and client regardless of user's browser timezone.
- */
-export function getEffectivePlanDate(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().split('T')[0];
-  }
+/** The practice page, set to one topic. */
+export function topicHref(topic: { id: string | null; examId: string | null }): string {
+  const params = new URLSearchParams({ mode: 'adaptive' });
+  if (topic.examId) params.set('exam', topic.examId);
+  if (topic.id) params.set('topic', topic.id);
+  return `/pyqs/practice?${params}`;
 }
 
-/**
- * Returns a contextual day greeting based on Indian Standard Time.
- */
-export function getContextualGreeting(name?: string | null): string {
-  const istHour = parseInt(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Kolkata',
-      hour: 'numeric',
-      hour12: false,
-    }).format(new Date()),
-    10
-  );
+/** Someone who only wants a medical seat has no use for government job forms. */
+export const wantsJobForms = (exam: { slug: string } | null): boolean => launchedHubFor(exam)?.key !== 'neet';
 
-  let timeOfDay = 'Good morning';
-  if (istHour >= 12 && istHour < 17) {
-    timeOfDay = 'Good afternoon';
-  } else if (istHour >= 17) {
-    timeOfDay = 'Good evening';
-  }
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const closesIn = (days: number) => (days <= 0 ? 'closes today' : days === 1 ? 'closes tomorrow' : `closes in ${days} days`);
 
-  const firstName = name ? name.trim().split(' ')[0] : 'Aspirant';
-  return `${timeOfDay}, ${firstName} 👋`;
-}
-
-/**
- * Deterministically constructs today's personalized study targets.
- */
-export function generateDailyStudyPlan(params: GenerateStudyPlanParams): DailyStudyPlan {
-  const {
-    profile,
-    allExams,
-    activeAttempt,
-    weakTopics = [],
-    recentMistakesCount = 0,
-    dueRevisionQuestionsCount = 0,
-    repeatedMistakesCount = 0,
-    latestCurrentAffairs,
-    todayQuizAvailable = true,
-    persistedCompletedTaskKeys = new Set(),
-    hasCompletedQuizToday = false,
-  } = params;
-
-  const planDate = getEffectivePlanDate();
-  const primaryExam = getPrimaryTargetExam(profile?.target_exams, allExams);
-  const prepLevel = profile?.preparation_level || 'intermediate';
-  const tasks: DailyStudyTask[] = [];
-
-  // Helper to check completion
-  const isCompleted = (key: string, autoCondition = false) => {
-    return persistedCompletedTaskKeys.has(key) || autoCondition;
+export function buildDailyPlan(input: PlanInput): PlanTask[] {
+  const { exam, open, weakTopic, savedClosing } = input;
+  const tasks: PlanTask[] = [];
+  const add = (kind: TaskKind, task: Omit<PlanTask, 'id' | 'kind' | 'isDone'>, isDone = false) => {
+    const id = `${kind}_${input.date}`;
+    tasks.push({ id, kind, ...task, isDone: isDone || input.doneIds.has(id) });
   };
 
-  // --------------------------------------------------------------------------
-  // 1. ACTIVE / RESUMABLE CBT MOCK TEST (Highest Priority if valid & in-time)
-  // --------------------------------------------------------------------------
-  if (activeAttempt && activeAttempt.deadline_at) {
-    const remainingMs = new Date(activeAttempt.deadline_at).getTime() - Date.now();
-    if (remainingMs > 0) {
-      const remMinutes = Math.max(5, Math.round(remainingMs / 60000));
-      const taskId = `continue_mock_${activeAttempt.test_id}_${planDate}`;
-      tasks.push({
-        id: taskId,
-        category: 'continue',
-        categoryLabel: '⚡ Continue Test',
-        title: `Continue ${activeAttempt.mock_test?.title || 'Mock Examination'}`,
-        subtitle: `${remMinutes} min remaining before auto-submission deadline`,
-        badge: 'In Progress',
-        estimatedMinutes: remMinutes,
-        priority: 'high',
-        href: `/mock-tests/${activeAttempt.test_id}/attempt`,
-        completed: isCompleted(taskId),
-        actionLabel: 'Resume Test',
-        iconName: 'Play',
-      });
+  if (exam && open.questions > 0) {
+    const left = DAILY_QUESTIONS - input.answeredToday;
+    add('practice', {
+      title: `Today's ${DAILY_QUESTIONS} questions`,
+      detail:
+        left > 0 && left < DAILY_QUESTIONS ? `${left} more to go`
+        : input.dueCount > 0 ? 'New ones and old mistakes'
+        : weakTopic ? 'Your weak topics come first'
+        : `Mixed questions for ${exam.name}`,
+      minutes: 15,
+      href: '/pyqs/practice?mode=today',
+    }, left <= 0);
+
+    if (weakTopic) {
+      add('topic', { title: `Practise ${weakTopic.name}`, detail: `${weakTopic.percent}% right so far`, minutes: 20, href: topicHref(weakTopic) });
+    } else if (input.mistakeCount >= 3) {
+      add('mistakes', { title: `Read ${Math.min(input.mistakeCount, 5)} old mistakes again`, detail: 'With their solutions, further down', minutes: 10, href: '#mistakes' });
     }
   }
 
-  // --------------------------------------------------------------------------
-  // 2. HIGH PRIORITY — SPACED REVISION & WEAK TOPIC DRILLS
-  // --------------------------------------------------------------------------
-  if (dueRevisionQuestionsCount > 0) {
-    const revisionTaskId = `spaced_revision_${planDate}`;
-    const taskCount = Math.min(dueRevisionQuestionsCount, 10);
-    tasks.push({
-      id: revisionTaskId,
-      category: 'priority',
-      categoryLabel: '🧠 Spaced Revision',
-      title: `Review ${taskCount} Questions Due for Revision`,
-      subtitle: `${repeatedMistakesCount > 0 ? `${repeatedMistakesCount} repeated mistakes • ` : ''}Active recall spaced repetition drill`,
-      badge: 'Spaced Recall',
-      estimatedMinutes: 15,
-      priority: 'high',
-      href: '/revision',
-      completed: isCompleted(revisionTaskId),
-      actionLabel: 'Start Revision',
-      iconName: 'RotateCcw',
-    });
+  if (exam && open.mocks > 0 && !input.hadMockThisWeek) {
+    add('mock', { title: "This week's mock test", detail: 'Real timer, negative marking', minutes: 60, href: '/mock-tests' });
+  } else if (exam && open.papers > 0) {
+    add('paper', { title: '20 questions from a past paper', detail: `${count(open.papers, `${exam.name} paper`)} ${open.papers === 1 ? 'is' : 'are'} open`, minutes: 25, href: `/exams/${exam.slug}/pyq` });
   }
 
-  if (weakTopics.length > 0) {
-    const topWeak = weakTopics[0];
-    const taskId = `weak_topic_${topWeak.topic_id || 'top'}_${planDate}`;
-    const minutes = prepLevel === 'beginner' ? 15 : 20;
-
-    tasks.push({
-      id: taskId,
-      category: 'priority',
-      categoryLabel: '🔥 Priority Focus',
-      title: `Solve 10 questions in ${topWeak.topic_name}`,
-      subtitle: `${topWeak.subject_name} • Accuracy: ${topWeak.accuracy}% (${topWeak.incorrect_count} errors)`,
-      badge: 'Weak Area',
-      estimatedMinutes: minutes,
-      priority: 'high',
-      href: primaryExam
-        ? `/exams/${primaryExam.slug}`
-        : `/pyqs/practice`,
-      completed: isCompleted(taskId),
-      actionLabel: 'Start Drill',
-      iconName: 'Target',
-    });
-  } else if (recentMistakesCount >= 3) {
-    const taskId = `mistakes_vault_retry_${planDate}`;
-    tasks.push({
-      id: taskId,
-      category: 'priority',
-      categoryLabel: '🔥 Priority Focus',
-      title: `Review & retry ${Math.min(recentMistakesCount, 5)} questions in Mistakes Notebook`,
-      subtitle: 'Reinforce concepts from previously incorrect attempts',
-      badge: 'Error Review',
-      estimatedMinutes: 15,
-      priority: 'high',
-      href: '#vault',
-      completed: isCompleted(taskId),
-      actionLabel: 'Open Vault',
-      iconName: 'RotateCcw',
-    });
+  if (input.article) {
+    add('news', { title: 'Read the news of the day', detail: input.article.title, minutes: 10, href: `/current-affairs/${input.article.slug}` });
+  }
+  if (IS_OPEN.quiz) {
+    add('quiz', { title: 'Daily quiz', detail: '10 questions on the news', minutes: 10, href: `/current-affairs/quiz?date=${input.date}` }, input.didQuizToday);
+  }
+  if (IS_OPEN.notes) {
+    add('notes', { title: 'Go through your notes', detail: 'Formula sheets and short summaries', minutes: 10, href: '/study-material' });
   }
 
-  // --------------------------------------------------------------------------
-  // 3. STAY UPDATED — DAILY CURRENT AFFAIRS
-  // --------------------------------------------------------------------------
-  const caReadTaskId = `ca_read_${planDate}`;
-  const caTitle = latestCurrentAffairs?.title
-    ? `Read Today's Current Affairs: "${latestCurrentAffairs.title.slice(0, 48)}..."`
-    : "Read Today's Daily Current Affairs Digest";
-
-  tasks.push({
-    id: caReadTaskId,
-    category: 'current_affairs',
-    categoryLabel: '📰 Stay Updated',
-    title: caTitle,
-    subtitle: 'Daily national, economy, and international exam-relevant updates',
-    badge: 'Daily Habit',
-    estimatedMinutes: 15,
-    priority: 'medium',
-    href: latestCurrentAffairs?.slug
-      ? `/current-affairs/${latestCurrentAffairs.slug}`
-      : '/current-affairs',
-    completed: isCompleted(caReadTaskId),
-    actionLabel: 'Read Digest',
-    iconName: 'BookOpen',
-  });
-
-  // Daily CA 10-Q Retention Quiz
-  if (todayQuizAvailable) {
-    const caQuizTaskId = `ca_quiz_${planDate}`;
-    tasks.push({
-      id: caQuizTaskId,
-      category: 'current_affairs',
-      categoryLabel: '📰 Stay Updated',
-      title: 'Attempt 10-Question Daily Retention Quiz',
-      subtitle: 'Test memory of key facts and figures with instant scoring',
-      badge: 'Daily Habit',
-      estimatedMinutes: 10,
-      priority: 'medium',
-      href: `/current-affairs/quiz?date=${planDate}`,
-      completed: isCompleted(caQuizTaskId, hasCompletedQuizToday),
-      actionLabel: 'Take Quiz',
-      iconName: 'Zap',
+  const [first] = savedClosing;
+  if (wantsJobForms(exam) && input.closingForms > 0) {
+    add('forms', {
+      title: `${count(input.closingForms, 'form')} closing soon`,
+      detail: !first ? 'Last dates within 3 days' : savedClosing.length === 1 ? `You saved one of them. It ${closesIn(first.daysLeft)}.` : `You saved ${savedClosing.length} of them. The first ${closesIn(first.daysLeft)}.`,
+      minutes: 5,
+      href: '/live-forms',
     });
+  } else if (first) {
+    add('forms', { title: `A form you saved ${closesIn(first.daysLeft)}`, detail: first.title, minutes: 5, href: '/live-forms' });
   }
 
-  // --------------------------------------------------------------------------
-  // 4. EXAM-SPECIFIC PRACTICE / PYQ SHIFT DRILL
-  // --------------------------------------------------------------------------
-  const examSlug = primaryExam?.slug || 'ssc';
-  const examName = primaryExam?.name || 'Competitive Exams';
-  const practiceTaskId = `practice_pyq_${examSlug}_${planDate}`;
-  const pyqMinutes = prepLevel === 'advanced' ? 25 : 20;
-
-  tasks.push({
-    id: practiceTaskId,
-    category: 'practice',
-    categoryLabel: '🎯 Target Practice',
-    title: `Solve ${examName} Previous Year Questions`,
-    subtitle: `Real examination shift papers with step-by-step solutions`,
-    badge: primaryExam ? primaryExam.short_code || 'Target Exam' : 'PYQ Series',
-    estimatedMinutes: pyqMinutes,
-    priority: 'medium',
-    href: primaryExam ? `/exams/${primaryExam.slug}/pyq` : '/pyqs',
-    completed: isCompleted(practiceTaskId),
-    actionLabel: 'Solve Shift Papers',
-    iconName: 'Flame',
-  });
-
-  // --------------------------------------------------------------------------
-  // 5. DAILY REVISION / FORMULA SHEET
-  // --------------------------------------------------------------------------
-  const revisionTaskId = `revision_capsule_${examSlug}_${planDate}`;
-  tasks.push({
-    id: revisionTaskId,
-    category: 'revision',
-    categoryLabel: '💡 High-Yield Revision',
-    title: `Revise Formula Sheets & Summary Capsules`,
-    subtitle: 'Download and review curated PDF reference sheets',
-    badge: 'Quick Notes',
-    estimatedMinutes: 10,
-    priority: 'low',
-    href: '/study-material',
-    completed: isCompleted(revisionTaskId),
-    actionLabel: 'Open Notes',
-    iconName: 'FileText',
-  });
-
-  // --------------------------------------------------------------------------
-  // TOTALS & PROGRESS
-  // --------------------------------------------------------------------------
-  const totalPlannedMinutes = tasks.reduce((sum, t) => sum + t.estimatedMinutes, 0);
-  const completedTasksCount = tasks.filter((t) => t.completed).length;
-  const totalTasksCount = tasks.length;
-  const progressPercentage = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
-
-  return {
-    planDate,
-    tasks,
-    totalPlannedMinutes,
-    completedTasksCount,
-    totalTasksCount,
-    progressPercentage,
-    primaryExamName: examName,
-    preparationLevel: prepLevel,
-    greeting: getContextualGreeting(profile?.name),
-  };
+  return tasks;
 }

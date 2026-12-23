@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpen, Clock, FileCheck, Flame, Pencil, Zap } from 'lucide-react';
+import { BookOpen, Clock, FileCheck, FileText, Flame, Pencil } from 'lucide-react';
 
 const SHORTCUTS = [
   { href: '/pyqs/practice', label: 'Practice', icon: BookOpen, tone: 'text-brand-600' },
+  { href: '/pyqs', label: 'Past papers', icon: FileText, tone: 'text-emerald-700' },
   { href: '/mock-tests', label: 'Mock tests', icon: Clock, tone: 'text-saffron-700' },
-  { href: '/revision', label: 'Revision', icon: Zap, tone: 'text-emerald-700' },
   { href: '/live-forms', label: 'Live forms', icon: FileCheck, tone: 'text-rose-600' },
 ];
 
@@ -58,7 +58,7 @@ export function DashboardTop({ greeting, firstName, exams, examsShort, stage, st
         </nav>
       </div>
       {/* The band ends like a torn ticket */}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-2 bg-[radial-gradient(circle_5px_at_9px_100%,theme(colors.slate.50)_94%,transparent)] bg-[length:18px_100%] bg-repeat-x" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-2 bg-[radial-gradient(circle_5px_at_9px_100%,theme(colors.brand.100)_94%,transparent)] bg-[length:18px_100%] bg-repeat-x" />
     </section>
   );
 }
