@@ -6,6 +6,7 @@ import { Download, PlayCircle } from 'lucide-react';
 import { PdfPages } from '@/components/pdf/PdfPages';
 import { PAPER_PDFS, type PaperPdfKind, type PaperView } from '@/lib/pyq/paperPdfs';
 import { EXAM_THEMES, type ExamThemeKey } from '@/lib/pyq/examTheme';
+import { ClosePaper } from './ClosePaper';
 import { EXAM_ICONS, ExamMotif } from './ExamCover';
 
 interface PyqPaperPageProps {
@@ -71,7 +72,10 @@ export function PyqPaperPage({ paperId, slug, title, examName, theme, year, fact
                 </ul>
               )}
             </div>
-            <span className={`hidden font-display text-5xl font-extrabold leading-none drop-shadow sm:block ${EXAM_THEMES[theme].accent}`}>{year}</span>
+            <div className="flex shrink-0 items-center gap-5">
+              <span className={`hidden font-display text-5xl font-extrabold leading-none drop-shadow sm:block ${EXAM_THEMES[theme].accent}`}>{year}</span>
+              <ClosePaper className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-sm font-bold text-slate-900 shadow hover:bg-slate-100">Close</ClosePaper>
+            </div>
           </div>
         </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,7 +108,12 @@ export function PyqPaperPage({ paperId, slug, title, examName, theme, year, fact
         children
       ) : (
         <div className="mx-auto max-w-5xl px-2 py-4 sm:px-6">
-          <PdfPages key={view} loadUrl={loadUrl} title={PAPER_PDFS[view].label}>
+          <PdfPages
+            key={view}
+            loadUrl={loadUrl}
+            title={PAPER_PDFS[view].label}
+            close={<ClosePaper className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-900 hover:bg-slate-200" />}
+          >
             {allowDownload && (
               <a href={`${file}?type=${view}`} aria-label="Download this PDF" className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-slate-700">
                 <Download className="h-5 w-5" aria-hidden="true" />

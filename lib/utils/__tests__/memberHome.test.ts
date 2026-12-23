@@ -6,25 +6,27 @@ import path from 'node:path';
 
 const read = (p: string) => fs.readFileSync(path.resolve(process.cwd(), p), 'utf8');
 
-test('MEMBER-HOME-1: signed-in homepage uses MemberHome, not the dark carousel as the hero', () => {
+test('MEMBER-HOME-1: signed-in students get the metro map, with the live updates of the admin', () => {
   const src = read('components/home/HomeClient.tsx');
-  assert.match(src, /<MemberHome[\s\S]*notificationSlot=\{<LiveNotificationStrip \/>\}/);
-  assert.doesNotMatch(src, /DesktopPreparationDashboard|MobilePreparationLauncher/);
-  // Signed-in users get the MemberSpotlight banner, not the CMS carousel.
-  const memberBlock = src.slice(src.indexOf('<MemberHome'), src.indexOf('/>', src.indexOf('<MemberHome')));
-  assert.doesNotMatch(memberBlock, /featuredSlot|heroCarousel/);
-  assert.match(read('components/home/member/MemberHome.tsx'), /<MemberSpotlight/);
+  assert.match(src, /user && profile\) return <MetroHome [\s\S]*notificationSlot=\{<LiveNotificationStrip \/>\}/);
+  assert.match(src, /return <GuestHome \/>/);
+  // Visitors keep the carousel that the admin fills
+  assert.match(read('components/home/guest/GuestHome.tsx'), /<HeroCarousel/);
+  assert.doesNotMatch(read('components/home/metro/MetroHome.tsx'), /HeroCarousel/);
 });
 
-test('MEMBER-HOME-2: a user with a target exam never gets the generic SSC subject list', () => {
-  const src = read('components/home/HomeClient.tsx');
-  assert.match(src, /if \(hasTargetExam && primaryTargetExam\) \{\s*const targetSections/);
+test('MEMBER-HOME-2: the map is built from the subjects of the chosen exam only', () => {
+  const src = read('app/api/user/metro/route.ts');
+  assert.match(src, /from\('exam_sections'\)[\s\S]*\.eq\('exam_id', exam\.id\)/);
+  assert.match(src, /\.eq\('user_id', profileId\)\s*\.eq\('question\.exam_id', exam\.id\)/);
+  assert.match(src, /current_user_profile_id/, 'the student comes from the session, never from the request');
 });
 
 test('MEMBER-HOME-3: member links point at routes that exist', () => {
-  const src = read('components/home/member/MemberHome.tsx');
-  assert.doesNotMatch(src, /\/exams\/\$\{examSlug\}\/(mock-tests|pyqs)\b/);
+  const src = read('components/home/metro/MetroHome.tsx');
+  assert.doesNotMatch(src, /\/exams\/\$\{exam\}\/(mock-tests|pyqs)\b/);
   assert.ok(fs.existsSync('app/exams/[slug]/pyq/page.tsx'));
+  assert.ok(fs.existsSync('app/pyqs/[slug]/page.tsx'));
   assert.ok(fs.existsSync('app/mock-tests/page.tsx'));
   assert.ok(fs.existsSync('app/pyqs/practice/page.tsx'));
 });
@@ -51,9 +53,9 @@ test('MEMBER-HOME-5: headings use a short exam name', async () => {
   assert.equal(shortExamName(null, 'your exam'), 'your exam');
 });
 
-test('MEMBER-HOME-6: recommendation never falls back to a hardcoded topic from another exam', () => {
-  const src = read('app/api/user/dashboard-summary/route.ts');
-  assert.doesNotMatch(src, /'Percentage, Profit & Loss'/);
-  assert.match(src, /from\('exam_sections'\)[\s\S]*\.eq\('exam_id', targetExamId\)/);
-  assert.match(src, /lastActiveDate\.slice\(0, 10\) === todayIST/);
+test('MEMBER-HOME-6: a past paper solved online counts for the progress of a signed-in student', () => {
+  const src = read('components/pyq/PyqLiveAttempt.tsx');
+  assert.match(src, /if \(profile\) \{\s*save\(/);
+  assert.match(src, /recordPracticeAttempts\(/);
+  assert.match(src, /source: 'pyq'/);
 });

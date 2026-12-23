@@ -91,7 +91,16 @@ function Page({ pdf, number, width, ratio, root, onSeen }: {
   );
 }
 
-export function PdfPages({ loadUrl, title, children }: { loadUrl: () => Promise<string>; title: string; children?: React.ReactNode }) {
+interface PdfPagesProps {
+  loadUrl: () => Promise<string>;
+  title: string;
+  /** The control that leaves the PDF. It stays in the corner, in full screen too. */
+  close?: React.ReactNode;
+  /** More controls for the bar. */
+  children?: React.ReactNode;
+}
+
+export function PdfPages({ loadUrl, title, close, children }: PdfPagesProps) {
   const [pdf, setPdf] = useState<PdfDocument | null>(null);
   const [ratio, setRatio] = useState(1.414);
   const [percent, setPercent] = useState<number | null>(null);
@@ -166,6 +175,7 @@ export function PdfPages({ loadUrl, title, children }: { loadUrl: () => Promise<
           <button type="button" aria-label={isFull ? 'Close full screen' : 'Full screen'} onClick={() => setIsFull(!isFull)} className={round}>
             {isFull ? <Minimize2 className="h-5 w-5" aria-hidden="true" /> : <Maximize2 className="h-5 w-5" aria-hidden="true" />}
           </button>
+          {close}
         </div>
       </div>
       <div ref={scroller} tabIndex={0} aria-label={`${title}, pages`} className="min-h-0 flex-1 overflow-auto p-2">

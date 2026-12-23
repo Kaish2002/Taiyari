@@ -7,7 +7,9 @@ import { ExamScreen, readDeviceCopy } from '@/components/exam-screen/ExamScreen'
 import { ResultView } from '@/components/mock-tests/result/ResultView';
 import type { ResultMeta, ReviewAnalysis } from '@/components/mock-tests/result/types';
 import { restoreAnswers, type ExamAnswers, type ExamQuestion } from '@/lib/exam/examState';
+import { useAuth } from '@/lib/context/AuthContext';
 import { analyseAttempt, inTestOrder } from '@/lib/mock-tests/resultAnalysis';
+import { recordPracticeAttempts, type PracticeAttemptInput } from '@/lib/practice/recordPracticeAttempts';
 import { attemptDurationSeconds, formatClock, type AttemptQuestion } from '@/lib/pyq/attempt';
 
 interface PyqLiveAttemptProps {
@@ -27,6 +29,9 @@ interface Run {
   answers: ExamAnswers;
 }
 
+/** The database takes this many answers in one call. */
+const ANSWERS_PER_CALL = 200;
+
 /** A solved paper sat as a timed test. Its answers are public, so it is marked right here. */
 export function PyqLiveAttempt({ title, examName, examSlug, paperSlug, durationMinutes, schemeLabel, questions: paperQuestions }: PyqLiveAttemptProps) {
   // Numbered as in the result
@@ -35,6 +40,10 @@ export function PyqLiveAttempt({ title, examName, examSlug, paperSlug, durationM
   const [phase, setPhase] = useState<'intro' | 'running' | 'done'>('intro');
   const [run, setRun] = useState<Run | null>(null);
   const [result, setResult] = useState<{ meta: ResultMeta; analysis: ReviewAnalysis } | null>(null);
+  const { profile, incrementStreak } = useAuth();
+  /** Answers of a signed-in student that are not in their account yet. */
+  const [unsaved, setUnsaved] = useState<PracticeAttemptInput[]>([]);
+  const [saving, setSaving] = useState<'none' | 'busy' | 'saved' | 'failed'>('none');
   const answersKey = `taiyari_pyq_attempt_${paperSlug}`;
   const clockKey = `${answersKey}_start`;
 
@@ -68,11 +77,34 @@ export function PyqLiveAttempt({ title, examName, examSlug, paperSlug, durationM
     } catch {
       // Private window: a reload starts afresh
     }
+    setSaving('none');
     setRun({ startedAt, endsAt: startedAt + total * 1000, answers });
     setPhase('running');
   };
 
+  /** The answers count for the student's progress, like those of a practice. */
+  const save = async (attempts: PracticeAttemptInput[]) => {
+    if (attempts.length === 0) return;
+    setSaving('busy');
+    const left = [...attempts];
+    while (left.length > 0) {
+      const result = await recordPracticeAttempts(left.slice(0, ANSWERS_PER_CALL));
+      if (!result) break;
+      left.splice(0, ANSWERS_PER_CALL);
+    }
+    setUnsaved(left);
+    setSaving(left.length === 0 ? 'saved' : 'failed');
+    if (left.length < attempts.length) incrementStreak();
+  };
+
   const finish = async (answers: ExamAnswers, isTimeUp: boolean) => {
+    if (profile) {
+      save(questions.flatMap((q) => {
+        const answer = answers[q.id];
+        // The database can't mark a question whose right answer is not known yet
+        return answer?.selectedOption && q.correct ? [{ questionId: q.id, selectedOption: answer.selectedOption, timeSpentSeconds: answer.timeSpentSeconds, source: 'pyq' as const }] : [];
+      }));
+    }
     const analysis = analyseAttempt({
       questions: questions.map((q) => ({
         id: q.id,
@@ -160,7 +192,7 @@ export function PyqLiveAttempt({ title, examName, examSlug, paperSlug, durationM
               <li>• Move freely between questions, mark ones to revisit, and change answers until you submit.</li>
               <li>• After submitting you’ll see your score, your mistakes, the topics to fix and every solution.</li>
               {schemeLabel && <li>• Marking follows the standard {schemeLabel} scheme.</li>}
-              <li className="text-slate-600">• The result stays on this page only. It is not saved to your profile.</li>
+              <li>• {profile ? 'Your answers are saved to your account and count for your progress.' : 'The result stays on this page only. Sign in first if you want your answers to count for your progress.'}</li>
             </ul>
             <div className="flex flex-wrap gap-3 px-6 pb-7 sm:px-8">
               <button
@@ -210,6 +242,12 @@ export function PyqLiveAttempt({ title, examName, examSlug, paperSlug, durationM
             <Link href="/pyqs" className={`${button} bg-brand-600 text-white hover:bg-brand-700`}>More papers</Link>
           </div>
         </div>
+        {saving !== 'none' && (
+          <p role="status" className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+            {saving === 'busy' ? 'Saving your answers...' : saving === 'saved' ? 'Your answers are saved and count for your progress.' : 'Your answers could not be saved. Check your internet.'}
+            {saving === 'failed' && <button type="button" onClick={() => save(unsaved)} className={`${button} border border-slate-300 bg-white text-slate-900`}>Save again</button>}
+          </p>
+        )}
         <ResultView meta={result.meta} analysis={result.analysis} />
       </div>
     </div>
