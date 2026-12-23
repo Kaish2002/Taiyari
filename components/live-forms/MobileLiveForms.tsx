@@ -1,53 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileSearch, Search, SlidersHorizontal, X } from 'lucide-react';
-import type { LiveForm } from '@/lib/types';
-import { filterForms, sortForms, type CatalogFilters } from '@/lib/live-forms/catalogFilters';
-import { splitByPriority } from '@/lib/live-forms/priorityForms';
+import { ALL_CATEGORIES, ALL_QUALIFICATIONS, DEFAULT_SORT, QUALIFICATIONS, SORTS, TABS, useCatalogView, type CatalogViewProps, type Choice } from './catalogView';
 import { FormTicket, TopFormTicket } from './FormTickets';
-
-const TABS = [
-  { id: 'open', label: 'Open' },
-  { id: 'closing_soon', label: 'Closing' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'closed', label: 'Closed' },
-];
-
-const ALL_CATEGORIES = 'All';
-const ALL_QUALIFICATIONS = 'All Qualifications';
-const DEFAULT_SORT = 'deadline_soonest';
-
-interface Choice {
-  value: string;
-  label: string;
-  count?: number;
-}
-
-const QUALIFICATIONS: Choice[] = [
-  { value: ALL_QUALIFICATIONS, label: 'Any' },
-  { value: '10th Pass', label: '10th pass' },
-  { value: '12th Pass', label: '12th pass' },
-  { value: 'Diploma', label: 'Diploma / ITI' },
-  { value: 'Graduate', label: 'Graduate' },
-  { value: 'Post Graduate', label: 'Post graduate' },
-];
-
-const SORTS: Choice[] = [
-  { value: DEFAULT_SORT, label: 'Last date' },
-  { value: 'newest', label: 'Newly added' },
-  { value: 'most_vacancies', label: 'Most posts' },
-  { value: 'exam_date', label: 'Exam date' },
-  { value: 'alphabetical', label: 'A to Z' },
-];
-
-/** "31 forms open", "10 closing soon", "2 opening soon", "1 form closed". */
-function headline(status: string, count: number): string {
-  if (status === 'closing_soon') return `${count} closing soon`;
-  if (status === 'upcoming') return `${count} opening soon`;
-  const forms = count === 1 ? '1 form' : `${count} forms`;
-  return status === 'closed' ? `${forms} closed` : status === 'open' ? `${forms} open` : forms;
-}
 
 function ChoiceGroup({ legend, name, choices, value, onChange }: {
   legend: string;
@@ -76,42 +32,13 @@ function ChoiceGroup({ legend, name, choices, value, onChange }: {
 
 const roundButton = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white active:bg-white/25';
 
-interface MobileLiveFormsProps {
-  forms: LiveForm[];
-  loading: boolean;
-  /** Category names in the order the filter shows them. */
-  categories: string[];
-  filters: CatalogFilters;
-  onFilter: (change: Partial<CatalogFilters>) => void;
-  sortBy: string;
-  onSort: (sortBy: string) => void;
-  onReset: () => void;
-  priorityIds: string[];
-  savedIds: Set<string>;
-  onToggleBookmark: (form: LiveForm) => void;
-}
-
 /** The Live Forms page on a phone: priority forms as tickets to swipe, then every form as a ticket to tear open. */
-export function MobileLiveForms({ forms, loading, categories, filters, onFilter, sortBy, onSort, onReset, priorityIds, savedIds, onToggleBookmark }: MobileLiveFormsProps) {
+export function MobileLiveForms(props: CatalogViewProps) {
+  const { loading, filters, onFilter, sortBy, onSort, onReset, savedIds, onToggleBookmark } = props;
+  const { list, top, tabCounts, categoryChoices, title, tabName, otherTabs } = useCatalogView(props);
   const panel = useRef<HTMLDialogElement>(null);
   const topRow = useRef<HTMLUListElement>(null);
   const [isSearching, setIsSearching] = useState(filters.query !== '');
-
-  // The list below holds every match, so a priority form can also be found there by its date.
-  const list = useMemo(() => sortForms(filterForms(forms, filters), sortBy), [forms, filters, sortBy]);
-  const top = useMemo(() => splitByPriority(filterForms(forms, filters, priorityIds), priorityIds).top, [forms, filters, priorityIds]);
-
-  // Each count follows the other choices, so a search also shows which tab holds the match.
-  const tabCounts = useMemo(() => Object.fromEntries(TABS.map((tab) => [tab.id, filterForms(forms, { ...filters, status: tab.id }).length])), [forms, filters]);
-  const categoryChoices = useMemo<Choice[]>(() => {
-    const matches = filterForms(forms, { ...filters, category: ALL_CATEGORIES });
-    return [
-      { value: ALL_CATEGORIES, label: 'All', count: matches.length },
-      ...categories
-        .map((name) => ({ value: name, label: name.replace('Government', 'Govt'), count: matches.filter((form) => form.category === name).length }))
-        .filter((choice) => choice.count > 0 || choice.value === filters.category),
-    ];
-  }, [categories, filters, forms]);
 
   const labelOf = (choices: Choice[], value: string) => choices.find((choice) => choice.value === value)?.label ?? value;
   const active = [
@@ -119,8 +46,6 @@ export function MobileLiveForms({ forms, loading, categories, filters, onFilter,
     filters.qualification !== ALL_QUALIFICATIONS && { label: labelOf(QUALIFICATIONS, filters.qualification), clear: () => onFilter({ qualification: ALL_QUALIFICATIONS }) },
     sortBy !== DEFAULT_SORT && { label: `Sorted by ${labelOf(SORTS, sortBy).toLowerCase()}`, clear: () => onSort(DEFAULT_SORT) },
   ].filter((item) => item !== false);
-  const tabName = TABS.find((tab) => tab.id === filters.status)?.label.toLowerCase() ?? '';
-  const otherTabs = TABS.filter((tab) => tab.id !== filters.status && tabCounts[tab.id] > 0);
 
   // Another tab or filter brings other tickets, so the row starts at its first one again.
   useEffect(() => { topRow.current?.scrollTo({ left: 0 }); }, [filters]);
@@ -138,7 +63,7 @@ export function MobileLiveForms({ forms, loading, categories, filters, onFilter,
       <section className={`bg-brand-950 pt-3 text-white ${top.length > 0 ? 'pb-[18px]' : 'pb-3'}`}>
         <div className="flex items-center gap-2 px-4">
           <h1 className={isSearching ? 'sr-only' : 'min-w-0 flex-1 font-display text-2xl font-extrabold tracking-tight'}>
-            {headline(filters.status, tabCounts[filters.status] ?? list.length)}
+            {title}
             <span className="sr-only">, live government forms</span>
           </h1>
           {isSearching ? (

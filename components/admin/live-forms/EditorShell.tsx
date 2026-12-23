@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import type { LiveForm } from '@/lib/types';
 import type { EditorIssue, EditorSection } from '@/lib/live-forms/editorChecks';
-import { LiveFormListCard } from '@/components/live-forms/LiveFormListCard';
+import { FormTicket } from '@/components/live-forms/FormTickets';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { Toggle, btn } from './editorUi';
 import type { EditorPane } from './LiveFormsTable';
@@ -159,15 +159,15 @@ export function EditorShell({
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-slate-500">Card on the Live Forms page</h2>
+          <h2 className="text-[13px] font-semibold text-slate-500">Ticket on the Live Forms page</h2>
         </div>
-        {/* The real card, only to look at: its links would leave the editor and lose the changes. */}
+        {/* The real ticket from the phone view, only to look at: its links would leave the editor and lose the changes. */}
         {previewForm.application_last_date ? (
-          <div inert className="pointer-events-none select-none">
-            <LiveFormListCard form={previewForm} isSaved={false} onToggleBookmark={() => {}} onReport={() => {}} />
-          </div>
+          <ul inert className="pointer-events-none select-none rounded-2xl bg-brand-100 p-3">
+            <FormTicket form={previewForm} isSaved={false} onToggleBookmark={() => {}} />
+          </ul>
         ) : (
-          <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-[13px] text-slate-500">Add the last date to see the card.</p>
+          <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-[13px] text-slate-500">Add the last date to see the ticket.</p>
         )}
       </section>
     </div>
