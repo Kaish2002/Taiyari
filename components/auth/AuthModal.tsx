@@ -17,6 +17,8 @@ import {
   Loader2
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
+import { useSignUp } from '@clerk/nextjs';
+import { EmailCodeForm, PasswordLengthHint, useMinPasswordLength } from '@/components/auth/EmailCodeForm';
 
 function GoogleIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -62,10 +64,14 @@ export function AuthModal() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [isCodeStep, setIsCodeStep] = useState(false);
+  const { signUp } = useSignUp();
+  const minPassword = useMinPasswordLength();
 
   // Close modal automatically if user becomes authenticated
   useEffect(() => {
     if (user && isAuthModalOpen) {
+      setIsCodeStep(false);
       closeAuthModal();
       if (authModalConfig?.redirectUrl) {
         router.push(authModalConfig.redirectUrl);
@@ -152,6 +158,12 @@ export function AuthModal() {
           setErrorMsg(res.error.message || 'Registration failed. Please check details.');
           return;
         }
+        if (res.needsVerification) {
+          const sent = await signUp.verifications.sendEmailCode();
+          if (sent.error) setErrorMsg(sent.error.message || 'We could not send the code. Please try again.');
+          else setIsCodeStep(true); // The popup closes once the code has signed the student in
+          return;
+        }
         setSuccessMsg('Account created successfully! Signing you in...');
         closeAuthModal();
         if (authModalConfig?.redirectUrl) {
@@ -184,6 +196,13 @@ export function AuthModal() {
           <X className="w-5 h-5" />
         </button>
 
+        {isCodeStep ? (
+          <div className="pt-4">
+            <EmailCodeForm purpose="signup" email={email} />
+            <button type="button" onClick={() => setIsCodeStep(false)} className="mx-auto mt-3 block py-2 text-sm font-bold text-slate-600 hover:text-brand-700">Back</button>
+          </div>
+        ) : (
+        <>
         {/* Modal Header */}
         <div className="text-center space-y-2 mb-6">
           <div className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full bg-brand-50 border border-brand-100/80 text-[11px] font-bold text-brand-700">
@@ -319,7 +338,9 @@ export function AuthModal() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={mode === 'signup' ? `At least ${minPassword} characters` : '••••••••'}
+                minLength={mode === 'signup' ? minPassword : undefined}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                 required
               />
@@ -331,7 +352,10 @@ export function AuthModal() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {mode === 'signup' && <PasswordLengthHint password={password} min={minPassword} />}
           </div>
+          {/* Clerk draws its robot check here when it wants one */}
+          {mode === 'signup' && <div id="clerk-captcha" />}
 
           <button
             type="submit"
@@ -361,6 +385,8 @@ export function AuthModal() {
           </Link>
           . Free access to official PYQs and CBT mocks.
         </p>
+        </>
+        )}
       </div>
     </div>
   );

@@ -80,7 +80,7 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
       return;
     }
     if (profile && !profile.onboarding_completed) {
-      router.push('/onboarding');
+      router.push(`/onboarding?redirect=${encodeURIComponent(`/mock-tests/${test.id}`)}`);
       return;
     }
     router.push(`/mock-tests/${test.id}/attempt?lang=${selectedLanguage}`);
@@ -227,9 +227,9 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
           <div className="p-4 rounded-2xl bg-purple-50/80 border border-purple-200 text-purple-900 text-xs font-medium flex items-start space-x-3">
             <Info className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">Onboarding Completion Required</p>
+              <p className="font-bold">Three quick questions first</p>
               <p className="text-purple-800 text-[11px] mt-0.5">
-                Please complete your student profile setup (Date of Birth & Target Exams) to unlock CBT mock test attempts.
+                Tell us your exam, how far along you are and your language, then start the test.
               </p>
             </div>
           </div>
@@ -269,7 +269,7 @@ export function MockTestOverviewClient({ testId, initialTest }: { testId: string
             disabled={!agreed}
             className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-400 text-slate-950 font-black text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer"
           >
-            <span>{(profile && !profile.onboarding_completed) ? 'Complete Onboarding to Start Test' : 'I am Ready to Begin'}</span>
+            <span>{(profile && !profile.onboarding_completed) ? 'Answer 3 questions to start' : 'I am Ready to Begin'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

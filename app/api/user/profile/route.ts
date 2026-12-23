@@ -6,6 +6,9 @@ import { resolveServerAdminAuth } from '@/lib/admin/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
+const PREPARATION_LEVELS = ['beginner', 'intermediate', 'advanced'];
+const LANGUAGES = ['en', 'hi'];
+
 async function getDbClient() {
   if (isServiceRoleConfigured()) {
     return getPyqServerSupabase();
@@ -83,8 +86,24 @@ export async function PATCH(req: NextRequest) {
     if (body.onboarding_completed !== undefined) {
       updateData.onboarding_completed = Boolean(body.onboarding_completed);
     }
+    if (PREPARATION_LEVELS.includes(body.preparation_level)) {
+      updateData.preparation_level = body.preparation_level;
+    }
+    if (LANGUAGES.includes(body.preferred_language)) {
+      updateData.preferred_language = body.preferred_language;
+    }
+
+    // Exams may arrive as an id, a slug or a name. Known ones are stored as ids; anything else
+    // is an exam the student typed in and is kept as text.
+    const examIds: string[] = [];
     if (Array.isArray(body.target_exams)) {
-      updateData.target_exams = body.target_exams;
+      const { data: activeExams } = await supabase.from('exams').select('id, slug, name').eq('active', true);
+      const targets = body.target_exams.map((target: unknown) => String(target).trim().slice(0, 80)).filter(Boolean);
+      updateData.target_exams = targets.map((text: string) => {
+        const found = activeExams?.find((e) => e.id === text || e.slug === text || e.name.toLowerCase() === text.toLowerCase());
+        if (found) examIds.push(found.id);
+        return found ? found.id : text;
+      });
     }
 
     const { data: updated, error: updateErr } = await supabase
@@ -101,26 +120,9 @@ export async function PATCH(req: NextRequest) {
 
     // If target_exams were updated, synchronize user_exam_preferences table
     if (Array.isArray(body.target_exams)) {
-      const { data: matchedExams } = await supabase
-        .from('exams')
-        .select('id, slug, name')
-        .eq('active', true);
-
-      const validExamUuids: string[] = [];
-      if (matchedExams) {
-        for (const t of body.target_exams) {
-          const found = matchedExams.find(
-            (e) => e.id === t || e.slug === t || e.name.toLowerCase() === String(t).toLowerCase()
-          );
-          if (found) {
-            validExamUuids.push(found.id);
-          }
-        }
-      }
-
       await supabase.from('user_exam_preferences').delete().eq('user_id', profile.id);
-      if (validExamUuids.length > 0) {
-        const prefRows = validExamUuids.map((examId) => ({
+      if (examIds.length > 0) {
+        const prefRows = examIds.map((examId) => ({
           user_id: profile.id,
           exam_id: examId,
         }));
