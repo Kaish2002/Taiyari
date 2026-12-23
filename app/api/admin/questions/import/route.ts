@@ -3,22 +3,55 @@ import { getPyqServerSupabase, isServiceRoleConfigured } from '@/lib/supabase/py
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseZipArchive } from '@/lib/pyq/zipUtils';
 import { importQuestionChunk } from '@/lib/questions/importQuestionChunk';
+import { findPicture, swapCsvPictures, swapPictures, toCsv } from '@/lib/questions/zipPictures';
+import { matchesRasterMagicBytes, rasterTypeOf } from '@/lib/uploads/rasterImages';
 import { readUploadedFile } from '@/lib/uploads/readUploadedFile';
+import { parseCSV } from '@/lib/utils/csvHelper';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-function getMimeType(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  switch (ext) {
-    case 'png': return 'image/png';
-    case 'jpg':
-    case 'jpeg': return 'image/jpeg';
-    case 'webp': return 'image/webp';
-    case 'gif': return 'image/gif';
-    default: return 'application/octet-stream';
+/** Students load question pictures straight from storage, so they belong in the public bucket. */
+const PICTURE_BUCKET = 'public-assets';
+const PARALLEL_UPLOADS = 8;
+
+/** Stores the pictures a question file names and returns their addresses. */
+async function storePictures(zip: Map<string, Buffer>, names: string[], folder: string): Promise<Map<string, string>> {
+  const paths = Array.from(zip.keys()).filter((path) => rasterTypeOf(path));
+  const found = new Map(names.map((name) => [name, findPicture(paths, name)]));
+
+  // Checked before anything is stored: a question without its picture cannot be answered
+  const missing = names.filter((name) => !found.get(name));
+  if (missing.length > 0) {
+    throw new PictureError(`These pictures are named in the questions but are not in the ZIP: ${shorten(missing)}.`);
   }
+  const used = Array.from(new Set(Array.from(found.values()) as string[]));
+  const broken = used.filter((path) => !matchesRasterMagicBytes(zip.get(path)!, rasterTypeOf(path)!.mimeType));
+  if (broken.length > 0) throw new PictureError(`These pictures are damaged or not really pictures: ${shorten(broken)}.`);
+
+  const storage = getPyqServerSupabase().storage.from(PICTURE_BUCKET);
+  const batch = Date.now();
+  const addresses = new Map<string, string>();
+  for (let i = 0; i < used.length; i += PARALLEL_UPLOADS) {
+    await Promise.all(
+      used.slice(i, i + PARALLEL_UPLOADS).map(async (path, j) => {
+        const { extension, mimeType } = rasterTypeOf(path)!;
+        const base = path.split('/').pop()!.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const target = `question_images/${folder}/${batch}_${i + j}_${base}.${extension}`;
+        const { error } = await storage.upload(target, zip.get(path)!, { contentType: mimeType });
+        if (error) throw new PictureError(`The picture ${path} could not be saved: ${error.message}`);
+        addresses.set(path, storage.getPublicUrl(target).data.publicUrl);
+      })
+    );
+  }
+  return new Map(names.map((name) => [name, addresses.get(found.get(name)!)!]));
 }
+
+/** A problem with the pictures that the admin can put right. */
+class PictureError extends Error {}
+
+const shorten = (names: string[]) =>
+  names.slice(0, 10).join(', ') + (names.length > 10 ? ` and ${names.length - 10} more` : '');
 
 export async function GET(req: NextRequest) {
   const auth = await verifyAdminRequest({ permission: 'manage_questions', request: req });
@@ -47,7 +80,7 @@ export async function POST(req: NextRequest) {
       const formData = await req.formData();
       const action = (formData.get('action') as string) || 'validate-zip';
       const file = await readUploadedFile(formData, 'question-zip');
-      const examSlug = (formData.get('exam_slug') as string) || 'general';
+      const examSlug = String(formData.get('exam_slug') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'general';
 
       if (!file) {
         return NextResponse.json({ error: 'No file provided in form data.' }, { status: 400 });
@@ -83,77 +116,38 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const supabase = getPyqServerSupabase();
-        const storageBucket = 'documents';
-        const imagePathMap = new Map<string, string>();
-        let uploadedImagesCount = 0;
-
-        // Upload images from the zip to Supabase Storage
-        for (const [entryPath, dataBuf] of zipMap.entries()) {
-          const lower = entryPath.toLowerCase();
-          if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.webp') || lower.endsWith('.gif')) {
-            const cleanName = entryPath.split('/').pop() || `img_${Date.now()}.png`;
-            const sanitizedExt = cleanName.split('.').pop()?.toLowerCase() || 'png';
-            const safeBaseName = cleanName.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const targetStoragePath = `question_images/${examSlug}/${Date.now()}_${safeBaseName}.${sanitizedExt}`;
-
-            const { error: upErr } = await supabase.storage
-              .from(storageBucket)
-              .upload(targetStoragePath, dataBuf, {
-                contentType: getMimeType(cleanName),
-                upsert: true,
-              });
-
-            if (!upErr) {
-              const { data: urlData } = supabase.storage.from(storageBucket).getPublicUrl(targetStoragePath);
-              const publicUrl = urlData.publicUrl;
-              imagePathMap.set(entryPath, publicUrl);
-              imagePathMap.set(entryPath.replace(/^images\//i, ''), publicUrl);
-              imagePathMap.set(`images/${cleanName}`, publicUrl);
-              imagePathMap.set(cleanName, publicUrl);
-              uploadedImagesCount++;
-            }
+        try {
+          const names = new Set<string>();
+          const collect = (name: string) => {
+            names.add(name);
+            return name;
+          };
+          if (questionsJsonBuf) {
+            const file = JSON.parse(questionsJsonBuf.toString('utf-8').replace(/^\ufeff/, ''));
+            swapPictures(file, collect);
+            const stored = await storePictures(zipMap, Array.from(names), examSlug);
+            return NextResponse.json({
+              success: true,
+              fileType: 'json',
+              rawText: JSON.stringify(swapPictures(file, (name) => stored.get(name)!), null, 2),
+              uploadedImagesCount: stored.size,
+            });
           }
-        }
-
-        if (questionsJsonBuf) {
-          const rawJsonStr = questionsJsonBuf.toString('utf-8');
-          const parsed = JSON.parse(rawJsonStr);
-          const rawQuestions = Array.isArray(parsed) ? parsed : (parsed.questions || [parsed]);
-
-          // Rewrite image paths in questions to public storage URLs
-          for (const q of rawQuestions) {
-            if (q.question_image && imagePathMap.has(q.question_image)) {
-              q.question_image = imagePathMap.get(q.question_image);
-            }
-            if (q.explanation_image && imagePathMap.has(q.explanation_image)) {
-              q.explanation_image = imagePathMap.get(q.explanation_image);
-            }
-            if (Array.isArray(q.options)) {
-              for (const opt of q.options) {
-                if (opt && opt.option_image && imagePathMap.has(opt.option_image)) {
-                  opt.option_image = imagePathMap.get(opt.option_image);
-                }
-              }
-            }
-          }
-
-          return NextResponse.json({
-            success: true,
-            fileType: 'json',
-            paper: parsed.paper || null,
-            questions: rawQuestions,
-            rawText: JSON.stringify(parsed, null, 2),
-            uploadedImagesCount,
-          });
-        } else if (questionsCsvBuf) {
-          const rawCsvStr = questionsCsvBuf.toString('utf-8');
+          const table = parseCSV(questionsCsvBuf!.toString('utf-8').replace(/^\ufeff/, ''));
+          swapCsvPictures(table, collect);
+          const stored = await storePictures(zipMap, Array.from(names), examSlug);
           return NextResponse.json({
             success: true,
             fileType: 'csv',
-            rawText: rawCsvStr,
-            uploadedImagesCount,
+            rawText: toCsv(swapCsvPictures(table, (name) => stored.get(name)!)),
+            uploadedImagesCount: stored.size,
           });
+        } catch (err) {
+          if (err instanceof PictureError) return NextResponse.json({ error: err.message }, { status: 400 });
+          if (err instanceof SyntaxError) {
+            return NextResponse.json({ error: `questions.json is not valid JSON: ${err.message}` }, { status: 400 });
+          }
+          throw err;
         }
       }
 
