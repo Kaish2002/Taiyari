@@ -52,7 +52,8 @@ import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { slugify } from '@/lib/live-forms/formText';
-import { PRIORITY_SETTING_KEY, parsePriorityIds } from '@/lib/live-forms/priorityForms';
+import { LIST_SETTING_KEYS, parseListSettings, RANKS_SETTING_KEY, type FormRanks } from '@/lib/live-forms/formRanks';
+import { PRIORITY_SETTING_KEY } from '@/lib/live-forms/priorityForms';
 import { logAdminActivity } from '@/lib/admin/rbac';
 import { normalizeQuiz } from '@/lib/live-forms/quizLink';
 import { checkLiveForm, EMPTY_DRAFT, type EditorDraft, type EditorSection } from '@/lib/live-forms/editorChecks';
@@ -125,8 +126,9 @@ function draftFromForm(f: LiveForm): EditorDraft {
 export default function AdminLiveFormsClient() {
   const [forms, setForms] = useState<LiveForm[]>([]);
   const [loading, setLoading] = useState(true);
-  // Null until the saved list is read, so that a failed read can never overwrite it
+  // Null until the saved lists are read, so that a failed read can never overwrite them
   const [savedPriorityIds, setSavedPriorityIds] = useState<string[] | null>(null);
+  const [ranks, setRanks] = useState<FormRanks | null>(null);
   const [notification, setNotification] = useState<{ message: string; error?: boolean } | null>(null);
   const notificationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -231,12 +233,14 @@ export default function AdminLiveFormsClient() {
   const loadForms = async () => {
     setLoading(true);
     try {
-      const [{ data, error }, priority] = await Promise.all([
+      const [{ data, error }, settings] = await Promise.all([
         supabase.from('live_forms').select('*').order('created_at', { ascending: false }),
-        supabase.from('website_settings').select('value').eq('key', PRIORITY_SETTING_KEY).maybeSingle(),
+        supabase.from('website_settings').select('key, value').in('key', LIST_SETTING_KEYS),
       ]);
 
-      setSavedPriorityIds(priority.error ? null : parsePriorityIds(priority.data?.value));
+      const saved = settings.error ? null : parseListSettings(settings.data);
+      setSavedPriorityIds(saved?.priorityIds ?? null);
+      setRanks(saved?.ranks ?? null);
       if (error) throw error;
       if (data) setForms(data);
     } catch (err: any) {
@@ -249,21 +253,36 @@ export default function AdminLiveFormsClient() {
   // Deleted forms drop out of the priority list
   const priorityIds = savedPriorityIds?.filter((id) => forms.some((f) => f.id === id)) ?? null;
 
-  /** Saves the forms that stay on top of the Live Forms page. A failure is shown and put back. */
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
+
+  /** Saves a setting of the Live Forms page and refreshes the page. False when it failed, which is shown. */
+  const saveListSetting = async (key: string, value: object, name: string, count: number, message?: string): Promise<boolean> => {
+    // One after the other, so that the last of several quick changes is the one that stays
+    const save = lastSave.current.catch(() => null).then(() => supabase.from('website_settings').upsert([{ key, value, updated_at: new Date().toISOString() }]));
+    lastSave.current = save;
+    const { error } = await save;
+    if (error) {
+      showNotification(error.code === '42501' ? `Your admin role cannot change the ${name}. Ask a super admin.` : `The ${name} could not be saved. Try again.`, true);
+      return false;
+    }
+    if (message) showNotification(message);
+    await logAdminActivity(`${key === RANKS_SETTING_KEY ? 'live_forms.ranks' : 'live_forms.priority'}_updated`, 'website_settings', key, { count });
+    await triggerLiveFormsRevalidation();
+    return true;
+  };
+
+  /** Saves the forms that stay on top of the Live Forms page. After a failure the old list comes back. */
   const savePriority = async (ids: string[], message?: string) => {
     const previous = savedPriorityIds;
     setSavedPriorityIds(ids);
-    const { error } = await supabase
-      .from('website_settings')
-      .upsert([{ key: PRIORITY_SETTING_KEY, value: { ids }, updated_at: new Date().toISOString() }]);
-    if (error) {
-      setSavedPriorityIds(previous);
-      showNotification(error.code === '42501' ? 'Your admin role cannot change the priority forms. Ask a super admin.' : 'The priority forms could not be saved. Try again.', true);
-      return;
-    }
-    if (message) showNotification(message);
-    await logAdminActivity('live_forms.priority_updated', 'website_settings', PRIORITY_SETTING_KEY, { count: ids.length });
-    await triggerLiveFormsRevalidation();
+    if (!(await saveListSetting(PRIORITY_SETTING_KEY, { ids }, 'priority forms', ids.length, message))) setSavedPriorityIds(previous);
+  };
+
+  /** Saves the places in the list below them. After a failure the old order comes back. */
+  const saveRanks = async (next: FormRanks, message: string) => {
+    const previous = ranks;
+    setRanks(next);
+    if (!(await saveListSetting(RANKS_SETTING_KEY, { ranks: next }, 'order of the forms', Object.keys(next).length, message))) setRanks(previous);
   };
 
   // Everything the admin can change, to tell whether there is something to lose on closing.
@@ -1552,6 +1571,8 @@ export default function AdminLiveFormsClient() {
         onTogglePublication={togglePublicationStatus}
         priorityIds={priorityIds}
         onChangePriority={(ids) => savePriority(ids, 'Priority forms updated on the website.')}
+        ranks={ranks}
+        onChangeRanks={saveRanks}
         onDelete={handleDeleteForm}
       />
 

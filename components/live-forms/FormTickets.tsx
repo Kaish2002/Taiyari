@@ -237,7 +237,7 @@ export function WideTicket({ form, isSaved, onToggleBookmark, onReport }: WideTi
           <span className="mt-1.5 font-display text-[40px] font-extrabold leading-none">{date?.day ?? '?'}</span>
           <span className="mt-1 text-base font-bold leading-none">{date?.month}</span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 pb-4 pl-5 pr-2 pt-2.5">
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 pb-4 pl-[18px] pr-2 pt-2.5">
           <div>
             <p className="flex h-9 items-center gap-1.5 pr-20 text-[13px] text-slate-600">
               <Icon aria-hidden className={`h-4 w-4 shrink-0 ${status.isClosed ? '' : look.text}`} />
@@ -247,7 +247,7 @@ export function WideTicket({ form, isSaved, onToggleBookmark, onReport }: WideTi
               <Link href={page} className="outline-none after:absolute after:inset-0 after:rounded-l-2xl focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[3px] focus-visible:after:outline-brand-600 group-hover:text-brand-700">{form.title}</Link>
             </h3>
           </div>
-          <dl className="flex flex-wrap gap-x-4 gap-y-1">
+          <dl className="flex flex-wrap gap-x-3.5 gap-y-1">
             {facts.map((fact) => (
               <div key={fact.label}>
                 <dt className="text-xs text-slate-600">{fact.label}</dt>
@@ -263,7 +263,7 @@ export function WideTicket({ form, isSaved, onToggleBookmark, onReport }: WideTi
           </button>
         </div>
       </div>
-      <div className="tb-ticket-tear flex w-[148px] shrink-0 origin-bottom-left flex-col items-center justify-center gap-[18px] rounded-r-2xl border-l-2 border-dashed border-slate-300 bg-white px-4 transition-transform duration-200 group-hover:translate-x-1.5 group-hover:rotate-[1.4deg] motion-reduce:transform-none">
+      <div className="tb-ticket-tear flex w-[140px] shrink-0 origin-bottom-left flex-col items-center justify-center gap-[18px] rounded-r-2xl border-l-2 border-dashed border-slate-300 bg-white px-3.5 transition-transform duration-200 group-hover:translate-x-1.5 group-hover:rotate-[1.4deg] motion-reduce:transform-none">
         {time.isStamped ? (
           <span className={`tb-stamp whitespace-nowrap rounded-lg border-2 border-current px-2.5 py-1.5 font-display text-[15px] font-extrabold leading-none outline outline-[1.5px] outline-offset-2 outline-current ${time.tone}`}>{time.long}</span>
         ) : (

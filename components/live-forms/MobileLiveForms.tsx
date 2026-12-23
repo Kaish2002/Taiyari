@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { FileSearch, Search, SlidersHorizontal, X } from 'lucide-react';
-import { ALL_CATEGORIES, ALL_QUALIFICATIONS, DEFAULT_SORT, QUALIFICATIONS, SORTS, TABS, useCatalogView, type CatalogViewProps, type Choice } from './catalogView';
+import { ALL_CATEGORIES, ALL_QUALIFICATIONS, QUALIFICATIONS, TABS, useCatalogView, type CatalogViewProps, type Choice } from './catalogView';
 import { FormTicket, TopFormTicket } from './FormTickets';
 
 function ChoiceGroup({ legend, name, choices, value, onChange }: {
@@ -34,8 +34,8 @@ const roundButton = 'relative flex h-11 w-11 shrink-0 items-center justify-cente
 
 /** The Live Forms page on a phone: priority forms as tickets to swipe, then every form as a ticket to tear open. */
 export function MobileLiveForms(props: CatalogViewProps) {
-  const { loading, filters, onFilter, sortBy, onSort, onReset, savedIds, onToggleBookmark } = props;
-  const { list, top, tabCounts, categoryChoices, title, tabName, otherTabs } = useCatalogView(props);
+  const { loading, filters, onFilter, onSort, onReset, savedIds, onToggleBookmark } = props;
+  const { list, top, tabCounts, categoryChoices, sort, sorts, isSorted, title, tabName, otherTabs } = useCatalogView(props);
   const panel = useRef<HTMLDialogElement>(null);
   const topRow = useRef<HTMLUListElement>(null);
   const [isSearching, setIsSearching] = useState(filters.query !== '');
@@ -44,7 +44,7 @@ export function MobileLiveForms(props: CatalogViewProps) {
   const active = [
     filters.category !== ALL_CATEGORIES && { label: labelOf(categoryChoices, filters.category), clear: () => onFilter({ category: ALL_CATEGORIES }) },
     filters.qualification !== ALL_QUALIFICATIONS && { label: labelOf(QUALIFICATIONS, filters.qualification), clear: () => onFilter({ qualification: ALL_QUALIFICATIONS }) },
-    sortBy !== DEFAULT_SORT && { label: `Sorted by ${labelOf(SORTS, sortBy).toLowerCase()}`, clear: () => onSort(DEFAULT_SORT) },
+    isSorted && { label: `Sorted by ${labelOf(sorts, sort).toLowerCase()}`, clear: () => onSort(null) },
   ].filter((item) => item !== false);
 
   // Another tab or filter brings other tickets, so the row starts at its first one again.
@@ -161,10 +161,10 @@ export function MobileLiveForms(props: CatalogViewProps) {
         <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-3">
           <ChoiceGroup legend="Category" name="category" choices={categoryChoices} value={filters.category} onChange={(category) => onFilter({ category })} />
           <ChoiceGroup legend="Qualification" name="qualification" choices={QUALIFICATIONS} value={filters.qualification} onChange={(value) => onFilter({ qualification: value })} />
-          <ChoiceGroup legend="Sort by" name="sort" choices={SORTS} value={sortBy} onChange={onSort} />
+          <ChoiceGroup legend="Sort by" name="sort" choices={sorts} value={sort} onChange={onSort} />
         </div>
         <div className="flex shrink-0 gap-2 border-t border-slate-200 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-          <button type="button" onClick={() => { onFilter({ category: ALL_CATEGORIES, qualification: ALL_QUALIFICATIONS }); onSort(DEFAULT_SORT); }} disabled={active.length === 0} className="h-12 rounded-xl px-5 text-sm font-bold text-slate-600 disabled:opacity-40">Clear</button>
+          <button type="button" onClick={() => { onFilter({ category: ALL_CATEGORIES, qualification: ALL_QUALIFICATIONS }); onSort(null); }} disabled={active.length === 0} className="h-12 rounded-xl px-5 text-sm font-bold text-slate-600 disabled:opacity-40">Clear</button>
           <button type="button" onClick={closePanel} className="h-12 flex-1 rounded-xl bg-brand-950 text-sm font-bold text-white active:opacity-90">Show {list.length} {list.length === 1 ? 'form' : 'forms'}</button>
         </div>
       </dialog>

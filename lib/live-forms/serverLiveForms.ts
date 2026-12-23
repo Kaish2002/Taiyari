@@ -7,7 +7,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { LiveForm } from '@/lib/types';
 import { isFormPublished } from './liveFormsService';
-import { PRIORITY_SETTING_KEY, parsePriorityIds } from './priorityForms';
+import { LIST_SETTING_KEYS, parseListSettings, type FormRanks } from './formRanks';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
@@ -67,18 +67,14 @@ export async function getLiveGovernmentForms(options?: {
   }
 }
 
-/** Ids of the forms that the admin keeps at the top of the Live Forms page, in order. */
-export async function getPriorityFormIds(): Promise<string[]> {
+/** The forms that the admin keeps on top of the Live Forms page, and the ranks in the list below. */
+export async function getListSettings(): Promise<{ priorityIds: string[]; ranks: FormRanks }> {
   try {
-    const { data, error } = await createCachedClient()
-      .from('website_settings')
-      .select('value')
-      .eq('key', PRIORITY_SETTING_KEY)
-      .maybeSingle();
-    if (error) console.error('[getPriorityFormIds] Supabase query error:', error);
-    return parsePriorityIds(data?.value);
+    const { data, error } = await createCachedClient().from('website_settings').select('key, value').in('key', LIST_SETTING_KEYS);
+    if (error) console.error('[getListSettings] Supabase query error:', error);
+    return parseListSettings(data);
   } catch (err) {
-    console.error('[getPriorityFormIds] Execution error:', err);
-    return [];
+    console.error('[getListSettings] Execution error:', err);
+    return parseListSettings(null);
   }
 }

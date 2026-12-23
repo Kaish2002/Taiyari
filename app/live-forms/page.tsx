@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LiveFormsCatalogClient } from '@/components/live-forms/LiveFormsCatalogClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
-import { getLiveGovernmentForms, getPriorityFormIds } from '@/lib/live-forms/serverLiveForms';
+import { getListSettings, getLiveGovernmentForms } from '@/lib/live-forms/serverLiveForms';
 
 export const revalidate = 60;
 
@@ -21,7 +21,7 @@ export const metadata: Metadata = constructMetadata({
 });
 
 export default async function LiveFormsCatalogPage() {
-  const [forms, priorityIds] = await Promise.all([getLiveGovernmentForms(), getPriorityFormIds()]);
+  const [forms, { priorityIds, ranks }] = await Promise.all([getLiveGovernmentForms(), getListSettings()]);
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
@@ -31,7 +31,7 @@ export default async function LiveFormsCatalogPage() {
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <LiveFormsCatalogClient initialForms={forms} initialPriorityIds={priorityIds} />
+      <LiveFormsCatalogClient initialForms={forms} initialPriorityIds={priorityIds} initialRanks={ranks} />
     </>
   );
 }
