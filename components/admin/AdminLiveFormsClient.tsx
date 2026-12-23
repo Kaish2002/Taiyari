@@ -52,6 +52,8 @@ import LiveFormJsonImporter from './LiveFormJsonImporter';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { slugify } from '@/lib/live-forms/formText';
+import { PRIORITY_SETTING_KEY, parsePriorityIds } from '@/lib/live-forms/priorityForms';
+import { logAdminActivity } from '@/lib/admin/rbac';
 import { normalizeQuiz } from '@/lib/live-forms/quizLink';
 import { checkLiveForm, EMPTY_DRAFT, type EditorDraft, type EditorSection } from '@/lib/live-forms/editorChecks';
 import { DocumentPreviewModal } from '@/components/live-forms/DocumentPreviewModal';
@@ -123,6 +125,8 @@ function draftFromForm(f: LiveForm): EditorDraft {
 export default function AdminLiveFormsClient() {
   const [forms, setForms] = useState<LiveForm[]>([]);
   const [loading, setLoading] = useState(true);
+  // Null until the saved list is read, so that a failed read can never overwrite it
+  const [savedPriorityIds, setSavedPriorityIds] = useState<string[] | null>(null);
   const [notification, setNotification] = useState<{ message: string; error?: boolean } | null>(null);
   const notificationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -139,7 +143,7 @@ export default function AdminLiveFormsClient() {
   const [draft, setDraft] = useState<EditorDraft>(EMPTY_DRAFT);
   const patchDraft = (changes: Partial<EditorDraft>) => setDraft((prev) => ({ ...prev, ...changes }));
   const { title: formTitle, slug: formSlug, organization: formOrg, category: formCategory, examDate: formExamDate, website: formWebsite } = draft;
-  const [formFeatured, setFormFeatured] = useState(false);
+  const [isFormPriority, setIsFormPriority] = useState(false);
 
   // Documents Manager State
   const [formDocuments, setFormDocuments] = useState<LiveFormDocument[]>([]);
@@ -227,11 +231,12 @@ export default function AdminLiveFormsClient() {
   const loadForms = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('live_forms')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [{ data, error }, priority] = await Promise.all([
+        supabase.from('live_forms').select('*').order('created_at', { ascending: false }),
+        supabase.from('website_settings').select('value').eq('key', PRIORITY_SETTING_KEY).maybeSingle(),
+      ]);
 
+      setSavedPriorityIds(priority.error ? null : parsePriorityIds(priority.data?.value));
       if (error) throw error;
       if (data) setForms(data);
     } catch (err: any) {
@@ -241,9 +246,29 @@ export default function AdminLiveFormsClient() {
     }
   };
 
+  // Deleted forms drop out of the priority list
+  const priorityIds = savedPriorityIds?.filter((id) => forms.some((f) => f.id === id)) ?? null;
+
+  /** Saves the forms that stay on top of the Live Forms page. A failure is shown and put back. */
+  const savePriority = async (ids: string[], message?: string) => {
+    const previous = savedPriorityIds;
+    setSavedPriorityIds(ids);
+    const { error } = await supabase
+      .from('website_settings')
+      .upsert([{ key: PRIORITY_SETTING_KEY, value: { ids }, updated_at: new Date().toISOString() }]);
+    if (error) {
+      setSavedPriorityIds(previous);
+      showNotification(error.code === '42501' ? 'Your admin role cannot change the priority forms. Ask a super admin.' : 'The priority forms could not be saved. Try again.', true);
+      return;
+    }
+    if (message) showNotification(message);
+    await logAdminActivity('live_forms.priority_updated', 'website_settings', PRIORITY_SETTING_KEY, { count: ids.length });
+    await triggerLiveFormsRevalidation();
+  };
+
   // Everything the admin can change, to tell whether there is something to lose on closing.
   const editorSnapshot = isModalOpen
-    ? JSON.stringify([draft, formFeatured, formDocuments, formUpdates, formCutoffDatasets, cutoffGlobalEnabled, formExamGuide, formQuiz])
+    ? JSON.stringify([draft, isFormPriority, formDocuments, formUpdates, formCutoffDatasets, cutoffGlobalEnabled, formExamGuide, formQuiz])
     : '';
   useEffect(() => {
     if (isModalOpen) savedSnapshot.current = editorSnapshot;
@@ -272,7 +297,7 @@ export default function AdminLiveFormsClient() {
     setHasTriedSaving(false);
     // Only today as the start date is filled in. Any other default could go live by mistake.
     setDraft(f ? draftFromForm(f) : { ...EMPTY_DRAFT, startDate: getIndianTodayDateString() });
-    setFormFeatured(f?.featured ?? false);
+    setIsFormPriority(Boolean(f && priorityIds?.includes(f.id)));
     setFormDocuments(Array.isArray(f?.documents) ? f.documents : []);
     setFormUpdates(Array.isArray(f?.updates) ? f.updates : []);
     setFormCutoffDatasets(datasets);
@@ -319,7 +344,6 @@ export default function AdminLiveFormsClient() {
     };
     // Fields that the file leaves out keep what is already typed
     patchDraft(Object.fromEntries(Object.entries(fromFile).filter(([, v]) => v !== undefined)));
-    if (normalized.featured !== undefined) setFormFeatured(normalized.featured);
 
     if (normalized.cutoffDatasets !== undefined) {
       const normalizedDatasets = normalizeCutoffDatasets(normalized.cutoffDatasets);
@@ -1353,7 +1377,6 @@ export default function AdminLiveFormsClient() {
     })),
     exam_guide: formExamGuide,
     quiz: formQuiz,
-    featured: formFeatured,
   });
 
   /** Links outside the details pane. Unsafe ones are never stored. */
@@ -1399,9 +1422,9 @@ export default function AdminLiveFormsClient() {
         status: nextStatus,
         updated_at: new Date().toISOString(),
       };
-      const { error } = editingForm
-        ? await supabase.from('live_forms').update(payload).eq('id', editingForm.id)
-        : await supabase.from('live_forms').insert([payload]);
+      const { data: saved, error } = editingForm
+        ? await supabase.from('live_forms').update(payload).eq('id', editingForm.id).select('id').maybeSingle()
+        : await supabase.from('live_forms').insert([payload]).select('id').maybeSingle();
       if (error) {
         if (error.code === '23505') {
           setModalTab('general');
@@ -1411,6 +1434,9 @@ export default function AdminLiveFormsClient() {
       }
 
       showNotification(nextStatus === 'draft' ? 'Saved as a draft. Students cannot see it.' : editingForm ? 'Changes are live.' : 'The form is live.');
+      if (saved && priorityIds && isFormPriority !== priorityIds.includes(saved.id)) {
+        await savePriority(isFormPriority ? [...priorityIds, saved.id] : priorityIds.filter((id) => id !== saved.id));
+      }
       await triggerLiveFormsRevalidation();
       setIsModalOpen(false);
       loadForms();
@@ -1478,24 +1504,10 @@ export default function AdminLiveFormsClient() {
     }
   };
 
-  const toggleFeatured = async (f: LiveForm) => {
-    try {
-      const { error } = await supabase
-        .from('live_forms')
-        .update({ featured: !f.featured, updated_at: new Date().toISOString() })
-        .eq('id', f.id);
-      if (error) throw error;
-      setForms((prev) => prev.map((item) => (item.id === f.id ? { ...item, featured: !item.featured } : item)));
-      showNotification(f.featured ? 'Removed from featured' : 'Marked as featured on homepage');
-      await triggerLiveFormsRevalidation();
-    } catch (err: any) {
-      showNotification(err.message || 'Failed to update status', true);
-    }
-  };
   /** The form as students would see it, for the card and the page preview. */
   const now = new Date().toISOString();
   const previewForm: LiveForm = {
-    ...(editingForm ?? { id: 'preview', views_count: 0, created_at: now }),
+    ...(editingForm ?? { id: 'preview', views_count: 0, featured: false, created_at: now }),
     ...buildPayload(),
     title: draft.title.trim() || 'Form title',
     slug: slugify(draft.slug) || slugify(draft.title) || 'preview',
@@ -1538,7 +1550,8 @@ export default function AdminLiveFormsClient() {
         onImport={() => openEditor(null, 'general', true)}
         onEdit={openEditor}
         onTogglePublication={togglePublicationStatus}
-        onToggleFeatured={toggleFeatured}
+        priorityIds={priorityIds}
+        onChangePriority={(ids) => savePriority(ids, 'Priority forms updated on the website.')}
         onDelete={handleDeleteForm}
       />
 
@@ -1556,8 +1569,8 @@ export default function AdminLiveFormsClient() {
           counts={{ documents: formDocuments.length, updates: formUpdates.length, cutoffs: formCutoffDatasets.length, guide: formExamGuide ? 1 : 0, quiz: formQuiz.enabled ? 1 : 0 }}
           isSectionFilled={isSectionFilled}
           previewForm={previewForm}
-          featured={formFeatured}
-          onFeaturedChange={setFormFeatured}
+          isPriority={priorityIds ? isFormPriority : null}
+          onPriorityChange={setIsFormPriority}
           onClose={closeEditor}
           onSave={handleSave}
         >
