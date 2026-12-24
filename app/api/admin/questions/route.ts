@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
-import { parseQuestionCode } from '@/lib/questions/questionCode';
 import { applyQuestionCheck, isQuestionCheck } from '@/lib/admin/questionChecks';
-import { ilikeAny } from '@/lib/questions/searchFilter';
+import { applyQuestionFilters, readQuestionFilters } from '@/lib/admin/questionFilters';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,13 +22,9 @@ export async function GET(req: NextRequest) {
     const examId = searchParams.get('examId') || searchParams.get('exam');
     const stageId = searchParams.get('stageId');
     const sectionId = searchParams.get('sectionId');
-    const topicId = searchParams.get('topicId');
-    const difficulty = searchParams.get('difficulty');
     const status = searchParams.get('status'); // 'all' | 'published' | 'approved' | 'in_review' | 'draft' | 'archived'
-    const source = searchParams.get('source'); // 'pyq' | 'manual' | 'mock' | 'practice_set' | 'imported'
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
-    const search = searchParams.get('search')?.trim();
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
     const pageSize = Math.min(100, Math.max(10, parseInt(searchParams.get('pageSize') || '50', 10)));
 
@@ -75,9 +70,8 @@ export async function GET(req: NextRequest) {
         topic:topics(id, name, slug)
       `, { count: 'exact' });
 
-    // 2. What needs an admin, one paper, one exam
+    // 2. What needs an admin, one exam
     if (isQuestionCheck(check)) query = applyQuestionCheck(query, check);
-    if (paperId) query = query.eq('pyq_paper_id', paperId);
     if (examId) {
       let resolvedExamId = examId;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(examId)) {
@@ -100,18 +94,8 @@ export async function GET(req: NextRequest) {
 
     }
 
-    if (sectionId && sectionId !== 'all') {
-      query = query.eq('section_id', sectionId);
-    }
-    if (topicId && topicId !== 'all') {
-      // A topic includes its subtopics
-      const { data: subtopics, error: subErr } = await supabase
-        .from('exam_topics')
-        .select('id')
-        .eq('parent_topic_id', topicId);
-      if (subErr) throw subErr;
-      query = query.in('exam_topic_id', [topicId, ...(subtopics || []).map((t) => t.id)]);
-    }
+    // Subject, topic, difficulty, origin and search, by the same rule as the counts
+    query = applyQuestionFilters(query, await readQuestionFilters(supabase, searchParams));
 
     // 3. Status filter
     if (status && status !== 'all') {
@@ -121,23 +105,7 @@ export async function GET(req: NextRequest) {
       query = query.neq('status', 'archived');
     }
 
-    // 4. Difficulty filter
-    if (difficulty && difficulty !== 'all') {
-      query = query.eq('difficulty', difficulty);
-    }
-
-    // 5. Source / Origin filter
-    if (source && source !== 'all') {
-      if (source === 'manual') {
-        query = query.or('origin_type.eq.manual,origin_type.is.null');
-      } else if (['pyq', 'mock', 'practice_set', 'imported'].includes(source)) {
-        query = query.eq('origin_type', source);
-      } else {
-        query = query.ilike('source', `%${source}%`);
-      }
-    }
-
-    // 6. Date Range filters
+    // 4. Date Range filters
     if (startDate) {
       const s = new Date(startDate);
       s.setHours(0, 0, 0, 0);
@@ -149,21 +117,7 @@ export async function GET(req: NextRequest) {
       query = query.lte('created_at', e.toISOString());
     }
 
-    // 7. Search query
-    // A question number (AP11) opens exactly that question, not AP110 or texts that mention it
-    const code = search ? parseQuestionCode(search)?.code : undefined;
-    const { data: byCode } = code
-      ? await supabase.from('questions').select('id').eq('admin_code', code).maybeSingle()
-      : { data: null };
-    if (byCode) {
-      query = query.eq('id', byCode.id);
-    } else if (search) {
-      query = query.or(
-        ilikeAny(['admin_code', 'question_text', 'question_text_hi', 'explanation', 'explanation_hi'], search)
-      );
-    }
-
-    // 8. Order and Pagination
+    // 5. Order and Pagination
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 

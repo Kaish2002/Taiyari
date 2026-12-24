@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AdminPermissionId } from '@/lib/types';
 import { QUESTION_CHECKS, applyQuestionCheck, type QuestionCheck } from './questionChecks';
+import { applyQuestionFilters, type QuestionFilters } from './questionFilters';
 
 export type QuestionCounts = Record<QuestionCheck | 'all' | 'published', number>;
 
@@ -37,10 +38,10 @@ async function countOf(query: Counted): Promise<number> {
   return count ?? 0;
 }
 
-export async function countQuestions(supabase: SupabaseClient, examId?: string | null): Promise<QuestionCounts> {
+export async function countQuestions(supabase: SupabaseClient, examId?: string | null, filters: QuestionFilters = {}): Promise<QuestionCounts> {
   const base = () => {
     const query = supabase.from('questions').select('id', { count: 'exact', head: true }).neq('status', 'archived');
-    return examId ? query.eq('exam_id', examId) : query;
+    return applyQuestionFilters(examId ? query.eq('exam_id', examId) : query, filters);
   };
   const entries = await Promise.all([
     countOf(base()).then((n) => ['all', n] as const),

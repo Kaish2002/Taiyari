@@ -107,13 +107,23 @@ export default function AdminQuestionsClient() {
     pageSize,
     !contextLoading
   );
+  // The numbers on the lists follow the same filters as the questions below them
+  const countQuery = new URLSearchParams(
+    Object.entries({ paperId, examId: activeExam?.id, sectionId: activeSection?.id, topicId: activeTopic?.id, difficulty, source, search: searchQuery.trim() })
+      .filter((entry): entry is [string, string] => Boolean(entry[1]))
+  ).toString();
+  const latestCount = useRef(0);
   const loadCounts = useCallback(async () => {
-    const res = await fetch(`/api/admin/questions/counts${activeExam ? `?examId=${activeExam.id}` : ''}`).catch(() => null);
+    const request = ++latestCount.current;
+    const res = await fetch(`/api/admin/questions/counts?${countQuery}`).catch(() => null);
     const data = await res?.json().catch(() => null);
-    setCounts(data?.success ? data.counts : null);
-  }, [activeExam]);
+    // A slow answer to earlier filters must not replace the current one
+    if (request === latestCount.current) setCounts(data?.success ? data.counts : null);
+  }, [countQuery]);
   useEffect(() => {
-    if (!contextLoading) loadCounts();
+    if (contextLoading) return;
+    const timer = setTimeout(loadCounts, 300);
+    return () => clearTimeout(timer);
   }, [loadCounts, contextLoading]);
   const reloadQuestions = () => {
     reloadList();
@@ -1216,7 +1226,7 @@ export default function AdminQuestionsClient() {
       <ClearQuestionBankModal
         isOpen={isClearBankModalOpen}
         onClose={() => setIsClearBankModalOpen(false)}
-        currentQuestionCount={counts?.all}
+        currentQuestionCount={countQuery ? undefined : counts?.all}
         onSuccess={() => {
           showNotification('Question bank cleared successfully!');
           reloadQuestions();
