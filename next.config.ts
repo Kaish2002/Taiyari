@@ -33,6 +33,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // Short exam addresses. /upsc is printed on every page of the UPSC PYQ PDFs.
+    return ['upsc', 'ssc', 'neet'].map((exam) => ({
+      source: `/${exam}`,
+      destination: `/exams/${exam}`,
+      permanent: false,
+    }));
+  },
   async headers() {
     const cspDirectives = [
       "default-src 'self'",
