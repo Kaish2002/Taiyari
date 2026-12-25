@@ -1,10 +1,39 @@
 import type { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
 import { SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
+import { supabase as publicSupabase } from '@/lib/supabase/client';
+import { NOT_FOR_A_MOCK } from '@/lib/taxonomy';
 import { getLatestDeclaredResults } from '@/lib/data/resultsData';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
+import {
+  MIN_QUESTIONS_TO_LIST,
+  countQuestions,
+  emptyCounts,
+  fetchAllRows,
+  pyqYearsOf,
+  type QuestionRow,
+} from '@/lib/sitemap/questionCounts';
 
 export const revalidate = 3600; // Revalidate sitemap hourly
+
+/** Reading every question takes many requests, so the counts are kept for an hour. */
+const getQuestionCounts = unstable_cache(
+  async () =>
+    countQuestions(
+      await fetchAllRows<QuestionRow>((from, to) =>
+        publicSupabase
+          .from('questions')
+          .select('exam_id, section_id, exam_topic_id, subject_id, topic_id, year, is_pyq', { count: 'exact' })
+          .eq('status', 'published')
+          .or(NOT_FOR_A_MOCK)
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+    ),
+  ['sitemap-question-counts'],
+  { revalidate: 3600 }
+);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
@@ -107,12 +136,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       currentAffairsRes,
       mockTestsRes,
       pyqPapersRes,
-      pyqQuestionsRes,
       examSubjectsRes,
       topicsRes,
-      topicQuestionsRes,
+      questionCounts,
       examSectionsRes,
-      examTopicsRes,
+      examTopics,
       examGuidesRes,
       practiceSetsRes,
     ] = await Promise.all([
@@ -121,12 +149,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       supabase.from('current_affairs').select('slug, published_date, created_at').eq('status', 'published').limit(100),
       supabase.from('mock_tests').select('id, slug, published_at').eq('status', 'published').limit(100),
       supabase.from('pyq_papers').select('id, exam_id, year, slug, updated_at').eq('status', 'published').eq('is_archived', false).limit(500),
-      supabase.from('questions').select('exam_id, year').eq('is_pyq', true).limit(5000),
       supabase.from('exam_subjects').select('exam_id, subject:subjects(id, slug, name)'),
       supabase.from('topics').select('id, subject_id, slug, name'),
-      supabase.from('questions').select('exam_id, section_id, exam_topic_id, subject_id, topic_id').limit(5000),
+      getQuestionCounts().catch((error) => {
+        console.error('Error counting questions for the sitemap:', error);
+        return emptyCounts();
+      }),
       supabase.from('exam_sections').select('id, exam_id, slug, is_active').eq('is_active', true),
-      supabase.from('exam_topics').select('id, section_id, slug, is_active').eq('is_active', true).is('parent_topic_id', null),
+      // Subtopics too: they hold the questions and have their own pages
+      fetchAllRows<{ id: string; section_id: string; slug: string | null; parent_topic_id: string | null }>((from, to) =>
+        supabase
+          .from('exam_topics')
+          .select('id, section_id, slug, parent_topic_id', { count: 'exact' })
+          .eq('is_active', true)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
       supabase.from('exam_guides').select('slug, exam_slug, is_current_published, updated_at').eq('status', 'published').limit(100),
       supabase.from('practice_sets').select('id, slug, updated_at, published_at').eq('status', 'published').limit(150),
     ]);
@@ -137,12 +175,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const mockTests = mockTestsRes.data || [];
     const practiceSets = practiceSetsRes.data || [];
     const pyqPapers = pyqPapersRes.data || [];
-    const pyqQuestions = pyqQuestionsRes.data || [];
     const examSubjects = examSubjectsRes.data || [];
     const topics = topicsRes.data || [];
-    const topicQuestions = topicQuestionsRes.data || [];
     const examSections = examSectionsRes.data || [];
-    const examTopics = examTopicsRes.data || [];
 
     const dedicatedSlugs = new Set(['neet', 'upsc', 'ssc']);
 
@@ -164,11 +199,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
       // 3. PYQ Archives (Only if papers or questions exist for this exam)
       const examPapers = pyqPapers.filter((p: any) => p.exam_id === exam.id);
-      const examQuestions = pyqQuestions.filter((q: any) => q.exam_id === exam.id);
       const examYears = Array.from(
         new Set([
           ...examPapers.map((p: any) => p.year),
-          ...examQuestions.map((q: any) => q.year).filter((y: any) => typeof y === 'number'),
+          ...pyqYearsOf(questionCounts, exam.id),
         ])
       );
 
@@ -195,10 +229,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
       if (sectionsForExam.length > 0) {
         sectionsForExam.forEach((sec: any) => {
-          const secTopics = examTopics.filter((t: any) => t.section_id === sec.id && t.slug);
-          const hasAnyQuestions = topicQuestions.some(
-            (q: any) => q.exam_id === exam.id && q.section_id === sec.id
-          );
+          const secTopics = examTopics.filter((t) => t.section_id === sec.id && t.slug);
+          const hasAnyQuestions = Boolean(questionCounts.sections[`${exam.id}:${sec.id}`]);
           const hasSectionContent = secTopics.length > 0 || hasAnyQuestions;
 
           // Only include section hub if it has substantive content (topics or questions)
@@ -210,11 +242,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               priority: 0.8,
             });
 
-            // Exam Section Topic Banks: Only include if the topic has verified questions
-            secTopics.forEach((topic: any) => {
-              const hasQuestions = topicQuestions.some(
-                (q: any) => q.exam_id === exam.id && (q.exam_topic_id === topic.id || q.topic_id === topic.id)
-              );
+            // Exam Section Topic Banks: Only include topics with enough questions
+            secTopics.forEach((topic) => {
+              const hasQuestions = (questionCounts.topics[`${exam.id}:${topic.id}`] ?? 0) >= MIN_QUESTIONS_TO_LIST;
 
               if (hasQuestions) {
                 dynamicRoutes.push({
@@ -235,9 +265,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
         subjectsForExam.forEach((subj: any) => {
           const subjTopics = topics.filter((t: any) => t.subject_id === subj.id);
-          const hasAnyLegacyQuestions = topicQuestions.some(
-            (tq: any) => tq.exam_id === exam.id && tq.subject_id === subj.id
-          );
+          const hasAnyLegacyQuestions = Boolean(questionCounts.sections[`${exam.id}:${subj.id}`]);
           const hasSubjectContent = subjTopics.length > 0 || hasAnyLegacyQuestions;
 
           if (hasSubjectContent) {
@@ -249,9 +277,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             });
 
             subjTopics.forEach((topic: any) => {
-              const hasQuestions = topicQuestions.some(
-                (tq: any) => tq.exam_id === exam.id && (tq.topic_id === topic.id || tq.exam_topic_id === topic.id)
-              );
+              const hasQuestions = (questionCounts.topics[`${exam.id}:${topic.id}`] ?? 0) >= MIN_QUESTIONS_TO_LIST;
 
               if (hasQuestions) {
                 dynamicRoutes.push({
