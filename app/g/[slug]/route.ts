@@ -14,7 +14,7 @@ function resolveDestinationPath(examSlug: string, actionType: string): string {
   switch (action) {
     case 'pyq':
     case 'pyqs':
-      return `/exams/${normExam}/pyqs`;
+      return `/exams/${normExam}/pyq`;
     case 'practice':
       return `/exams/${normExam}`;
     case 'mock':
@@ -24,7 +24,8 @@ function resolveDestinationPath(examSlug: string, actionType: string): string {
     case 'live-forms':
     case 'recruitment':
     case 'updates':
-      return `/live-forms/${normExam}`;
+      // Form pages are per notice, not per exam, so an exam slug has no page of its own there.
+      return `/live-forms`;
     case 'result':
     case 'results':
     case 'cutoff':

@@ -76,7 +76,7 @@ test('4. Contextual TaiyariBook Links: Correct URLs and UTM campaigns generated'
 });
 
 test('5. QR Code Generator: Pure TypeScript generator produces valid SVG and Data URI', () => {
-  const testUrl = 'https://www.taiyaribook.com/exams/ssc/pyqs';
+  const testUrl = 'https://www.taiyaribook.com/exams/ssc/pyq';
   const matrix = generateQrMatrix(testUrl);
   assert.ok(Array.isArray(matrix));
   assert.ok(matrix.length >= 21, 'QR matrix should have size >= 21');
@@ -235,7 +235,7 @@ test('12. Short Link Redirect Engine (/g/[slug]): 307 temporary redirect with at
   const resPyq = await getRedirect(reqPyq, { params: Promise.resolve({ slug: 'ssc-pyq' }) });
   assert.strictEqual(resPyq.status, 307);
   const locPyq = resPyq.headers.get('location');
-  assert.ok(locPyq?.includes('/exams/ssc/pyqs'), `Expected pyqs in location, got: ${locPyq}`);
+  assert.ok(locPyq?.includes('/exams/ssc/pyq?'), `Expected the PYQ page in location, got: ${locPyq}`);
   assert.ok(locPyq?.includes('utm_source=guide_qr'));
   assert.ok(locPyq?.includes('utm_campaign=ssc_guide'));
 
@@ -251,7 +251,7 @@ test('12. Short Link Redirect Engine (/g/[slug]): 307 temporary redirect with at
   const resRecruit = await getRedirect(reqRecruit, { params: Promise.resolve({ slug: 'ssc-recruitment' }) });
   assert.strictEqual(resRecruit.status, 307);
   const locRecruit = resRecruit.headers.get('location');
-  assert.ok(locRecruit?.includes('/live-forms/ssc'), `Expected live-forms in location, got: ${locRecruit}`);
+  assert.ok(locRecruit?.includes('/live-forms?'), `Expected live-forms in location, got: ${locRecruit}`);
 
   // Test Notes redirect
   const reqNotes = new Request('http://localhost:3000/g/ssc-notes') as any;

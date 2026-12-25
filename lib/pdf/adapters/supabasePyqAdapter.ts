@@ -318,7 +318,7 @@ function assembleFromProcessingJob(job: any): PdfDocumentData {
   return {
     meta,
     sections,
-    canonicalUrl: `https://www.taiyaribook.com/exams/${job.exam?.slug || 'exam'}/pyqs/${job.year}`,
+    canonicalUrl: `https://www.taiyaribook.com/exams/${job.exam?.slug || 'exam'}/pyq/${job.year}`,
   };
 }
 
