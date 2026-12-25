@@ -8,6 +8,7 @@ import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { GuestClaim } from '@/components/guest/GuestClaim';
 import { QuestionsGate } from '@/components/onboarding/QuestionsGate';
 import { ClerkProvider } from '@clerk/nextjs';
@@ -139,6 +140,7 @@ export default function RootLayout({
             <MobileNav />
             <GlobalCommandPalette />
             <Analytics />
+            <SpeedInsights />
           </AuthProvider>
         </ClerkProvider>
       </body>
