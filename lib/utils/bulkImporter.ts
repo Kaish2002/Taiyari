@@ -668,7 +668,7 @@ export function normalizeRowObject(
   let year: number | null = defaults.year ?? null;
   if (item.year !== undefined && item.year !== null && item.year !== '') {
     const parsedYear = parseInt(String(item.year).trim(), 10);
-    if (!isNaN(parsedYear) && parsedYear > 1990 && parsedYear < 2050) {
+    if (!isNaN(parsedYear) && parsedYear > 1950 && parsedYear < 2050) {
       year = parsedYear;
     }
   }
