@@ -18,12 +18,10 @@ import {
   Pause,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
-import { LiveNotificationSettings, NotificationItem } from '@/lib/types';
-import { 
-  DEFAULT_LIVE_NOTIFICATION_SETTINGS, 
-  BADGE_ICONS, 
-  filterActiveNotifications 
-} from '@/lib/cms/notifications';
+import { LiveNotificationSettings } from '@/lib/types';
+import { mergeNotificationSettings } from '@/lib/cms/notifications';
+import { fetchJobNotificationForms } from '@/lib/cms/jobForms';
+import { getStripItems, type JobNotificationForm } from '@/lib/utils/jobNotifications';
 
 const speedSecondsMap = {
   slow: '45s',
@@ -33,68 +31,46 @@ const speedSecondsMap = {
 
 export function LiveNotificationStrip() {
   const [settings, setSettings] = useState<LiveNotificationSettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [forms, setForms] = useState<JobNotificationForm[]>([]);
   const [isHovered, setIsHovered] = useState(false);
   const [isManuallyPaused, setIsManuallyPaused] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
 
-    const fetchSettings = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('website_settings')
-          .select('*')
-          .eq('key', 'live_notifications')
-          .maybeSingle();
-
-        if (!isCancelled) {
-          if (!error && data && data.value) {
-            setSettings({
-              strip: {
-                ...DEFAULT_LIVE_NOTIFICATION_SETTINGS.strip,
-                ...(data.value.strip || {}),
-              },
-              badge: {
-                ...DEFAULT_LIVE_NOTIFICATION_SETTINGS.badge,
-                ...(data.value.badge || {}),
-              },
-              items: Array.isArray(data.value.items)
-                ? data.value.items
-                : DEFAULT_LIVE_NOTIFICATION_SETTINGS.items,
-            });
-          } else {
-            // Fallback to defaults
-            setSettings(DEFAULT_LIVE_NOTIFICATION_SETTINGS);
-          }
-        }
-      } catch (err) {
-        console.warn('Fallback to default live notifications:', err);
-        if (!isCancelled) {
-          setSettings(DEFAULT_LIVE_NOTIFICATION_SETTINGS);
-        }
-      } finally {
-        if (!isCancelled) {
-          setLoading(false);
-        }
-      }
+    const load = async () => {
+      // Each part still shows when the other cannot be loaded
+      const [saved, jobForms] = await Promise.all([
+        supabase.from('website_settings').select('value').eq('key', 'live_notifications').maybeSingle()
+          .then(({ data, error }) => {
+            if (error) console.warn('Notification strip settings could not be loaded:', error.message);
+            return mergeNotificationSettings(data?.value);
+          }),
+        fetchJobNotificationForms().catch((err) => {
+          console.warn('Latest jobs could not be loaded for the notification strip:', err);
+          return [];
+        }),
+      ]);
+      if (isCancelled) return;
+      setSettings(saved);
+      setForms(jobForms);
     };
 
-    fetchSettings();
+    load();
 
     return () => {
       isCancelled = true;
     };
   }, []);
 
-  // Filter active notifications
+  // Custom items, then the latest jobs
   const activeItems = useMemo(() => {
     if (!settings || !settings.strip.enabled) return [];
-    return filterActiveNotifications(settings.items);
-  }, [settings]);
+    return getStripItems(settings, forms);
+  }, [settings, forms]);
 
   // Graceful hide: If loading, disabled, or 0 active items -> render nothing (zero empty space)
-  if (loading || !settings || !settings.strip.enabled || activeItems.length === 0) {
+  if (!settings || !settings.strip.enabled || activeItems.length === 0) {
     return null;
   }
 
