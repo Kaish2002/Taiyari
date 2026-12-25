@@ -36,9 +36,18 @@ interface Props {
   years: number[];
   subjects?: Array<Subject | TaxonomySectionRef>;
   currentYear?: number;
+  /** Set when `questions` is one page of a longer list; `section` is the slug it is filtered by. */
+  paging?: { page: number; pageSize: number; total: number; section?: string };
 }
 
-export function ExamPYQClient({ exam, papers, questions = [], years, subjects = [], currentYear }: Props) {
+const QUESTIONS_ID = 'questions';
+
+/** Page numbers to link: the first, the last and the ones around the current page. */
+function pageLinks(page: number, pageCount: number): number[] {
+  return [1, page - 1, page, page + 1, pageCount].filter((n, i, all) => n >= 1 && n <= pageCount && all.indexOf(n) === i);
+}
+
+export function ExamPYQClient({ exam, papers, questions = [], years, subjects = [], currentYear, paging }: Props) {
   const [selectedYear] = useState<string>(currentYear ? currentYear.toString() : 'all');
   const [selectedSection, setSelectedSection] = useState<string>('all');
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
@@ -63,7 +72,19 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
     setRevealedSolutions((prev) => ({ ...prev, [qId]: true }));
   };
 
-  const totalContentItems = filteredPapers.length + filteredQuestions.length;
+  const questionCount = paging ? paging.total : filteredQuestions.length;
+  const firstNumber = paging ? (paging.page - 1) * paging.pageSize : 0;
+  const pageCount = paging ? Math.ceil(paging.total / paging.pageSize) : 1;
+  const isFiltered = paging ? Boolean(paging.section) : selectedSection !== 'all';
+  // Later pages go straight to the questions
+  const showPapers = filteredPapers.length > 0 && (paging?.page ?? 1) === 1;
+  const archiveHref = (page: number, section?: string) => {
+    const query = new URLSearchParams();
+    if (section) query.set('section', section);
+    if (page > 1) query.set('page', String(page));
+    const text = query.toString();
+    return `/exams/${exam.slug}/pyq${text ? `?${text}` : ''}#${QUESTIONS_ID}`;
+  };
   // Some exam names already carry a year ("NEET UG 2026"), which would print twice
   const headingName = currentYear ? exam.name.replace(/\s*\b20\d{2}\b/, '') : exam.name;
 
@@ -159,31 +180,31 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">
                 Filter Sections:
               </span>
-              <button
-                type="button"
-                onClick={() => setSelectedSection('all')}
-                className={`px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
-                  selectedSection === 'all'
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                }`}
-              >
-                All Sections
-              </button>
-              {subjects.map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setSelectedSection(sub.id)}
-                  className={`px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
-                    selectedSection === sub.id
-                      ? 'bg-brand-600 text-white border-brand-600'
-                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
-                >
-                  {sub.name}
-                </button>
-              ))}
+              {[{ id: 'all', name: 'All Sections', slug: '' }, ...subjects].map((sub) => {
+                const isSelected = paging ? (paging.section || '') === sub.slug : selectedSection === sub.id;
+                const pillStyle = `px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
+                  !isSelected
+                    ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                    : sub.id === 'all'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-brand-600 text-white border-brand-600'
+                }`;
+                return paging ? (
+                  <Link
+                    key={sub.id}
+                    href={archiveHref(1, sub.slug)}
+                    prefetch={false}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className={pillStyle}
+                  >
+                    {sub.name}
+                  </Link>
+                ) : (
+                  <button key={sub.id} type="button" onClick={() => setSelectedSection(sub.id)} className={pillStyle}>
+                    {sub.name}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -193,7 +214,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
       {/* 2. MAIN CONTENT AREA */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-10">
         
-        {papers.length === 0 && questions.length === 0 ? (
+        {papers.length === 0 && questions.length === 0 && !isFiltered ? (
           <SectionComingSoon
             isEmbedded={true}
             title={`${headingName} ${currentYear ? currentYear + ' ' : ''}Previous Year Questions`}
@@ -205,7 +226,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
           <div className="space-y-10">
 
             {/* Section A: Solved Question Papers */}
-            {filteredPapers.length > 0 && (
+            {showPapers && (
               <div className="space-y-4">
                 <div className="space-y-0.5">
                   <h2 className="text-xl font-black text-slate-900 tracking-tight">
@@ -277,14 +298,15 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
             
             {/* Section B: Solved Questions from Official Shifts */}
             {filteredQuestions.length > 0 ? (
-              <div className="space-y-4">
+              <div id={QUESTIONS_ID} className="space-y-4 scroll-mt-24">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                      Official Shift Solved Questions ({filteredQuestions.length})
+                      Official Shift Solved Questions ({questionCount})
                     </h2>
                     <p className="text-xs text-slate-500">
                       Step-by-step verified explanations with instant answer checking.
+                      {pageCount > 1 && ` Showing ${firstNumber + 1} to ${firstNumber + filteredQuestions.length}.`}
                     </p>
                   </div>
                 </div>
@@ -302,8 +324,8 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-brand-50 text-brand-700 font-black flex items-center justify-center">
-                              Q{idx + 1}
+                            <span className="min-w-7 h-7 px-1.5 rounded-lg bg-brand-50 text-brand-700 font-black flex items-center justify-center">
+                              Q{firstNumber + idx + 1}
                             </span>
                             <span className="font-bold text-slate-700">
                               {exam.name} • {q.year} {q.shift ? `(${q.shift})` : ''}
@@ -333,7 +355,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                           {q.question_image && (
                             <img
                               src={q.question_image}
-                              alt={`Question ${idx + 1} diagram`}
+                              alt={`Question ${firstNumber + idx + 1} diagram`}
                               className="max-h-64 w-auto rounded-xl border border-slate-200 object-contain bg-white"
                             />
                           )}
@@ -388,7 +410,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                             {q.explanation_image_path && (
                               <img
                                 src={q.explanation_image_path}
-                                alt={`Question ${idx + 1} explanation`}
+                                alt={`Question ${firstNumber + idx + 1} explanation`}
                                 className="max-h-56 w-auto rounded-xl border border-slate-200 object-contain bg-white"
                               />
                             )}
@@ -398,17 +420,56 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                     );
                   })}
                 </div>
+
+                {paging && pageCount > 1 && (
+                  <nav aria-label="Pages" className="flex flex-wrap items-center gap-2 pt-2 max-w-4xl">
+                    {paging.page > 1 && (
+                      <Link href={archiveHref(paging.page - 1, paging.section)} prefetch={false} rel="prev" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold">
+                        Previous
+                      </Link>
+                    )}
+                    {pageLinks(paging.page, pageCount).map((n, i, all) => (
+                      <React.Fragment key={n}>
+                        {i > 0 && n - all[i - 1] > 1 && <span className="text-xs text-slate-500">…</span>}
+                        <Link
+                          href={archiveHref(n, paging.section)}
+                          prefetch={false}
+                          aria-label={`Page ${n}`}
+                          aria-current={n === paging.page ? 'page' : undefined}
+                          className={`min-w-10 px-3 py-2.5 rounded-xl border text-xs font-bold text-center ${
+                            n === paging.page
+                              ? 'bg-slate-900 border-slate-900 text-white'
+                              : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {n}
+                        </Link>
+                      </React.Fragment>
+                    ))}
+                    {paging.page < pageCount && (
+                      <Link href={archiveHref(paging.page + 1, paging.section)} prefetch={false} rel="next" className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+                        Next
+                      </Link>
+                    )}
+                  </nav>
+                )}
               </div>
-            ) : selectedSection !== 'all' ? (
-              <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center space-y-3">
+            ) : isFiltered ? (
+              <div id={QUESTIONS_ID} className="p-8 bg-white rounded-2xl border border-slate-200 text-center scroll-mt-24 space-y-3">
                 <p className="text-sm font-bold text-slate-800">No published PYQs found in this section yet.</p>
-                <button
-                  type="button"
-                  onClick={() => setSelectedSection('all')}
-                  className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
-                >
-                  Show All Sections
-                </button>
+                {paging ? (
+                  <Link href={archiveHref(1)} className="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">
+                    Show All Sections
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSection('all')}
+                    className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
+                  >
+                    Show All Sections
+                  </button>
+                )}
               </div>
             ) : null}
 
