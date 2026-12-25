@@ -153,8 +153,8 @@ test('WEB-OAUTH-5: next.config.ts explicitly includes Clerk domain in frame-src 
     'CSP must contain frame-src directive'
   );
   assert.ok(
-    cspHeader.includes('https://clerk.taiyaribook.in'),
-    'CSP frame-src must include https://clerk.taiyaribook.in'
+    cspHeader.includes('https://clerk.taiyaribook.com'),
+    'CSP frame-src must include https://clerk.taiyaribook.com'
   );
 
   // Verify existing origins in frame-src are intact

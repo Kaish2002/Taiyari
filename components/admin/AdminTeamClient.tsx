@@ -435,7 +435,7 @@ export function AdminTeamClient() {
                   required
                   value={addEmail}
                   onChange={(e) => setAddEmail(e.target.value)}
-                  placeholder="e.g. staff@taiyaribook.in"
+                  placeholder="e.g. staff@taiyaribook.com"
                   className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">

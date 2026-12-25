@@ -47,7 +47,7 @@ export const PyqDocumentHeader: React.FC<PyqDocumentHeaderProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-500 font-semibold tracking-wide print:text-[10px]">
-              India&apos;s Premier Competitive Exam Preparation Platform • TAIYARIBOOK.IN
+              India&apos;s Premier Competitive Exam Preparation Platform • TAIYARIBOOK.COM
             </p>
           </div>
         </div>

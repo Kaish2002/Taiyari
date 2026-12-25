@@ -93,7 +93,7 @@ export async function compileAndStoreExamGuidePdf(
           <span style="color: #cbd5e1;">|</span>
           <span>Prepare • Practice • Succeed</span>
           <span style="color: #cbd5e1;">•</span>
-          <span>www.taiyaribook.in</span>
+          <span>www.taiyaribook.com</span>
         </div>
         <div>
           <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>

@@ -105,6 +105,11 @@ test('P1-CSRF: Same-origin mutations are allowed; foreign origins and cross-site
   });
   assert.equal(validateMutationOrigin(validPost).valid, true);
 
+  // 2b. The primary .com domain is accepted too
+  for (const origin of ['https://www.taiyaribook.com', 'https://taiyaribook.com']) {
+    assert.equal(validateMutationOrigin(mockRequest({ method: 'POST', origin, secFetchSite: 'same-origin' })).valid, true);
+  }
+
   // 3. POST from foreign origin is blocked
   const foreignPost = mockRequest({
     method: 'POST',

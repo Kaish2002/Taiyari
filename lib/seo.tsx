@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 
-export const CANONICAL_DOMAIN = 'https://www.taiyaribook.in';
+export const CANONICAL_DOMAIN = 'https://www.taiyaribook.com';
 export const SITE_URL = CANONICAL_DOMAIN;
 export const SITE_NAME = 'TaiyariBook';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
@@ -196,7 +196,7 @@ export function getWebSiteJsonLd() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    alternateName: ['Taiyari Book', 'taiyaribook.in'],
+    alternateName: ['Taiyari Book', 'taiyaribook.com'],
     url: SITE_URL,
     inLanguage: 'en-IN',
   };
@@ -232,11 +232,11 @@ export function getOrganizationJsonLd() {
     logo: `${SITE_URL}/logo.png`,
     description:
       'Free exam preparation for Indian government and entrance exams: verified shift-wise PYQs, CBT mock tests, live government form tracker with dates and fees, results and cut-offs.',
-    email: 'support@taiyaribook.in',
+    email: 'support@taiyaribook.com',
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',
-      email: 'support@taiyaribook.in',
+      email: 'support@taiyaribook.com',
       availableLanguage: ['English', 'Hindi'],
     },
     areaServed: { '@type': 'Country', name: 'India' },

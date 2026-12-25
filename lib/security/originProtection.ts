@@ -1,6 +1,9 @@
 // Using standard Request and Response for universal compatibility across Next.js runtime and test runners
 
 const DEFAULT_ALLOWED_ORIGINS = [
+  'https://www.taiyaribook.com',
+  'https://taiyaribook.com',
+  // Secondary domain: redirects to .com
   'https://www.taiyaribook.in',
   'https://taiyaribook.in',
   'http://localhost:3000',

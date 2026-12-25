@@ -1,6 +1,6 @@
 import type { GuideResourceLink } from './types.ts';
 
-export const CANONICAL_DOMAIN = 'https://www.taiyaribook.in';
+export const CANONICAL_DOMAIN = 'https://www.taiyaribook.com';
 
 /**
  * Derives verified, contextual internal TaiyariBook links for any canonical exam slug.

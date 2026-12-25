@@ -177,8 +177,8 @@ export function DisclaimerClient() {
               <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
                 <p>
                   Found a question or cutoff discrepancy? Let us know at{' '}
-                  <a href="mailto:support@taiyaribook.in" className="text-brand-600 font-bold hover:underline">
-                    support@taiyaribook.in
+                  <a href="mailto:support@taiyaribook.com" className="text-brand-600 font-bold hover:underline">
+                    support@taiyaribook.com
                   </a>
                 </p>
                 <div className="pt-1">
@@ -226,8 +226,8 @@ export function DisclaimerClient() {
                 <p>
                   This Disclaimer explains the nature and limitations of the content provided across the Platform. By
                   accessing or continuing to use TaiyariBook (accessible at{' '}
-                  <a href="https://www.taiyaribook.in" className="text-brand-600 font-semibold hover:underline">
-                    https://www.taiyaribook.in
+                  <a href="https://www.taiyaribook.com" className="text-brand-600 font-semibold hover:underline">
+                    https://www.taiyaribook.com
                   </a>
                   ), you acknowledge and agree to the statements, clarifications, and limitations outlined herein.
                 </p>
@@ -626,7 +626,7 @@ export function DisclaimerClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Official Support Email:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Physical Address:</span>

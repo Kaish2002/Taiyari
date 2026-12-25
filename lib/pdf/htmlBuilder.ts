@@ -120,7 +120,7 @@ export function getPdfFooterTemplate(): string {
         <span>Prepare Smart. Practice More. Succeed.</span>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-weight: 600; color: #4338ca;">www.taiyaribook.in</span>
+        <span style="font-weight: 600; color: #4338ca;">www.taiyaribook.com</span>
         <span style="color: #cbd5e1;">|</span>
         <span style="font-weight: 700; color: #0f172a;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
       </div>

@@ -66,7 +66,7 @@ test('4. Contextual TaiyariBook Links: Correct URLs and UTM campaigns generated'
   assert.ok(types.includes('study_material'));
 
   for (const link of links) {
-    assert.ok(link.url.startsWith('https://www.taiyaribook.in/'));
+    assert.ok(link.url.startsWith('https://www.taiyaribook.com/'));
     assert.ok(link.url.includes('utm_source=exam_guide'));
     assert.ok(link.url.includes('utm_medium=pdf'));
     assert.ok(link.url.includes('utm_campaign=ssc_2026_guide'));
@@ -76,7 +76,7 @@ test('4. Contextual TaiyariBook Links: Correct URLs and UTM campaigns generated'
 });
 
 test('5. QR Code Generator: Pure TypeScript generator produces valid SVG and Data URI', () => {
-  const testUrl = 'https://www.taiyaribook.in/exams/ssc/pyqs';
+  const testUrl = 'https://www.taiyaribook.com/exams/ssc/pyqs';
   const matrix = generateQrMatrix(testUrl);
   assert.ok(Array.isArray(matrix));
   assert.ok(matrix.length >= 21, 'QR matrix should have size >= 21');
@@ -99,9 +99,9 @@ test('6. PDF HTML Builder: Produces full A4 editorial document with all branding
   assert.ok(html.includes('<!DOCTYPE html>'));
   assert.ok(html.includes('EXAM INTELLIGENCE GUIDE'));
   assert.ok(html.includes('SSC'));
-  assert.ok(html.includes('taiyaribook.in/g/ssc-pyq'));
+  assert.ok(html.includes('taiyaribook.com/g/ssc-pyq'));
   assert.ok(html.includes('PREPARE • PRACTICE • SUCCEED'));
-  assert.ok(html.includes('www.taiyaribook.in'));
+  assert.ok(html.includes('www.taiyaribook.com'));
   assert.ok(html.includes('Continue Your Preparation on TaiyariBook'));
   assert.ok(html.includes('data:image/svg+xml;'), 'Must contain embedded QR codes');
   assert.ok(html.includes('SCAN TO PRACTICE'));
@@ -170,12 +170,12 @@ test('9. Version Manager: Isolation across exams and years', async () => {
 
 test('10. QR System Phase 2.5: Encoding, 4-module quiet zone, and lossless decoding', () => {
   const testUrls = [
-    'https://www.taiyaribook.in/g/ssc-pyq',
-    'https://www.taiyaribook.in/g/ssc-practice',
-    'https://www.taiyaribook.in/g/ssc-mock',
-    'https://www.taiyaribook.in/g/ssc-ca',
-    'https://www.taiyaribook.in/g/ssc-recruitment',
-    'https://www.taiyaribook.in/g/ssc-notes',
+    'https://www.taiyaribook.com/g/ssc-pyq',
+    'https://www.taiyaribook.com/g/ssc-practice',
+    'https://www.taiyaribook.com/g/ssc-mock',
+    'https://www.taiyaribook.com/g/ssc-ca',
+    'https://www.taiyaribook.com/g/ssc-recruitment',
+    'https://www.taiyaribook.com/g/ssc-notes',
   ];
 
   for (const url of testUrls) {
@@ -208,10 +208,10 @@ test('11. QR Quality Gate: Zero-tolerance decoding across full PDF publication',
   assert.ok(result.totalQrsFound >= 8, `Expected at least 8 QR codes across document, found ${result.totalQrsFound}`);
   assert.strictEqual(result.errors.length, 0);
 
-  // All decoded URLs must start with https://www.taiyaribook.in/g/
+  // All decoded URLs must start with https://www.taiyaribook.com/g/
   for (const decodedUrl of result.decodedUrls) {
     assert.ok(
-      decodedUrl.startsWith('https://www.taiyaribook.in/g/') || decodedUrl.startsWith('https://www.taiyaribook.in/'),
+      decodedUrl.startsWith('https://www.taiyaribook.com/g/') || decodedUrl.startsWith('https://www.taiyaribook.com/'),
       `Decoded URL must be canonical TaiyariBook link: ${decodedUrl}`
     );
   }
@@ -263,12 +263,12 @@ test('12. Short Link Redirect Engine (/g/[slug]): 307 temporary redirect with at
 
 test('13. Branded QR Code Engine: Error correction H, centered TaiyariBook logo badge, and lossless jsQR verification', () => {
   const testUrls = [
-    'https://www.taiyaribook.in/g/ssc-recruitment',
-    'https://www.taiyaribook.in/g/ssc-practice',
-    'https://www.taiyaribook.in/g/ssc-pyq',
-    'https://www.taiyaribook.in/g/ssc-mock',
-    'https://www.taiyaribook.in/g/ssc-ca',
-    'https://www.taiyaribook.in/g/ssc-notes',
+    'https://www.taiyaribook.com/g/ssc-recruitment',
+    'https://www.taiyaribook.com/g/ssc-practice',
+    'https://www.taiyaribook.com/g/ssc-pyq',
+    'https://www.taiyaribook.com/g/ssc-mock',
+    'https://www.taiyaribook.com/g/ssc-ca',
+    'https://www.taiyaribook.com/g/ssc-notes',
   ];
 
   for (const url of testUrls) {
