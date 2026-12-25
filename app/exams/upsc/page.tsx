@@ -14,9 +14,9 @@ const upscSerif = localFont({
 });
 
 export const metadata: Metadata = constructMetadata({
-  title: 'UPSC Civil Services (CSE) 2026 Preparation — Prelims GS & CSAT PYQs',
+  title: 'UPSC CSE: Syllabus, Exam Pattern, Cut-offs & Prelims PYQs',
   description:
-    'Master UPSC Civil Services Examination (IAS, IPS, IFS, IRS) with authentic GS Paper 1 & CSAT Paper 2 PYQs, daily current affairs analysis, Mains syllabus breakdown, optional subjects guidance, and official cutoff benchmarks.',
+    'UPSC Civil Services (IAS, IPS, IFS) syllabus, exam pattern, eligibility and cut-offs for Prelims and Mains, with solved GS and CSAT previous year papers.',
   canonicalPath: '/exams/upsc',
   keywords: [
     'UPSC CSE 2026',

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { ExamSubjectClient } from '@/components/exam/ExamSubjectClient';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
+import { subjectText } from '@/lib/pageTitles';
 import { resolveExamSectionBySlug } from '@/lib/taxonomy';
 
 interface Props {
@@ -151,8 +152,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const hasContent = topics.length > 0 || questionCount > 0;
-  const title = `${subject.name} for ${exam.name}: Topics & PYQs`;
-  const description = `Master ${subject.name} for ${exam.name}${stageName ? ` (${stageName})` : ''}. Access chapter-wise syllabus, verified practice questions, official PYQs, key formulas, and topic-wise CBT test drills on TaiyariBook.`;
+  const { title, description } = subjectText(exam.name, subject.name, stageName, questionCount);
 
   return constructMetadata({
     title,

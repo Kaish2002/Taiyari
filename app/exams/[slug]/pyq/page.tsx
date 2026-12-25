@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase/client';
 import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+import { archiveText } from '@/lib/pageTitles';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -60,12 +61,18 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     });
   }
 
-  const title = `${exam.name} Previous Year Question Papers (PYQs) PDF with Solutions${page > 1 ? ` (Page ${page})` : ''}`;
-  const description = `Practice official shift questions and download ${exam.name} previous year question papers with official answer keys on TaiyariBook.`;
+  const { data: papers } = await supabase
+    .from('pyq_papers')
+    .select('year')
+    .eq('exam_id', exam.id)
+    .eq('status', 'published')
+    .eq('is_archived', false);
+  const text = archiveText(exam.name, (papers || []).map((p) => p.year));
+  const title = `${text.title}${page > 1 ? ` (Page ${page})` : ''}`;
 
   return constructMetadata({
     title,
-    description,
+    description: text.description,
     canonicalPath: `/exams/${slug}/pyq`,
     keywords: [
       `${exam.name} PYQ PDF`,

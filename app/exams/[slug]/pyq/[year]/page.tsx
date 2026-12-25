@@ -5,6 +5,8 @@ import { ARCHIVE_QUESTION_COLUMNS, getArchiveYears, getExamBySlug, toArchiveQues
 import { supabase } from '@/lib/supabase/client';
 import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+import { yearText } from '@/lib/pageTitles';
+import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
 
 interface Props {
   params: Promise<{ slug: string; year: string }>;
@@ -20,7 +22,7 @@ const getExamAndYearPYQData = cache(async (slug: string, yearStr: string) => {
   const [papersRes, questionsRes, allPapersRes, examSectionsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
-      .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, total_questions, duration_minutes, has_answer_key, download_count, created_at')
+      .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, question_pdf_path, allow_download, total_questions, duration_minutes, has_answer_key, download_count, created_at')
       .eq('exam_id', exam.id)
       .eq('year', year)
       .eq('status', 'published')
@@ -76,8 +78,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const hasContent = papers.length > 0 || questions.length > 0;
   // Some exam names already carry a year ("NEET UG 2026")
   const examName = exam.name.replace(/\s*\b20\d{2}\b/, '');
-  const title = `${examName} ${year} Solved Questions & Shift Papers with Solutions`;
-  const description = `Solve official shifts of ${examName} ${year} previous year questions with step-by-step verified solutions, answer keys, and PDF question papers on TaiyariBook.`;
+  const { title, description } = yearText(
+    exam.name,
+    year,
+    papers.length,
+    papers.some((p) => p.allow_download !== false && paperPdfKinds(p).length > 0)
+  );
 
   return constructMetadata({
     title,

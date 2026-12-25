@@ -137,11 +137,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     exam?.conducting_body && `by ${exam.conducting_body}`,
   ].filter(Boolean).join(' ');
   const metaDescription = clamp(
-    `${withYear(name)}${factual ? ` ${factual}` : ''}: syllabus, exam pattern, eligibility and verified shift-wise PYQs with solutions. Practise free on TaiyariBook.`
+    `${withYear(name)}${factual ? ` ${factual}` : ''}: syllabus, exam pattern, eligibility and selection process. Free on TaiyariBook.`
   );
 
   return constructMetadata({
-    title: `${withYear(name)}: Syllabus, Exam Pattern, PYQs & Mock Tests`,
+    title: `${withYear(name)}: Syllabus, Exam Pattern & Eligibility`,
     description: metaDescription,
     canonicalPath: `/exams/${normalizedSlug}`,
     keywords: [

@@ -6,9 +6,9 @@ import { constructMetadata, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
 export const revalidate = 60;
 
 export const metadata: Metadata = constructMetadata({
-  title: 'TaiyariBook: PYQs & Mock Tests for SSC, UPSC and NEET',
+  title: 'TaiyariBook: Free Mock Tests, PYQs & Sarkari Job Forms',
   description:
-    'Free previous year questions and CBT mock tests for SSC, UPSC and NEET, plus live government job forms with last dates, fees and eligibility.',
+    'Practise free PYQs and mock tests for SSC, Banking, Railway, UPSC and NEET. Track the latest sarkari job forms with last dates and fees.',
   canonicalPath: '/',
   keywords: [
     'Competitive Exam Preparation India',

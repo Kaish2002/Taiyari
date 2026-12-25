@@ -32,7 +32,7 @@ async function getCatalog(): Promise<{ categories: ExamCategory[]; exams: Exam[]
 }
 
 export const metadata: Metadata = constructMetadata({
-  title: 'Exam Hubs — SSC, UPSC Civil Services & NEET UG Preparation',
+  title: 'SSC, UPSC & NEET Exams: Syllabus, Pattern & Cut-offs',
   description:
     'Exam-specific preparation hubs for SSC (CGL, CHSL, MTS, GD, CPO, JE), UPSC Civil Services and NEET UG: patterns, syllabus, cut-offs and official updates.',
   canonicalPath: '/exams',

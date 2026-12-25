@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { MAX_TITLE } from '@/lib/pageTitles';
 
 export const CANONICAL_DOMAIN = 'https://www.taiyaribook.com';
 export const SITE_URL = CANONICAL_DOMAIN;
@@ -132,7 +133,8 @@ export function constructMetadata({
     : keywords;
 
   return {
-    title: resolvedTitle,
+    // Google cuts long titles and shows the site name on its own line, so a long title goes without the brand.
+    title: `${resolvedTitle} | ${SITE_NAME}`.length > MAX_TITLE ? { absolute: resolvedTitle } : resolvedTitle,
     description: resolvedDescription,
     keywords: parsedKeywords,
     alternates: {
