@@ -12,6 +12,7 @@ import { paperSessionLabel } from '@/lib/pyq/library';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
+import { paperText } from '@/lib/pageTitles';
 
 interface PageProps {
   params: Promise<{
@@ -39,9 +40,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const examObj: any = Array.isArray(pyqPaper.exam) ? pyqPaper.exam[0] : pyqPaper.exam;
   const examName = examNameOf(examObj);
-  const hasSolutions = (pyqPaper.questions || []).some((q: any) => q.status === 'published') || paperPdfKinds(pyqPaper).includes('solved');
-  const title = `${pyqPaper.title}${hasSolutions ? ' with Solutions' : ''} — TaiyariBook`;
-  const description = `Read ${pyqPaper.title} online${hasSolutions ? ', with or without solutions' : ''}, free on TaiyariBook.`;
+  const kinds = paperPdfKinds(pyqPaper);
+  const questionCount = (pyqPaper.questions || []).filter((q: any) => q.status === 'published').length;
+  const { title, description } = paperText({
+    title: pyqPaper.title,
+    tier: pyqPaper.tier,
+    hasSolutions: questionCount > 0 || kinds.includes('solved'),
+    hasPdf: pyqPaper.allow_download !== false && kinds.length > 0,
+    hasSolvedPdf: kinds.includes('solved'),
+    questionCount,
+  });
 
   return constructMetadata({
     title,

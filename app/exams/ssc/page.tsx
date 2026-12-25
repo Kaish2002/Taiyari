@@ -3,9 +3,9 @@ import { SSCExamContainer } from '@/components/exam/ssc/SSCExamContainer';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
-  title: 'SSC Exams 2026 Preparation Hub — SSC CGL, CHSL, MTS, GD, CPO, JE',
+  title: 'SSC Exams: CGL, CHSL, MTS, GD Syllabus, Pattern & Cut-offs',
   description:
-    'Complete multi-exam portal for Staff Selection Commission (SSC) examinations including SSC CGL, CHSL, MTS & Havaldar, GD Constable, CPO Sub-Inspector, JE, Stenographer, and JHT. Access authentic PYQs, exam-specific CBT mock tests, official syllabi, cutoff trends, and vacancies.',
+    'Compare SSC CGL, CHSL, MTS, GD Constable, CPO, JE and Stenographer: syllabus, exam pattern, age limit, qualification, pay level and past cut-offs in one place.',
   canonicalPath: '/exams/ssc',
   keywords: [
     'SSC CGL 2026',

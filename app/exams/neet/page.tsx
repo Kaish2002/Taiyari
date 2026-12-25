@@ -3,9 +3,9 @@ import { NEETExamContainer } from '@/components/exam/neet/NEETExamContainer';
 import { constructMetadata, getBreadcrumbJsonLd, getCourseJsonLd, JsonLdScript } from '@/lib/seo';
 
 export const metadata: Metadata = constructMetadata({
-  title: 'NEET UG 2026 Preparation, Live Mock Tests (720M), PYQs & Syllabus',
+  title: 'NEET UG: Syllabus, Exam Pattern, Cut-offs & PYQs',
   description:
-    'Master NEET UG 2026 medical entrance conducted by NTA with live 720-mark CBT full mock tests, 180 questions (Physics, Chemistry, Botany, Zoology), authentic previous year papers with step-by-step solutions, NCERT notes, and MCC cutoff trends.',
+    'NEET UG syllabus, 720-mark exam pattern, eligibility and past cut-offs, with solved papers and chapter-wise Physics, Chemistry and Biology questions.',
   canonicalPath: '/exams/neet',
   keywords: [
     'NEET UG 2026',

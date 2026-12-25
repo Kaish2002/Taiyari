@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
-import { isLaunchedExam } from '@/lib/exams/launchedExams';
+import { LAUNCHED_HUBS, isLaunchedExam, launchedHubFor } from '@/lib/exams/launchedExams';
 import type { LibraryExam, LibraryPaper } from '@/lib/pyq/library';
 import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
 import { paperDurationMinutes } from '@/lib/pyq/marking';
 import { PyqLibraryClient } from '@/components/pyq/PyqLibraryClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
+import { libraryText } from '@/lib/pageTitles';
 
 const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: LibraryExam[] }> => {
   // The server's own rights: visitors may read single columns of `questions`, which is not
@@ -76,10 +77,9 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
 
 export async function generateMetadata(): Promise<Metadata> {
   const { papers } = await loadLibrary();
+  const examNames = LAUNCHED_HUBS.filter((hub) => papers.some((p) => launchedHubFor(p.exam)?.key === hub.key)).map((hub) => hub.key.toUpperCase());
   return constructMetadata({
-    title: 'Previous Year Question Papers (PYQs) with Answer Keys — SSC, UPSC, NEET',
-    description:
-      'Year-wise previous year question papers for SSC, UPSC and NEET. View online, download the PDF, check the official answer key or attempt the paper live with a timer.',
+    ...libraryText(examNames),
     canonicalPath: '/pyqs',
     // Keep the page out of the index until it lists real papers.
     noIndex: papers.length === 0,

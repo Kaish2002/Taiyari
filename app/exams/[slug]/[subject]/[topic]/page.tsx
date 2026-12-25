@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { ExamTopicClient } from '@/components/exam/ExamTopicClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
+import { topicText } from '@/lib/pageTitles';
 import { NOT_FOR_A_MOCK, resolveExamSectionBySlug, resolveExamTopicBySlug } from '@/lib/taxonomy';
 
 interface Props {
@@ -231,7 +232,7 @@ async function getTopicData(examSlug: string, subjectSlug: string, topicSlug: st
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, subject: subjectSlug, topic: topicSlug } = await params;
-  const { exam, subject, topic, stageName, questions } = await getTopicData(slug, subjectSlug, topicSlug);
+  const { exam, subject, topic, questions } = await getTopicData(slug, subjectSlug, topicSlug);
 
   if (!exam || !subject || !topic) {
     return constructMetadata({
@@ -243,9 +244,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const hasQuestions = questions.length > 0;
-  const stageSuffix = stageName ? ` (${stageName})` : '';
-  const title = `${topic.name} Questions & PYQs for ${exam.name} — ${subject.name}${stageSuffix}`;
-  const description = `Practice ${topic.name} chapter questions and official previous year questions for ${exam.name} (${subject.name}${stageSuffix}). Includes step-by-step verified explanations, answer keys, and timed CBT drills on TaiyariBook.`;
+  const { title, description } = topicText(
+    exam.name,
+    subject.name,
+    topic.name,
+    questions.length,
+    questions.filter((q: any) => q.is_pyq).length
+  );
 
   return constructMetadata({
     title,

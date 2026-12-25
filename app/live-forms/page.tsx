@@ -6,9 +6,9 @@ import { getListSettings, getLiveGovernmentForms } from '@/lib/live-forms/server
 export const revalidate = 60;
 
 export const metadata: Metadata = constructMetadata({
-  title: 'Live Government Exam Application Forms & Recruitment Alerts 2026',
+  title: 'Sarkari Job Forms: Latest Govt Vacancies & Last Dates',
   description:
-    'Real-time verified tracker for active government recruitment forms, deadlines, eligibility criteria, vacancies, and official apply links for SSC, UPSC, Banking, Railways, and State Exams.',
+    'Latest government job and exam forms open now, with last date, fee, vacancies, eligibility and official apply link. Police, bank, defence and state jobs.',
   canonicalPath: '/live-forms',
   keywords: [
     'Live Government Forms 2026',
