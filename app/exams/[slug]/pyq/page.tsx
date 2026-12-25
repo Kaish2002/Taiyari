@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { addPublicAnswers } from '@/lib/questions/publicAnswers';
+import { getArchiveQuestions, getArchiveYears, getExamBySlug, ARCHIVE_PAGE_SIZE } from '@/lib/pyq/archive';
 import { supabase } from '@/lib/supabase/client';
 import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
@@ -8,78 +8,48 @@ import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } f
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string | string[]; section?: string | string[] }>;
 }
 
-async function getExamAndPYQData(slug: string) {
-  const { data: exam } = await supabase
-    .from('exams')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle();
+/** The page number in the link; anything that is not a page number counts as page 1. */
+function readPage(value: string | string[] | undefined): number {
+  return typeof value === 'string' && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1;
+}
 
-  if (!exam) return { exam: null, papers: [], questions: [], years: [], subjects: [] };
-
-  const [papersRes, questionsRes, examSectionsRes] = await Promise.all([
+async function getArchive(examId: string, page: number, sectionSlug: string) {
+  const [papersRes, sectionsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
       .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, total_questions, duration_minutes, has_answer_key, download_count, created_at')
-      .eq('exam_id', exam.id)
+      .eq('exam_id', examId)
       .eq('status', 'published')
       .eq('is_archived', false)
       .order('year', { ascending: false })
       .order('created_at', { ascending: false }),
     supabase
-      .from('questions')
-      .select(`
-        id,
-        question_number,
-        section_id,
-        exam_topic_id,
-        question_text,
-        question_text_hi,
-        question_image,
-        difficulty,
-        year,
-        shift,
-        marks,
-        negative_marks,
-        is_pyq,
-        section:exam_sections(id, name, slug),
-        exam_topic:exam_topics(id, name, slug),
-        options:question_options(id, option_key, option_text, option_text_hi, option_image)
-      `)
-      .eq('exam_id', exam.id)
-      .eq('is_pyq', true)
-      .eq('status', 'published')
-      .order('year', { ascending: false })
-      .order('question_number', { ascending: true }),
-    supabase
       .from('exam_sections')
       .select('id, name, slug')
-      .eq('exam_id', exam.id)
+      .eq('exam_id', examId)
       .eq('is_active', true)
       .order('display_order', { ascending: true })
       .order('name', { ascending: true }),
   ]);
 
-  const paperList = papersRes.data || [];
-  const questionList = (await addPublicAnswers(questionsRes.data as any[] | null)).map((q: any) => ({
-    ...q,
-    options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
-  }));
+  const papers = papersRes.data || [];
+  const subjects = sectionsRes.data || [];
+  const section = subjects.find((s) => s.slug === sectionSlug);
+  const [{ questions, total }, years] = await Promise.all([
+    getArchiveQuestions(examId, page, section?.id),
+    getArchiveYears(examId, papers.map((p) => p.year)),
+  ]);
 
-  const paperYears = paperList.map((p) => p.year);
-  const questionYears = questionList.map((q) => q.year).filter((y): y is number => typeof y === 'number');
-  const years = Array.from(new Set([...paperYears, ...questionYears])).sort((a, b) => b - a);
-
-  const subjects = examSectionsRes.data || [];
-
-  return { exam, papers: paperList, questions: questionList, years, subjects };
+  return { papers, subjects, section, questions, total, years };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const { exam, papers, questions } = await getExamAndPYQData(slug);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
+  const page = readPage(search.page);
+  const exam = await getExamBySlug(slug);
 
   if (!exam) {
     return constructMetadata({
@@ -90,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     });
   }
 
-  const title = `${exam.name} Previous Year Question Papers (PYQs) PDF with Solutions`;
+  const title = `${exam.name} Previous Year Question Papers (PYQs) PDF with Solutions${page > 1 ? ` (Page ${page})` : ''}`;
   const description = `Practice official shift questions and download ${exam.name} previous year question papers with official answer keys on TaiyariBook.`;
 
   return constructMetadata({
@@ -107,11 +77,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function ExamPYQArchivePage({ params }: Props) {
-  const { slug } = await params;
-  const { exam, papers, questions, years, subjects } = await getExamAndPYQData(slug);
+export default async function ExamPYQArchivePage({ params, searchParams }: Props) {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
+  const exam = await getExamBySlug(slug);
 
   if (!exam) {
+    notFound();
+  }
+
+  const page = readPage(search.page);
+  const { papers, subjects, section, questions, total, years } = await getArchive(
+    exam.id,
+    page,
+    typeof search.section === 'string' ? search.section : ''
+  );
+
+  // Past the last page
+  if (page > 1 && questions.length === 0) {
     notFound();
   }
 
@@ -122,7 +104,7 @@ export default async function ExamPYQArchivePage({ params }: Props) {
     { name: 'Previous Year Papers', url: `/exams/${slug}/pyq` },
   ]);
 
-  if (papers.length === 0 && questions.length === 0) {
+  if (papers.length === 0 && total === 0 && !section) {
     return (
       <>
         <JsonLdScript data={breadcrumbJsonLd} />
@@ -135,13 +117,13 @@ export default async function ExamPYQArchivePage({ params }: Props) {
     );
   }
 
-  const quizJsonLd = questions.length > 0
+  const quizJsonLd = total > 0
     ? getQuizJsonLd({
         name: `${exam.name} Previous Year Questions Bank`,
         description: `Official shift previous year questions for ${exam.name} with step-by-step solutions.`,
         educationalLevel: exam.name,
         url: `/exams/${slug}/pyq`,
-        questionsCount: questions.length,
+        questionsCount: total,
       })
     : null;
 
@@ -155,6 +137,7 @@ export default async function ExamPYQArchivePage({ params }: Props) {
         questions={questions}
         years={years}
         subjects={subjects}
+        paging={{ page, pageSize: ARCHIVE_PAGE_SIZE, total, section: section?.slug }}
       />
     </>
   );

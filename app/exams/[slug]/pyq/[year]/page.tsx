@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
-import { addPublicAnswers } from '@/lib/questions/publicAnswers';
+import { ARCHIVE_QUESTION_COLUMNS, getArchiveYears, getExamBySlug, toArchiveQuestions } from '@/lib/pyq/archive';
 import { supabase } from '@/lib/supabase/client';
 import { ExamPYQClient } from '@/components/exam/ExamPYQClient';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
@@ -9,17 +10,14 @@ interface Props {
   params: Promise<{ slug: string; year: string }>;
 }
 
-async function getExamAndYearPYQData(slug: string, yearStr: string) {
+// The page and its metadata both need this; cache() loads it once per visit
+const getExamAndYearPYQData = cache(async (slug: string, yearStr: string) => {
   const year = parseInt(yearStr, 10);
-  const { data: exam } = await supabase
-    .from('exams')
-    .select('*')
-    .eq('slug', slug)
-    .maybeSingle();
+  const exam = await getExamBySlug(slug);
 
   if (!exam || isNaN(year)) return { exam: null, papers: [], questions: [], years: [], subjects: [], year };
 
-  const [papersRes, questionsRes, allPapersRes, allQuestionsRes, examSectionsRes] = await Promise.all([
+  const [papersRes, questionsRes, allPapersRes, examSectionsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
       .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, total_questions, duration_minutes, has_answer_key, download_count, created_at')
@@ -30,24 +28,7 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
       .order('created_at', { ascending: false }),
     supabase
       .from('questions')
-      .select(`
-        id,
-        question_number,
-        section_id,
-        exam_topic_id,
-        question_text,
-        question_text_hi,
-        question_image,
-        difficulty,
-        year,
-        shift,
-        marks,
-        negative_marks,
-        is_pyq,
-        section:exam_sections(id, name, slug),
-        exam_topic:exam_topics(id, name, slug),
-        options:question_options(id, option_key, option_text, option_text_hi, option_image)
-      `)
+      .select(ARCHIVE_QUESTION_COLUMNS)
       .eq('exam_id', exam.id)
       .eq('is_pyq', true)
       .eq('year', year)
@@ -60,12 +41,6 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
       .eq('status', 'published')
       .eq('is_archived', false),
     supabase
-      .from('questions')
-      .select('year')
-      .eq('exam_id', exam.id)
-      .eq('is_pyq', true)
-      .eq('status', 'published'),
-    supabase
       .from('exam_sections')
       .select('id, name, slug')
       .eq('exam_id', exam.id)
@@ -75,19 +50,15 @@ async function getExamAndYearPYQData(slug: string, yearStr: string) {
   ]);
 
   const paperList = papersRes.data || [];
-  const questionList = (await addPublicAnswers(questionsRes.data as any[] | null)).map((q: any) => ({
-    ...q,
-    options: (q.options || []).sort((a: any, b: any) => (a.option_key || '').localeCompare(b.option_key || '')),
-  }));
-
-  const paperYears = (allPapersRes.data || []).map((p) => p.year);
-  const questionYears = (allQuestionsRes.data || []).map((q) => q.year).filter((y): y is number => typeof y === 'number');
-  const years = Array.from(new Set([...paperYears, ...questionYears])).sort((a, b) => b - a);
+  const [questionList, years] = await Promise.all([
+    toArchiveQuestions(questionsRes.data),
+    getArchiveYears(exam.id, (allPapersRes.data || []).map((p) => p.year)),
+  ]);
 
   const subjects = examSectionsRes.data || [];
 
   return { exam, papers: paperList, questions: questionList, years, subjects, year };
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, year: yearStr } = await params;
