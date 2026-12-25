@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Bell, 
@@ -46,8 +46,11 @@ import {
   COLOR_PRESETS, 
   BADGE_COLOR_PRESETS, 
   filterActiveNotifications, 
-  getNotificationItemStatus 
+  getNotificationItemStatus,
+  mergeNotificationSettings
 } from '@/lib/cms/notifications';
+import { fetchJobNotificationForms } from '@/lib/cms/jobForms';
+import { AUTO_JOB_COUNT, getStripItems, showsLatestJobs, type JobNotificationForm } from '@/lib/utils/jobNotifications';
 import { logAdminActivity } from '@/lib/admin/rbac';
 
 export function AdminLiveNotificationsClient() {
@@ -64,6 +67,9 @@ export function AdminLiveNotificationsClient() {
 
   // Settings State
   const [settings, setSettings] = useState<LiveNotificationSettings>(DEFAULT_LIVE_NOTIFICATION_SETTINGS);
+  // What the homepage uses now. Null until it has loaded.
+  const savedSettings = useRef<LiveNotificationSettings | null>(null);
+  const [jobForms, setJobForms] = useState<JobNotificationForm[]>([]);
 
   // Item Modal State
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -83,6 +89,9 @@ export function AdminLiveNotificationsClient() {
 
   useEffect(() => {
     loadSettings();
+    fetchJobNotificationForms()
+      .then(setJobForms)
+      .catch((err) => showNotification(err.message || 'The latest jobs could not be loaded', true));
   }, []);
 
   const showNotification = (message: string, error = false) => {
@@ -103,25 +112,9 @@ export function AdminLiveNotificationsClient() {
         throw error;
       }
 
-      if (data && data.value) {
-        // Deep merge with defaults to ensure complete config integrity
-        const merged: LiveNotificationSettings = {
-          strip: {
-            ...DEFAULT_LIVE_NOTIFICATION_SETTINGS.strip,
-            ...(data.value.strip || {}),
-          },
-          badge: {
-            ...DEFAULT_LIVE_NOTIFICATION_SETTINGS.badge,
-            ...(data.value.badge || {}),
-          },
-          items: Array.isArray(data.value.items) && data.value.items.length > 0
-            ? data.value.items
-            : DEFAULT_LIVE_NOTIFICATION_SETTINGS.items,
-        };
-        setSettings(merged);
-      } else {
-        setSettings(DEFAULT_LIVE_NOTIFICATION_SETTINGS);
-      }
+      const loaded = mergeNotificationSettings(data?.value);
+      savedSettings.current = loaded;
+      setSettings(loaded);
     } catch (err: any) {
       console.error('Error loading live notification settings:', err);
       showNotification(err.message || 'Failed to load live notification settings', true);
@@ -130,44 +123,57 @@ export function AdminLiveNotificationsClient() {
     }
   };
 
-  const handleSave = async () => {
+  /** Writes to the homepage. Returns whether it worked. */
+  const publish = async (next: LiveNotificationSettings, message: string): Promise<boolean> => {
+    // Without the saved copy, a save would overwrite it with defaults
+    if (!savedSettings.current) {
+      showNotification('The saved settings did not load. Refresh the page and try again.', true);
+      return false;
+    }
     setSaving(true);
     try {
-      const payload = {
-        key: 'live_notifications',
-        value: settings,
-        updated_at: new Date().toISOString(),
-      };
-
       const { error } = await supabase
         .from('website_settings')
-        .upsert([payload]);
-
+        .upsert([{ key: 'live_notifications', value: next, updated_at: new Date().toISOString() }]);
       if (error) throw error;
+      savedSettings.current = next;
 
-      // Audit log
       await logAdminActivity('live_notifications.updated', 'website_settings', 'live_notifications', {
-        itemCount: settings.items.length,
-        stripEnabled: settings.strip.enabled,
-        activeCount: filterActiveNotifications(settings.items).length,
+        itemCount: next.items.length,
+        latestJobs: showsLatestJobs(next),
+        stripEnabled: next.strip.enabled,
+        activeCount: filterActiveNotifications(next.items).length,
       });
-
-      // Trigger ISR cache revalidation
-      fetch('/api/revalidate?path=/', { method: 'POST' }).catch(() => {});
-
-      showNotification('Live notification settings saved and published to homepage!');
+      showNotification(message);
+      return true;
     } catch (err: any) {
       console.error('Error saving settings:', err);
-      showNotification(err.message || 'Failed to save settings', true);
+      showNotification(err.message || 'Failed to save. Nothing was changed on the homepage.', true);
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
+  const handleSave = () => publish(settings, 'Saved. The homepage is updated.');
+
+  /**
+   * Item changes go live at once. Unsaved badge and styling edits stay on this page
+   * until "Save Configuration", and the page keeps the old items if the save fails.
+   */
+  const publishItems = async (
+    change: Partial<Pick<LiveNotificationSettings, 'items' | 'autoJobs'>>,
+    message: string
+  ): Promise<boolean> => {
+    const ok = await publish({ ...(savedSettings.current ?? settings), items: settings.items, autoJobs: settings.autoJobs, ...change }, message);
+    if (ok) setSettings((prev) => ({ ...prev, ...change }));
+    return ok;
+  };
+
   const handleResetToDefaults = () => {
-    setSettings(DEFAULT_LIVE_NOTIFICATION_SETTINGS);
+    setSettings((prev) => ({ ...prev, strip: DEFAULT_LIVE_NOTIFICATION_SETTINGS.strip, badge: DEFAULT_LIVE_NOTIFICATION_SETTINGS.badge }));
     setShowResetConfirm(false);
-    showNotification('Reset to defaults. Remember to click "Save Changes" to publish.', false);
+    showNotification('Design reset. Click "Save Configuration" to publish it.', false);
   };
 
   // Strip config update helper
@@ -214,7 +220,7 @@ export function AdminLiveNotificationsClient() {
     setIsItemModalOpen(true);
   };
 
-  const handleSaveItemModal = (e: React.FormEvent) => {
+  const handleSaveItemModal = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!itemText.trim()) {
@@ -238,21 +244,13 @@ export function AdminLiveNotificationsClient() {
       endDate: itemEndDate ? new Date(itemEndDate).toISOString() : null,
     };
 
-    setSettings((prev) => {
-      const updatedItems = [...prev.items];
-      if (editingItemIndex !== null) {
-        updatedItems[editingItemIndex] = newItem;
-      } else {
-        updatedItems.push(newItem);
-      }
-      return {
-        ...prev,
-        items: updatedItems,
-      };
-    });
-
-    setIsItemModalOpen(false);
-    showNotification(editingItemIndex !== null ? 'Notification updated!' : 'New notification added!');
+    const items = editingItemIndex !== null
+      ? settings.items.map((item, idx) => (idx === editingItemIndex ? newItem : item))
+      : [...settings.items, newItem];
+    // The form stays open with its text when the save fails
+    if (await publishItems({ items }, editingItemIndex !== null ? 'Notification updated on the homepage.' : 'Notification added to the homepage.')) {
+      setIsItemModalOpen(false);
+    }
   };
 
   const handleDeleteItem = (index: number) => {
@@ -260,15 +258,8 @@ export function AdminLiveNotificationsClient() {
     if (!item) return;
     if (!window.confirm(`Delete notification "${item.text.slice(0, 40)}..."?`)) return;
 
-    setSettings((prev) => {
-      const updatedItems = prev.items.filter((_, idx) => idx !== index);
-      // Re-index orders
-      return {
-        ...prev,
-        items: updatedItems.map((it, idx) => ({ ...it, order: idx + 1 })),
-      };
-    });
-    showNotification('Notification deleted.');
+    const items = settings.items.filter((_, idx) => idx !== index).map((it, idx) => ({ ...it, order: idx + 1 }));
+    publishItems({ items }, 'Notification deleted from the homepage.');
   };
 
   const handleDuplicateItem = (index: number) => {
@@ -282,42 +273,29 @@ export function AdminLiveNotificationsClient() {
       order: settings.items.length + 1,
     };
 
-    setSettings((prev) => ({
-      ...prev,
-      items: [...prev.items, copyItem],
-    }));
-    showNotification('Notification duplicated.');
+    publishItems({ items: [...settings.items, copyItem] }, 'Notification duplicated.');
   };
 
   const handleToggleItemEnabled = (index: number) => {
-    setSettings((prev) => {
-      const updated = [...prev.items];
-      updated[index] = { ...updated[index], enabled: !updated[index].enabled };
-      return { ...prev, items: updated };
-    });
+    const items = settings.items.map((it, idx) => (idx === index ? { ...it, enabled: !it.enabled } : it));
+    publishItems({ items }, items[index].enabled ? 'Notification is showing on the homepage.' : 'Notification hidden from the homepage.');
   };
 
   const handleMoveOrder = (index: number, direction: 'up' | 'down') => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= settings.items.length) return;
 
-    setSettings((prev) => {
-      const updated = [...prev.items];
-      const temp = updated[index];
-      updated[index] = updated[targetIndex];
-      updated[targetIndex] = temp;
-      // Reassign sequential orders
-      return {
-        ...prev,
-        items: updated.map((it, idx) => ({ ...it, order: idx + 1 })),
-      };
-    });
+    const items = [...settings.items];
+    [items[index], items[targetIndex]] = [items[targetIndex], items[index]];
+    publishItems({ items: items.map((it, idx) => ({ ...it, order: idx + 1 })) }, 'Order updated.');
   };
 
   // Active items for live preview
   const activeItemsForPreview = useMemo(() => {
-    return filterActiveNotifications(settings.items);
-  }, [settings.items]);
+    return getStripItems(settings, jobForms);
+  }, [settings, jobForms]);
+  const latestJobsOn = showsLatestJobs(settings);
+  const activeJobs = activeItemsForPreview.filter((item) => item.id.startsWith('job-'));
 
   // Resolve Badge Icon Component
   const BadgeIconComponent = useMemo(() => {
@@ -411,7 +389,7 @@ export function AdminLiveNotificationsClient() {
             className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center space-x-1.5 transition-all cursor-pointer shadow-2xs"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-            <span>Reset Defaults</span>
+            <span>Reset Design</span>
           </button>
 
           <button
@@ -495,7 +473,7 @@ export function AdminLiveNotificationsClient() {
               <div className="p-4 rounded-xl bg-slate-800/80 border border-dashed border-slate-700 text-center space-y-1">
                 <p className="text-xs font-bold text-rose-400">No Active Notifications Scheduled</p>
                 <p className="text-[11px] text-slate-400">
-                  Because all notifications are either disabled, scheduled for later, or expired, the strip will safely auto-hide.
+                  There are no custom notifications to show and no latest jobs, so the strip stays hidden on the homepage.
                 </p>
               </div>
             ) : (
@@ -607,7 +585,7 @@ export function AdminLiveNotificationsClient() {
           }`}
         >
           <Bell className="w-4 h-4" />
-          <span>Notification Items ({settings.items.length})</span>
+          <span>Notification Items ({settings.items.length + activeJobs.length})</span>
         </button>
 
         <button
@@ -642,11 +620,46 @@ export function AdminLiveNotificationsClient() {
       {/* ───────────────────────────────────────────────────────────── */}
       {activeTab === 'content' && (
         <div className="space-y-6">
+          <section aria-labelledby="latest-jobs-heading" className="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h3 id="latest-jobs-heading" className="text-sm font-bold text-slate-900">Latest {AUTO_JOB_COUNT} jobs</h3>
+                <p className="text-xs text-slate-500">
+                  Filled from Live forms. A new form shows here when you publish it, and a closed one drops out.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={latestJobsOn}
+                aria-labelledby="latest-jobs-heading"
+                disabled={saving}
+                onClick={() => publishItems({ autoJobs: !latestJobsOn }, latestJobsOn ? 'Latest jobs hidden from the homepage.' : 'Latest jobs are showing on the homepage.')}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${latestJobsOn ? 'bg-emerald-600' : 'bg-slate-300'}`}
+              >
+                <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${latestJobsOn ? 'translate-x-5' : ''}`} />
+              </button>
+            </div>
+            {latestJobsOn && (activeJobs.length > 0 ? (
+              <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                {activeJobs.map((job) => (
+                  <li key={job.id} className="pt-2.5 pb-2.5 last:pb-0">
+                    <Link href={job.url} target="_blank" className="text-xs sm:text-sm font-semibold text-slate-800 hover:text-brand-700 hover:underline">
+                      {job.text}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-slate-500 border-t border-slate-100 pt-3">No live form is open or upcoming right now.</p>
+            ))}
+          </section>
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Notification Items List</h3>
+              <h3 className="text-sm font-bold text-slate-900">Custom notifications</h3>
               <p className="text-xs text-slate-500">
-                Add, reorder, edit, set publication schedules, or mark items as Important.
+                These show before the latest jobs. Every change here goes live at once.
               </p>
             </div>
             <button
@@ -662,16 +675,16 @@ export function AdminLiveNotificationsClient() {
           {settings.items.length === 0 ? (
             <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-3xl space-y-3">
               <Bell className="w-10 h-10 text-slate-300 mx-auto" />
-              <h4 className="text-sm font-bold text-slate-800">No Notifications Added</h4>
+              <h4 className="text-sm font-bold text-slate-800">No custom notifications</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Add notification items to display in the live breaking ticker strip on the homepage.
+                Add one for anything that is not a live form, such as a result or a new mock test.
               </p>
               <button
                 type="button"
                 onClick={openCreateItemModal}
                 className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold shadow-sm"
               >
-                + Create First Notification
+                + Add notification
               </button>
             </div>
           ) : (
@@ -692,7 +705,7 @@ export function AdminLiveNotificationsClient() {
                         <button
                           type="button"
                           onClick={() => handleMoveOrder(idx, 'up')}
-                          disabled={idx === 0}
+                          disabled={saving || idx === 0}
                           title="Move Up"
                           className="p-1 rounded hover:bg-slate-100 disabled:opacity-20 text-slate-500 transition-colors"
                         >
@@ -701,7 +714,7 @@ export function AdminLiveNotificationsClient() {
                         <button
                           type="button"
                           onClick={() => handleMoveOrder(idx, 'down')}
-                          disabled={idx === settings.items.length - 1}
+                          disabled={saving || idx === settings.items.length - 1}
                           title="Move Down"
                           className="p-1 rounded hover:bg-slate-100 disabled:opacity-20 text-slate-500 transition-colors"
                         >
@@ -758,6 +771,7 @@ export function AdminLiveNotificationsClient() {
                     <div className="flex items-center space-x-2 shrink-0 self-end md:self-center">
                       <button
                         type="button"
+                        disabled={saving}
                         onClick={() => handleToggleItemEnabled(idx)}
                         className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
                           item.enabled ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -768,6 +782,7 @@ export function AdminLiveNotificationsClient() {
 
                       <button
                         type="button"
+                        disabled={saving}
                         onClick={() => handleDuplicateItem(idx)}
                         title="Duplicate Item"
                         className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
@@ -786,6 +801,7 @@ export function AdminLiveNotificationsClient() {
 
                       <button
                         type="button"
+                        disabled={saving}
                         onClick={() => handleDeleteItem(idx)}
                         title="Delete Item"
                         className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
@@ -1338,9 +1354,10 @@ export function AdminLiveNotificationsClient() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white text-xs font-bold shadow-sm transition-all"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50"
                 >
-                  {editingItemIndex !== null ? 'Save Item Changes' : 'Add Notification'}
+                  {saving ? 'Saving...' : editingItemIndex !== null ? 'Save Item Changes' : 'Add Notification'}
                 </button>
               </div>
             </form>
@@ -1358,9 +1375,9 @@ export function AdminLiveNotificationsClient() {
               <RotateCcw className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-black text-slate-900">Reset to Defaults?</h3>
+              <h3 className="text-base font-black text-slate-900">Reset the design?</h3>
               <p className="text-xs text-slate-500">
-                This will revert all strip styling, badge settings, and notification items back to the system default configuration.
+                This puts the strip styling and badge back to the default design. Your notifications stay as they are.
               </p>
             </div>
             <div className="flex items-center space-x-2 pt-2">

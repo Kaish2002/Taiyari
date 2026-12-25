@@ -1,4 +1,4 @@
-import { LiveNotificationSettings, NotificationItem } from '../types';
+import { LiveNotificationSettings } from '../types';
 import { 
   Zap, 
   Bell, 
@@ -65,41 +65,19 @@ export const DEFAULT_LIVE_NOTIFICATION_SETTINGS: LiveNotificationSettings = {
     textColor: '#ffffff',
     pulse: true,
   },
-  items: [
-    {
-      id: 'notif-1',
-      text: 'SSC CGL 2026 Official Notification: 14,500+ Vacancies Announced — Online Application Portal Open',
-      url: '/live-forms',
-      isExternal: false,
-      enabled: true,
-      important: true,
-      order: 1,
-      startDate: null,
-      endDate: null,
-    },
-    {
-      id: 'notif-2',
-      text: 'UPSC Civil Services 2026 Prelims Exam Calendar & Application Schedule Released',
-      url: '/live-forms',
-      isExternal: false,
-      enabled: true,
-      important: false,
-      order: 2,
-      startDate: null,
-      endDate: null,
-    },
-    {
-      id: 'notif-3',
-      text: 'New Shift PYQ Drill Sets with Step-by-Step Verified Solutions Added to Question Bank',
-      url: '/pyqs',
-      isExternal: false,
-      enabled: true,
-      important: false,
-      order: 3,
-      startDate: null,
-      endDate: null,
-    },
-  ],
+  autoJobs: true,
+  items: [],
 };
+
+/** Fills gaps in the saved value with defaults. An empty list of items stays empty. */
+export function mergeNotificationSettings(value?: Partial<LiveNotificationSettings> | null): LiveNotificationSettings {
+  const defaults = DEFAULT_LIVE_NOTIFICATION_SETTINGS;
+  return {
+    strip: { ...defaults.strip, ...(value?.strip || {}) },
+    badge: { ...defaults.badge, ...(value?.badge || {}) },
+    autoJobs: value?.autoJobs ?? defaults.autoJobs,
+    items: Array.isArray(value?.items) ? value.items : defaults.items,
+  };
+}
 
 export { filterActiveNotifications, getNotificationItemStatus } from '../utils/notificationsSchedule';

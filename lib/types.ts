@@ -910,6 +910,9 @@ export interface NotificationStripConfig {
 export interface LiveNotificationSettings {
   strip: NotificationStripConfig;
   badge: NotificationBadgeConfig;
+  /** Show the newest live forms by themselves. Missing in older saved settings, which count as on. */
+  autoJobs?: boolean;
+  /** Items written by hand in the admin panel. */
   items: NotificationItem[];
 }
 

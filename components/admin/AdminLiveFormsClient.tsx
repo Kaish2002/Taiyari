@@ -49,6 +49,7 @@ import {
 } from '@/lib/cutoffs/cutoffImportPipeline';
 import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
 import LiveFormJsonImporter from './LiveFormJsonImporter';
+import { isFormPublished } from '@/lib/live-forms/liveFormsService';
 import { NormalizedFormState } from '@/lib/live-forms/liveFormNormalizer';
 import { isSafeUrl } from '@/lib/live-forms/liveFormSchema';
 import { slugify } from '@/lib/live-forms/formText';
@@ -1440,6 +1441,8 @@ export default function AdminLiveFormsClient() {
         publication_status: nextStatus,
         status: nextStatus,
         updated_at: new Date().toISOString(),
+        // The homepage strip lists forms by when they went live
+        ...(nextStatus === 'published' && !(editingForm && isFormPublished(editingForm)) && { published_at: new Date().toISOString() }),
       };
       const { data: saved, error } = editingForm
         ? await supabase.from('live_forms').update(payload).eq('id', editingForm.id).select('id').maybeSingle()
@@ -1498,6 +1501,7 @@ export default function AdminLiveFormsClient() {
           publication_status: nextStatus,
           status: nextStatus,
           updated_at: new Date().toISOString(),
+          ...(nextStatus === 'published' && { published_at: new Date().toISOString() }),
         })
         .eq('id', f.id);
 
