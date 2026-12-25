@@ -41,7 +41,7 @@ export function resolveExamGuideLinks(
     {
       type: 'pyq',
       label: `Explore ${examName} PYQs`,
-      url: buildUrl(`/exams/${normalizedSlug}/pyqs`),
+      url: buildUrl(`/exams/${normalizedSlug}/pyq`),
       shortSlug: pyqShort.shortSlug,
       shortUrl: pyqShort.shortUrl,
       description: 'Practice authentic previous-year question papers with detailed step-by-step verified explanations.',
@@ -89,7 +89,7 @@ export function resolveExamGuideLinks(
     {
       type: 'live_form',
       label: `View ${examName} Recruitment Updates`,
-      url: buildUrl(`/live-forms/${normalizedSlug}`),
+      url: buildUrl('/live-forms'),
       shortSlug: liveFormShort.shortSlug,
       shortUrl: liveFormShort.shortUrl,
       description: 'Track official vacancy notices, admit card dates, exam schedule announcements, and cutoffs.',

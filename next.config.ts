@@ -43,11 +43,24 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Short exam addresses. /upsc is printed on every page of the UPSC PYQ PDFs.
-    return ['upsc', 'ssc', 'neet'].map((exam) => ({
+    const shortExamAddresses = ['upsc', 'ssc', 'neet'].map((exam) => ({
       source: `/${exam}`,
       destination: `/exams/${exam}`,
       permanent: false,
     }));
+
+    return [
+      ...shortExamAddresses,
+      // Addresses printed in PDFs that students already have. These paths never had a page.
+      { source: '/exams/:slug/pyqs', destination: '/exams/:slug/pyq', permanent: true },
+      { source: '/exams/:slug/pyqs/:year(\\d{4})', destination: '/exams/:slug/pyq/:year', permanent: true },
+      {
+        source: '/live-forms/:exam',
+        has: [{ type: 'query' as const, key: 'utm_source', value: 'exam_guide' }],
+        destination: '/live-forms',
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     const cspDirectives = [
