@@ -53,7 +53,7 @@ const FAQS: FAQItem[] = [
   {
     id: 'inappropriate-content',
     q: 'How can I report inappropriate content?',
-    a: 'If you encounter any inappropriate feedback, copyright concerns, or spam content, select "Other Inquiry" in the form above or email our compliance desk directly at support@taiyaribook.in. We treat content integrity with the highest priority.',
+    a: 'If you encounter any inappropriate feedback, copyright concerns, or spam content, select "Other Inquiry" in the form above or email our compliance desk directly at support@taiyaribook.com. We treat content integrity with the highest priority.',
   },
   {
     id: 'study-guidance',
@@ -122,14 +122,14 @@ export function SupportClient() {
         setErrorMessage(
           json?.error && res.status !== 500
             ? json.error
-            : 'Unable to submit your inquiry at this moment. Please check your internet connection or email us directly at support@taiyaribook.in.'
+            : 'Unable to submit your inquiry at this moment. Please check your internet connection or email us directly at support@taiyaribook.com.'
         );
       } else {
         setSubmitted(true);
       }
     } catch (err: any) {
       console.error('Support ticket submission exception:', err);
-      setErrorMessage('An unexpected error occurred. Please try again or write to support@taiyaribook.in.');
+      setErrorMessage('An unexpected error occurred. Please try again or write to support@taiyaribook.com.');
     } finally {
       setSubmitting(false);
     }
@@ -201,7 +201,7 @@ export function SupportClient() {
         <section aria-label="Support promises" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-slate-500">
           <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4 text-brand-500" /> Reply within 24 working hours</span>
           <span className="inline-flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-emerald-500" /> Real people, not bots</span>
-          <span className="inline-flex items-center gap-1.5"><Mail className="w-4 h-4 text-indigo-500" /> support@taiyaribook.in</span>
+          <span className="inline-flex items-center gap-1.5"><Mail className="w-4 h-4 text-indigo-500" /> support@taiyaribook.com</span>
         </section>
 
         {/* ============================================================ */}
@@ -433,10 +433,10 @@ export function SupportClient() {
                     <div className="space-y-0.5">
                       <span className="text-xs font-bold text-white block">Email Support</span>
                       <a 
-                        href="mailto:support@taiyaribook.in" 
+                        href="mailto:support@taiyaribook.com" 
                         className="text-[11px] font-mono text-brand-300 hover:text-brand-200 underline underline-offset-2 transition-colors block"
                       >
-                        support@taiyaribook.in
+                        support@taiyaribook.com
                       </a>
                     </div>
                   </div>

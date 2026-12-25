@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       const status = await checkRateLimitDurable(key, MAX_PER_WINDOW, WINDOW_MS, supabase);
       if (!status.allowed) {
         return NextResponse.json(
-          { success: false, error: 'Too many requests. Please try again in an hour or email support@taiyaribook.in.', code: 'RATE_LIMITED' },
+          { success: false, error: 'Too many requests. Please try again in an hour or email support@taiyaribook.com.', code: 'RATE_LIMITED' },
           { status: 429 }
         );
       }

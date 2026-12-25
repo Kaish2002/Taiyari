@@ -214,7 +214,7 @@ async function assembleFromPublishedPaper(paper: any, supabase: any): Promise<Pd
   return {
     meta,
     sections,
-    canonicalUrl: `https://www.taiyaribook.in/pyqs/${paper.slug || paper.id}`,
+    canonicalUrl: `https://www.taiyaribook.com/pyqs/${paper.slug || paper.id}`,
   };
 }
 
@@ -318,7 +318,7 @@ function assembleFromProcessingJob(job: any): PdfDocumentData {
   return {
     meta,
     sections,
-    canonicalUrl: `https://www.taiyaribook.in/exams/${job.exam?.slug || 'exam'}/pyqs/${job.year}`,
+    canonicalUrl: `https://www.taiyaribook.com/exams/${job.exam?.slug || 'exam'}/pyqs/${job.year}`,
   };
 }
 

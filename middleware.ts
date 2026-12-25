@@ -15,10 +15,11 @@ function createRedirect(url: URL | string, sourceResponse: NextResponse) {
 }
 
 export default clerkMiddleware(async (auth, request: NextRequest) => {
-  // Enforce canonical domain (redirect non-www taiyaribook.in to www.taiyaribook.in)
+  // Send the bare domain to www. The .in to .com redirect is set on the domains in Vercel, not here,
+  // so that the two can't redirect to each other while the primary domain is being switched.
   const host = request.headers.get('host') || '';
-  if (host === 'taiyaribook.in') {
-    const canonicalUrl = new URL(request.nextUrl.pathname + request.nextUrl.search, 'https://www.taiyaribook.in');
+  if (host === 'taiyaribook.com' || host === 'taiyaribook.in') {
+    const canonicalUrl = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://www.${host}`);
     return NextResponse.redirect(canonicalUrl, 301);
   }
 

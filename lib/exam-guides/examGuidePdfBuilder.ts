@@ -404,7 +404,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
   const meta = guide.metadata;
   const brand = guide.branding;
   const examSlug = (guide.examSlug || 'exam').toLowerCase().trim();
-  const canonicalDomain = 'https://www.taiyaribook.in';
+  const canonicalDomain = 'https://www.taiyaribook.com';
 
   // =========================================================================
   // SINGLE QR RESOURCE MODEL DEFINITIONS
@@ -515,7 +515,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
       <div class="page-footer-left">
         <span>TaiyariBook Academic &amp; Intelligence Editorial Board</span>
         <span class="page-footer-dot">●</span>
-        <a href="${canonicalDomain}" target="_blank">www.taiyaribook.in</a>
+        <a href="${canonicalDomain}" target="_blank">www.taiyaribook.com</a>
       </div>
       <div class="page-footer-center">
         <span>Verified Against Official Gazette</span>
@@ -1644,7 +1644,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
     <div class="cover-footer">
       <div class="cover-footer-motto">PREPARE • PRACTICE • SUCCEED</div>
       <div class="cover-footer-url">
-        <a href="${canonicalDomain}" target="_blank">www.taiyaribook.in</a>
+        <a href="${canonicalDomain}" target="_blank">www.taiyaribook.com</a>
       </div>
       <div class="cover-footer-meta">
         Published by TaiyariBook Academic &amp; Intelligence Editorial Board • Candidate Reference Edition • Verified Against Official Gazette
@@ -2598,7 +2598,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'AUTHENTIC PYQS',
             title: 'Authentic Shift PYQs',
             desc: 'Real shift papers with verified solutions.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-pyq`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-pyq`,
             bg: '#eff6ff',
             border: '#bfdbfe',
             topBorder: '#2563eb',
@@ -2610,7 +2610,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'CBT SIMULATION',
             title: 'Full-Length CBT Mocks',
             desc: 'Full-length mocks with score and rank analysis.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-mock`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-mock`,
             bg: '#f5f3ff',
             border: '#ddd6fe',
             topBorder: '#7c3aed',
@@ -2622,7 +2622,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'SYLLABUS PRACTICE',
             title: 'Topic-Wise Practice',
             desc: 'Topic-wise practice for high-weightage areas.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-practice`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-practice`,
             bg: '#ecfdf5',
             border: '#a7f3d0',
             topBorder: '#059669',
@@ -2634,7 +2634,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'CURRENT AFFAIRS',
             title: 'Daily Current Affairs',
             desc: 'Daily exam-focused current affairs and quizzes.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-ca`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-ca`,
             bg: '#fffbeb',
             border: '#fde68a',
             topBorder: '#d97706',
@@ -2646,7 +2646,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'OFFICIAL PORTAL',
             title: 'Recruitment Notices',
             desc: 'Recruitment notices, vacancies and admit-card updates.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-recruitment`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-recruitment`,
             bg: '#ecfeff',
             border: '#a5f3fc',
             topBorder: '#0891b2',
@@ -2658,7 +2658,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
             badge: 'STUDY MATERIAL',
             title: 'Formula Books & Notes',
             desc: 'Revision notes, formulas and conceptual resources.',
-            shortUrl: `taiyaribook.in/g/${guide.examSlug}-notes`,
+            shortUrl: `taiyaribook.com/g/${guide.examSlug}-notes`,
             bg: '#fff1f2',
             border: '#fecdd3',
             topBorder: '#e11d48',
@@ -2712,7 +2712,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
           Everything you need to continue your ${escapeHtml(guide.examName)} preparation with absolute confidence.
         </div>
         <a href="${canonicalDomain}" target="_blank" style="display: inline-block; background: #4338ca; color: #ffffff; font-weight: 800; font-size: 7.8pt; padding: 5px 20px; border-radius: 4px; text-decoration: none;">
-          Visit: www.taiyaribook.in
+          Visit: www.taiyaribook.com
         </a>
       </div>
     </div>
@@ -2729,7 +2729,7 @@ export function buildExamGuidePdfHtml(guide: ExamGuideData): string {
         ${escapeHtml(brand.tagline)}
       </div>
       <a href="${escapeHtml(brand.websiteUrl)}" style="font-size: 7.5pt; font-weight: 800; color: #0f172a;">
-        www.taiyaribook.in
+        www.taiyaribook.com
       </a>
       <div style="font-size: 5.8pt; color: #94a3b8; margin-top: 2px;">
         © ${new Date().getFullYear()} TaiyariBook Academic &amp; Intelligence Editorial Board. All Rights Reserved. Not affiliated with any government recruitment board.

@@ -97,7 +97,7 @@ export const PDFPreviewClient: React.FC<PDFPreviewClientProps> = ({ initialData 
             includeExplanations,
             includeAnswerKey,
             includeWatermark,
-            watermarkText: 'TAIYARI BOOK • WWW.TAIYARIBOOK.IN',
+            watermarkText: 'TAIYARI BOOK • WWW.TAIYARIBOOK.COM',
           }}
           logoSrc="/logo.png"
         />

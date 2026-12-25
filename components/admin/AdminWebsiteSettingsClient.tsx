@@ -26,7 +26,7 @@ export function AdminWebsiteSettingsClient() {
   // General Settings
   const [siteTitle, setSiteTitle] = useState('TaiyariBook');
   const [tagline, setTagline] = useState('Prepare Smart. Practice More. Succeed.');
-  const [supportEmail, setSupportEmail] = useState('support@taiyaribook.in');
+  const [supportEmail, setSupportEmail] = useState('support@taiyaribook.com');
   const [bannerEnabled, setBannerEnabled] = useState(false);
   const [bannerText, setBannerText] = useState('New SSC CGL 2024 Tier 1 Official Shift Tests are now live!');
   const [bannerLink, setBannerLink] = useState('/mock-tests');

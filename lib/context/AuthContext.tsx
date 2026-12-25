@@ -78,7 +78,7 @@ export const getCanonicalOrigin = (): string => {
     return `https://${process.env.NEXT_PUBLIC_VERCEL_URL.replace(/\/$/, '')}`;
   }
 
-  return 'https://www.taiyaribook.in';
+  return 'https://www.taiyaribook.com';
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

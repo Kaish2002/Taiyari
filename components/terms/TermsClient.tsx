@@ -190,8 +190,8 @@ export function TermsClient() {
               <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 space-y-2">
                 <p>
                   Questions about our terms? Reach our student desk at{' '}
-                  <a href="mailto:support@taiyaribook.in" className="text-brand-600 font-bold hover:underline">
-                    support@taiyaribook.in
+                  <a href="mailto:support@taiyaribook.com" className="text-brand-600 font-bold hover:underline">
+                    support@taiyaribook.com
                   </a>
                 </p>
                 <div className="pt-1">
@@ -231,8 +231,8 @@ export function TermsClient() {
               <div className="text-sm text-slate-600 leading-relaxed space-y-3 font-normal">
                 <p>
                   Welcome to <strong>TaiyariBook</strong> (accessible at{' '}
-                  <a href="https://www.taiyaribook.in" className="text-brand-600 font-semibold hover:underline">
-                    https://www.taiyaribook.in
+                  <a href="https://www.taiyaribook.com" className="text-brand-600 font-semibold hover:underline">
+                    https://www.taiyaribook.com
                   </a>
                   ). These Terms of Service (&ldquo;Terms&rdquo;) constitute a legally binding agreement between you
                   (&ldquo;User&rdquo;, &ldquo;Candidate&rdquo;, &ldquo;Aspirant&rdquo;, or &ldquo;you&rdquo;) and
@@ -282,7 +282,7 @@ export function TermsClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Platform Website:</span>
-                    <span className="sm:col-span-2 text-slate-800">https://www.taiyaribook.in</span>
+                    <span className="sm:col-span-2 text-slate-800">https://www.taiyaribook.com</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Public Address:</span>
@@ -290,7 +290,7 @@ export function TermsClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Support &amp; Inquiries:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -699,7 +699,7 @@ export function TermsClient() {
                 </ul>
                 <p className="text-xs text-slate-500">
                   Where practical and legally permissible, we endeavor to notify users of account restrictions. You may
-                  contact our support desk at <code className="text-slate-800 font-semibold">support@taiyaribook.in</code> to request review of any administrative suspension.
+                  contact our support desk at <code className="text-slate-800 font-semibold">support@taiyaribook.com</code> to request review of any administrative suspension.
                 </p>
               </div>
             </article>
@@ -721,7 +721,7 @@ export function TermsClient() {
                   <h3 className="font-bold text-slate-900">Current Account Deletion Procedure:</h3>
                   <p>
                     Users may request deletion of their account and associated personal data by contacting{' '}
-                    <code className="text-brand-700 font-bold">support@taiyaribook.in</code> from their registered email
+                    <code className="text-brand-700 font-bold">support@taiyaribook.com</code> from their registered email
                     address, subject to applicable law, legitimate retention requirements, and the Privacy Policy.
                   </p>
                   <p className="text-xs text-slate-500">
@@ -891,7 +891,7 @@ export function TermsClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Support Email:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Postal Address:</span>

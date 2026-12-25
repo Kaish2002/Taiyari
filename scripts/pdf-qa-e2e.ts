@@ -232,20 +232,20 @@ export async function runPdfQa() {
 
     // Expected QR mappings by page number:
     const expectedPageQrs: Record<number, string[]> = {
-      2: ['https://www.taiyaribook.in/g/rrb-ntpc-recruitment'],
-      3: ['https://www.taiyaribook.in/g/rrb-ntpc-practice'],
-      4: ['https://www.taiyaribook.in/g/rrb-ntpc-practice'],
-      5: ['https://www.taiyaribook.in/g/rrb-ntpc-pyq'],
-      6: ['https://www.taiyaribook.in/g/rrb-ntpc-mock'],
-      7: ['https://www.taiyaribook.in/g/rrb-ntpc-mock'],
-      8: ['https://www.taiyaribook.in/g/rrb-ntpc-notes'],
+      2: ['https://www.taiyaribook.com/g/rrb-ntpc-recruitment'],
+      3: ['https://www.taiyaribook.com/g/rrb-ntpc-practice'],
+      4: ['https://www.taiyaribook.com/g/rrb-ntpc-practice'],
+      5: ['https://www.taiyaribook.com/g/rrb-ntpc-pyq'],
+      6: ['https://www.taiyaribook.com/g/rrb-ntpc-mock'],
+      7: ['https://www.taiyaribook.com/g/rrb-ntpc-mock'],
+      8: ['https://www.taiyaribook.com/g/rrb-ntpc-notes'],
       9: [
-        'https://www.taiyaribook.in/g/rrb-ntpc-pyq',
-        'https://www.taiyaribook.in/g/rrb-ntpc-mock',
-        'https://www.taiyaribook.in/g/rrb-ntpc-practice',
-        'https://www.taiyaribook.in/g/rrb-ntpc-ca',
-        'https://www.taiyaribook.in/g/rrb-ntpc-recruitment',
-        'https://www.taiyaribook.in/g/rrb-ntpc-notes',
+        'https://www.taiyaribook.com/g/rrb-ntpc-pyq',
+        'https://www.taiyaribook.com/g/rrb-ntpc-mock',
+        'https://www.taiyaribook.com/g/rrb-ntpc-practice',
+        'https://www.taiyaribook.com/g/rrb-ntpc-ca',
+        'https://www.taiyaribook.com/g/rrb-ntpc-recruitment',
+        'https://www.taiyaribook.com/g/rrb-ntpc-notes',
       ],
     };
 

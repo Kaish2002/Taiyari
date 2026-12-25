@@ -197,7 +197,7 @@ export function generateExamGuideContent(
     branding: {
       brandName: 'TaiyariBook',
       tagline: 'PREPARE • PRACTICE • SUCCEED',
-      websiteUrl: 'https://www.taiyaribook.in',
+      websiteUrl: 'https://www.taiyaribook.com',
       logoPath: '/logo.png',
     },
     dataSources: DEFAULT_DATA_SOURCES,
@@ -210,7 +210,7 @@ export function generateExamGuideContent(
       applicationMode: 'Online via Official Commission Portal',
       examMode: tiers[0]?.mode || 'Computer Based Test (CBT)',
       frequency: 'Annual Recruitment Cycle',
-      officialWebsite: 'https://www.taiyaribook.in/exams/' + slug,
+      officialWebsite: 'https://www.taiyaribook.com/exams/' + slug,
       keyHighlights: [
         `Multi-stage competitive evaluation conducting CBT-1, CBT-2, and specialized skill evaluations.`,
         `Negative marking scheme of ${tiers[0]?.negativeMarking || 0.33} marks deducted per incorrect response in CBT stages.`,

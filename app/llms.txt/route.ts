@@ -30,7 +30,7 @@ export async function GET() {
   const lines: string[] = [
     '# TaiyariBook',
     '',
-    '> TaiyariBook (taiyaribook.in) is a free exam-preparation platform for Indian government and entrance exams: SSC, Banking, Railways, UPSC, State PSC, Teaching, Defence, NEET and CUET. It offers verified shift-wise previous year questions (PYQs) with official answers, CBT-style mock tests, a live tracker of government job application forms (start date, last date, fee, eligibility, official apply link), exam results and cut-offs, and free tools such as an age eligibility calculator.',
+    '> TaiyariBook (taiyaribook.com) is a free exam-preparation platform for Indian government and entrance exams: SSC, Banking, Railways, UPSC, State PSC, Teaching, Defence, NEET and CUET. It offers verified shift-wise previous year questions (PYQs) with official answers, CBT-style mock tests, a live tracker of government job application forms (start date, last date, fee, eligibility, official apply link), exam results and cut-offs, and free tools such as an age eligibility calculator.',
     '',
     'Key facts:',
     '- Live form pages are checked against the official notification and link to the official website for applying.',
@@ -61,7 +61,7 @@ export async function GET() {
     lines.push('');
   }
 
-  lines.push('## Contact', '- Support: support@taiyaribook.in', `- Report an error: ${SITE_URL}/support`, '');
+  lines.push('## Contact', '- Support: support@taiyaribook.com', `- Report an error: ${SITE_URL}/support`, '');
 
   return new Response(lines.join('\n'), {
     headers: {

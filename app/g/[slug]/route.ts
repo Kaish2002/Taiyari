@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 
 export const dynamic = 'force-dynamic';
 
-const CANONICAL_DOMAIN = 'https://www.taiyaribook.in';
+const CANONICAL_DOMAIN = 'https://www.taiyaribook.com';
 
 /**
  * Maps resource types to internal canonical paths.

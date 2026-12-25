@@ -3,7 +3,7 @@ import { PdfThemeTokens } from './types';
 export const defaultPdfTheme: PdfThemeTokens = {
   brandName: 'Taiyari Book',
   tagline: 'Prepare Smart. Practice More. Succeed.',
-  websiteUrl: 'https://www.taiyaribook.in',
+  websiteUrl: 'https://www.taiyaribook.com',
   logoPath: '/logo.png',
   colors: {
     brandPrimary: '#4338ca', // Indigo 700 - vibrant, readable

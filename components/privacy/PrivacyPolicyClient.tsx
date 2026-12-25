@@ -223,7 +223,7 @@ export function PrivacyPolicyClient() {
                 <p>
                   This Privacy Policy governs the collection, processing, storage, and protection of personal data by
                   <strong> TaiyariBook</strong> (&ldquo;TaiyariBook&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;)
-                  operating through the website <a href="https://www.taiyaribook.in" className="text-brand-600 hover:underline font-semibold">https://www.taiyaribook.in</a>.
+                  operating through the website <a href="https://www.taiyaribook.com" className="text-brand-600 hover:underline font-semibold">https://www.taiyaribook.com</a>.
                 </p>
                 <p>
                   TaiyariBook is an Indian competitive examination preparation platform designed for serious aspirants
@@ -340,7 +340,7 @@ export function PrivacyPolicyClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Platform Brand &amp; Website:</span>
-                    <span className="sm:col-span-2 text-slate-800">TaiyariBook (https://www.taiyaribook.in)</span>
+                    <span className="sm:col-span-2 text-slate-800">TaiyariBook (https://www.taiyaribook.com)</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Public Address:</span>
@@ -352,7 +352,7 @@ export function PrivacyPolicyClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-2">
                     <span className="font-bold text-slate-500">Privacy / Grievance Email:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -557,7 +557,7 @@ export function PrivacyPolicyClient() {
                   </p>
                   <p>
                     To withdraw consent for the overall processing of your account data, you may submit a formal
-                    withdrawal request to our privacy desk at <code className="text-slate-800 font-semibold">support@taiyaribook.in</code>.
+                    withdrawal request to our privacy desk at <code className="text-slate-800 font-semibold">support@taiyaribook.com</code>.
                   </p>
                   <p className="text-slate-500 text-xs">
                     Please note that withdrawing consent for fundamental service data (email/account identifier) will
@@ -1030,7 +1030,7 @@ export function PrivacyPolicyClient() {
                 <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs sm:text-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Email Address:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Subject Line Format:</span>
@@ -1066,7 +1066,7 @@ export function PrivacyPolicyClient() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Official Grievance Email:</span>
-                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.in</span>
+                    <span className="sm:col-span-2 font-mono text-slate-800">support@taiyaribook.com</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                     <span className="font-bold text-slate-500">Postal / Physical Address:</span>
@@ -1116,7 +1116,7 @@ export function PrivacyPolicyClient() {
                   <p>
                     A self-service &ldquo;Delete My Account&rdquo; button is currently undergoing security validation
                     and is slated for upcoming engineering release. Today, you can request account deletion by emailing
-                    <code className="text-amber-900 font-bold ml-1">support@taiyaribook.in</code> with the subject
+                    <code className="text-amber-900 font-bold ml-1">support@taiyaribook.com</code> with the subject
                     &ldquo;Delete My Account&rdquo; from your registered email address.
                   </p>
                 </div>
@@ -1219,7 +1219,7 @@ export function PrivacyPolicyClient() {
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Mail className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                    <span><strong>Email:</strong> support@taiyaribook.in</span>
+                    <span><strong>Email:</strong> support@taiyaribook.com</span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />

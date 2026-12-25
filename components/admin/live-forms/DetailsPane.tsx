@@ -93,7 +93,7 @@ export function DetailsPane({ draft, patch, issues, hasTriedSaving, liveSlug }: 
         >
           {(props) => (
             <div className="flex items-stretch overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-500/15">
-              <span className="hidden items-center border-r border-slate-200 bg-slate-50 px-3.5 text-[13px] text-slate-500 sm:flex">taiyaribook.in/live-forms/</span>
+              <span className="hidden items-center border-r border-slate-200 bg-slate-50 px-3.5 text-[13px] text-slate-500 sm:flex">taiyaribook.com/live-forms/</span>
               <input
                 {...props}
                 type="text"
