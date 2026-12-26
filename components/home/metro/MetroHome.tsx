@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, MessageCircle } from 'lucide-react';
 import { useMinutesLeft } from '@/components/dashboard/useMinutesLeft';
-import { MemberCurrentAffairs } from '@/components/home/member/MemberCurrentAffairs';
 import { DEFAULT_SOCIAL_CHANNELS } from '@/lib/config/socialChannels';
 import { useAuth } from '@/lib/context/AuthContext';
 import { LAUNCHED_HUBS } from '@/lib/exams/launchedExams';
@@ -18,10 +17,10 @@ import { describeTargets } from '@/lib/onboarding/targets';
 import type { UserProfile } from '@/lib/types';
 import { topicHref } from '@/lib/utils/dailyStudyPlan';
 import { isUuid } from '@/lib/utils/personalization';
-import { DepartureBoard } from './DepartureBoard';
 import { ExamSwitch } from './ExamSwitch';
 import { daysLeftText } from './goal';
 import { HeadingBars, MapBars, MetroSkeleton, Night, PAGE, WIDE } from './MetroSkeleton';
+import { NewsPage } from './NewsPage';
 import { OtherExams } from './OtherExams';
 import { PastPapers } from './PastPapers';
 import { RouteLine } from './RouteLine';
@@ -86,10 +85,12 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   const whatsapp = DEFAULT_SOCIAL_CHANNELS.whatsapp;
   if (!exams) return <MetroSkeleton />;
 
+  const hrefOf = (stop: Stop) => topicHref({ id: stop.id, examId: exam });
+  const newsChapter = data?.map.stages.filter((s) => !s.isWritten).flatMap((s) => s.lines.flatMap((l) => l.stops)).find((stop) => /^current (events|affairs)/i.test(stop.name)) ?? null;
+
   const around = (
     <>
-      {forms.length > 0 && <DepartureBoard forms={forms} rows={5} />}
-      {articles.length > 0 && <div className="-mx-4 sm:-mx-6 lg:-mx-8"><MemberCurrentAffairs items={articles} /></div>}
+      <NewsPage articles={articles} chapter={newsChapter} hrefOf={hrefOf} />
       {whatsapp?.url && (
         <a href={whatsapp.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-[18px] bg-brand-950 px-4 py-4 text-white hover:bg-brand-900 lg:px-8 lg:py-5">
           <span className="font-display text-base font-extrabold leading-tight lg:text-xl">Last dates and results on WhatsApp</span>
@@ -138,7 +139,6 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   const here = stage && nextStop(stage);
   const goalAt = Math.max(0, goalPlan.stops.findIndex((stop) => stop.code && stop.code === stage?.code));
   const goal = goalPlan.stops[goalAt];
-  const hrefOf = (stop: Stop) => topicHref({ id: stop.id, examId: exam });
   const stops = stage?.lines.flatMap((l) => l.stops) ?? [];
   const progress = progressOf(stops, stage?.isWritten);
   const isAllDone = progress.total > 0 && progress.done === progress.total;
