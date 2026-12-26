@@ -32,12 +32,14 @@ interface PyqLibraryClientProps {
   papers: LibraryPaper[];
   exams: LibraryExam[];
   initialQuery?: string;
+  /** The exam that is picked at first. All of them when it is left out. */
+  initialHub?: Exclude<HubFilter, 'all'>;
 }
 
-export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibraryClientProps) {
+export function PyqLibraryClient({ papers, exams, initialQuery = '', initialHub }: PyqLibraryClientProps) {
   const { user, profile } = useAuth();
   const [query, setQuery] = useState(initialQuery);
-  const [hub, setHub] = useState<HubFilter>('all');
+  const [hub, setHub] = useState<HubFilter>(initialHub ?? 'all');
 
   const filtered = useMemo(() => {
     const byHub = hub === 'all' ? papers : papers.filter((p) => launchedHubFor(p.exam)?.key === hub);
@@ -78,6 +80,7 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
 
       <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <section
+          id="papers"
           ref={papersRef}
           tabIndex={-1}
           aria-label="Papers"

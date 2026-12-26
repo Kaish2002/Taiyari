@@ -237,7 +237,7 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
           <div className={`grid items-start gap-5 lg:gap-7 ${stage ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
             {stage && line && <SubjectProgress stage={stage} nextId={routeProps.nextId} line={line} onChoose={(l) => setLineId(l.id)} hrefOf={hrefOf} onTick={toggleTick} />}
             <div className="space-y-5 lg:space-y-7">
-              {data.papers.length > 0 && <PastPapers papers={data.papers} count={data.paperCount} allHref={`/exams/${exam}/pyq`} />}
+              {data.papers.length > 0 && <PastPapers papers={data.papers} count={data.paperCount} allHref={`/pyqs?exam=${exam}#papers`} />}
               <OtherExams exams={data.otherExams} />
             </div>
           </div>
