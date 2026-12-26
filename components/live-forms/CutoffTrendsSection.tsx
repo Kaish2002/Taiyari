@@ -20,21 +20,15 @@ import {
   Table,
   ChevronDown
 } from 'lucide-react';
-import { 
-  ResponsiveContainer, 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  CartesianGrid, 
-  Legend 
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { LiveForm, LiveFormCutoffDataset, LiveFormCutoffRecord } from '@/lib/types';
 import { formatIndianDate } from '@/lib/utils/deadlineHelper';
 import { getCutoffSourceLabel } from '@/lib/cutoffs/cutoffImportPipeline';
 import { normalizeCutoffDatasets } from '@/lib/cutoffs/cutoffNormalizer';
 import { getSafeUrl } from '@/lib/live-forms/liveFormSchema';
+
+// The chart library is large, so only forms that show a chart download it
+const CutoffChart = dynamic(() => import('./CutoffChart').then((m) => m.CutoffChart), { ssr: false });
 
 interface CutoffTrendsSectionProps {
   form: LiveForm;
@@ -768,60 +762,10 @@ export const CutoffTrendsSection: React.FC<CutoffTrendsSectionProps> = ({ form }
           {/* Recharts Responsive Line Chart */}
           <div className="p-3 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 space-y-3 min-w-0 overflow-hidden">
             <div className="h-64 sm:h-72 w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={chartData}
-                  margin={{ top: 10, right: 20, left: -10, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis
-                    dataKey="year"
-                    stroke="#64748b"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={{ stroke: '#cbd5e1' }}
-                  />
-                  <YAxis
-                    stroke="#64748b"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#cbd5e1' }}
-                    domain={['auto', 'auto']}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#ffffff',
-                      borderRadius: '16px',
-                      border: '1px solid #e2e8f0',
-                      boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
-                      fontSize: '12px',
-                    }}
-                    formatter={(value: any, name: any) => [
-                      <span key="val" className="font-mono font-bold text-slate-900">{value}</span>,
-                      <span key="name" className="font-bold text-slate-700">{name}</span>,
-                    ]}
-                  />
-                  <Legend
-                    wrapperStyle={{ paddingTop: 12, fontSize: '11px', fontWeight: 700 }}
-                  />
-                  {activeDisplayCategories.map((cat, idx) => {
-                    const style = getCategoryColor(cat, idx);
-                    return (
-                      <Line
-                        key={cat}
-                        type="monotone"
-                        dataKey={cat}
-                        name={cat}
-                        stroke={style.stroke}
-                        strokeWidth={2.5}
-                        dot={{ r: 4, fill: style.stroke, strokeWidth: 2, stroke: '#ffffff' }}
-                        activeDot={{ r: 6, fill: style.stroke }}
-                        connectNulls
-                      />
-                    );
-                  })}
-                </LineChart>
-              </ResponsiveContainer>
+              <CutoffChart
+                data={chartData}
+                lines={activeDisplayCategories.map((cat, idx) => ({ name: cat, stroke: getCategoryColor(cat, idx).stroke }))}
+              />
             </div>
           </div>
 

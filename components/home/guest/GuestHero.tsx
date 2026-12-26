@@ -101,8 +101,9 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* No data-reveal on this screen: it would hide the text until the JavaScript has loaded */}
           {/* LEFT: Value proposition + exam search */}
-          <div data-reveal className="lg:col-span-7 space-y-6 sm:space-y-7">
+          <div className="lg:col-span-7 space-y-6 sm:space-y-7">
             <Link
               href="/live-forms"
               className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 pl-1.5 pr-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors"
@@ -220,7 +221,7 @@ export function GuestHero({ exams, liveForms, onBrowseAllExams }: GuestHeroProps
           </div>
 
           {/* RIGHT: Product preview (what a mock test looks like) */}
-          <div data-reveal style={{ '--d': '150ms' } as React.CSSProperties} className="lg:col-span-5 relative hidden md:block" aria-hidden="true">
+          <div className="lg:col-span-5 relative hidden md:block" aria-hidden="true">
             <div className="tb-float relative mx-auto max-w-md">
               <div className="rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-brand-900/10 overflow-hidden">
                 {/* Test header */}

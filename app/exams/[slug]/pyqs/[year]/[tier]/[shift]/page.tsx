@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { addPublicAnswers } from '@/lib/questions/publicAnswers';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import { PyqPaperViewer } from '@/components/pyq/PyqPaperViewer';
 import { paperDurationMinutes, paperTotalMarks } from '@/lib/pyq/marking';
 import { paperPdfKinds } from '@/lib/pyq/paperPdfs';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_NAME, sanitizeCanonicalUrl } from '@/lib/seo';
+
+// Cached whole and refreshed at most every 5 minutes. The client below reads no cookies, which keeps it that way.
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 interface PageProps {
   params: Promise<{
@@ -60,20 +66,22 @@ const PYQ_PAPER_WITH_QUESTIONS_SELECT = `
 `;
 
 async function getPyqPaperData(slug: string, year: string, tier: string, shift: string) {
-  const supabase = await createClient();
   const yearNum = parseInt(year, 10);
   const tierSlug = tier.toLowerCase();
   const shiftSlug = shift.toLowerCase();
   const paperSlug = `${slug}-pyq-${yearNum}-${tierSlug}-${shiftSlug}`;
 
-  let { data: exam } = await supabase
+  let { data: exam, error: examError } = await supabase
     .from('exams')
     .select('id, name, slug, description')
     .eq('slug', slug)
     .maybeSingle();
 
+  // An error must not be cached as a missing paper
+  if (examError) throw examError;
+
   // 1. Try exact slug match
-  let { data: pyqPaper } = await supabase
+  let { data: pyqPaper, error: paperError } = await supabase
     .from('pyq_papers')
     .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
     .eq('slug', paperSlug)
@@ -81,9 +89,11 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
     .eq('is_archived', false)
     .maybeSingle();
 
+  if (paperError) throw paperError;
+
   // 2. Try prefix match (in case date was appended, e.g. -12-sept)
   if (!pyqPaper) {
-    const { data: prefixPapers } = await supabase
+    const { data: prefixPapers, error } = await supabase
       .from('pyq_papers')
       .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .ilike('slug', `${paperSlug}%`)
@@ -91,6 +101,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
       .eq('is_archived', false)
       .limit(1);
 
+    if (error) throw error;
     if (prefixPapers && prefixPapers.length > 0) {
       pyqPaper = prefixPapers[0];
     }
@@ -100,7 +111,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
   if (!pyqPaper && exam) {
     const tierName = tier.replace(/-/g, ' ');
     const shiftName = shift.replace(/-/g, ' ');
-    const { data: matchedPapers } = await supabase
+    const { data: matchedPapers, error } = await supabase
       .from('pyq_papers')
       .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .eq('exam_id', exam.id)
@@ -111,6 +122,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
       .ilike('shift', `%${shiftName}%`)
       .limit(1);
 
+    if (error) throw error;
     if (matchedPapers && matchedPapers.length > 0) {
       pyqPaper = matchedPapers[0];
     }
@@ -118,7 +130,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
 
   // 4. If slug is 'ssc' and no paper matched, try resolving to 'ssc-cgl'
   if (!pyqPaper && slug === 'ssc') {
-    const { data: sscCglPaper } = await supabase
+    const { data: sscCglPaper, error } = await supabase
       .from('pyq_papers')
       .select(PYQ_PAPER_WITH_QUESTIONS_SELECT)
       .ilike('slug', `ssc-cgl-pyq-${yearNum}-${tierSlug}-${shiftSlug}%`)
@@ -126,6 +138,7 @@ async function getPyqPaperData(slug: string, year: string, tier: string, shift: 
       .eq('is_archived', false)
       .limit(1);
 
+    if (error) throw error;
     if (sscCglPaper && sscCglPaper.length > 0) {
       pyqPaper = sscCglPaper[0];
     }

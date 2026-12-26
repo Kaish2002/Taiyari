@@ -8,6 +8,9 @@ export const PYQ_CACHE_TAG = 'pyq-pages';
 export function refreshPyqPages() {
   revalidateTag(PYQ_CACHE_TAG);
   revalidatePath('/pyqs');
+  revalidatePath('/pyqs/[slug]', 'page');
+  revalidatePath('/pyqs/[slug]/view/[view]', 'page');
+  revalidatePath('/exams/[slug]/pyqs/[year]/[tier]/[shift]', 'page');
   revalidatePath('/exams/[slug]/pyq', 'page');
   revalidatePath('/exams/[slug]/pyq/[year]', 'page');
 }

@@ -46,13 +46,20 @@ const nextConfig: NextConfig = {
     // a section go to a page that reads the query. The address stays the same.
     const archives = ['/exams/:slug/pyq', '/exams/:slug/pyq/:year(\\d{4})'];
     return {
-      beforeFiles: archives.flatMap((source) =>
-        ['page', 'section'].map((key) => ({
-          source,
-          has: [{ type: 'query' as const, key }],
-          destination: `${source.replace('(\\d{4})', '')}/browse`,
-        }))
-      ),
+      beforeFiles: [
+        ...archives.flatMap((source) =>
+          ['page', 'section'].map((key) => ({
+            source,
+            has: [{ type: 'query' as const, key }],
+            destination: `${source.replace('(\\d{4})', '')}/browse`,
+          }))
+        ),
+        {
+          source: '/pyqs/:slug',
+          has: [{ type: 'query' as const, key: 'view', value: '(?<view>[a-z_]+)' }],
+          destination: '/pyqs/:slug/view/:view',
+        },
+      ],
       afterFiles: [],
       fallback: [],
     };

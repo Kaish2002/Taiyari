@@ -26,6 +26,7 @@ import { parseQuestionCode } from '@/lib/questions/questionCode';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/lib/context/AuthContext';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
+import { OPEN_PALETTE_EVENT, isPaletteShortcut, isTypingIn } from './paletteShortcut';
 
 export interface PaletteItem {
   id: string;
@@ -42,7 +43,8 @@ export function GlobalCommandPalette() {
   const pathname = usePathname();
   const { isAdmin, isSuperAdmin } = useAuth();
 
-  const [isOpen, setIsOpen] = useState(false);
+  // LazyCommandPalette adds this component when it is first opened
+  const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -85,18 +87,9 @@ export function GlobalCommandPalette() {
   // Global Keyboard Shortcut: ⌘K / Ctrl+K & Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Check for Cmd+K (Mac) or Ctrl+K (Windows/Linux)
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-        const target = e.target as HTMLElement;
-        // Do not open if user is currently typing in an editable field unless palette is already open
-        const isEditable = target && (
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          Boolean(target.closest && target.closest('input, textarea, [contenteditable="true"]'))
-        );
-
-        if (!isOpen && isEditable) {
+      if (isPaletteShortcut(e)) {
+        // Do not open while the student is typing somewhere else
+        if (!isOpen && isTypingIn(e.target)) {
           return;
         }
 
@@ -115,11 +108,11 @@ export function GlobalCommandPalette() {
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('open-global-command-palette', handleCustomOpen);
+    window.addEventListener(OPEN_PALETTE_EVENT, handleCustomOpen);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('open-global-command-palette', handleCustomOpen);
+      window.removeEventListener(OPEN_PALETTE_EVENT, handleCustomOpen);
     };
   }, [isOpen]);
 
@@ -142,7 +135,10 @@ export function GlobalCommandPalette() {
   }, [isOpen]);
 
   // Close on route navigation
+  const lastPathname = useRef(pathname);
   useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
     setIsOpen(false);
   }, [pathname]);
 

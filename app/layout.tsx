@@ -5,7 +5,7 @@ import 'katex/dist/katex.min.css';
 import { AuthProvider } from '@/lib/context/AuthContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
+import { LazyCommandPalette } from '@/components/layout/LazyCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { GuestClaim } from '@/components/guest/GuestClaim';
@@ -136,7 +136,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
-            <GlobalCommandPalette />
+            <LazyCommandPalette />
             <Analytics />
             <SpeedInsights />
           </AuthProvider>

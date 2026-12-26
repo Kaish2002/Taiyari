@@ -1,15 +1,20 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import { MockTestOverviewClient } from '@/components/mock-tests/MockTestOverviewClient';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
+
+// Cached whole and refreshed at most every 5 minutes. The client below reads no cookies, which keeps it that way.
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ testId: string }>;
 }
 
 async function getMockTest(testId: string) {
-  const supabase = await createClient();
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(testId);
   let query = supabase.from('mock_tests').select('*, exam:exams(*)');
   if (isUUID) {
@@ -17,7 +22,9 @@ async function getMockTest(testId: string) {
   } else {
     query = query.eq('slug', testId);
   }
-  const { data } = await query.maybeSingle();
+  const { data, error } = await query.maybeSingle();
+  // An error must not be cached as a missing test
+  if (error) throw error;
   return data;
 }
 

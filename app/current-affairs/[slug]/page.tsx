@@ -1,21 +1,28 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import { CurrentAffairsDetailClient } from '@/components/current-affairs/CurrentAffairsDetailClient';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, JsonLdScript } from '@/lib/seo';
+
+// Cached whole and refreshed at most every 5 minutes. The client below reads no cookies, which keeps it that way.
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
 async function getArticle(slug: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('current_affairs')
     .select('*')
     .eq('slug', slug)
     .maybeSingle();
 
+  // An error must not be cached as a missing article
+  if (error) throw error;
   return data;
 }
 

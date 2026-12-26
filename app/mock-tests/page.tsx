@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import { MockTestsCatalogClient } from '@/components/mock-tests/MockTestsCatalogClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
-
 export const metadata: Metadata = constructMetadata({
   title: 'Online Mock Test Series with Scorecard & Analysis — UPSC, SSC, NEET',
   description:

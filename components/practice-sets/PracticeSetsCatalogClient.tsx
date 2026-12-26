@@ -442,10 +442,14 @@ function PracticeSetsCatalogContent() {
 
 export function PracticeSetsCatalogClient() {
   return (
+    // The fallback is what the server sends (the filters read the URL), so it carries the heading
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">
-          Loading Practice Sets...
+        <div className="mx-auto min-h-screen max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">Interactive Practice Sets</h1>
+          <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
+            Timed, exam-aligned question sets for UPSC, SSC and NEET with instant verification and detailed solutions.
+          </p>
         </div>
       }
     >

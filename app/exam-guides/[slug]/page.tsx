@@ -1,12 +1,16 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import { constructMetadata, SITE_URL, JsonLdScript } from '@/lib/seo';
 import { ExamGuideRecord } from '@/lib/exam-guides/types';
 import { PublicExamGuideClient } from '@/components/exam-guide/PublicExamGuideClient';
 
-export const dynamic = 'force-dynamic';
+// Cached whole and refreshed at most every 5 minutes. The client below reads no cookies, which keeps it that way.
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -14,19 +18,21 @@ interface PageProps {
 
 async function getPublishedGuide(slug: string): Promise<ExamGuideRecord | null> {
   const normalizedSlug = slug.toLowerCase().trim();
-  const supabase = await createClient();
 
   // 1. Check exact guide slug match with published status
-  let { data: guide } = await supabase
+  let { data: guide, error } = await supabase
     .from('exam_guides')
     .select('*')
     .eq('slug', normalizedSlug)
     .eq('status', 'published')
     .maybeSingle();
 
+  // An error must not be cached as a missing guide
+  if (error) throw error;
+
   // 2. Check exam_slug match with current published version
   if (!guide) {
-    const { data: currentGuide } = await supabase
+    const { data: currentGuide, error: currentError } = await supabase
       .from('exam_guides')
       .select('*')
       .eq('exam_slug', normalizedSlug)
@@ -34,12 +40,13 @@ async function getPublishedGuide(slug: string): Promise<ExamGuideRecord | null> 
       .eq('is_current_published', true)
       .maybeSingle();
 
+    if (currentError) throw currentError;
     guide = currentGuide;
   }
 
   // 3. Fallback to latest published version for that exam_slug
   if (!guide) {
-    const { data: latestPublished } = await supabase
+    const { data: latestPublished, error: latestError } = await supabase
       .from('exam_guides')
       .select('*')
       .eq('exam_slug', normalizedSlug)
@@ -48,6 +55,7 @@ async function getPublishedGuide(slug: string): Promise<ExamGuideRecord | null> 
       .limit(1)
       .maybeSingle();
 
+    if (latestError) throw latestError;
     guide = latestPublished;
   }
 

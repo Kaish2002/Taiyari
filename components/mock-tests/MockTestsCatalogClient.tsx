@@ -326,7 +326,17 @@ function MockTestsCatalogContent() {
 
 export function MockTestsCatalogClient() {
   return (
-    <Suspense fallback={<div className="max-w-7xl mx-auto px-4 py-20 text-center text-slate-400 text-sm">Loading Mock Tests Series...</div>}>
+    // The fallback is what the server sends (the filters read the URL), so it carries the heading
+    <Suspense
+      fallback={
+        <div className="mx-auto min-h-screen max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">Online Mock Tests Series</h1>
+          <p className="mt-2 max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
+            Take exam-specific CBT mock tests modeled on UPSC CSE, SSC, and NEET patterns with real-time scorecards and weak-area analysis.
+          </p>
+        </div>
+      }
+    >
       <MockTestsCatalogContent />
     </Suspense>
   );
