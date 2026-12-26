@@ -45,6 +45,13 @@ export function useMetro(exam: string | null, userId: string) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Answers given in another tab or on another device
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [reload]);
+
   /** Ticks a chapter of a written paper, or takes the tick off. It goes back when it could not be stored. */
   const toggleTick = async (stop: Stop) => {
     const mark = (isTicked: boolean) => {

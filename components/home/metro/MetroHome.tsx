@@ -2,40 +2,35 @@
 
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronRight, MessageCircle } from 'lucide-react';
+import { ArrowRight, MessageCircle } from 'lucide-react';
 import { useMinutesLeft } from '@/components/dashboard/useMinutesLeft';
-import { MemberCurrentAffairs } from '@/components/home/member/MemberCurrentAffairs';
 import { DEFAULT_SOCIAL_CHANNELS } from '@/lib/config/socialChannels';
 import { useAuth } from '@/lib/context/AuthContext';
 import { LAUNCHED_HUBS } from '@/lib/exams/launchedExams';
 import { NEXT_EXAMS } from '@/lib/exams/nextExams';
+import { percentOf, studyTime } from '@/lib/dashboard/results';
 import { stopTitle } from '@/lib/metro/labels';
-import { nextStop, stopGoal, stopsDone, type Stage, type Stop } from '@/lib/metro/metroMap';
+import { nextStop, percentText, progressOf, stopNumbers, stopProgress, type Line, type Stop } from '@/lib/metro/metroMap';
 import type { MetroResponse } from '@/lib/metro/response';
 import { EXAM_CHOICES } from '@/lib/onboarding/questions';
 import { describeTargets } from '@/lib/onboarding/targets';
 import type { UserProfile } from '@/lib/types';
 import { topicHref } from '@/lib/utils/dailyStudyPlan';
 import { isUuid } from '@/lib/utils/personalization';
-import { DepartureBoard } from './DepartureBoard';
 import { ExamSwitch } from './ExamSwitch';
-import { daysUntil } from './goal';
-import { LineCards } from './LineCards';
+import { daysLeftText } from './goal';
 import { HeadingBars, MapBars, MetroSkeleton, Night, PAGE, WIDE } from './MetroSkeleton';
-import { RouteList } from './RouteList';
-import { RouteMap } from './RouteMap';
-import { TravelCard } from './TravelCard';
+import { NewsPage } from './NewsPage';
+import { OtherExams } from './OtherExams';
+import { PastPapers } from './PastPapers';
+import { RouteLine } from './RouteLine';
+import { Shortcuts } from './Shortcuts';
+import { SubjectProgress } from './SubjectProgress';
 import { useHomeExtras } from './useHomeExtras';
 import { useMetro } from './useMetro';
 
-const MAIN_BUTTON = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-saffron-400 px-7 font-bold text-slate-950 hover:bg-saffron-300 sm:flex-none lg:h-[54px] lg:text-lg';
-const SIDE_BUTTON = 'flex h-12 items-center rounded-xl border-2 border-white/40 px-5 text-sm font-bold text-white hover:border-white lg:h-[54px] lg:px-6 lg:text-base';
+const MAIN_BUTTON = 'flex h-[52px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] bg-saffron-400 px-4 font-bold text-slate-950 hover:bg-saffron-300 sm:px-6 lg:text-lg';
 const LAST_CHOICE = 'taiyari_map_exam';
-
-function greeting(): string {
-  const hour = new Date().getHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-}
 
 interface MapChoice { exam: string; /** The first exam on the student's card at that time. */ card: string | null }
 
@@ -72,66 +67,6 @@ function RunningTest({ test }: { test: NonNullable<MetroResponse['running']> }) 
   );
 }
 
-/** Straight to a whole paper, or on to the other stage of the exam. */
-function SideCard({ data, stage, names, onStage }: { data: MetroResponse; stage: Stage; names: Record<string, string>; onStage: (code: string | null) => void }) {
-  const title = 'font-display text-xl font-extrabold tracking-tight lg:text-2xl';
-  const tile = 'flex min-h-[50px] items-center gap-1.5 rounded-xl bg-brand-50 pl-3.5 pr-2.5 text-left hover:bg-brand-200';
-  const { papers, mocks } = data;
-  if (papers.length > 0 || mocks.length > 0) {
-    const hasBoth = papers.length > 0 && mocks.length > 0;
-    return (
-      <section aria-labelledby="papers-title" className="flex flex-col rounded-[18px] bg-white p-4 lg:p-6">
-        <h2 id="papers-title" className={title}>Express: {hasBoth ? 'full papers' : papers.length > 0 ? 'past papers' : 'mock tests'}</h2>
-        <p className="mt-1 text-sm text-slate-600">Straight through a full paper, no stops.</p>
-        {mocks.length > 0 && (
-          <ul className="mt-4 space-y-2.5">
-            {mocks.map((mock) => (
-              <li key={mock.id}>
-                <Link href={`/mock-tests/${mock.id}`} className={`${tile} py-2`}>
-                  <span className="min-w-0 flex-1 font-bold leading-snug text-brand-950">{mock.title}<span className="block text-[13px] font-medium text-slate-600">Mock test, {mock.duration_minutes} min</span></span>
-                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-brand-600" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {hasBoth && <h3 className="-mb-2 mt-4 text-sm font-bold text-slate-600">Past papers</h3>}
-        {papers.length > 0 && (
-          <ul className="mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
-            {papers.map((paper) => (
-              <li key={paper.slug} className="flex">
-                <Link href={`/pyqs/${paper.slug}`} title={paper.title} className={`${tile} flex-1`}>
-                  <span className="flex-1 whitespace-nowrap font-display text-lg font-extrabold text-brand-950">{paper.year} {/re-?exam/i.test(paper.title) && <small className="text-[11px] font-bold text-brand-700 lg:text-xs">re-exam</small>}</span>
-                  <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-brand-600 max-[359px]:hidden" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    );
-  }
-  const stages = data.map.stages;
-  const other = stages[stages.indexOf(stage) + 1] ?? stages[stages.indexOf(stage) - 1];
-  if (!other) return null;
-  const isLater = stages.indexOf(other) > stages.indexOf(stage);
-  return (
-    <section aria-labelledby="stage-title" className="flex flex-col rounded-[18px] bg-white p-4 lg:p-6">
-      <h2 id="stage-title" className={title}>{isLater ? 'After' : 'Before'} {names[stage.code ?? '']}: the {names[other.code ?? '']} lines</h2>
-      <ul className="mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-2.5">
-        {other.lines.map((line) => (
-          <li key={line.id} className="flex">
-            <button type="button" onClick={() => onStage(other.code)} className={`${tile} flex-1 gap-3`}>
-              <i aria-hidden className="h-5 w-5 shrink-0 rounded-full border-[4px] border-brand-950" style={{ background: line.color }} />
-              <span className="min-w-0"><span className="block truncate font-display text-base font-extrabold leading-tight">{line.name}</span><span className="text-[13px] text-slate-600">{line.stops.length} stops</span></span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** The signed-in home page: the route to the student's exam as a metro map. */
 export function MetroHome({ profile, notificationSlot }: { profile: UserProfile; notificationSlot?: ReactNode }) {
   const { setIsProfileModalOpen, saveProfile } = useAuth();
@@ -141,8 +76,7 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   const [exam, chooseExam] = useMapExam(own);
   const { data, hasFailed, reload, toggleTick } = useMetro(exam, profile.id);
   const [stageCode, setStageCode] = useState<string | null>(null);
-  const [openLineId, setOpenLineId] = useState<string | null>(null);
-  const [isListOpen, setIsListOpen] = useState(false);
+  const [lineId, setLineId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -151,17 +85,12 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   const whatsapp = DEFAULT_SOCIAL_CHANNELS.whatsapp;
   if (!exams) return <MetroSkeleton />;
 
-  /** @param rows how many forms are as high as the card beside them */
-  const around = (sideCard: ReactNode, rows = 5) => (
+  const hrefOf = (stop: Stop) => topicHref({ id: stop.id, examId: exam });
+  const newsChapter = data?.map.stages.filter((s) => !s.isWritten).flatMap((s) => s.lines.flatMap((l) => l.stops)).find((stop) => /^current (events|affairs)/i.test(stop.name)) ?? null;
+
+  const around = (
     <>
-      {forms.length > 0 && (
-        <div className={`grid gap-5 lg:gap-7 ${sideCard ? 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]' : ''}`}>
-          <DepartureBoard forms={forms} rows={rows} />
-          {sideCard}
-        </div>
-      )}
-      {forms.length === 0 && sideCard}
-      {articles.length > 0 && <div className="-mx-4 sm:-mx-6 lg:-mx-8"><MemberCurrentAffairs items={articles} /></div>}
+      <NewsPage articles={articles} chapter={newsChapter} hrefOf={hrefOf} />
       {whatsapp?.url && (
         <a href={whatsapp.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-[18px] bg-brand-950 px-4 py-4 text-white hover:bg-brand-900 lg:px-8 lg:py-5">
           <span className="font-display text-base font-extrabold leading-tight lg:text-xl">Last dates and results on WhatsApp</span>
@@ -197,7 +126,7 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
           {saveError && <p role="alert" className="mt-4 text-sm font-semibold text-rose-300">{saveError}</p>}
         </Night>
         {notificationSlot}
-        <div className={`${WIDE} space-y-5 pt-6 lg:space-y-7 lg:pt-8`}>{around(null)}</div>
+        <div className={`${WIDE} space-y-5 pt-6 lg:space-y-7 lg:pt-8`}>{around}</div>
       </div>
     );
   }
@@ -208,65 +137,77 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   const stages = data?.map.stages ?? [];
   const stage = stages.find((s) => s.code === stageCode) ?? stages.find((s) => !s.isWritten && nextStop(s)) ?? stages[0] ?? null;
   const here = stage && nextStop(stage);
-  const { done, total } = stage ? stopsDone(stage) : { done: 0, total: 0 };
   const goalAt = Math.max(0, goalPlan.stops.findIndex((stop) => stop.code && stop.code === stage?.code));
   const goal = goalPlan.stops[goalAt];
-  const later = goalPlan.stops.slice(goalAt + 1);
-  const days = goal.date ? daysUntil(goal.date) : null;
-  const countdown = days !== null && days > 1 ? ` ${goal.name} is in ${days} days.` : '';
-  const hrefOf = (stop: Stop) => topicHref({ id: stop.id, examId: exam });
-  const isAllDone = total > 0 && done === total;
-  const hasQuestions = Boolean(stage?.lines.some((line) => line.stops.some((stop) => stop.questions > 0)));
+  const stops = stage?.lines.flatMap((l) => l.stops) ?? [];
+  const progress = progressOf(stops, stage?.isWritten);
+  const isAllDone = progress.total > 0 && progress.done === progress.total;
+  const hasQuestions = stops.some((stop) => stop.questions > 0);
+  const line = stage && (stage.lines.find((l) => l.id === lineId) ?? here?.line ?? stage.lines[0]);
 
-  /** Every chapter: in the cards under the drawn map, or in the list itself on smaller screens. */
-  const showAllStops = () => {
-    setIsListOpen(true);
-    setOpenLineId(here?.line.id ?? stage?.lines[0].id ?? null);
-    const isWide = window.matchMedia('(min-width: 1280px)').matches;
-    requestAnimationFrame(() => document.getElementById(isWide ? 'stops' : 'route')?.scrollIntoView({ block: isWide ? 'center' : 'start', behavior: 'smooth' }));
+  const showLine = (l: Line) => {
+    setLineId(l.id);
+    document.getElementById('subjects')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
-  const [lead, name] = here ? ['Next stop:', stopTitle(here.stop.name)] : isAllDone ? ['Every stop', 'is done'] : ['Your route to', goalPlan.name];
+  const [lead, name] = here ? ['Next stop', stopTitle(here.stop.name)] : isAllDone ? ['All done', goalPlan.name] : ['Your route to', goalPlan.name];
+  const hereDone = here && stopProgress(here.stop);
   const text = !stage ? null
-    : here ? (stage.isWritten ? 'Tick a chapter when you have finished it.' : stopGoal(here.stop))
-    : isAllDone ? `You finished all ${total} chapters for ${goalPlan.stops.length === 1 ? goalPlan.name : `${goalPlan.name} ${goal.name}`}. Mixed questions keep them fresh.`
-    : hasQuestions ? 'Every open stop is done. The others open as soon as they have questions.'
-    : `${hub.name} questions are not open yet. Each stop opens as soon as it has questions.`;
+    : here && stage.isWritten ? 'Tick it when you have finished it.'
+    : here ? (here.stop.answered > 0 ? stopNumbers(here.stop) : `0 of ${hereDone!.total.toLocaleString('en-IN')} questions solved`)
+    : isAllDone ? (stage.isWritten ? 'You finished every chapter.' : 'You solved every question. Mixed sets keep them fresh.')
+    : `${hub.name} questions are not open yet.`;
 
-  const routeProps = { nextId: here?.stop.id ?? null, goal, later, examName: goalPlan.stops.length === 1 ? goalPlan.name : null, mocksHref: data?.mocks.length ? `/mock-tests?exam=${exam}` : null, hrefOf, onTick: toggleTick };
-
-  const travelCard = <TravelCard name={profile.name || firstName} examName={hub.name} map={data?.map ?? null} isLoading={!hasFailed} done={done} total={total} />;
+  const right = data && data.map.answered > 0 ? percentOf(data.map.right, data.map.answered) : null;
+  const goalDays = goal.date ? daysLeftText(goal.date) : null;
+  // "148 days to Prelims", "Prelims: Tomorrow", "Exam day: Expected early May"
+  const countdown = goalDays?.endsWith(' left') ? { value: goalDays.replace(' left', ''), label: `to ${goal.name}` } : { value: goalDays ?? goal.note ?? '', label: goal.name };
+  const facts = data && [
+    { value: data.map.solved.toLocaleString('en-IN'), label: 'solved' },
+    { value: `${right ?? 0}%`, label: 'right' },
+    { value: studyTime(data.map.seconds), label: 'time spent' },
+    { value: percentText(progress), label: 'complete' },
+  ];
+  const routeProps = { isWritten: Boolean(stage?.isWritten), nextId: here?.stop.id ?? null, hrefOf, onTick: toggleTick, onMore: showLine };
 
   return (
     <div className={PAGE}>
       <Night>
         {data?.running && <RunningTest test={data.running} />}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_396px] lg:items-start lg:gap-10">
-          <div>
-            <div className="flex items-center justify-between gap-3 text-[15px] font-semibold text-brand-200 sm:justify-start lg:text-lg">
-              <p className="min-w-0 truncate">{greeting()}, {firstName}</p>
-              <ExamSwitch examName={goalPlan.name} current={exam} own={own} onChoose={(choice) => { chooseExam(choice); setStageCode(null); setOpenLineId(null); setIsListOpen(false); }} onEditCard={editCard} />
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
+          <ExamSwitch examName={goalPlan.name} current={exam} own={own} onChoose={(choice) => { chooseExam(choice); setStageCode(null); setLineId(null); }} onEditCard={editCard} />
+          {stages.length > 1 && (
+            <div role="group" aria-label="Stage of the exam" className="flex h-11 rounded-full bg-white/10 p-1 text-[13px] font-bold lg:text-sm">
+              {stages.map((s) => <button key={s.code} type="button" aria-pressed={s === stage} onClick={() => { setStageCode(s.code); setLineId(null); }} className={`rounded-full px-3.5 ${s === stage ? 'bg-white text-brand-950' : 'hover:bg-white/10'}`}>{names[s.code ?? '']}</button>)}
             </div>
-            {!data && !hasFailed ? <HeadingBars /> : <h1 className="mt-2 text-balance font-display text-[38px] font-extrabold leading-[1.05] tracking-tight lg:mt-3 lg:text-[60px]">{lead} <span className="inline-block text-sky-300">{name}</span></h1>}
-            {text && <p className="mt-2.5 max-w-2xl text-pretty text-[15px] leading-relaxed text-brand-100 lg:mt-3 lg:text-lg">{text}{/* The drawn map has it at the exam */}<span className="xl:hidden">{countdown}</span></p>}
-            {stage && (
-              <div className="mt-4 flex flex-wrap gap-2.5 lg:mt-6">
-                {here && stage.isWritten ? <button type="button" onClick={() => toggleTick(here.stop)} className={MAIN_BUTTON}>Tick it off</button>
-                  : here ? <Link href={hrefOf(here.stop)} className={MAIN_BUTTON}>Start <ArrowRight aria-hidden className="h-5 w-5" /></Link>
-                  : isAllDone || hasQuestions ? <Link href={`/pyqs/practice?exam=${exam}&mode=today`} className={MAIN_BUTTON}>Mixed practice <ArrowRight aria-hidden className="h-5 w-5" /></Link>
-                  : data && data.papers.length > 0 ? <Link href={`/exams/${exam}/pyq`} className={MAIN_BUTTON}>Past papers <ArrowRight aria-hidden className="h-5 w-5" /></Link>
-                  : <Link href="/live-forms" className={MAIN_BUTTON}>See open forms <ArrowRight aria-hidden className="h-5 w-5" /></Link>}
-                <button type="button" onClick={showAllStops} className={SIDE_BUTTON}>{here ? 'Other stops' : 'All stops'}</button>
-                {stages.length > 1 && (
-                  <div role="group" aria-label="Stage of the exam" className="mt-1.5 grid basis-full grid-cols-2 rounded-full bg-white/10 p-1 text-[15px] font-bold sm:ml-2 sm:mt-0 sm:basis-auto lg:h-[54px]">
-                    {stages.map((s) => <button key={s.code} type="button" aria-pressed={s === stage} onClick={() => { setStageCode(s.code); setOpenLineId(null); }} className={`h-10 rounded-full px-6 lg:h-full ${s === stage ? 'bg-white text-brand-950' : 'hover:bg-white/10'}`}>{names[s.code ?? '']}</button>)}
-                  </div>
-                )}
+          )}
+        </div>
+
+        {!data && !hasFailed && <><HeadingBars /><MapBars /></>}
+        {(stage || hasFailed) && (
+          <div className="mt-5 flex items-end justify-between gap-8">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-3 lg:flex-none lg:justify-start lg:gap-8">
+              <div className="min-w-0">
+                <h1 className="text-balance font-display text-[27px] font-extrabold leading-[1.12] tracking-tight lg:text-[44px]"><span className="block text-sm font-bold leading-normal tracking-normal text-sky-300 lg:text-lg">{lead}</span> {name}</h1>
+                {text && <p className="mt-1.5 text-sm tabular-nums text-brand-100 lg:text-base">{text}</p>}
               </div>
+              {stage && (here && stage.isWritten ? <button type="button" onClick={() => toggleTick(here.stop)} className={MAIN_BUTTON}>Tick it off</button>
+                : here ? <Link href={hrefOf(here.stop)} className={MAIN_BUTTON}>{here.stop.answered > 0 ? 'Continue' : 'Start'} <ArrowRight aria-hidden className="h-5 w-5" /></Link>
+                : hasQuestions ? <Link href={`/pyqs/practice?exam=${exam}&mode=today`} className={MAIN_BUTTON}>Mixed set <ArrowRight aria-hidden className="h-5 w-5" /></Link>
+                : <Link href="/live-forms" className={MAIN_BUTTON}>Open forms <ArrowRight aria-hidden className="h-5 w-5" /></Link>)}
+            </div>
+            {facts && (
+              <dl className="hidden shrink-0 gap-8 lg:flex">
+                {[...facts, countdown].map((fact) => (
+                  <div key={fact.label} className="flex flex-col-reverse">
+                    <dt className="mt-1 text-sm text-brand-200">{fact.label}</dt>
+                    <dd className={`whitespace-nowrap font-display font-extrabold leading-none ${fact === countdown ? 'text-saffron-400' : ''} ${fact.value.length > 9 ? 'text-lg' : 'text-[26px]'}`}>{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </div>
-          <div className="hidden lg:block">{travelCard}</div>
-        </div>
+        )}
 
         {hasFailed && (
           <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-white/10 p-5">
@@ -274,21 +215,36 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
             <button type="button" onClick={reload} className="h-11 rounded-xl bg-white px-5 text-sm font-bold text-brand-950 hover:bg-brand-50">Try again</button>
           </div>
         )}
-        {!data && !hasFailed && <MapBars />}
         {stage && (
           <>
-            <div className="mt-10 hidden xl:block"><RouteMap key={`${exam}-${stage.code}`} stage={stage} {...routeProps} /></div>
-            <div id="route" className="mt-4 scroll-mt-20 xl:hidden"><RouteList key={`${exam}-${stage.code}`} stage={stage} isOpen={isListOpen} onOpen={() => setIsListOpen(true)} {...routeProps} /></div>
+            <div className="mt-9 hidden space-y-6 lg:block">{stage.lines.map((l) => <RouteLine key={l.id} line={l} room={10} hasName {...routeProps} />)}</div>
+            <div className="-mx-2 mt-5 lg:hidden"><RouteLine line={here?.line ?? stage.lines[0]} room={4} {...routeProps} /></div>
           </>
         )}
+        {facts && (
+          <p className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-white/15 pt-4 text-sm text-brand-200 lg:hidden">
+            <span><b className="text-white">{facts[0].value}</b> solved, <b className="text-white">{facts[1].value}</b> right</span>
+            {goalDays?.endsWith(' left') ? <span><b className="text-saffron-400">{countdown.value}</b> {countdown.label}</span> : <span>{countdown.label}: <b className="text-saffron-400">{countdown.value}</b></span>}
+          </p>
+        )}
       </Night>
-      {notificationSlot}
 
-      <div className={`${WIDE} space-y-5 pt-6 lg:space-y-7 lg:pt-8`}>
-        <div className="lg:hidden">{travelCard}</div>
-        {stage && <LineCards stage={stage} hrefOf={hrefOf} onTick={toggleTick} openId={openLineId} onToggle={(line) => setOpenLineId(openLineId === line.id ? null : line.id)} />}
-        {around(data && stage ? <SideCard data={data} stage={stage} names={names} onStage={(code) => { setStageCode(code); setOpenLineId(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }} /> : null, data?.papers.length && data.mocks.length ? 6 + data.mocks.length : 5)}
+      <div className={`${WIDE} relative -mt-12 lg:-mt-14`}>
+        <Shortcuts exam={exam} hasMocks={Boolean(data?.mocks.length)} saved={data?.saved ?? 0} right={right} openForms={forms.length} />
       </div>
+      <div className={`${WIDE} space-y-5 pt-5 lg:space-y-7 lg:pt-7`}>
+        {data && (
+          <div className={`grid items-start gap-5 lg:gap-7 ${stage ? 'lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]' : ''}`}>
+            {stage && line && <SubjectProgress stage={stage} nextId={routeProps.nextId} line={line} onChoose={(l) => setLineId(l.id)} hrefOf={hrefOf} onTick={toggleTick} />}
+            <div className="space-y-5 lg:space-y-7">
+              {data.papers.length > 0 && <PastPapers papers={data.papers} count={data.paperCount} allHref={`/exams/${exam}/pyq`} />}
+              <OtherExams exams={data.otherExams} />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="pt-11 lg:pt-14">{notificationSlot}</div>
+      <div className={`${WIDE} space-y-5 pt-5 lg:space-y-7 lg:pt-7`}>{around}</div>
     </div>
   );
 }
