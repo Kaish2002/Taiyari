@@ -31,11 +31,11 @@ export function ExamSwitch({ examName, current, own, onChoose, onEditCard }: Exa
   const row = 'flex h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-bold hover:bg-brand-50';
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-expanded={isOpen} aria-label={`${examName}. Change the exam`} onClick={() => setIsOpen(!isOpen)} className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3.5 text-[13px] font-bold text-white hover:bg-white/20 lg:text-sm">
+      <button type="button" aria-expanded={isOpen} aria-label={`${examName}. Change the exam`} onClick={() => setIsOpen(!isOpen)} className="flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/10 px-3.5 text-[13px] font-bold text-white hover:bg-white/20 lg:text-sm">
         {examName} <ArrowLeftRight aria-hidden className="h-3.5 w-3.5" />
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-11 z-30 w-60 overflow-hidden rounded-2xl bg-white py-1.5 text-slate-900 shadow-2xl shadow-black/40 sm:left-0 sm:right-auto">
+        <div className="absolute left-0 top-12 z-30 w-60 overflow-hidden rounded-2xl bg-white py-1.5 text-slate-900 shadow-2xl shadow-black/40">
           {EXAM_CHOICES.map(({ value, label }) => (
             <button key={value} type="button" aria-current={value === current} onClick={() => { onChoose(value); setIsOpen(false); }} className={row}>
               <span className="flex-1">{label}{own.includes(value) && <span className="ml-2 text-[13px] font-medium text-slate-600">On your card</span>}</span>

@@ -14,6 +14,8 @@ export const MobileNav: React.FC = () => {
   if (pathname.includes('/attempt') || pathname === '/onboarding' || pathname === '/sso-callback' || pathname.startsWith('/auth/') || pathname.startsWith('/admin')) {
     return null;
   }
+  // The signed-in home page has these places as icons, and the menu at the top
+  if (pathname === '/' && profile) return null;
 
   const navItems = [
     { name: 'Home', href: '/', icon: Home },

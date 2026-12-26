@@ -5,15 +5,34 @@ export const NIGHT = '#17153d';
 
 export const STATE_TEXT: Record<StopState, string> = { closed: 'No questions yet', open: 'Not started', started: 'Started', done: 'Done' };
 
-/** A station: empty, half full or ticked. Drawn inside an <svg>. */
-export function StopMark({ x, y, r, state, color }: { x: number; y: number; r: number; state: StopState; color: string }) {
-  const edge = r / 3.2;
-  if (state === 'closed') return <circle cx={x} cy={y} r={r - 1} fill={NIGHT} stroke="#8b8aa6" strokeWidth={edge * 0.8} />;
+/** Less than this is hard to see, so one answer already shows. */
+const LEAST = 0.07;
+
+interface StopMarkProps {
+  state: StopState;
+  /** How much of the chapter is done, from 0 to 1. */
+  share: number;
+  color: string;
+  size: number;
+  /** A white edge around it, for the next stop. */
+  isNext?: boolean;
+}
+
+/** A station that fills up clockwise with the questions of its chapter. */
+export function StopMark({ state, share, color, size, isNext = false }: StopMarkProps) {
+  const filled = state === 'started' ? Math.min(0.97, Math.max(LEAST, share)) : 0;
+  const angle = filled * 2 * Math.PI;
+  const r = 12.5;
+  const edge = isNext ? '#fff' : NIGHT;
   return (
-    <g>
-      <circle cx={x} cy={y} r={r} fill={state === 'done' ? color : '#fff'} stroke={state === 'done' ? '#fff' : NIGHT} strokeWidth={edge} />
-      {state === 'started' && <path d={`M${x} ${y - r + 1.6} A${r - 1.6} ${r - 1.6} 0 0 0 ${x} ${y + r - 1.6}Z`} fill={color} />}
-      {state === 'done' && <path d={`M${x - r * 0.43} ${y + r * 0.03} l${r * 0.3} ${r * 0.3} l${r * 0.57} ${-r * 0.63}`} fill="none" stroke={NIGHT} strokeWidth={r * 0.25} strokeLinecap="round" strokeLinejoin="round" />}
-    </g>
+    <svg aria-hidden viewBox="0 0 32 32" width={size} height={size} className="relative block shrink-0">
+      {state === 'closed' ? <circle cx={16} cy={16} r={12} fill={NIGHT} stroke="#8b8aa6" strokeWidth={3} /> : (
+        <>
+          <circle cx={16} cy={16} r={14} fill={state === 'done' ? color : '#fff'} stroke={state === 'done' ? '#fff' : edge} strokeWidth={isNext ? 2.5 : 4} />
+          {filled > 0 && <path d={`M16 16 V${16 - r} A${r} ${r} 0 ${filled > 0.5 ? 1 : 0} 1 ${16 + r * Math.sin(angle)} ${16 - r * Math.cos(angle)}Z`} fill={color} />}
+          {state === 'done' && <path d="M10 16.5 l4 4 l8 -8.5" fill="none" stroke={NIGHT} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />}
+        </>
+      )}
+    </svg>
   );
 }
