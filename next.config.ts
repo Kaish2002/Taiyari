@@ -41,6 +41,22 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    // The first page of the PYQ archives is cached whole; links that ask for another page or
+    // a section go to a page that reads the query. The address stays the same.
+    const archives = ['/exams/:slug/pyq', '/exams/:slug/pyq/:year(\\d{4})'];
+    return {
+      beforeFiles: archives.flatMap((source) =>
+        ['page', 'section'].map((key) => ({
+          source,
+          has: [{ type: 'query' as const, key }],
+          destination: `${source.replace('(\\d{4})', '')}/browse`,
+        }))
+      ),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     // Short exam addresses. /upsc is printed on every page of the UPSC PYQ PDFs.
     const shortExamAddresses = ['upsc', 'ssc', 'neet'].map((exam) => ({

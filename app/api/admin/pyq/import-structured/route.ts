@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { refreshPyqPages } from '@/lib/pyq/pageCache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { parseZipArchive } from '@/lib/pyq/zipUtils';
@@ -803,11 +804,10 @@ export async function POST(req: NextRequest) {
     }
 
     revalidatePath('/');
-    revalidatePath('/pyqs');
+    refreshPyqPages();
     revalidatePath('/pyqs/practice');
     revalidatePath(`/pyqs/${paperSlug}`);
     revalidatePath(`/exams/${examSlug}`);
-    revalidatePath(`/exams/${examSlug}/pyq`);
 
     // Return Admin Success Summary
     return NextResponse.json({

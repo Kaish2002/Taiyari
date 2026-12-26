@@ -32,12 +32,12 @@ interface TaxonomySectionRef {
 interface Props {
   exam: Exam;
   papers: PYQPaper[];
-  questions?: Question[];
+  questions: Question[];
   years: number[];
   subjects?: Array<Subject | TaxonomySectionRef>;
   currentYear?: number;
-  /** Set when `questions` is one page of a longer list; `section` is the slug it is filtered by. */
-  paging?: { page: number; pageSize: number; total: number; section?: string };
+  /** `questions` is one page of a longer list; `section` is the slug it is filtered by. */
+  paging: { page: number; pageSize: number; total: number; section?: string };
 }
 
 const QUESTIONS_ID = 'questions';
@@ -47,43 +47,26 @@ function pageLinks(page: number, pageCount: number): number[] {
   return [1, page - 1, page, page + 1, pageCount].filter((n, i, all) => n >= 1 && n <= pageCount && all.indexOf(n) === i);
 }
 
-export function ExamPYQClient({ exam, papers, questions = [], years, subjects = [], currentYear, paging }: Props) {
-  const [selectedYear] = useState<string>(currentYear ? currentYear.toString() : 'all');
-  const [selectedSection, setSelectedSection] = useState<string>('all');
+export function ExamPYQClient({ exam, papers, questions, years, subjects = [], currentYear, paging }: Props) {
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
-
-  const filteredPapers = papers.filter((p) => {
-    if (selectedYear !== 'all' && p.year.toString() !== selectedYear) return false;
-    return true;
-  });
-
-  const filteredQuestions = questions.filter((q) => {
-    if (selectedYear !== 'all' && q.year && q.year.toString() !== selectedYear) return false;
-    if (selectedSection !== 'all') {
-      const qSectionId = q.section_id || (q as { section?: { id?: string } }).section?.id;
-      if (qSectionId !== selectedSection && q.subject_id !== selectedSection) return false;
-    }
-    return true;
-  });
 
   const handleOptionSelect = (qId: string, optKey: string) => {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optKey }));
     setRevealedSolutions((prev) => ({ ...prev, [qId]: true }));
   };
 
-  const questionCount = paging ? paging.total : filteredQuestions.length;
-  const firstNumber = paging ? (paging.page - 1) * paging.pageSize : 0;
-  const pageCount = paging ? Math.ceil(paging.total / paging.pageSize) : 1;
-  const isFiltered = paging ? Boolean(paging.section) : selectedSection !== 'all';
+  const firstNumber = (paging.page - 1) * paging.pageSize;
+  const pageCount = Math.ceil(paging.total / paging.pageSize);
+  const isFiltered = Boolean(paging.section);
   // Later pages go straight to the questions
-  const showPapers = filteredPapers.length > 0 && (paging?.page ?? 1) === 1;
+  const showPapers = papers.length > 0 && paging.page === 1;
   const archiveHref = (page: number, section?: string) => {
     const query = new URLSearchParams();
     if (section) query.set('section', section);
     if (page > 1) query.set('page', String(page));
     const text = query.toString();
-    return `/exams/${exam.slug}/pyq${text ? `?${text}` : ''}#${QUESTIONS_ID}`;
+    return `/exams/${exam.slug}/pyq${currentYear ? `/${currentYear}` : ''}${text ? `?${text}` : ''}#${QUESTIONS_ID}`;
   };
   // Some exam names already carry a year ("NEET UG 2026"), which would print twice
   const headingName = currentYear ? exam.name.replace(/\s*\b20\d{2}\b/, '') : exam.name;
@@ -181,7 +164,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                 Filter Sections:
               </span>
               {[{ id: 'all', name: 'All Sections', slug: '' }, ...subjects].map((sub) => {
-                const isSelected = paging ? (paging.section || '') === sub.slug : selectedSection === sub.id;
+                const isSelected = (paging.section || '') === sub.slug;
                 const pillStyle = `px-3 py-1 rounded-lg border text-xs font-semibold transition-colors ${
                   !isSelected
                     ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
@@ -189,7 +172,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-brand-600 text-white border-brand-600'
                 }`;
-                return paging ? (
+                return (
                   <Link
                     key={sub.id}
                     href={archiveHref(1, sub.slug)}
@@ -199,10 +182,6 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                   >
                     {sub.name}
                   </Link>
-                ) : (
-                  <button key={sub.id} type="button" onClick={() => setSelectedSection(sub.id)} className={pillStyle}>
-                    {sub.name}
-                  </button>
                 );
               })}
             </div>
@@ -230,7 +209,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
               <div className="space-y-4">
                 <div className="space-y-0.5">
                   <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                    Official Solved Question Papers ({filteredPapers.length})
+                    Official Solved Question Papers ({papers.length})
                   </h2>
                   <p className="text-xs text-slate-500">
                     Read a paper online, with or without solutions, or take it as a timed test.
@@ -238,7 +217,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredPapers.map((paper) => {
+                  {papers.map((paper) => {
                     const minutes = paperDurationMinutes(paper.duration_minutes, { examSlug: exam.slug, tier: paper.tier, shift: paper.shift, title: paper.title, year: paper.year });
                     return (
                       <div
@@ -297,22 +276,22 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
             )}
             
             {/* Section B: Solved Questions from Official Shifts */}
-            {filteredQuestions.length > 0 ? (
+            {questions.length > 0 ? (
               <div id={QUESTIONS_ID} className="space-y-4 scroll-mt-24">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                      Official Shift Solved Questions ({questionCount})
+                      Official Shift Solved Questions ({paging.total})
                     </h2>
                     <p className="text-xs text-slate-500">
                       Step-by-step verified explanations with instant answer checking.
-                      {pageCount > 1 && ` Showing ${firstNumber + 1} to ${firstNumber + filteredQuestions.length}.`}
+                      {pageCount > 1 && ` Showing ${firstNumber + 1} to ${firstNumber + questions.length}.`}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-5 max-w-4xl">
-                  {filteredQuestions.map((q, idx) => {
+                  {questions.map((q, idx) => {
                     const isSolutionRevealed = !!revealedSolutions[q.id];
                     const sectionName = (q as { section?: { name?: string } }).section?.name;
                     const topicName = (q as { exam_topic?: { name?: string } }).exam_topic?.name;
@@ -421,7 +400,7 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
                   })}
                 </div>
 
-                {paging && pageCount > 1 && (
+                {pageCount > 1 && (
                   <nav aria-label="Pages" className="flex flex-wrap items-center gap-2 pt-2 max-w-4xl">
                     {paging.page > 1 && (
                       <Link href={archiveHref(paging.page - 1, paging.section)} prefetch={false} rel="prev" className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold">
@@ -457,19 +436,9 @@ export function ExamPYQClient({ exam, papers, questions = [], years, subjects = 
             ) : isFiltered ? (
               <div id={QUESTIONS_ID} className="p-8 bg-white rounded-2xl border border-slate-200 text-center scroll-mt-24 space-y-3">
                 <p className="text-sm font-bold text-slate-800">No published PYQs found in this section yet.</p>
-                {paging ? (
-                  <Link href={archiveHref(1)} className="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">
-                    Show All Sections
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSection('all')}
-                    className="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"
-                  >
-                    Show All Sections
-                  </button>
-                )}
+                <Link href={archiveHref(1)} className="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">
+                  Show All Sections
+                </Link>
               </div>
             ) : null}
 
