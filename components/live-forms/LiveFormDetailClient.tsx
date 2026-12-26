@@ -134,10 +134,13 @@ function SectionCard({ id, icon: Icon, title, tint, children, aside }: {
 export function LiveFormDetailClient({
   slug,
   initialForm,
+  syllabus,
   isPreview = false,
 }: {
   slug: string;
   initialForm?: LiveForm | null;
+  /** Addresses of the exam's syllabus guide, when there is one */
+  syllabus?: { en: string; hi: string } | null;
   /** Shown inside the admin editor, where the form is not saved yet and there is no site header. */
   isPreview?: boolean;
 }) {
@@ -843,6 +846,12 @@ export function LiveFormDetailClient({
                   ) : (
                     <p className="mt-1.5 text-sm text-slate-600 whitespace-pre-line leading-relaxed break-words">{form.exam_pattern}</p>
                   )}
+                </div>
+              )}
+              {syllabus && (
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <Link href={syllabus.en} className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-brand-700 text-white text-sm font-bold flex items-center">Full syllabus</Link>
+                  <Link href={syllabus.hi} lang="hi" className="min-h-[44px] px-4 rounded-xl ring-1 ring-slate-300 hover:bg-slate-50 text-slate-900 text-sm font-bold flex items-center">पूरा सिलेबस हिंदी में</Link>
                 </div>
               )}
             </SectionCard>

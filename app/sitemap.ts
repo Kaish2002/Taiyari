@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { SITE_URL } from '@/lib/seo';
 import { createClient } from '@/lib/supabase/server';
 import { supabase as publicSupabase } from '@/lib/supabase/client';
+import { SYLLABUS_GUIDES, syllabusPath } from '@/lib/syllabus';
 import { NOT_FOR_A_MOCK } from '@/lib/taxonomy';
 import { getLatestDeclaredResults } from '@/lib/data/resultsData';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
@@ -128,6 +129,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const dynamicRoutes: MetadataRoute.Sitemap = [];
+
+  staticRoutes.push({ url: `${SITE_URL}/syllabus`, changeFrequency: 'weekly', priority: 0.8 });
+  SYLLABUS_GUIDES.forEach((guide) => {
+    const en = `${SITE_URL}${syllabusPath(guide.slug, 'en')}`;
+    const hi = `${SITE_URL}${syllabusPath(guide.slug, 'hi')}`;
+    [en, hi].forEach((url) =>
+      staticRoutes.push({ url, lastModified: guide.updated, changeFrequency: 'weekly', priority: 0.85, alternates: { languages: { 'en-IN': en, 'hi-IN': hi } } }),
+    );
+  });
 
   try {
     const [

@@ -104,6 +104,7 @@ export const Footer: React.FC = () => {
                     <span>Previous Papers</span>
                   </Link>
                 </li>
+                <li><Link href="/syllabus" className="hover:text-white transition-colors block py-0.5">Exam Syllabus</Link></li>
               </ul>
             </div>
 
@@ -234,6 +235,11 @@ export const Footer: React.FC = () => {
               <li>
                 <Link href="/pyqs/practice" className="hover:text-white transition-colors flex items-center justify-between py-0.5">
                   <span>Topic-wise Practice</span>
+                </Link>
+              </li>
+              <li>
+                <Link href="/syllabus" className="hover:text-white transition-colors block py-0.5">
+                  Exam Syllabus
                 </Link>
               </li>
               <li>

@@ -5,6 +5,7 @@ import { unstable_cache } from 'next/cache';
 import { supabase } from '@/lib/supabase/client';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
+import { getSyllabusGuideByForm, syllabusPath } from '@/lib/syllabus';
 import type { LiveFormDocument } from '@/lib/types';
 import { liveFormText } from '@/lib/pageTitles';
 import { buildJobPostingJsonLd, buildLiveFormFaqs, isApplicationClosed } from '@/lib/live-forms/structuredData';
@@ -124,6 +125,7 @@ export default async function LiveFormDetailPage({ params }: Props) {
       })
     : null;
 
+  const guide = getSyllabusGuideByForm(slug);
   const jobPostingJsonLd = buildJobPostingJsonLd(form, slug);
   const faqs = buildLiveFormFaqs(form);
   const faqJsonLd = faqs.length ? getFAQJsonLd(faqs) : null;
@@ -134,7 +136,7 @@ export default async function LiveFormDetailPage({ params }: Props) {
       {noticeJsonLd && <JsonLdScript data={noticeJsonLd} />}
       {jobPostingJsonLd && <JsonLdScript data={jobPostingJsonLd} />}
       {faqJsonLd && <JsonLdScript data={faqJsonLd} />}
-      <LiveFormDetailClient slug={slug} initialForm={formWithResolvedDocs} />
+      <LiveFormDetailClient slug={slug} initialForm={formWithResolvedDocs} syllabus={guide ? { en: syllabusPath(guide.slug, 'en'), hi: syllabusPath(guide.slug, 'hi') } : null} />
     </>
   );
 }
