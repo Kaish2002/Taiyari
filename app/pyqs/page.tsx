@@ -93,9 +93,11 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function PYQLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
-  const { q } = await searchParams;
+export default async function PYQLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; exam?: string | string[] }> }) {
+  const { q, exam } = await searchParams;
   const initialQuery = (Array.isArray(q) ? q[0] : q)?.slice(0, 80) ?? '';
+  // ?exam=neet opens the page with the papers of that exam only
+  const initialHub = LAUNCHED_HUBS.find((hub) => hub.key === exam)?.key;
   const { papers, exams } = await loadLibrary();
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
@@ -105,7 +107,7 @@ export default async function PYQLibraryPage({ searchParams }: { searchParams: P
   return (
     <>
       <JsonLdScript data={breadcrumbJsonLd} />
-      <PyqLibraryClient papers={papers} exams={exams} initialQuery={initialQuery} />
+      <PyqLibraryClient key={initialHub} papers={papers} exams={exams} initialQuery={initialQuery} initialHub={initialHub} />
     </>
   );
 }

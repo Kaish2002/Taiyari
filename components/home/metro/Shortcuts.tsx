@@ -14,7 +14,7 @@ interface ShortcutsProps {
 /** The ways to practise and everything around them, as icons under the map. */
 export function Shortcuts({ exam, hasMocks, saved, right, openForms }: ShortcutsProps) {
   const places: { name: string; href: string; icon: LucideIcon; color: string; note?: string | null }[] = [
-    { name: 'Past papers', href: `/exams/${exam}/pyq`, icon: FileText, color: '#38bdf8' },
+    { name: 'Past papers', href: `/pyqs?exam=${exam}#papers`, icon: FileText, color: '#38bdf8' },
     { name: 'Subjects', href: '#subjects', icon: Target, color: '#fbbf24' },
     { name: 'Mixed set', href: `/pyqs/practice?exam=${exam}&mode=today`, icon: Shuffle, color: '#34d399' },
     { name: 'Mock tests', href: `/mock-tests?exam=${exam}`, icon: MonitorCheck, color: '#f472b6', note: hasMocks ? null : 'Soon' },
