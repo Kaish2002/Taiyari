@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export const PAGE = 'min-h-screen bg-brand-100 pb-10 text-slate-900 max-lg:-mb-16 lg:pb-14';
+export const PAGE = 'min-h-screen bg-brand-100 pb-10 text-slate-900 lg:pb-14';
 export const WIDE = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8';
 
 /** The dark blue part of the page, with the map. */

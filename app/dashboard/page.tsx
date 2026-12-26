@@ -15,7 +15,7 @@ import { STAGE_CHOICES } from '@/lib/onboarding/questions';
 import { describeTargets, targetLabel } from '@/lib/onboarding/targets';
 import { EXAM_SUBJECTS } from '@/lib/practice/practiceLinks';
 
-const PAGE = 'min-h-screen bg-brand-100 pb-10 text-slate-900 max-lg:-mb-16 lg:pb-16';
+const PAGE = 'min-h-screen bg-brand-100 pb-10 text-slate-900 lg:pb-16';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -108,7 +108,7 @@ export default function StudentDashboardPage() {
             <TodaysPlan tasks={data.tasks} examName={examName} hasQuestions={data.hasQuestions} onToggle={toggleTask} onChooseExam={openProfile} />
           </div>
           <div className="order-3 empty:hidden">
-            <AnswerReview mistakes={data.mistakes} saved={data.saved} savedCount={data.savedCount} dueCount={data.dueCount} nextDueAt={data.nextDueAt} forms={data.forms} openFormCount={data.openFormCount} onFormSaved={reload} />
+            <AnswerReview mistakes={data.mistakes} saved={data.saved} savedCount={data.savedCount} dueCount={data.dueCount} nextDueAt={data.nextDueAt} />
           </div>
         </div>
         <div className="contents lg:block lg:space-y-8">

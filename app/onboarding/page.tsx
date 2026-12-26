@@ -161,7 +161,7 @@ export default function OnboardingPage() {
   );
 
   return (
-    <div className="-mb-16 flex min-h-dvh flex-col bg-brand-950 lg:mb-0">
+    <div className="flex min-h-dvh flex-col bg-brand-950">
       <div className="mx-auto flex h-[60px] w-full max-w-[960px] shrink-0 items-center justify-between pl-5 pr-2">
         <Link href="/" aria-label="TaiyariBook home"><CardScreenLogo /></Link>
         {!isDone && (

@@ -68,7 +68,7 @@ export function DesktopLiveForms(props: DesktopLiveFormsProps) {
   const isFiltered = filters.query !== '' || filters.category !== ALL_CATEGORIES || filters.qualification !== ALL_QUALIFICATIONS || isSorted;
 
   return (
-    <div className="min-h-screen bg-brand-100 pb-16 text-slate-900 max-lg:-mb-16">
+    <div className="min-h-screen bg-brand-100 pb-16 text-slate-900">
       <section className="relative bg-brand-950 pb-9 pt-7 text-white">
         <div className={frame}>
           <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">

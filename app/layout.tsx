@@ -5,7 +5,6 @@ import 'katex/dist/katex.min.css';
 import { AuthProvider } from '@/lib/context/AuthContext';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
-import { MobileNav } from '@/components/layout/MobileNav';
 import { GlobalCommandPalette } from '@/components/layout/GlobalCommandPalette';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -133,11 +132,10 @@ export default function RootLayout({
             <GuestClaim />
             <QuestionsGate />
             <Header />
-            <main id="main-content" className="flex-1 w-full pb-16 lg:pb-0">
+            <main id="main-content" className="w-full flex-1">
               {children}
             </main>
             <Footer />
-            <MobileNav />
             <GlobalCommandPalette />
             <Analytics />
             <SpeedInsights />

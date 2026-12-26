@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className={`${pathname.startsWith('/auth/') ? 'hidden md:block ' : ''}bg-slate-950 text-slate-400 border-t border-slate-800/80`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-24 md:pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 lg:pt-16 pb-8">
         
         {/* ─────────────────────────────────────────────────────────── */}
         {/* 1. DEDICATED MOBILE COMPACT FOOTER (< 768px / md:hidden)   */}
