@@ -15,6 +15,7 @@ import { BulkActionToolbar } from '@/components/admin/BulkActionToolbar';
 import { QuestionEditor } from '@/components/admin/QuestionEditor';
 import { ClearQuestionBankModal } from '@/components/admin/ClearQuestionBankModal';
 import { QuestionBankFilters, type BankFilterChange } from '@/components/admin/QuestionBankFilters';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 import { isQuestionCheck } from '@/lib/admin/questionChecks';
 import type { QuestionCounts } from '@/lib/admin/overview';
 
@@ -184,7 +185,7 @@ export default function AdminQuestionsClient() {
           supabase.from('mock_tests').select('id, title, sections_config').order('title', { ascending: true }),
         ]);
 
-        if (eRes.data) setExams(eRes.data);
+        if (eRes.data) setExams(launchedExamsOnly(eRes.data));
         if (sRes.data) setSubjects(sRes.data);
         if (tRes.data) setTopics(tRes.data);
         if (pRes.data) {

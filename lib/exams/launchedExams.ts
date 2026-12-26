@@ -87,3 +87,15 @@ export function isLaunchedExamSlug(slug: string | null | undefined): boolean {
 export function launchedCategoryIds<T extends { category_id?: string | null } & ExamLike>(exams: T[]): Set<string> {
   return new Set(exams.filter(isLaunchedExam).map((e) => e.category_id).filter((id): id is string => Boolean(id)));
 }
+
+/**
+ * Only the launched exams, for admin pickers. `keepIds` keeps exams that a
+ * record being edited already points at, so its select doesn't go blank.
+ */
+export function launchedExamsOnly<T extends ExamLike & { id?: string | null }>(
+  exams: readonly T[] | null | undefined,
+  keepIds: readonly (string | null | undefined)[] = []
+): T[] {
+  const keep = new Set(keepIds.filter(Boolean));
+  return (exams ?? []).filter((e) => isLaunchedExam(e) || (e.id ? keep.has(e.id) : false));
+}

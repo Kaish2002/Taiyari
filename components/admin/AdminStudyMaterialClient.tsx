@@ -21,6 +21,7 @@ import { supabase } from '@/lib/supabase/client';
 import { StudyMaterial, Exam, Subject, Topic } from '@/lib/types';
 import { ExamTaxonomySelector } from '@/components/admin/ExamTaxonomySelector';
 import { getTaxonomyLineage } from '@/lib/taxonomy';
+import { launchedExamsOnly } from '@/lib/exams/launchedExams';
 import { isBrokenStorageLink, isStudyFilePath, studyMaterialFileUrl } from '@/lib/study-materials/fileLink';
 
 export default function AdminStudyMaterialClient() {
@@ -95,7 +96,7 @@ export default function AdminStudyMaterialClient() {
 
       if (mRes.data) setMaterials(mRes.data);
       if (eRes.data) {
-        setExams(eRes.data);
+        setExams(launchedExamsOnly(eRes.data));
         if (!examId && eRes.data.length > 0) setExamId(eRes.data[0].id);
       }
       if (sRes.data) {
