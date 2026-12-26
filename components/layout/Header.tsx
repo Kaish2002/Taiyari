@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { ExamsMenu, PracticeMenu, MoreMenu } from '@/components/layout/NavMenus';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -39,10 +40,19 @@ import {
   Flag
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
-import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
-import { ProfileSettingsModal } from '@/components/profile/ProfileSettingsModal';
-import { AuthModal } from '@/components/auth/AuthModal';
 import { AccountMenu } from './AccountMenu';
+
+// Most visits open none of these, so each is downloaded the first time it opens
+const OnboardingModal = dynamic(() => import('@/components/onboarding/OnboardingModal').then((m) => m.OnboardingModal), { ssr: false });
+const ProfileSettingsModal = dynamic(() => import('@/components/profile/ProfileSettingsModal').then((m) => m.ProfileSettingsModal), { ssr: false });
+const AuthModal = dynamic(() => import('@/components/auth/AuthModal').then((m) => m.AuthModal), { ssr: false });
+
+/** Stays true once the pop-up has been open, so that closing it keeps what was typed. */
+function useHasOpened(isOpen: boolean): boolean {
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  return hasOpened;
+}
 
 export const Header: React.FC = () => {
   const pathname = usePathname();
@@ -54,8 +64,12 @@ export const Header: React.FC = () => {
     isOnboardingModalOpen,
     setIsOnboardingModalOpen,
     isProfileModalOpen,
-    setIsProfileModalOpen
+    setIsProfileModalOpen,
+    isAuthModalOpen
   } = useAuth();
+  const hasOpenedOnboarding = useHasOpened(isOnboardingModalOpen);
+  const hasOpenedProfile = useHasOpened(isProfileModalOpen);
+  const hasOpenedAuth = useHasOpened(isAuthModalOpen);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -777,19 +791,23 @@ export const Header: React.FC = () => {
       </header>
 
       {/* Global Post-Signup Onboarding Modal */}
-      <OnboardingModal
-        isOpen={isOnboardingModalOpen}
-        onClose={() => setIsOnboardingModalOpen(false)}
-      />
+      {hasOpenedOnboarding && (
+        <OnboardingModal
+          isOpen={isOnboardingModalOpen}
+          onClose={() => setIsOnboardingModalOpen(false)}
+        />
+      )}
 
       {/* Global Profile & Personalization Settings Modal */}
-      <ProfileSettingsModal
-        isOpen={isProfileModalOpen}
-        onClose={() => setIsProfileModalOpen(false)}
-      />
+      {hasOpenedProfile && (
+        <ProfileSettingsModal
+          isOpen={isProfileModalOpen}
+          onClose={() => setIsProfileModalOpen(false)}
+        />
+      )}
 
       {/* Global Auth Popup Modal */}
-      <AuthModal />
+      {hasOpenedAuth && <AuthModal />}
     </>
   );
 };

@@ -1,12 +1,10 @@
 import 'server-only';
 import { cache } from 'react';
 import { addPublicAnswers } from '@/lib/questions/publicAnswers';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 
 /** Published-or-not paper with its exam and questions, by slug (cached per request). */
 export const getPyqPaperBySlug = cache(async (slug: string) => {
-
-  const supabase = await createClient();
   const normalizedSlug = slug.trim().toLowerCase();
 
   const { data: pyqPaper, error } = await supabase
@@ -55,9 +53,9 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
     .eq('slug', normalizedSlug)
     .maybeSingle();
 
-  if (error || !pyqPaper) {
-    return null;
-  }
+  // The pages are cached, so an error must not pass for a missing paper
+  if (error) throw error;
+  if (!pyqPaper) return null;
 
   return { ...pyqPaper, questions: await addPublicAnswers(pyqPaper.questions) };
 });

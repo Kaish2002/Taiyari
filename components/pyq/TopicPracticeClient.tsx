@@ -690,7 +690,7 @@ export function TopicPracticeClient() {
     // The fallback is what the server sends, so it carries the heading and links
     <Suspense
       fallback={
-        <div className="mx-auto max-w-4xl px-4 py-12">
+        <div className="mx-auto min-h-screen max-w-4xl px-4 py-12">
           <h1 className="font-display text-3xl font-bold text-slate-900">Topic-wise PYQ practice for SSC, UPSC and NEET</h1>
           <p className="mt-2 text-sm text-slate-600">Pick an exam, subject and topic, then solve previous year questions with explanations.</p>
           <p className="mt-4 flex gap-4 text-sm font-semibold text-brand-700">

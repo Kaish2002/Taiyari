@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import katex from 'katex';
+import { MathFormula } from './MathFormula';
 
 interface MathRendererProps {
   content?: string;
@@ -22,36 +22,27 @@ export const MathRenderer: React.FC<MathRendererProps> = ({ content, text, class
       // 1. Display math: $$ ... $$
       if (part.startsWith('$$') && part.endsWith('$$') && part.length > 4) {
         const math = part.slice(2, -2).trim();
-        try {
-          const html = katex.renderToString(math, { displayMode: true, throwOnError: false });
-          return (
-            <span
-              key={partIdx}
-              dangerouslySetInnerHTML={{ __html: html }}
-              className="my-3 block text-center overflow-x-auto text-current font-medium"
-            />
-          );
-        } catch {
-          return <span key={partIdx} className="font-mono text-current">{part}</span>;
-        }
+        return (
+          <MathFormula
+            key={`${partIdx}:${math}`}
+            math={math}
+            displayMode
+            className="my-3 block text-center overflow-x-auto text-current font-medium"
+          />
+        );
       }
 
       // 2. Inline math: $ ... $
       if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
         const math = part.slice(1, -1).trim();
-        try {
-          const html = katex.renderToString(math, { displayMode: false, throwOnError: false });
-          return (
-            <span
-              key={partIdx}
-              dangerouslySetInnerHTML={{ __html: html }}
-              // Fractions are taller than a line: without room they touch the line above and below
-              className={`inline-block px-1 text-current font-medium ${/\\[dt]?frac/.test(math) ? 'py-1' : ''}`}
-            />
-          );
-        } catch {
-          return <span key={partIdx} className="font-mono text-current">{part}</span>;
-        }
+        return (
+          <MathFormula
+            key={`${partIdx}:${math}`}
+            math={math}
+            // Fractions are taller than a line: without room they touch the line above and below
+            className={`inline-block px-1 text-current font-medium ${/\\[dt]?frac/.test(math) ? 'py-1' : ''}`}
+          />
+        );
       }
 
       // 3. Regular text: Parse Markdown bold (**text**) and italic (*text*)

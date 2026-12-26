@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { refreshPyqPages } from '@/lib/pyq/pageCache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { ExtractedQuestionData } from '@/lib/pyq/types';
 import { validatePyqQuestions } from '@/lib/pyq/pyqValidator';
@@ -441,11 +442,10 @@ export async function POST(req: NextRequest) {
     const liveUrl = `/pyqs/${paperSlug}`;
 
     revalidatePath('/');
-    revalidatePath('/pyqs');
+    refreshPyqPages();
     revalidatePath('/pyqs/practice');
     revalidatePath(liveUrl);
     revalidatePath(`/exams/${examSlug}`);
-    revalidatePath(`/exams/${examSlug}/pyq`);
 
     return NextResponse.json({
       success: true,

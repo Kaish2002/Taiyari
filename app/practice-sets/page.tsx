@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import { PracticeSetsCatalogClient } from '@/components/practice-sets/PracticeSetsCatalogClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
-
 export const metadata: Metadata = constructMetadata({
   title: 'Interactive Practice Sets — UPSC, SSC & NEET | TaiyariBook',
   description:

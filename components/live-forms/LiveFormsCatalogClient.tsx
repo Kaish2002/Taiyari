@@ -28,6 +28,9 @@ const CATEGORIES: LiveFormCategory[] = [
   'Other',
 ];
 
+/** The list usually matches the one the page came with; keeping that one saves drawing every card again. */
+const keepIfSame = <T,>(shown: T, loaded: T): T => (JSON.stringify(shown) === JSON.stringify(loaded) ? shown : loaded);
+
 const PHONE_QUERY = '(max-width: 639px)';
 
 function onPhoneChange(notify: () => void): () => void {
@@ -94,13 +97,13 @@ function LiveFormsContent({ initialForms, initialPriorityIds, initialRanks }: Li
 
       if (!settings.error) {
         const saved = parseListSettings(settings.data);
-        setPriorityIds(saved.priorityIds);
-        setRanks(saved.ranks);
+        setPriorityIds((shown) => keepIfSame(shown, saved.priorityIds));
+        setRanks((shown) => keepIfSame(shown, saved.ranks));
       }
       if (error) throw error;
       if (data) {
         const published = data.filter((f) => isFormPublished(f));
-        setForms(published);
+        setForms((shown) => keepIfSame(shown, published));
       }
     } catch (err) {
       console.error('Error fetching live forms:', err);

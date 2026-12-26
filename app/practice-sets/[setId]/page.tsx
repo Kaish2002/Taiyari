@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import { SectionComingSoon } from '@/components/ui/SectionComingSoon';
 import { constructMetadata, getBreadcrumbJsonLd, getQuizJsonLd, JsonLdScript } from '@/lib/seo';
 import {
@@ -8,7 +8,11 @@ import {
 } from '@/components/practice-sets/PracticeSetPlayerClient';
 import { PublicPracticeSetItem } from '@/components/practice-sets/PracticeSetsCatalogClient';
 
-export const dynamic = 'force-dynamic';
+// Cached whole and refreshed at most every 5 minutes. The client below reads no cookies, which keeps it that way.
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ setId: string }>;
@@ -17,7 +21,6 @@ interface Props {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function getPublishedPracticeSet(setIdOrSlug: string) {
-  const supabase = await createClient();
   const isUuid = UUID_REGEX.test(setIdOrSlug);
 
   let query = supabase
@@ -77,7 +80,9 @@ async function getPublishedPracticeSet(setIdOrSlug: string) {
     .eq('status', 'published');
 
   query = isUuid ? query.eq('id', setIdOrSlug) : query.eq('slug', setIdOrSlug);
-  const { data } = await query.maybeSingle();
+  const { data, error } = await query.maybeSingle();
+  // An error must not be cached as a missing set
+  if (error) throw error;
   if (!data) return null;
 
   const one = <T,>(v: T | T[] | null | undefined): T | null =>

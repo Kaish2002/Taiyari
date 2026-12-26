@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import { supabase } from '@/lib/supabase/client';
 import { LiveFormDetailClient } from '@/components/live-forms/LiveFormDetailClient';
 import { constructMetadata, getBreadcrumbJsonLd, getArticleJsonLd, getFAQJsonLd, JsonLdScript } from '@/lib/seo';
+import type { LiveFormDocument } from '@/lib/types';
 import { liveFormText } from '@/lib/pageTitles';
 import { buildJobPostingJsonLd, buildLiveFormFaqs, isApplicationClosed } from '@/lib/live-forms/structuredData';
 
@@ -10,8 +13,8 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-async function getLiveForm(slug: string) {
-  const supabase = await createClient();
+// Kept for a minute; the admin panel clears it through the tag
+const loadLiveForm = unstable_cache(async (slug: string) => {
   const { data, error } = await supabase
     .from('live_forms')
     .select('*')
@@ -20,12 +23,22 @@ async function getLiveForm(slug: string) {
     .not('publication_status', 'eq', 'draft')
     .maybeSingle();
 
-  if (error) {
-    console.error('[getLiveForm] Error fetching live form for slug:', slug, error);
-  }
-
+  // Thrown, so that an error is not kept as a missing form
+  if (error) throw error;
   return data;
-}
+}, ['live-form'], { revalidate: 60, tags: ['live-government-forms'] });
+
+const getLiveForm = cache(loadLiveForm);
+
+/**
+ * The form's documents with links that open them. A link lives for an hour. The half hour is part
+ * of the key, so a kept link is never more than 30 minutes old; this is also why the page itself
+ * is not cached whole.
+ */
+const loadDocuments = unstable_cache(async (documents: LiveFormDocument[], _halfHour: number) => {
+  const { resolveLiveFormDocuments } = await import('@/lib/live-forms/documentUrlResolver');
+  return resolveLiveFormDocuments(documents);
+}, ['live-form-documents'], { revalidate: 1800, tags: ['live-government-forms'] });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -70,8 +83,7 @@ export default async function LiveFormDetailPage({ params }: Props) {
   let formWithResolvedDocs = form;
   try {
     if (Array.isArray(form.documents) && form.documents.length > 0) {
-      const { resolveLiveFormDocuments } = await import('@/lib/live-forms/documentUrlResolver');
-      const resolvedDocs = await resolveLiveFormDocuments(form.documents);
+      const resolvedDocs = await loadDocuments(form.documents, Math.floor(Date.now() / 1_800_000));
       formWithResolvedDocs = {
         ...form,
         documents: resolvedDocs.map((rd) => ({

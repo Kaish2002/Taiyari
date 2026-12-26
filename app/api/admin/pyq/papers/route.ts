@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { refreshPyqPages } from '@/lib/pyq/pageCache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
 import { MAX_PAPER_PDF_BYTES, PAPER_PDFS, isPaperPdfKind, isPdfPathOf, newPdfPath, paperPdfKinds } from '@/lib/pyq/paperPdfs';
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
         if (error) throw error;
         if (!data) return fail('This paper no longer exists.', 404);
         revalidatePath(`/pyqs/${data.slug}`);
+        refreshPyqPages();
         return NextResponse.json({ success: true, id: data.id });
       }
       const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'pyq-paper';
@@ -99,7 +101,7 @@ export async function POST(req: NextRequest) {
         const { error: fileErr } = await supabase.storage.from(BUCKET).remove(files);
         if (fileErr) console.warn('[pyq papers] PDFs of a deleted paper not removed:', fileErr.message);
       }
-      revalidatePath('/pyqs');
+      refreshPyqPages();
       return NextResponse.json({ success: true });
     }
 
@@ -157,7 +159,7 @@ export async function POST(req: NextRequest) {
       if (oldErr) console.warn('[pyq papers] old PDF not removed:', oldErr.message);
     }
     revalidatePath(`/pyqs/${paper.slug}`);
-    revalidatePath('/pyqs');
+    refreshPyqPages();
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('[pyq papers] failed:', err);

@@ -3,14 +3,13 @@ import { ExamHubsLanding } from '@/components/exam/ExamHubsLanding';
 import { RevealOnScroll } from '@/components/exam/shared/RevealOnScroll';
 import { isLaunchedExam } from '@/lib/exams/launchedExams';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript, SITE_URL } from '@/lib/seo';
-import { createClient } from '@/lib/supabase/server';
+import { supabase } from '@/lib/supabase/client';
 import type { Exam, ExamCategory } from '@/lib/types';
 
-export const revalidate = 3600;
+export const revalidate = 300;
 
 async function getCatalog(): Promise<{ categories: ExamCategory[]; exams: Exam[] } | null> {
   try {
-    const supabase = await createClient();
     const [catRes, examRes] = await Promise.all([
       supabase.from('exam_categories').select('*').eq('active', true).order('display_order', { ascending: true }),
       supabase
@@ -21,12 +20,14 @@ async function getCatalog(): Promise<{ categories: ExamCategory[]; exams: Exam[]
         .order('display_order', { ascending: true })
         .order('name', { ascending: true }),
     ]);
-    if (catRes.error || examRes.error) return null;
+    if (catRes.error || examRes.error) throw catRes.error || examRes.error;
     return {
       categories: (catRes.data ?? []) as ExamCategory[],
       exams: ((examRes.data ?? []) as Exam[]).filter((e) => isLaunchedExam(e)),
     };
-  } catch {
+  } catch (error) {
+    // A failed refresh keeps the page that is already cached; only a build goes on without the list
+    if (process.env.NEXT_PHASE !== 'phase-production-build') throw error;
     return null;
   }
 }

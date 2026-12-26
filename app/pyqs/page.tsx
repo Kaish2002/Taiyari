@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import { PYQ_CACHE_SECONDS, PYQ_CACHE_TAG } from '@/lib/pyq/pageCache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { LAUNCHED_HUBS, isLaunchedExam, launchedHubFor } from '@/lib/exams/launchedExams';
 import type { LibraryExam, LibraryPaper } from '@/lib/pyq/library';
@@ -9,7 +11,8 @@ import { PyqLibraryClient } from '@/components/pyq/PyqLibraryClient';
 import { constructMetadata, getBreadcrumbJsonLd, JsonLdScript } from '@/lib/seo';
 import { libraryText } from '@/lib/pageTitles';
 
-const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: LibraryExam[] }> => {
+// Kept for a few minutes, so a visit does not wait for the database. A failed load throws and is not kept.
+const loadLibrary = cache(unstable_cache(async (): Promise<{ papers: LibraryPaper[]; exams: LibraryExam[] }> => {
   // The server's own rights: visitors may read single columns of `questions`, which is not
   // enough to count its rows, so the filters below decide what is public.
   const supabase = getPyqServerSupabase();
@@ -73,7 +76,7 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
     .filter((p): p is LibraryPaper => p !== null && isLaunchedExam(p.exam));
 
   return { papers, exams };
-});
+}, ['pyq-library'], { revalidate: PYQ_CACHE_SECONDS, tags: [PYQ_CACHE_TAG] }));
 
 export async function generateMetadata(): Promise<Metadata> {
   const { papers } = await loadLibrary();
