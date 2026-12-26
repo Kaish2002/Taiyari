@@ -86,11 +86,11 @@ export function MetroHome({ profile, notificationSlot }: { profile: UserProfile;
   if (!exams) return <MetroSkeleton />;
 
   const hrefOf = (stop: Stop) => topicHref({ id: stop.id, examId: exam });
-  const newsChapter = data?.map.stages.filter((s) => !s.isWritten).flatMap((s) => s.lines.flatMap((l) => l.stops)).find((stop) => /^current (events|affairs)/i.test(stop.name)) ?? null;
+  const asksNews = Boolean(data?.map.stages.some((s) => s.lines.some((l) => l.stops.some((stop) => /^current (events|affairs)/i.test(stop.name)))));
 
   const around = (
     <>
-      <NewsPage articles={articles} chapter={newsChapter} hrefOf={hrefOf} />
+      <NewsPage articles={articles} isAsked={asksNews} />
       {whatsapp?.url && (
         <a href={whatsapp.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-[18px] bg-brand-950 px-4 py-4 text-white hover:bg-brand-900 lg:px-8 lg:py-5">
           <span className="font-display text-base font-extrabold leading-tight lg:text-xl">Last dates and results on WhatsApp</span>
