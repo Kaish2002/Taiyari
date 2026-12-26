@@ -1045,10 +1045,10 @@ export function LiveFormDetailClient({
         </div>
       </div>
 
-      {/* MOBILE APPLY BAR: floats above the bottom navigation after the key facts scroll away */}
+      {/* MOBILE APPLY BAR: floats at the bottom after the key facts scroll away */}
       <div
         aria-hidden={!showMobileBar}
-        className={`lg:hidden fixed inset-x-3 bottom-[calc(66px+env(safe-area-inset-bottom,0px))] z-30 transition-all duration-300 ${
+        className={`lg:hidden fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-30 transition-all duration-300 ${
           showMobileBar ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0 pointer-events-none'
         }`}
       >

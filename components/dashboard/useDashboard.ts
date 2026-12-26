@@ -1,27 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { placeOf, type Mistake } from '@/lib/dashboard/mistakes';
 import { overallResult, studyResults, testResults, type SubjectResult, type TestResult, type TopicResult } from '@/lib/dashboard/results';
 import { savedItems, type SavedItem } from '@/lib/dashboard/savedItems';
 import { launchedHubFor } from '@/lib/exams/launchedExams';
 import { getLiveFormLifecycleStatus } from '@/lib/live-forms/liveFormsService';
-import { addSolutions } from '@/lib/practice/solutions';
 import { supabase } from '@/lib/supabase/client';
 import type { Exam, LiveForm } from '@/lib/types';
-import { buildDailyPlan, getEffectivePlanDate, wantsJobForms, type PlanTask } from '@/lib/utils/dailyStudyPlan';
+import { buildDailyPlan, getEffectivePlanDate, type PlanTask } from '@/lib/utils/dailyStudyPlan';
 import { getPrimaryTargetExam, isUuid } from '@/lib/utils/personalization';
 import { fetchRevisionStats } from '@/lib/utils/spacedRevision';
-
-export interface Mistake {
-  id: string;
-  questionId: string;
-  subject: string;
-  text: string;
-  /** Null when the question was left out. */
-  chosen: string | null;
-  correct: string | null;
-  solution: string | null;
-}
 
 export interface Dashboard {
   userId: string;
@@ -44,18 +33,15 @@ export interface Dashboard {
   mistakes: Mistake[];
   saved: SavedItem[];
   savedCount: number;
-  /** The forms that close next, and how many are open in all. */
-  forms: LiveForm[];
-  openFormCount: number;
   dueCount: number;
   nextDueAt: string | null;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 const SAVED_SHOWN = 8;
-const FORMS_SHOWN = 4;
+const MISTAKES_READ = 500;
 const NONE = { count: 0 };
-/** What a ticket of a form shows. The long texts of its page are not needed here. */
+/** What the plan and a saved form need. The long texts of its page are not needed here. */
 const FORM_COLUMNS = 'id, slug, title, organization, category, vacancies, educational_qualification, eligibility, age_min, age_max, application_fee, application_start_date, application_last_date, correction_start_date, correction_last_date, exam_date, official_application_url, status, publication_status';
 
 async function load(userId: string, targetExams: string[]): Promise<Dashboard> {
@@ -79,8 +65,8 @@ async function load(userId: string, targetExams: string[]): Promise<Dashboard> {
       .select('id, is_correct, attempt_id, time_spent_seconds, topic_id, exam_id, created_at, question:questions(section:exam_sections(name), exam_topic:exam_topics(id, name), subject:subjects(name), topic:topics(id, name))')
       .eq('user_id', userId).order('created_at', { ascending: false }).limit(500),
     supabase.from('question_attempts')
-      .select('id, selected_option, question:questions(id, question_text, section:exam_sections(name), subject:subjects(name))')
-      .eq('user_id', userId).eq('is_correct', false).order('created_at', { ascending: false }).limit(10),
+      .select('id, selected_option, question:questions(id, question_text, section:exam_sections(name, slug), subject:subjects(name), exam_topic:exam_topics(name, parent_topic_id))')
+      .eq('user_id', userId).eq('is_correct', false).order('created_at', { ascending: false }).limit(MISTAKES_READ),
     supabase.from('bookmarks').select('id, content_type, content_id, metadata', { count: 'exact' }).eq('user_id', userId).order('created_at', { ascending: false }).limit(100),
     supabase.from('current_affairs').select('title, slug').eq('status', 'published').order('published_date', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('daily_study_plan_tasks').select('task_key, completed').eq('user_id', userId).eq('plan_date', planDate),
@@ -103,11 +89,14 @@ async function load(userId: string, targetExams: string[]): Promise<Dashboard> {
   const running = attemptRows.find((a) => a.status === 'in_progress' && (!a.deadline_at || new Date(a.deadline_at).getTime() > Date.now()));
 
   // Questions that were taken off the website are not readable any more. One that went wrong twice is listed once
-  const wrongRows = (wrong.data ?? []).filter((row: any, i, all: any[]) => row.question && all.findIndex((other) => other.question?.id === row.question.id) === i);
-  const solved = new Map((await addSolutions(wrongRows.map((row: any) => row.question))).map((q: any) => [q.id, q]));
+  const listed = new Set<string>();
+  const wrongRows = (wrong.data ?? []).filter((row: any) => row.question && !listed.has(row.question.id) && listed.add(row.question.id));
+  // A question hangs on a part of a chapter; the chapter's name has to be asked for on its own
+  const chapterIds = Array.from(new Set(wrongRows.flatMap((row: any): string[] => row.question.exam_topic?.parent_topic_id ?? [])));
+  const { data: chapters } = chapterIds.length > 0 ? await supabase.from('exam_topics').select('id, name').in('id', chapterIds) : { data: [] };
+  const chapterName = new Map((chapters ?? []).map((chapter) => [chapter.id, chapter.name]));
 
   const closing = openForms.filter((form) => getLiveFormLifecycleStatus(form).isClosingSoon);
-  const toApply = wantsJobForms(exam) ? openForms.filter((form) => getLiveFormLifecycleStatus(form).isOpen) : [];
   const savedIds = new Set((bookmarks.data ?? []).map((b) => b.content_id));
   const weakTopic = results.weak.find((topic) => !topic.examId || topic.examId === examId) ?? null;
   const wasToday = (row: { created_at: string }) => new Date(row.created_at).getTime() >= new Date(startOfDay).getTime();
@@ -139,22 +128,15 @@ async function load(userId: string, targetExams: string[]): Promise<Dashboard> {
     seconds: ownSeconds + tests.reduce((sum, t) => sum + (t.kind === 'mock' ? t.seconds : 0), 0),
     ...results,
     tests,
-    mistakes: wrongRows.map((row: any): Mistake => {
-      const question = solved.get(row.question.id) ?? row.question;
-      return {
-        id: row.id,
-        questionId: question.id,
-        subject: question.section?.name || question.subject?.name || 'General',
-        text: question.question_text || '',
-        chosen: row.selected_option?.trim() || null,
-        correct: question.correct_option || null,
-        solution: question.explanation || null,
-      };
-    }),
+    mistakes: wrongRows.map(({ id, selected_option, question }: any): Mistake => ({
+      id,
+      questionId: question.id,
+      ...placeOf({ ...question, chapterName: chapterName.get(question.exam_topic?.parent_topic_id) }),
+      text: question.question_text || '',
+      chosen: selected_option?.trim() || null,
+    })),
     saved: savedItems(bookmarks.data ?? [], openForms).slice(0, SAVED_SHOWN),
     savedCount: bookmarks.count ?? bookmarks.data?.length ?? 0,
-    forms: toApply.slice(0, FORMS_SHOWN),
-    openFormCount: toApply.length,
     dueCount: revision.dueTodayCount,
     nextDueAt: revision.nextDueAt,
   };

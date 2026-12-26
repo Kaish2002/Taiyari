@@ -441,7 +441,7 @@ export function AuthSplitCard({ initialMode = 'signin' }: AuthSplitCardProps) {
   };
 
   return (
-    <div className="relative -mb-16 flex min-h-dvh w-full justify-center bg-brand-950 md:mb-0 md:min-h-[calc(100vh-4rem)] md:items-center md:bg-transparent md:bg-gradient-to-br md:from-slate-50 md:via-indigo-50/60 md:to-slate-100 md:p-6 lg:min-h-[calc(100vh-5rem)] lg:p-10">
+    <div className="relative flex min-h-dvh w-full justify-center bg-brand-950 md:min-h-[calc(100vh-4rem)] md:items-center md:bg-transparent md:bg-gradient-to-br md:from-slate-50 md:via-indigo-50/60 md:to-slate-100 md:p-6 lg:min-h-[calc(100vh-5rem)] lg:p-10">
       <div className="relative flex w-full max-w-md flex-col md:block md:max-w-[1000px] md:overflow-hidden md:rounded-3xl md:bg-white md:shadow-2xl md:shadow-indigo-950/10 md:ring-1 md:ring-slate-200/80">
         {/* ============ PHONE: ADMIT CARD ============ */}
         <div className="shrink-0 text-white md:hidden">

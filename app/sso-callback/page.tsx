@@ -7,7 +7,7 @@ import { AdmitCard, CardScreenLogo } from '@/components/auth/AdmitCard';
 /** Google sends the student here. It looks like the next screen, so the wait reads as one step. */
 export default function SSOCallbackPage() {
   return (
-    <div className="-mb-16 flex min-h-dvh flex-col bg-brand-950 text-white lg:mb-0">
+    <div className="flex min-h-dvh flex-col bg-brand-950 text-white">
       <div className="flex h-[60px] items-center px-5"><CardScreenLogo /></div>
       <div className="mx-auto w-full max-w-md px-5 pt-1.5">
         <AdmitCard stub={<span role="status">Signing you in…</span>} />

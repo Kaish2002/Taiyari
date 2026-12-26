@@ -25,7 +25,9 @@ const ICONS: [RegExp, LucideIcon][] = [
   [/geometry|mensuration|trigono/i, Shapes],
   [/reasoning|puzzle|clock/i, Puzzle],
   [/critical|intelligence|aptitude &|attitude/i, Brain],
-  [/number|numerical|arithmetic|algebra|measurement/i, Calculator],
+  [/number|numerical|arithmetic|algebra|measurement|maths/i, Calculator],
+  [/physics/i, Atom],
+  [/biology/i, Dna],
 ];
 
 export const chapterIcon = (name: string): LucideIcon => ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? BookOpen;

@@ -59,7 +59,7 @@ export function MobileLiveForms(props: CatalogViewProps) {
 
   return (
     // The layout keeps 4rem free under every page. The negative margin carries the colour down to the footer.
-    <div className="-mb-16 min-h-screen bg-brand-100 pb-10 text-slate-900">
+    <div className="min-h-screen bg-brand-100 pb-10 text-slate-900">
       <section className={`bg-brand-950 pt-3 text-white ${top.length > 0 ? 'pb-[18px]' : 'pb-3'}`}>
         <div className="flex items-center gap-2 px-4">
           <h1 className={isSearching ? 'sr-only' : 'min-w-0 flex-1 font-display text-2xl font-extrabold tracking-tight'}>
@@ -152,7 +152,7 @@ export function MobileLiveForms(props: CatalogViewProps) {
         )}
       </main>
 
-      {/* A native dialog keeps the focus inside, closes on Escape and covers the bottom bar */}
+      {/* A native dialog keeps the focus inside, and closes on Escape */}
       <dialog ref={panel} aria-labelledby="filter-title" onClose={() => lockPage(false)} onClick={(e) => { if (e.target === e.currentTarget) closePanel(); }} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[88dvh] w-full max-w-none flex-col rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-slate-950/60 open:flex">
         <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3">
           <h2 id="filter-title" className="font-display text-lg font-extrabold">Filter and sort</h2>

@@ -270,7 +270,7 @@ export function LiveFormsCatalogClient({ initialForms, initialPriorityIds, initi
     // The fallback is what the server sends (the filters read the URL), so it carries the heading and links
     <Suspense
       fallback={
-        <div className="min-h-screen bg-brand-100 pb-10 max-lg:-mb-16">
+        <div className="min-h-screen bg-brand-100 pb-10">
           <div className="bg-brand-950 py-5 text-white sm:py-7">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-[42px] sm:leading-none">Live government exam application forms</h1>
