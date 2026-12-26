@@ -1,7 +1,6 @@
 import localFont from 'next/font/local';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight } from 'lucide-react';
-import { stopNumbers, type Stop } from '@/lib/metro/metroMap';
 import type { CurrentAffairsItem } from '@/lib/types';
 import { dayText } from './goal';
 import { getIndianTodayDateString } from '@/lib/utils/deadlineHelper';
@@ -12,19 +11,15 @@ const paper = localFont({ src: '../../../app/fonts/Fraunces-latin.woff2', weight
 interface NewsPageProps {
   /** Published articles, the newest first. */
   articles: CurrentAffairsItem[];
-  /** The chapter on current events with its questions, when the exam has one. */
-  chapter: Stop | null;
-  hrefOf: (stop: Stop) => string;
+  /** Whether the exam asks about current affairs. Its section then shows before the first article too. */
+  isAsked: boolean;
 }
 
-/** Current affairs as the front page of a newspaper. Before the first article, its questions are the lead. */
-export function NewsPage({ articles, chapter, hrefOf }: NewsPageProps) {
-  const practice = chapter && chapter.questions > 0 ? chapter : null;
+/** Current affairs as the front page of a newspaper. Everything on it opens the current affairs section. */
+export function NewsPage({ articles, isAsked }: NewsPageProps) {
   const [lead, ...rest] = articles;
-  if (!lead && !practice) return null;
+  if (!lead && !isAsked) return null;
   const others = rest.slice(0, 4);
-  const button = 'inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-950 px-5 font-bold text-white hover:bg-slate-800';
-  const solved = practice && (practice.answered > 0 ? stopNumbers(practice) : 'None solved yet');
 
   return (
     <section aria-labelledby="news-title" className="rounded-[18px] bg-[#f6f6f3] p-4 text-slate-950 lg:p-8">
@@ -32,7 +27,7 @@ export function NewsPage({ articles, chapter, hrefOf }: NewsPageProps) {
         <h2 id="news-title" className={`${paper.className} text-[34px] font-black leading-none tracking-tight lg:text-[56px]`}>Current Affairs</h2>
         <p className="mt-3 flex items-center justify-between border-t border-slate-950 pt-2 text-[13px] font-medium lg:text-sm">
           <span>{dayText(getIndianTodayDateString())}</span>
-          {lead ? <Link href="/current-affairs" className="-my-3 flex h-11 items-center font-bold hover:underline">All news <ChevronRight aria-hidden className="h-4 w-4" /></Link> : <span>Daily news notes coming soon</span>}
+          {lead ? <Link href="/current-affairs" className="-my-3 flex h-11 items-center font-bold hover:underline">All news <ChevronRight aria-hidden className="h-4 w-4" /></Link> : <span>Coming soon</span>}
         </p>
       </header>
 
@@ -58,21 +53,14 @@ export function NewsPage({ articles, chapter, hrefOf }: NewsPageProps) {
             </ul>
           )}
         </div>
-      ) : practice && (
-        <div className="flex flex-col gap-5 pt-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:pt-7">
-          <div>
-            <h3 className={`${paper.className} max-w-3xl text-balance text-[26px] font-bold leading-[1.15] tracking-tight lg:text-[38px]`}>{practice.questions.toLocaleString('en-IN')} current events questions to practise</h3>
-            <p className="mt-3 text-[15px] tabular-nums text-slate-700 lg:text-base">{solved}</p>
-          </div>
-          <Link href={hrefOf(practice)} className={button}>{practice.answered > 0 ? 'Continue' : 'Start practising'} <ArrowRight aria-hidden className="h-5 w-5" /></Link>
-        </div>
-      )}
-
-      {lead && practice && (
-        <div className="mt-5 flex items-center justify-between gap-4 border-t border-slate-950 pt-4 lg:mt-7">
-          <p className="text-sm leading-snug lg:text-base"><b className="block">{practice.questions.toLocaleString('en-IN')} current events questions</b><span className="tabular-nums text-slate-700">{solved}</span></p>
-          <Link href={hrefOf(practice)} className={button}>Practise</Link>
-        </div>
+      ) : (
+        <Link href="/current-affairs" className="group flex flex-col gap-5 pt-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:pt-7">
+          <span>
+            <span className={`${paper.className} block max-w-3xl text-balance text-[26px] font-bold leading-[1.15] tracking-tight lg:text-[38px]`}>Daily news notes are on the way</span>
+            <span className="mt-3 block text-[15px] text-slate-700 lg:text-base">See what the section will bring for your exam.</span>
+          </span>
+          <span className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-slate-950 px-5 font-bold text-white group-hover:bg-slate-800">Open current affairs <ArrowRight aria-hidden className="h-5 w-5" /></span>
+        </Link>
       )}
     </section>
   );
