@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { generateSignedPdfUrl } from '@/lib/pdf/storage/pdfStorageService';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
+import { PAPER_PDFS, isPaperPdfKind } from '@/lib/pyq/paperPdfs';
 
 export const dynamic = 'force-dynamic';
 
@@ -64,7 +65,7 @@ export async function GET(req: NextRequest) {
     if (!storagePath) {
       let paperQuery = supabase
         .from('pyq_papers')
-        .select('id, title, slug, pdf_storage_path, question_pdf_path, storage_bucket');
+        .select('id, title, slug, pdf_storage_path, question_pdf_path, question_pdf_path_hi, storage_bucket');
 
       if (isUuid) {
         paperQuery = paperQuery.eq('id', identifier);
@@ -73,8 +74,9 @@ export async function GET(req: NextRequest) {
       }
 
       const { data: paper } = await paperQuery.maybeSingle();
-      // ?type=paper: the PDF without solutions
-      const path = searchParams.get('type') === 'paper' ? paper?.question_pdf_path : paper?.pdf_storage_path;
+      // ?type=paper or paper_hi: the PDF without solutions
+      const type = searchParams.get('type');
+      const path = paper?.[PAPER_PDFS[isPaperPdfKind(type) ? type : 'solved'].column];
       if (paper && path) {
         storagePath = path;
         storageBucket = paper.storage_bucket || 'documents';

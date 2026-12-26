@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getPyqServerSupabase } from '@/lib/supabase/pyqServerClient';
 import { verifyAdminRequest } from '@/lib/pyq/authGuard';
-import { MAX_PAPER_PDF_BYTES, PAPER_PDFS, isPaperPdfKind, isPdfPathOf, newPdfPath } from '@/lib/pyq/paperPdfs';
+import { MAX_PAPER_PDF_BYTES, PAPER_PDFS, isPaperPdfKind, isPdfPathOf, newPdfPath, paperPdfKinds } from '@/lib/pyq/paperPdfs';
 import { isUuid } from '@/lib/utils/personalization';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await getPyqServerSupabase()
     .from('pyq_papers')
     .select(
-      `id, admin_code, title, slug, year, shift, tier, status, pdf_storage_path, question_pdf_path, allow_download,
+      `id, admin_code, title, slug, year, shift, tier, exam_date, status, pdf_storage_path, question_pdf_path, question_pdf_path_hi, allow_download,
        exam:exams(id, name, slug), questions(count), drafts:questions(count)`
     )
     .neq('questions.status', 'archived')
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST { action, ... }
- *   save    { id?, exam_id, title, year, shift, tier, allow_download }: adds a draft paper or changes one
+ *   save    { id?, exam_id, title, year, shift, tier, exam_date, allow_download }: adds a draft paper or changes one
  *   upload  { id, kind, size }: a one-time link to send a PDF straight to storage (it is too big for this server)
  *   attach  { id, kind, path }: checks the sent file and puts it on the paper
  *   detach  { id, kind }: takes a PDF off the paper
@@ -57,6 +57,8 @@ export async function POST(req: NextRequest) {
       if (!title) return fail('Give the paper a title.');
       if (!isUuid(body.exam_id)) return fail('Choose the exam.');
       if (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1) return fail('Enter the exam year, for example 2024.');
+      const examDate = text(body.exam_date, 10);
+      if (examDate && !/^\d{4}-\d{2}-\d{2}$/.test(examDate)) return fail('Choose the exam date again.');
       const record = {
         title,
         year,
@@ -64,6 +66,7 @@ export async function POST(req: NextRequest) {
         // The column does not take null; empty means the exam has no shifts
         shift: text(body.shift, 50),
         tier: text(body.tier, 50) || null,
+        exam_date: examDate || null,
         allow_download: body.allow_download !== false,
         updated_at: new Date().toISOString(),
       };
@@ -89,9 +92,9 @@ export async function POST(req: NextRequest) {
 
     if (action === 'delete') {
       if (!isUuid(id)) return fail('Unknown paper.');
-      const { data, error } = await supabase.from('pyq_papers').delete().eq('id', id).select('question_pdf_path, pdf_storage_path');
+      const { data, error } = await supabase.from('pyq_papers').delete().eq('id', id).select('question_pdf_path, question_pdf_path_hi, pdf_storage_path');
       if (error) throw error;
-      const files = (data || []).flatMap((p) => [p.question_pdf_path, p.pdf_storage_path]).filter((path) => isPdfPathOf(path, id, 'paper') || isPdfPathOf(path, id, 'solved'));
+      const files = (data || []).flatMap((p) => paperPdfKinds(p).map((k) => p[PAPER_PDFS[k].column] as string).filter((path, i) => isPdfPathOf(path, id, paperPdfKinds(p)[i])));
       if (files.length > 0) {
         const { error: fileErr } = await supabase.storage.from(BUCKET).remove(files);
         if (fileErr) console.warn('[pyq papers] PDFs of a deleted paper not removed:', fileErr.message);
@@ -104,7 +107,7 @@ export async function POST(req: NextRequest) {
     const column = PAPER_PDFS[kind].column;
     const { data: paper, error: paperErr } = await supabase
       .from('pyq_papers')
-      .select('id, slug, status, storage_bucket, question_pdf_path, pdf_storage_path')
+      .select('id, slug, status, storage_bucket, question_pdf_path, question_pdf_path_hi, pdf_storage_path')
       .eq('id', id)
       .maybeSingle();
     if (paperErr) throw paperErr;
@@ -135,10 +138,10 @@ export async function POST(req: NextRequest) {
       }
       next = body.path;
     } else if (paper.status === 'published') {
-      const other = kind === 'paper' ? paper.pdf_storage_path : paper.question_pdf_path;
+      const other = paperPdfKinds(paper).some((k) => k !== kind);
       const { count, error } = await supabase.from('questions').select('id', { count: 'exact', head: true }).eq('pyq_paper_id', id).eq('status', 'published');
       if (error) throw error;
-      if (!other && !count) return fail('This is the only thing students can open on this live paper. Take the paper offline first, or add the other PDF.');
+      if (!other && !count) return fail('This is the only thing students can open on this live paper. Take the paper offline first, or add another PDF.');
     }
 
     const old = paper[column] as string | null;

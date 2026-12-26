@@ -1,14 +1,17 @@
-/** The two PDFs a PYQ paper can have, and where each is kept. */
+/** The PDFs a PYQ paper can have, and where each is kept. */
 export const PAPER_PDFS = {
   paper: { column: 'question_pdf_path', label: 'Question paper', fileSuffix: '' },
+  // Only for exams that give one PDF per language; otherwise 'paper' holds both
+  paper_hi: { column: 'question_pdf_path_hi', label: 'Hindi question paper', fileSuffix: '-hindi' },
   solved: { column: 'pdf_storage_path', label: 'With solutions', fileSuffix: '-solved' },
 } as const;
 
 export type PaperPdfKind = keyof typeof PAPER_PDFS;
-export const isPaperPdfKind = (v: unknown): v is PaperPdfKind => v === 'paper' || v === 'solved';
+export const isPaperPdfKind = (v: unknown): v is PaperPdfKind => typeof v === 'string' && Object.hasOwn(PAPER_PDFS, v);
 
 export interface PaperPdfPaths {
   question_pdf_path?: string | null;
+  question_pdf_path_hi?: string | null;
   pdf_storage_path?: string | null;
 }
 

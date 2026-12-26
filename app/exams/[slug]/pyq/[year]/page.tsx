@@ -22,7 +22,7 @@ const getExamAndYearPYQData = cache(async (slug: string, yearStr: string) => {
   const [papersRes, questionsRes, allPapersRes, examSectionsRes] = await Promise.all([
     supabase
       .from('pyq_papers')
-      .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, question_pdf_path, allow_download, total_questions, duration_minutes, has_answer_key, download_count, created_at')
+      .select('id, exam_id, title, slug, year, shift, tier, exam_date, pdf_storage_path, question_pdf_path, question_pdf_path_hi, allow_download, total_questions, duration_minutes, has_answer_key, download_count, created_at')
       .eq('exam_id', exam.id)
       .eq('year', year)
       .eq('status', 'published')

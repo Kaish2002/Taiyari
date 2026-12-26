@@ -8,13 +8,11 @@ import {
   ChevronRight,
   Compass,
   Download,
-  FileText,
   GraduationCap,
   KeyRound,
   Layers,
   ListChecks,
   Search,
-  Sparkles,
   Target,
   Timer,
   Trophy,
@@ -22,17 +20,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { LAUNCHED_HUBS, launchedHubFor } from '@/lib/exams/launchedExams';
-import {
-  buildLibrarySections,
-  searchPapers,
-  showsYearHeadings,
-  type LibraryExam,
-  type LibraryPaper,
-  type LibrarySection,
-} from '@/lib/pyq/library';
+import { resolveTargetExam, searchPapers, type LibraryExam, type LibraryPaper } from '@/lib/pyq/library';
+import { buildPaperTables, type PaperTable } from '@/lib/pyq/paperTable';
 import { EXAM_THEMES } from '@/lib/pyq/examTheme';
-import { ExamMotif } from './ExamCover';
-import { PaperCard } from './PaperCard';
+import { PaperTableBlock } from './PaperTables';
 import { PyqLibraryHero } from './PyqLibraryHero';
 
 type HubFilter = 'all' | (typeof LAUNCHED_HUBS)[number]['key'];
@@ -48,8 +39,6 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
   const [query, setQuery] = useState(initialQuery);
   const [hub, setHub] = useState<HubFilter>('all');
 
-  const targetExamIds = user ? profile?.target_exams ?? [] : [];
-
   const filtered = useMemo(() => {
     const byHub = hub === 'all' ? papers : papers.filter((p) => launchedHubFor(p.exam)?.key === hub);
     return searchPapers(byHub, query);
@@ -57,16 +46,12 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
 
   const isSearching = query.trim() !== '' || hub !== 'all';
 
-  const sections = useMemo(
-    () =>
-      isSearching
-        ? filtered.length > 0
-          ? [{ kind: 'rest' as const, papers: filtered, years: [] }]
-          : []
-        : buildLibrarySections(filtered, { targetExamIds, exams }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtered, isSearching, exams, targetExamIds.join('|')]
-  );
+  // The student's own exams come first
+  const targets = user ? (profile?.target_exams ?? []).join('|') : '';
+  const tables = useMemo(() => {
+    const hubs = targets.split('|').map((t) => launchedHubFor(resolveTargetExam(t, exams))?.key);
+    return buildPaperTables(filtered, hubs.filter((key) => key !== undefined));
+  }, [filtered, targets, exams]);
 
   const pickedHub = LAUNCHED_HUBS.find((h) => h.key === hub);
 
@@ -122,11 +107,9 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
             </div>
           )}
 
-          {pickedHub && <HubBanner hub={pickedHub} />}
-
           {papers.length === 0 ? (
             <EmptyLibrary />
-          ) : sections.length === 0 ? (
+          ) : tables.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
               <Search className="mx-auto h-8 w-8 text-slate-300" />
               <p className="mt-3 break-words font-display text-lg font-bold text-slate-900">
@@ -146,16 +129,26 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
               </button>
             </div>
           ) : (
-            sections.map((s, i) => (
-              <LibrarySectionBlock
-                key={`${s.kind}-${s.exam?.id ?? i}`}
-                section={s}
-                isSearching={isSearching}
-                resultCount={filtered.length}
-                query={query.trim()}
-                onClear={clearFilters}
-              />
-            ))
+            <>
+              {query.trim() && (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 break-words text-sm font-semibold text-slate-700">
+                    {filtered.length} paper{filtered.length === 1 ? '' : 's'} found for “{query.trim()}”
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-slate-700 hover:bg-slate-200"
+                  >
+                    <X className="h-4 w-4" /> Clear
+                  </button>
+                </div>
+              )}
+              {tables.map((t) => (
+                // A new search starts at the newest years again
+                <PaperTableBlock key={`${t.key}-${query.trim()}`} table={t} headingAction={<HubLink table={t} />} />
+              ))}
+            </>
           )}
         </section>
 
@@ -166,24 +159,14 @@ export function PyqLibraryClient({ papers, exams, initialQuery = '' }: PyqLibrar
   );
 }
 
-/** "NEET UG", not "NEET UG 2026": the papers are from many years. */
-const examLabel = (exam: LibraryExam | undefined) => exam?.short_code || exam?.name;
-
-function sectionHeading(section: LibrarySection, isSearching: boolean, resultCount: number, query: string) {
-  if (isSearching) {
-    const searchedFor = query ? ` for “${query}”` : '';
-    return { icon: Search, eyebrow: 'Search results', title: `${resultCount} paper${resultCount === 1 ? '' : 's'} found${searchedFor}` };
-  }
-  switch (section.kind) {
-    case 'target':
-      return { icon: Target, eyebrow: 'Your exam', title: `${examLabel(section.exam) ?? 'Your exam'} papers, year by year` };
-    case 'related':
-      return { icon: Layers, eyebrow: 'Related exams', title: `Papers from exams like ${examLabel(section.exam) ?? 'yours'}` };
-    case 'latest':
-      return { icon: Sparkles, eyebrow: 'Just added', title: 'Latest papers' };
-    default:
-      return { icon: FileText, eyebrow: 'Library', title: 'All other papers' };
-  }
+function HubLink({ table }: { table: PaperTable }) {
+  const hub = LAUNCHED_HUBS.find((h) => h.key === table.theme);
+  if (!hub) return null;
+  return (
+    <Link href={hub.href} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[13px] font-bold text-slate-700 hover:text-slate-900">
+      {hub.name} hub <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
 }
 
 function SectionHead({
@@ -210,75 +193,6 @@ function SectionHead({
   );
 }
 
-function LibrarySectionBlock({
-  section,
-  isSearching,
-  resultCount,
-  query,
-  onClear,
-}: {
-  section: LibrarySection;
-  isSearching: boolean;
-  resultCount: number;
-  query: string;
-  onClear: () => void;
-}) {
-  const { icon, eyebrow, title } = sectionHeading(section, isSearching, resultCount, query);
-  const yearWise = !isSearching && showsYearHeadings(section);
-
-  return (
-    <section aria-label={title}>
-      <SectionHead icon={icon} eyebrow={eyebrow} title={title}>
-        {isSearching ? (
-          <button
-            type="button"
-            onClick={onClear}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-slate-700 hover:bg-slate-200"
-          >
-            <X className="h-4 w-4" /> Clear
-          </button>
-        ) : (
-          section.papers.length > 0 && (
-            <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-              {section.papers.length} paper{section.papers.length === 1 ? '' : 's'}
-            </span>
-          )
-        )}
-      </SectionHead>
-
-      {section.kind === 'target' && section.papers.length === 0 ? (
-        <div className="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
-          Papers for <strong>{examLabel(section.exam)}</strong> aren’t in the library yet. We’re adding them.
-        </div>
-      ) : yearWise ? (
-        <div className="space-y-8">
-          {section.years.map((group) => (
-            <div key={group.year}>
-              <div className="mb-3 flex items-center gap-3">
-                <span className="rounded-lg bg-navy-900 px-2.5 py-1 font-display text-sm font-extrabold text-white">{group.year}</span>
-                <span className="h-px flex-1 bg-slate-200" />
-              </div>
-              <PaperGrid papers={group.papers} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <PaperGrid papers={section.papers} />
-      )}
-    </section>
-  );
-}
-
-function PaperGrid({ papers }: { papers: LibraryPaper[] }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {papers.map((p) => (
-        <PaperCard key={p.id} paper={p} />
-      ))}
-    </div>
-  );
-}
-
 const PAPER_FEATURES = [
   {
     icon: KeyRound,
@@ -293,7 +207,7 @@ const PAPER_FEATURES = [
   {
     icon: Timer,
     title: 'Practise at exam pace',
-    text: 'Each card shows the time limit and the marking scheme, so you can time yourself.',
+    text: 'A live test runs with the exam’s own time limit and marking, then shows your score.',
   },
 ];
 
@@ -346,26 +260,6 @@ function NextSteps() {
         ))}
       </div>
     </section>
-  );
-}
-
-/** Shown above the papers when one exam is picked. */
-function HubBanner({ hub }: { hub: (typeof LAUNCHED_HUBS)[number] }) {
-  return (
-    <div className={`relative overflow-hidden rounded-3xl px-5 py-5 text-white sm:px-7 ${EXAM_THEMES[hub.key].cover}`}>
-      {/* Left of the button, so the drawing is not hidden behind it */}
-      <ExamMotif theme={hub.key} className="hidden sm:block sm:right-56" />
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className={`text-xs font-bold uppercase tracking-wider ${EXAM_THEMES[hub.key].accent}`}>{hub.conductingBody}</p>
-          <p className="mt-1 font-display text-2xl font-extrabold">{hub.name} papers</p>
-          <p className="mt-1 text-sm text-white/85">{hub.exams}</p>
-        </div>
-        <Link href={hub.href} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold text-slate-900 hover:bg-slate-100">
-          Open {hub.name} hub <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-    </div>
   );
 }
 
