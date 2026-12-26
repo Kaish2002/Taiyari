@@ -8,7 +8,7 @@ interface UPSCCTAProps {
 
 export const UPSCCTA: React.FC<UPSCCTAProps> = ({ onJump }) => {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-maroon-900 via-maroon-950 to-stone-950 p-6 text-amber-50 sm:p-10">
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-upsc-700 via-upsc-800 to-upsc-900 p-6 text-amber-50 sm:p-10">
       <div aria-hidden className="tb-paper absolute inset-0 opacity-40" />
       <div aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -24,7 +24,7 @@ export const UPSCCTA: React.FC<UPSCCTAProps> = ({ onJump }) => {
           <button
             type="button"
             onClick={() => onJump('syllabus-section')}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-maroon-950 transition hover:bg-amber-300"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-upsc-950 transition hover:bg-amber-300"
           >
             <BookOpenText className="h-4 w-4" />
             Syllabus

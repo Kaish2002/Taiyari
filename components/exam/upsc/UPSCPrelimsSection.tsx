@@ -38,7 +38,7 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
     { name: 'Indian Polity & Governance', desc: 'Constitution, Political System, Panchayati Raj, Public Policy, Rights Issues', icon: Landmark, color: 'text-blue-600 bg-blue-50 border-blue-200' },
     { name: 'History of India & National Movement', desc: 'Ancient, Medieval, Modern India, Indian National Movement & Art and Culture', icon: BookOpen, color: 'text-amber-600 bg-amber-50 border-amber-200' },
     { name: 'Indian & World Geography', desc: 'Physical, Social, Economic Geography of India and the World, Mapping Drills', icon: Globe, color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
-    { name: 'Economic & Social Development', desc: 'Sustainable Development, Poverty, Inclusion, Demographics, Fiscal Policies', icon: TrendingUp, color: 'text-maroon-600 bg-maroon-50 border-maroon-200' },
+    { name: 'Economic & Social Development', desc: 'Sustainable Development, Poverty, Inclusion, Demographics, Fiscal Policies', icon: TrendingUp, color: 'text-upsc-700 bg-upsc-50 border-upsc-200' },
     { name: 'Environment, Ecology & Climate Change', desc: 'Biodiversity, Ecosystems, Climate Treaties, Wildlife & National Parks', icon: Trees, color: 'text-teal-600 bg-teal-50 border-teal-200' },
     { name: 'General Science & Technology', desc: 'Space tech, Biotechnology, Defense tech, AI, Nanotechnology & Daily Science', icon: Cpu, color: 'text-amber-600 bg-amber-50 border-amber-200' },
     { name: 'Current Events of National & Int. Importance', desc: 'Govt Schemes, Bilateral summits, International bodies, Reports & Indices', icon: Sparkles, color: 'text-rose-600 bg-rose-50 border-rose-200' },
@@ -132,11 +132,11 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
         </div>
 
         {/* Card B: CSAT (Paper II) */}
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 flex flex-col justify-between space-y-6 hover:border-maroon-300 transition-all shadow-xs">
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 flex flex-col justify-between space-y-6 hover:border-upsc-300 transition-all shadow-xs">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-xs font-extrabold uppercase tracking-wider text-maroon-800 bg-maroon-100 px-2.5 py-0.5 rounded">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-upsc-800 bg-upsc-100 px-2.5 py-0.5 rounded">
                   Paper II • Qualifying (33%)
                 </span>
                 <h3 className="text-xl font-black text-slate-900 mt-1.5">
@@ -144,14 +144,14 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
                 </h3>
               </div>
               <div className="text-right">
-                <span className="text-base font-black text-maroon-600">200 Marks</span>
+                <span className="text-base font-black text-upsc-700">200 Marks</span>
                 <span className="text-[11px] text-slate-500 block">80 MCQs • 2 Hours</span>
               </div>
             </div>
 
             {/* Qualifying Badge Alert */}
-            <div className="p-3 rounded-xl bg-maroon-50 border border-maroon-200 text-xs text-maroon-900 flex items-start gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-maroon-600 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-upsc-50 border border-upsc-200 text-xs text-upsc-900 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-upsc-700 shrink-0 mt-0.5" />
               <div>
                 <strong>Minimum Qualifying Standard: 33% (66.67 Marks).</strong> CSAT marks are not added for ranking, but you MUST score 66+ marks to have your GS Paper 1 evaluated.
               </div>
@@ -170,7 +170,7 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
                 {csatSubjects.map((item) => (
                   <div
                     key={item.name}
-                    className="p-3 rounded-xl bg-white border border-slate-200/90 flex items-start justify-between gap-3 hover:border-maroon-300 transition-colors"
+                    className="p-3 rounded-xl bg-white border border-slate-200/90 flex items-start justify-between gap-3 hover:border-upsc-300 transition-colors"
                   >
                     <div className="min-w-0">
                       <span className="text-xs font-bold text-slate-900 block truncate">
@@ -180,7 +180,7 @@ export const UPSCPrelimsSection: React.FC<UPSCPrelimsSectionProps> = ({
                         {item.desc}
                       </span>
                     </div>
-                    <span className="text-[10px] font-bold text-maroon-700 bg-maroon-50 border border-maroon-200 px-2 py-0.5 rounded shrink-0">
+                    <span className="text-[10px] font-bold text-upsc-700 bg-upsc-50 border border-upsc-200 px-2 py-0.5 rounded shrink-0">
                       {item.weight}
                     </span>
                   </div>

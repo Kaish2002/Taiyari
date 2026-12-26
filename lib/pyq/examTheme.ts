@@ -1,5 +1,5 @@
 import { launchedHubFor, type LaunchedHub } from '../exams/launchedExams.ts';
-import { isWrittenPaper, paperText, resolveMarkingScheme, type PaperInfo } from './marking.ts';
+import { resolveMarkingScheme, type PaperInfo } from './marking.ts';
 
 /**
  * How previous year papers look and what they say about themselves, per exam.
@@ -14,10 +14,14 @@ export interface ExamTheme {
   cover: string;
   /** Small label and year colour on the cover. */
   accent: string;
-  /** Main button. */
-  primary: string;
   /** Selected filter tab. */
   tab: string;
+  /** The table of papers: live test button, paper button, date heading, note under a year, picked years. */
+  button: string;
+  soft: string;
+  band: string;
+  note: string;
+  chipOn: string;
   /** Card outline on hover. */
   ring: string;
 }
@@ -27,32 +31,48 @@ export const EXAM_THEMES: Record<ExamThemeKey, ExamTheme> = {
     key: 'ssc',
     cover: 'bg-gradient-to-br from-indigo-600 via-indigo-800 to-indigo-950',
     accent: 'text-amber-300',
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
     tab: 'bg-indigo-700 text-white',
+    button: 'bg-indigo-700 text-white hover:bg-indigo-800',
+    soft: 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100',
+    band: 'bg-indigo-50 text-indigo-800',
+    note: 'text-indigo-700',
+    chipOn: 'border-indigo-700 bg-indigo-50 text-indigo-700',
     ring: 'hover:ring-indigo-300',
   },
   upsc: {
     key: 'upsc',
-    cover: 'bg-gradient-to-br from-maroon-700 via-maroon-900 to-maroon-950',
+    cover: 'bg-gradient-to-br from-upsc-600 via-upsc-700 to-upsc-800',
     accent: 'text-amber-300',
-    primary: 'bg-maroon-800 text-white hover:bg-maroon-900',
-    tab: 'bg-maroon-800 text-white',
-    ring: 'hover:ring-maroon-300',
+    tab: 'bg-upsc-400 text-upsc-950',
+    button: 'bg-upsc-400 text-upsc-950 hover:bg-upsc-300',
+    soft: 'border-upsc-200 bg-upsc-50 text-upsc-700 hover:bg-upsc-100',
+    band: 'bg-upsc-50 text-upsc-800',
+    note: 'text-upsc-700',
+    chipOn: 'border-upsc-700 bg-upsc-50 text-upsc-700',
+    ring: 'hover:ring-upsc-300',
   },
   neet: {
     key: 'neet',
     cover: 'bg-gradient-to-br from-teal-700 via-teal-800 to-cyan-950',
     accent: 'text-teal-200',
-    primary: 'bg-teal-700 text-white hover:bg-teal-800',
     tab: 'bg-teal-700 text-white',
+    button: 'bg-teal-700 text-white hover:bg-teal-800',
+    soft: 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100',
+    band: 'bg-teal-50 text-teal-800',
+    note: 'text-teal-700',
+    chipOn: 'border-teal-700 bg-teal-50 text-teal-700',
     ring: 'hover:ring-teal-300',
   },
   other: {
     key: 'other',
     cover: 'bg-gradient-to-br from-slate-600 via-slate-800 to-slate-950',
     accent: 'text-slate-200',
-    primary: 'bg-slate-900 text-white hover:bg-slate-800',
     tab: 'bg-slate-900 text-white',
+    button: 'bg-slate-700 text-white hover:bg-slate-800',
+    soft: 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+    band: 'bg-slate-50 text-slate-800',
+    note: 'text-slate-700',
+    chipOn: 'border-slate-700 bg-slate-50 text-slate-700',
     ring: 'hover:ring-slate-300',
   },
 };
@@ -66,28 +86,4 @@ export function examTheme(examSlug: string | null | undefined, categorySlug?: st
 export function markingLabel(paper: PaperInfo): string | null {
   const scheme = resolveMarkingScheme(paper);
   return scheme ? `+${scheme.marks} / −${scheme.negative}` : null;
-}
-
-/** What the paper is made of. Empty when the exam or paper is not certain. */
-export function paperSubjects(paper: PaperInfo): string[] {
-  const slug = (paper.examSlug ?? '').toLowerCase().trim();
-  const text = paperText(paper);
-  switch (examTheme(slug).key) {
-    case 'neet':
-      return ['Physics', 'Chemistry', 'Biology'];
-    case 'upsc':
-      if (isWrittenPaper(paper)) return [];
-      return /\bcsat\b|\bpaper\s*(2|ii)\b/.test(text)
-        ? ['Comprehension', 'Reasoning', 'Numeracy']
-        : ['History', 'Polity', 'Geography', 'Economy', 'Environment'];
-    case 'ssc': {
-      // Only the exams whose first paper has these four parts
-      const name = `${slug.replace(/-/g, ' ')} ${text}`;
-      const exam = name.match(/\b(cgl|chsl|mts|gd|cpo)\b/)?.[1];
-      if (!exam || /\b(tier|paper)\s*(2|ii|3|iii)\b/.test(text)) return [];
-      return ['Reasoning', 'General Awareness', 'Maths', exam === 'gd' ? 'English / Hindi' : 'English'];
-    }
-    default:
-      return [];
-  }
 }

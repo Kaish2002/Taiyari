@@ -13,6 +13,8 @@ export interface EditablePaper {
   tier: string | null;
   allow_download: boolean;
   question_pdf_path: string | null;
+  question_pdf_path_hi: string | null;
+  exam_date: string | null;
   pdf_storage_path: string | null;
   exam: { id: string } | null;
 }
@@ -20,6 +22,7 @@ export interface EditablePaper {
 const field = 'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900';
 const FILES: Array<{ kind: PaperPdfKind; label: string; hint: string }> = [
   { kind: 'paper', label: 'PDF without solutions', hint: 'Only the question paper' },
+  { kind: 'paper_hi', label: 'Hindi PDF without solutions', hint: 'Only if Hindi is a separate PDF, as for SSC' },
   { kind: 'solved', label: 'PDF with solutions', hint: 'The paper with answers and solutions' },
 ];
 
@@ -59,6 +62,7 @@ export function PyqPaperForm({ paper, onClose, onSaved }: { paper: EditablePaper
   const [year, setYear] = useState(paper?.year ? String(paper.year) : '');
   const [shift, setShift] = useState(paper?.shift || '');
   const [tier, setTier] = useState(paper?.tier || '');
+  const [examDate, setExamDate] = useState(paper?.exam_date || '');
   const [allowDownload, setAllowDownload] = useState(paper ? paper.allow_download : true);
   const [files, setFiles] = useState<Partial<Record<PaperPdfKind, File>>>({});
   const [present, setPresent] = useState<PaperPdfKind[]>(paper ? paperPdfKinds(paper) : []);
@@ -96,10 +100,10 @@ export function PyqPaperForm({ paper, onClose, onSaved }: { paper: EditablePaper
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!files.paper && !files.solved && present.length === 0 && !paper) return setError('Choose at least one PDF.');
+    if (!Object.values(files).some(Boolean) && present.length === 0 && !paper) return setError('Choose at least one PDF.');
     try {
       setStep('Saving...');
-      const saved = await paperApi({ action: 'save', id, exam_id: examId, title, year: Number(year), shift, tier, allow_download: allowDownload });
+      const saved = await paperApi({ action: 'save', id, exam_id: examId, title, year: Number(year), shift, tier, exam_date: examDate, allow_download: allowDownload });
       setId(saved.id);
       for (const { kind, label } of FILES) {
         const file = files[kind];
@@ -145,6 +149,7 @@ export function PyqPaperForm({ paper, onClose, onSaved }: { paper: EditablePaper
           <Field label="Year">{(f) => <input id={f} required inputMode="numeric" pattern="[0-9]{4}" title="Four digits, for example 2024" value={year} onChange={(e) => setYear(e.target.value)} placeholder="2024" className={field} />}</Field>
           <Field label="Stage or tier (optional)">{(f) => <input id={f} maxLength={50} value={tier} onChange={(e) => setTier(e.target.value)} placeholder="Tier 1" className={field} />}</Field>
           <Field label="Shift or code (optional)">{(f) => <input id={f} maxLength={50} value={shift} onChange={(e) => setShift(e.target.value)} placeholder="Shift 1" className={field} />}</Field>
+          <Field label="Exam date (needed for SSC shifts)">{(f) => <input id={f} type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className={field} />}</Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {FILES.map(({ kind, label, hint }) => (

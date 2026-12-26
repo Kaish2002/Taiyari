@@ -12,7 +12,7 @@ interface RouteContext {
 /**
  * GET /api/pyq/download/[paperId]
  * Public endpoint for the PDFs of a published PYQ paper.
- * ?type=paper (questions only) or solved (with solutions); without it, the solved one if there is one.
+ * ?type=paper (questions only), paper_hi (the same in Hindi) or solved (with solutions); without it, the solved one if there is one.
  * ?view=1&format=json gives the link the paper page draws from. It is not a download, so it is
  * not counted and also works when downloads are switched off for the paper. ?view=1 on its own
  * is an ordinary download. (Anyone who can read a file can still save it; the switch hides the
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
     // 1. Fetch paper strictly from pyq_papers table with status = 'published'
     let query = supabase
       .from('pyq_papers')
-      .select('id, title, slug, question_pdf_path, pdf_storage_path, allow_download, storage_bucket, download_count, status')
+      .select('id, title, slug, question_pdf_path, question_pdf_path_hi, pdf_storage_path, allow_download, storage_bucket, download_count, status')
       .eq('status', 'published');
 
     if (isUuid) {

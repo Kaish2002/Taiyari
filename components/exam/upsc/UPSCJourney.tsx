@@ -37,7 +37,7 @@ export const UPSCJourney: React.FC = () => {
       subtitle: 'Essay + GS I-IV + Optional Subjects',
       description: 'Master structured answer writing, analytical frameworks, ethical case studies, and deep domain knowledge in your chosen Optional.',
       badge: '1750 Merit Marks',
-      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
+      badgeColor: 'bg-upsc-100 text-upsc-800 border-upsc-200',
       actionText: 'Prepare for Mains',
       targetId: 'mains-section',
       icon: FileEdit,

@@ -279,9 +279,9 @@
   --exam-heading: #1e1b4b;
 }
 .exam-theme-upsc {
-  --exam-stripe: linear-gradient(90deg, #7c262c, #d97706 50%, #7c262c);
-  --exam-tint: #fdf3f3;
-  --exam-heading: #3a0d11;
+  --exam-stripe: linear-gradient(90deg, theme('colors.upsc.500'), theme('colors.saffron.400') 50%, theme('colors.upsc.500'));
+  --exam-tint: theme('colors.upsc.50');
+  --exam-heading: theme('colors.upsc.950');
   background-color: #fbf8f3;
 }
 .exam-theme-neet {
@@ -312,7 +312,7 @@
 /* Paper grain for the UPSC hero */
 .tb-paper {
   background-image:
-    radial-gradient(rgba(124, 38, 44, 0.06) 1px, transparent 1px),
+    radial-gradient(theme('colors.upsc.700' / 6%) 1px, transparent 1px),
     radial-gradient(rgba(217, 119, 6, 0.05) 1px, transparent 1px);
   background-size: 18px 18px, 31px 31px;
   background-position: 0 0, 9px 13px;

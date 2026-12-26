@@ -61,22 +61,22 @@ export const UPSCOfficialInfo: React.FC = () => {
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Other Backward Classes (OBC-NCL)</td>
-                  <td className="p-2.5 font-bold text-maroon-700">35 Years</td>
+                  <td className="p-2.5 font-bold text-upsc-700">35 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+3 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Scheduled Caste (SC) / Scheduled Tribe (ST)</td>
-                  <td className="p-2.5 font-bold text-maroon-700">37 Years</td>
+                  <td className="p-2.5 font-bold text-upsc-700">37 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+5 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Persons with Benchmark Disabilities (PwBD)</td>
-                  <td className="p-2.5 font-bold text-maroon-700">42 Years</td>
+                  <td className="p-2.5 font-bold text-upsc-700">42 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+10 Years</td>
                 </tr>
                 <tr>
                   <td className="p-2.5 font-semibold text-slate-900">Ex-Servicemen / Commissioned Officers</td>
-                  <td className="p-2.5 font-bold text-maroon-700">37 Years</td>
+                  <td className="p-2.5 font-bold text-upsc-700">37 Years</td>
                   <td className="p-2.5 text-emerald-700 font-semibold">+5 Years</td>
                 </tr>
               </tbody>
@@ -114,9 +114,9 @@ export const UPSCOfficialInfo: React.FC = () => {
               <span className="text-[10px] text-slate-400 font-bold block">GENERAL / EWS</span>
               <span className="text-lg font-black text-slate-900">6 Attempts</span>
             </div>
-            <div className="p-3 rounded-xl bg-maroon-50 border border-maroon-200">
-              <span className="text-[10px] text-maroon-800 font-bold block">OBC-NCL</span>
-              <span className="text-lg font-black text-maroon-900">9 Attempts</span>
+            <div className="p-3 rounded-xl bg-upsc-50 border border-upsc-200">
+              <span className="text-[10px] text-upsc-800 font-bold block">OBC-NCL</span>
+              <span className="text-lg font-black text-upsc-900">9 Attempts</span>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
               <span className="text-[10px] text-emerald-800 font-bold block">SC / ST</span>

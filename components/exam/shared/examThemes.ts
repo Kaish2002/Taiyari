@@ -31,13 +31,13 @@ export const EXAM_THEMES: Record<ExamTheme['key'], ExamTheme> = {
   upsc: {
     key: 'upsc',
     root: 'exam-theme-upsc',
-    navActive: 'bg-maroon-800 text-amber-50 shadow-sm',
-    navIdle: 'text-stone-600 hover:bg-amber-50 hover:text-maroon-800',
-    bannerBg: 'bg-gradient-to-br from-maroon-900 via-maroon-950 to-stone-950',
+    navActive: 'bg-upsc-400 text-upsc-950 shadow-sm',
+    navIdle: 'text-stone-600 hover:bg-amber-50 hover:text-upsc-800',
+    bannerBg: 'bg-gradient-to-br from-upsc-700 via-upsc-800 to-upsc-900',
     bannerGlow: 'bg-amber-500/20',
     bannerAccent: 'text-amber-300',
-    bannerBtn: 'bg-amber-400 text-maroon-950 hover:bg-amber-300',
-    bannerChipOn: 'bg-amber-100 text-maroon-950',
+    bannerBtn: 'bg-amber-400 text-upsc-950 hover:bg-amber-300',
+    bannerChipOn: 'bg-amber-100 text-upsc-950',
     bannerTile: 'bg-white/[0.06] ring-amber-200/15 hover:bg-white/[0.1] hover:ring-amber-300/40',
   },
   neet: {

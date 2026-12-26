@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
       if (paperId) {
         const { data: p } = await supabase
           .from('pyq_papers')
-          .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, job_id, exam:exams(slug, name)')
+          .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, question_pdf_path_hi, job_id, exam:exams(slug, name)')
           .eq('id', paperId)
           .maybeSingle();
         resolvedPaper = p;
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
         if (j?.pyq_paper_id) {
           const { data: p } = await supabase
             .from('pyq_papers')
-            .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, job_id, exam:exams(slug, name)')
+            .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, question_pdf_path_hi, job_id, exam:exams(slug, name)')
             .eq('id', j.pyq_paper_id)
             .maybeSingle();
           resolvedPaper = p;
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
           // Fallback resolve paper by pdf_storage_path or exam_id+year+tier+shift
           const { data: pList } = await supabase
             .from('pyq_papers')
-            .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, job_id, exam:exams(slug, name)')
+            .select('id, title, slug, exam_id, year, shift, tier, total_questions, status, pdf_storage_path, question_pdf_path, question_pdf_path_hi, job_id, exam:exams(slug, name)')
             .or(`pdf_storage_path.eq.${j.pdf_storage_path || 'none'},and(exam_id.eq.${j.exam_id},year.eq.${j.year},tier.eq.${j.tier},shift.eq.${j.shift})`)
             .limit(1);
           resolvedPaper = pList && pList.length > 0 ? pList[0] : null;
