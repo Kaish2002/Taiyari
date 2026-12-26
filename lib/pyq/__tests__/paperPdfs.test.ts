@@ -6,6 +6,7 @@ import { isPdfPathOf, newPdfPath, paperPdfKinds, pickPaperView } from '../paperP
 
 test('PAPER-PDF-1: a paper offers exactly the PDFs it has', () => {
   assert.deepEqual(paperPdfKinds({ question_pdf_path: 'a.pdf', pdf_storage_path: 'b.pdf' }), ['paper', 'solved']);
+  assert.deepEqual(paperPdfKinds({ question_pdf_path: 'a.pdf', question_pdf_path_hi: 'h.pdf' }), ['paper', 'paper_hi']);
   assert.deepEqual(paperPdfKinds({ question_pdf_path: null, pdf_storage_path: '' }), []);
 });
 
@@ -22,6 +23,8 @@ test('PAPER-PDF-3: only a file uploaded for this paper and slot can be attached'
   const path = newPdfPath(id, 'paper', 'abc-1');
   assert.equal(isPdfPathOf(path, id, 'paper'), true);
   assert.equal(isPdfPathOf(path, id, 'solved'), false);
+  assert.equal(isPdfPathOf(newPdfPath(id, 'paper_hi', 'abc-1'), id, 'paper_hi'), true);
+  assert.equal(isPdfPathOf(newPdfPath(id, 'paper_hi', 'abc-1'), id, 'paper'), false);
   assert.equal(isPdfPathOf(`pyq-papers/${id}/paper-../../other.pdf`, id, 'paper'), false);
   assert.equal(isPdfPathOf('exam-pdfs/x.pdf', id, 'paper'), false);
 });

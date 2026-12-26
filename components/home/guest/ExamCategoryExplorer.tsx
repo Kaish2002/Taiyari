@@ -50,7 +50,7 @@ const CATEGORIES: CategoryDef[] = [
     label: 'UPSC Civil Services',
     hubHref: '/exams/upsc',
     icon: Scale,
-    tile: 'from-maroon-700 to-amber-500 shadow-maroon-500/30',
+    tile: 'from-upsc-700 to-amber-500 shadow-upsc-500/30',
     glow: 'bg-amber-100',
     match: /^upsc(-cse)?$/i,
     fallback: [

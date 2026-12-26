@@ -257,7 +257,7 @@ export const UPSCCutoffTrends: React.FC = () => {
           onClick={() => setActiveTab('mains')}
           className={`flex-1 py-2 rounded-lg text-xs font-extrabold transition-all ${
             activeTab === 'mains'
-              ? 'bg-maroon-600 text-white shadow-xs'
+              ? 'bg-upsc-400 text-upsc-950 shadow-xs'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
@@ -286,8 +286,8 @@ export const UPSCCutoffTrends: React.FC = () => {
       )}
 
       {activeTab === 'mains' && (
-        <div className="p-3.5 rounded-xl bg-maroon-50 border border-maroon-200 text-xs text-maroon-900 flex items-start gap-2.5 mb-6">
-          <Info className="w-4 h-4 text-maroon-600 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-xl bg-upsc-50 border border-upsc-200 text-xs text-upsc-900 flex items-start gap-2.5 mb-6">
+          <Info className="w-4 h-4 text-upsc-700 shrink-0 mt-0.5" />
           <div>
             <strong>Mains Written Cutoff:</strong> Minimum marks scored in the 7 merit papers (Essay, GS I-IV, Optional I & II out of 1750 marks) required to qualify for the Personality Test (Interview). Both Language papers (Paper A & B) must be qualified with 25% minimum.
           </div>
@@ -329,7 +329,7 @@ export const UPSCCutoffTrends: React.FC = () => {
                     activeTab === 'prelims'
                       ? 'bg-amber-50 text-amber-900 border border-amber-200'
                       : activeTab === 'mains'
-                      ? 'bg-maroon-50 text-maroon-900 border border-maroon-200'
+                      ? 'bg-upsc-50 text-upsc-900 border border-upsc-200'
                       : 'bg-emerald-50 text-emerald-900 border border-emerald-200'
                   }`}>
                     {row.cutoff}
@@ -357,7 +357,7 @@ export const UPSCCutoffTrends: React.FC = () => {
           href="https://upsc.gov.in/examinations/cutoff-marks"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-bold text-maroon-600 hover:text-maroon-700 inline-flex items-center gap-1"
+          className="font-bold text-upsc-700 hover:text-upsc-700 inline-flex items-center gap-1"
         >
           <span>View UPSC Official Archive</span>
           <ExternalLink className="w-3.5 h-3.5" />

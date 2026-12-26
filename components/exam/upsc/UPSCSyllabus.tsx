@@ -43,7 +43,7 @@ export const UPSCSyllabus: React.FC = () => {
       id: 'p-csat',
       title: 'Paper II — General Studies II / CSAT (200 Marks / 2 Hours)',
       badge: 'Qualifying (33% Min)',
-      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
+      badgeColor: 'bg-upsc-100 text-upsc-800 border-upsc-200',
       topics: [
         'Comprehension.',
         'Interpersonal skills including communication skills.',
@@ -103,7 +103,7 @@ export const UPSCSyllabus: React.FC = () => {
       id: 'm-gs2',
       title: 'Paper III — General Studies II (Governance, Constitution, Polity, Social Justice and International Relations)',
       badge: '250 Marks',
-      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
+      badgeColor: 'bg-upsc-100 text-upsc-800 border-upsc-200',
       topics: [
         'Indian Constitution—historical underpinnings, evolution, features, amendments, significant provisions and basic structure.',
         'Functions and responsibilities of the Union and the States, issues and challenges pertaining to the federal structure, devolution of powers and finances up to local levels and challenges therein.',
@@ -180,8 +180,8 @@ export const UPSCSyllabus: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-maroon-50 text-maroon-800 border border-maroon-200">
-              <BookOpen className="w-3.5 h-3.5 text-maroon-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-upsc-50 text-upsc-800 border border-upsc-200">
+              <BookOpen className="w-3.5 h-3.5 text-upsc-700" />
               Official UPSC Curriculum
             </span>
           </div>
@@ -206,7 +206,7 @@ export const UPSCSyllabus: React.FC = () => {
           <button
             onClick={() => setActiveStage('mains')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeStage === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeStage === 'mains' ? 'bg-upsc-400 text-upsc-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             MAINS (GS I-IV & Essay)
@@ -249,7 +249,7 @@ export const UPSCSyllabus: React.FC = () => {
                   <span className="text-xs text-slate-500 font-semibold hidden sm:inline">
                     {paper.topics.length} Subtopics
                   </span>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180 text-maroon-600' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? 'rotate-180 text-upsc-700' : ''}`} />
                 </div>
               </button>
 
@@ -258,7 +258,7 @@ export const UPSCSyllabus: React.FC = () => {
                   <ul className="space-y-2 text-xs text-slate-700 pt-3">
                     {paper.topics.map((t, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-maroon-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-upsc-700 shrink-0 mt-0.5" />
                         <span className="leading-relaxed">{t}</span>
                       </li>
                     ))}

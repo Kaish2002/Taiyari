@@ -19,7 +19,7 @@ const loadLibrary = cache(async (): Promise<{ papers: LibraryPaper[]; exams: Lib
       .from('pyq_papers')
       .select(
         `id, title, slug, year, tier, shift, exam_date, total_questions, duration_minutes,
-         has_answer_key, pdf_storage_path, question_pdf_path, allow_download, download_count, created_at, is_archived,
+         has_answer_key, pdf_storage_path, question_pdf_path, question_pdf_path_hi, allow_download, download_count, created_at, is_archived,
          exam:exams(id, name, slug, short_code, category_id, category:exam_categories(name, slug)),
          questions(count)`
       )

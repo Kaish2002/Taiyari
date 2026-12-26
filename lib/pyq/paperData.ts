@@ -21,6 +21,7 @@ export const getPyqPaperBySlug = cache(async (slug: string) => {
       exam_date,
       pdf_storage_path,
       question_pdf_path,
+      question_pdf_path_hi,
       allow_download,
       total_questions,
       total_marks,

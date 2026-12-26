@@ -18,6 +18,8 @@ interface Paper {
   status: string;
   pdf_storage_path: string | null;
   question_pdf_path: string | null;
+  question_pdf_path_hi: string | null;
+  exam_date: string | null;
   allow_download: boolean;
   exam: { id: string; name: string; slug: string } | null;
   questions: Array<{ count: number }>;
@@ -146,7 +148,7 @@ export function AdminPyqPapersClient() {
                   <p className="font-semibold text-slate-900">{p.title}</p>
                   <p className="text-sm text-slate-600">
                     <span className={`mr-2 rounded-md px-2 py-0.5 text-xs font-bold ${isLive ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{isLive ? 'Live' : 'Draft'}</span>
-                    {[p.admin_code, p.exam?.name, p.year, p.shift, `${count} ${count === 1 ? 'question' : 'questions'}`, !p.allow_download && 'read online only'].filter(Boolean).join(', ')}
+                    {[p.admin_code, p.exam?.name, p.year, p.exam_date, p.shift, `${count} ${count === 1 ? 'question' : 'questions'}`, !p.allow_download && 'read online only'].filter(Boolean).join(', ')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
