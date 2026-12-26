@@ -82,28 +82,28 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
   return (
     <section className="relative overflow-hidden border-b border-[#eadfcd] bg-[#fbf6ec]">
       <div aria-hidden className="tb-paper pointer-events-none absolute inset-0" />
-      <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-maroon-800 via-amber-500 to-maroon-800" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-upsc-500 via-amber-400 to-upsc-500" />
       <Seal className="tb-spin-slower pointer-events-none absolute -right-28 -top-28 h-[380px] w-[380px] text-amber-600/15 lg:-right-10 lg:-top-20 lg:h-[460px] lg:w-[460px]" />
-      <Columns className="pointer-events-none absolute -bottom-2 left-1/2 hidden h-40 w-[520px] -translate-x-1/2 text-maroon-800/[0.06] lg:block" />
+      <Columns className="pointer-events-none absolute -bottom-2 left-1/2 hidden h-40 w-[520px] -translate-x-1/2 text-upsc-800/[0.06] lg:block" />
 
       <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-7 sm:px-6 sm:pt-9 lg:px-8 lg:pb-16 lg:pt-12">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-stone-500">
-          <Link href="/" className="hover:text-maroon-800">Home</Link>
+          <Link href="/" className="hover:text-upsc-800">Home</Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          <Link href="/exams" className="hover:text-maroon-800">Exams</Link>
+          <Link href="/exams" className="hover:text-upsc-800">Exams</Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          <span className="font-semibold text-maroon-900">UPSC CSE</span>
+          <span className="font-semibold text-upsc-900">UPSC CSE</span>
         </nav>
 
         <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:mt-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <span className="tb-rise inline-flex items-center gap-2 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-maroon-800">
+            <span className="tb-rise inline-flex items-center gap-2 rounded-full border border-amber-300/70 bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-upsc-800">
               <Scale className="h-3.5 w-3.5 text-amber-600" />
               Union Public Service Commission
             </span>
 
             <h1
-              className="tb-rise mt-4 text-[2.15rem] font-bold leading-[1.08] text-maroon-950 sm:text-5xl lg:text-[3.6rem]"
+              className="tb-rise mt-4 text-[2.15rem] font-bold leading-[1.08] text-upsc-950 sm:text-5xl lg:text-[3.6rem]"
               style={{ '--d': '60ms' } as React.CSSProperties}
             >
               Civil Services{' '}
@@ -127,7 +127,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
               <button
                 type="button"
                 onClick={() => onJump('upsc-stages')}
-                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-maroon-800 px-5 py-3 text-sm font-bold text-amber-50 shadow-lg shadow-maroon-900/20 transition hover:bg-maroon-900 sm:col-span-1"
+                className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-upsc-400 px-5 py-3 text-sm font-bold text-upsc-950 shadow-lg shadow-upsc-900/20 transition hover:bg-upsc-300 sm:col-span-1"
               >
                 Start with the stages
                 <ArrowRight className="h-4 w-4" />
@@ -135,7 +135,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
               <button
                 type="button"
                 onClick={() => onJump('syllabus-section')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-maroon-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-upsc-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
               >
                 <BookOpenText className="h-4 w-4 text-amber-600" />
                 Syllabus
@@ -143,7 +143,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
               <button
                 type="button"
                 onClick={() => onJump('cutoffs-section')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-maroon-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-upsc-900 ring-1 ring-[#eadfcd] transition hover:ring-amber-400"
               >
                 <ScrollText className="h-4 w-4 text-amber-600" />
                 Cut-offs
@@ -157,7 +157,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
                   className="tb-rise rounded-2xl border border-[#eadfcd] bg-white/80 p-3"
                   style={{ '--d': `${260 + i * 60}ms` } as React.CSSProperties}
                 >
-                  <Icon className="h-4 w-4 text-maroon-700" />
+                  <Icon className="h-4 w-4 text-upsc-700" />
                   <dt className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">{label}</dt>
                   <dd className="mt-0.5 text-xs font-bold leading-snug text-stone-900 sm:text-sm">{value}</dd>
                 </div>
@@ -166,7 +166,7 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
           </div>
 
           <aside className="tb-rise lg:col-span-5" style={{ '--d': '220ms' } as React.CSSProperties}>
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-maroon-900 to-maroon-950 p-5 text-amber-50 shadow-2xl shadow-maroon-950/30 sm:p-6">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-upsc-700 to-upsc-800 p-5 text-amber-50 shadow-2xl shadow-upsc-950/30 sm:p-6">
               <div aria-hidden className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">The three stages</p>
               <ol className="mt-4 space-y-4">
@@ -175,20 +175,20 @@ export const UPSCHero: React.FC<UPSCHeroProps> = ({ onJump }) => {
                     {i < STAGES.length - 1 && (
                       <span aria-hidden className="absolute left-[17px] top-10 h-[calc(100%-12px)] w-px bg-amber-400/30" />
                     )}
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-400/60 bg-maroon-800 font-serif text-sm font-bold text-amber-200">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-400/60 bg-upsc-800 font-serif text-sm font-bold text-amber-200">
                       {s.step}
                     </span>
                     <div className="min-w-0">
                       <h2 className="text-lg font-bold leading-tight text-white">{s.name}</h2>
                       <p className="mt-0.5 text-sm text-amber-100/90">{s.detail}</p>
-                      <p className="mt-0.5 text-xs text-amber-200/60">{s.note}</p>
+                      <p className="mt-0.5 text-xs text-amber-50/90">{s.note}</p>
                     </div>
                   </li>
                 ))}
               </ol>
               <Link
                 href="/live-forms"
-                className="mt-6 flex items-center justify-between rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-maroon-950 transition hover:bg-amber-300"
+                className="mt-6 flex items-center justify-between rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-upsc-950 transition hover:bg-amber-300"
               >
                 Check live notifications
                 <ArrowRight className="h-4 w-4" />

@@ -31,7 +31,7 @@ const HUBS = [
     title: 'UPSC Civil Services',
     body: 'IAS, IPS, IFS — Prelims, Mains and Interview with the full GS syllabus, optional subjects and cut-off trends.',
     facts: ['3 stages', 'Graduate', 'Prelims · Mains'],
-    card: 'from-maroon-950 via-maroon-900 to-stone-900',
+    card: 'from-upsc-600 via-upsc-700 to-upsc-800',
     glow: 'bg-amber-400/30',
     chip: 'bg-white/10 text-amber-100 ring-white/15',
     accent: 'text-amber-300',

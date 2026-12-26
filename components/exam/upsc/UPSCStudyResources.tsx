@@ -70,7 +70,7 @@ export const UPSCStudyResources: React.FC = () => {
           <button
             onClick={() => setActiveStage('mains')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeStage === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeStage === 'mains' ? 'bg-upsc-400 text-upsc-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             MAINS (GS & Ethics)

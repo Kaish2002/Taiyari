@@ -62,8 +62,8 @@ export const UPSCMainsSection: React.FC = () => {
       time: '3 Hours (20 Questions)',
       nature: 'Governance, Constitution, Polity & IR',
       icon: Scale,
-      color: 'border-maroon-200 bg-maroon-50/40 text-maroon-900',
-      badgeColor: 'bg-maroon-100 text-maroon-800 border-maroon-200',
+      color: 'border-upsc-200 bg-upsc-50/40 text-upsc-900',
+      badgeColor: 'bg-upsc-100 text-upsc-800 border-upsc-200',
       domains: ['Indian Constitution, Historical Underpinnings & Amendments', 'Functions & Responsibilities of Union & States, Federalism', 'Judiciary, Separation of Powers, Dispute Redressal Mechanisms', 'Governance, Accountability, E-governance & Citizen Charters', 'Social Justice: Health, Education, Human Resources & Vulnerable Sections', 'International Relations: Bilateral Treaties, Global Groupings (G20, Quad, BRICS)'],
       frameworks: 'Constitutional article references, Supreme Court landmark judgments, Law Commission reports, and committee recommendations.',
     },
@@ -119,8 +119,8 @@ export const UPSCMainsSection: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-maroon-100 text-maroon-900 border border-maroon-200">
-              <FileEdit className="w-3.5 h-3.5 text-maroon-600" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-upsc-100 text-upsc-900 border border-upsc-200">
+              <FileEdit className="w-3.5 h-3.5 text-upsc-700" />
               Stage 2 • 1750 Merit Marks
             </span>
           </div>
@@ -150,7 +150,7 @@ export const UPSCMainsSection: React.FC = () => {
               onClick={() => setSelectedPaper(pid)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all uppercase ${
                 selectedPaper === pid
-                  ? 'bg-maroon-600 text-white shadow-xs'
+                  ? 'bg-upsc-400 text-upsc-950 shadow-xs'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -181,7 +181,7 @@ export const UPSCMainsSection: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-slate-800 group-hover:text-maroon-600 transition-colors">
+                  <div className="w-8 h-8 rounded-xl bg-white shadow-xs border border-slate-200 flex items-center justify-center text-slate-800 group-hover:text-upsc-700 transition-colors">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div>
@@ -202,7 +202,7 @@ export const UPSCMainsSection: React.FC = () => {
                   <ul className="space-y-1 text-xs text-slate-700">
                     {paper.domains.map((d, i) => (
                       <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-maroon-500 font-bold">•</span>
+                        <span className="text-upsc-500 font-bold">•</span>
                         <span className="leading-snug">{d}</span>
                       </li>
                     ))}

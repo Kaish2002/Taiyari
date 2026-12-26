@@ -50,7 +50,7 @@ export const UPSCCurrentAffairs: React.FC = () => {
       tag: 'prelims',
       category: 'Indian Economy',
       icon: TrendingUp,
-      color: 'text-maroon-600 bg-maroon-50 border-maroon-200',
+      color: 'text-upsc-700 bg-upsc-50 border-upsc-200',
       summary: 'CPI headline vs core inflation dynamics, Repo rate policy stance, and liquidity management via Standing Deposit Facility (SDF).',
       prelimsPoints: 'Statutory basis of MPC under RBI Act Sec 45ZB (6 members, Governor casting vote), target 4% (+/-2%), and CPI weighting (Food: 45.86%).',
       mainsPoints: 'Supply-side bottlenecks vs interest rate transmission, agricultural cold chain infrastructure, and fiscal-monetary coordination.',
@@ -114,7 +114,7 @@ export const UPSCCurrentAffairs: React.FC = () => {
           <button
             onClick={() => setSelectedTag('mains')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              selectedTag === 'mains' ? 'bg-maroon-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              selectedTag === 'mains' ? 'bg-upsc-400 text-upsc-950 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Mains Analysis
@@ -161,8 +161,8 @@ export const UPSCCurrentAffairs: React.FC = () => {
                     <p className="text-slate-700 text-[11px] mt-0.5">{item.prelimsPoints}</p>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-maroon-50/60 border border-maroon-200/80">
-                    <span className="font-bold text-maroon-900 text-[10.5px] uppercase tracking-wider block">
+                  <div className="p-2.5 rounded-xl bg-upsc-50/60 border border-upsc-200/80">
+                    <span className="font-bold text-upsc-900 text-[10.5px] uppercase tracking-wider block">
                       ✍️ Mains Analytical Angles:
                     </span>
                     <p className="text-slate-700 text-[11px] mt-0.5">{item.mainsPoints}</p>
